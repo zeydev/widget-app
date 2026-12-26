@@ -2,9 +2,8 @@ import Foundation
 
 // Decides whether placed widgets are paused because a subscription ended.
 //
-// Display only. `BillingService.isPremium` (RevenueCat) stays the only answer
-// to "is this user paid"; nothing here may unlock a feature. Every doubt ends
-// in "not paused": a paying customer must never lose a widget to a bad read.
+// The app decides access from RevenueCat. Extensions can continue an active
+// grant, but cannot establish one from a purchase on this device alone.
 
 /// What RevenueCat last told the app, saved for the widget extension.
 public struct WidgetAccessRecord: Codable, Equatable, Sendable {
@@ -24,13 +23,12 @@ public struct WidgetAccessRecord: Codable, Equatable, Sendable {
 
 /// What StoreKit says on this device, for one purchase or for all of them.
 public enum StoreAccess: Equatable, Sendable {
-    /// Paid. `until` is nil for a lifetime purchase, and in the past while
-    /// Apple's Billing Grace Period runs.
+    /// Paid through this date, including any verified grace period.
     case entitled(until: Date?)
     case ended(Date)
     /// Refunded, or removed from Family Sharing.
     case revoked(Date)
-    /// No answer. An empty answer counts as this, never as "not paid".
+    /// No answer. This cannot extend the last RevenueCat grant.
     case unknown
 
     /// StoreKit's renewal states, without StoreKit, so the rule can be tested.
@@ -100,17 +98,25 @@ public enum WidgetPauseState: Equatable, Sendable {
         case let .paused(date): date
         }
     }
+
+    /// WidgetKit may display a scheduled entry before accepting another reload.
+    public func allowsDesign(at date: Date) -> Bool {
+        guard case let .running(expiry) = self else { return false }
+        return expiry.map { date < $0 } ?? true
+    }
 }
 
-/// There is no extra time of our own. When a payment fails, Apple's Billing Grace
-/// Period (App Store Connect, 16 days) keeps StoreKit and RevenueCat saying "paid".
 public enum WidgetAccessRule {
-    /// The one switch. Off until the paywall is live: no widget pauses, whatever
-    /// the store or the saved record says.
-    public static let isEnforced = false
+    public static let isEnforced = true
 
-    /// How often to look again when no date says when the answer changes: while
-    /// paused, and during Apple's grace period.
+    // Only these products in the Sill Pro group can extend an existing grant.
+    static let subscriptionGroupID = "22761529"
+
+    static func isSillSubscription(productID: String, groupID: String?) -> Bool {
+        groupID == subscriptionGroupID && (productID == "monthly" || productID == "yearly")
+    }
+
+    /// How often to look for a renewal while paused.
     static let recheck: TimeInterval = 60 * 60
 
     /// RevenueCat can still say "active" for a while after a refund.
@@ -119,24 +125,17 @@ public enum WidgetAccessRule {
     public static func state(
         record: WidgetAccessRecord?, store: StoreAccess, now: Date, isEnforced: Bool = isEnforced
     ) -> WidgetPauseState {
-        guard isEnforced, let record else { return .running(checkAgainAt: nil) }
+        guard isEnforced else { return .running(checkAgainAt: nil) }
+        guard let record, record.isActive else { return paused(now: now) }
         switch store {
-        case .unknown:
-            // The saved record alone is never proof, not even "not active":
-            // people pay again in the App Store without opening Sill.
-            // Once its period is over, ask hourly: StoreKit may have timed
-            // out or been offline right when access ended.
-            return .running(checkAgainAt: record.expiresAt.map {
-                $0 > now ? $0 : now.addingTimeInterval(recheck)
-            })
-        case let .entitled(until):
-            return .running(checkAgainAt: until.map { $0 > now ? $0 : now.addingTimeInterval(recheck) })
-        case let .ended(date):
-            return pausing(at: laterEnd(of: record, than: date), now: now)
+        case .unknown, .ended, .entitled(until: nil):
+            return pausing(at: record.expiresAt, now: now)
+        case let .entitled(.some(until)):
+            return pausing(at: laterEnd(of: record, than: until), now: now)
         case let .revoked(date):
             // Still active a day after the refund: they have access another way.
-            let hasOtherAccess = record.isActive && record.checkedAt > date.addingTimeInterval(refundDelay)
-            return pausing(at: hasOtherAccess ? laterEnd(of: record, than: date) : date, now: now)
+            guard record.checkedAt > date.addingTimeInterval(refundDelay) else { return paused(now: now) }
+            return pausing(at: record.expiresAt, now: now)
         }
     }
 
@@ -147,7 +146,7 @@ public enum WidgetAccessRule {
     /// StoreKit does not know access given in RevenueCat, so the later end wins.
     /// Nil when RevenueCat says access has no end.
     private static func laterEnd(of record: WidgetAccessRecord, than date: Date) -> Date? {
-        guard let expiresAt = record.expiresAt else { return record.isActive ? nil : date }
+        guard let expiresAt = record.expiresAt else { return nil }
         return max(expiresAt, date)
     }
 
@@ -191,7 +190,7 @@ public struct WidgetAccessStore: Sendable {
         self.init(directory: store.directory)
     }
 
-    /// Nil for a missing or unreadable file, which means "not paused".
+    /// Nil for a missing or unreadable file. Widgets stay paused until the app publishes access.
     public var record: WidgetAccessRecord? { (try? read())?.record }
 
     /// Set only from the Developer menu, and read only by builds that have it.

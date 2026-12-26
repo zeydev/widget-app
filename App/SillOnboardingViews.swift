@@ -12,17 +12,13 @@ import WidgetCore
 
 struct SillOnboardingWelcomeView: View {
     let onContinue: () -> Void
-    /// For someone who already has a plan, for example after a reinstall.
-    /// Returns what to say when nothing was found.
-    let onRestore: () async -> String?
+    let onSkip: (() -> Void)?
     /// Test builds only: a long press on the headline opens Settings, where
     /// the bridge address lives.
     var onDeveloper: (() -> Void)? = nil
 
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var textSize
-    @State private var restoring = false
-    @State private var note: String?
 
     var body: some View {
         Group {
@@ -68,14 +64,9 @@ struct SillOnboardingWelcomeView: View {
                 .sillHeadline(size: 38)
                 .accessibilityAddTraits(.isHeader)
                 .onLongPressGesture(minimumDuration: 2) { onDeveloper?() }
-            Text("Make your first one free. No account.")
+            Text("Describe what you want on your Home Screen.")
                 .font(theme.body(size: 17))
                 .foregroundStyle(theme.textMuted)
-            if let note {
-                Text(note)
-                    .font(theme.body(size: 13))
-                    .foregroundStyle(theme.warning)
-            }
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
@@ -95,19 +86,14 @@ struct SillOnboardingWelcomeView: View {
             }
             .buttonStyle(PressButtonStyle())
             .accessibilityIdentifier("first-run-get-started")
-            Button(restoring ? "Restoring…" : "Restore purchases") {
-                Task {
-                    restoring = true
-                    note = await onRestore()
-                    restoring = false
-                }
+            if let onSkip {
+                Button("Skip walkthrough", action: onSkip)
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("first-run-skip")
             }
-            .font(theme.body(size: 13))
-            .foregroundStyle(theme.textMuted)
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("first-run-restore")
         }
-        .disabled(restoring)
         .padding(.horizontal, 20)
         .background(theme.surface)
     }
@@ -339,7 +325,6 @@ struct SillOnboardingPromptView: View {
     let sizeTitle: String
     let privacyURL: URL?
     /// Only when the store confirmed one for this person.
-    let offersTrial: Bool
     let onBack: () -> Void
     let onSend: () -> Void
 
@@ -493,7 +478,7 @@ struct SillOnboardingPromptView: View {
 
     private var legalCopy: AttributedString {
         var text = AttributedString(
-            "Free to make. Using it needs a \(offersTrial ? "free trial" : "plan"). By sending, you agree that an AI provider gets what you type."
+            "By sending, you agree that an AI provider gets what you type."
         )
         if let privacyURL {
             text += AttributedString(" ")

@@ -54,6 +54,10 @@ class FakeStore implements GenerationStore {
     return this.caller;
   }
 
+  async hasActivePlan(userId: string): Promise<boolean> {
+    return userId === USER_ID;
+  }
+
   async consumeCredit(userId: string, kind: GenerationKind): Promise<CreditResult> {
     this.consumeCalls.push({ userId, kind });
     return this.credit;
@@ -225,6 +229,43 @@ Deno.test("the store accepts an anonymous device session", async () => {
   const store = createSupabaseStore(admin as unknown as Parameters<typeof createSupabaseStore>[0]);
   assert.deepEqual(await store.authenticate("token"), { id: USER_ID.toLowerCase() });
 });
+
+Deno.test("the entitlement query scopes the active view to this user and the internal premium tier", async () => {
+  for (const row of [null, { is_active: false }, { is_active: true }]) {
+    const filters: Record<string, string> = {};
+    const query = {
+      from(name: string) { assert.equal(name, "user_entitlements_active"); return this; },
+      select(fields: string) { assert.equal(fields, "is_active"); return this; },
+      eq(key: string, value: string) { filters[key] = value; return this; },
+      maybeSingle: async () => ({ data: row, error: null }),
+    };
+    const store = createSupabaseStore(query as unknown as Parameters<typeof createSupabaseStore>[0]);
+    assert.equal(await store.hasActivePlan(USER_ID), row?.is_active === true);
+    assert.deepEqual(filters, { user_id: USER_ID, entitlement_id: "premium" });
+  }
+});
+
+for (const kind of ["generate", "edit"] as const) {
+  Deno.test(`${kind} requires the authenticated customer's plan before spending a credit or calling a model`, async () => {
+    const body = {
+      prompt: "a widget", sizes: ["small"], current: fakeDesign(["small"]),
+      user_id: USER_ID, isPremium: true, entitlement: "sill_pro", sandbox: true,
+    };
+    const store = new FakeStore({ caller: { id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb" } });
+    const provider = recordingProvider("{}");
+    const handler = createGenerationHandler(kind, { store, provider });
+    const denied = await handler(makeRequest(body));
+    assert.equal(denied.status, 403);
+    assert.deepEqual(await denied.json(), { error: "subscription_required" });
+
+    store.hasActivePlan = async () => { throw new Error("database unavailable"); };
+    const unavailable = await handler(makeRequest(body));
+    assert.equal(unavailable.status, 503);
+    assert.deepEqual(await unavailable.json(), { error: "entitlement_unavailable" });
+    assert.equal(store.consumeCalls.length, 0);
+    assert.equal(provider.requests.length, 0);
+  });
+}
 
 Deno.test("returns 402 when the account has no credits", async () => {
   const store = new FakeStore({

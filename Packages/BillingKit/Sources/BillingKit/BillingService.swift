@@ -56,16 +56,6 @@ public struct BillingPackage: Identifiable, Equatable, Sendable {
     }
 }
 
-/// The dates behind `isPremium`, for the paused state of placed widgets. Display
-/// only: gate features on `BillingService.isPremium`, never on this.
-public struct EntitlementStatus: Equatable, Sendable {
-    public let isActive: Bool
-    /// Nil for lifetime access, and for someone who never had `sill_pro`.
-    public let expiresAt: Date?
-    /// When RevenueCat's server answered. A cached answer keeps its old date.
-    public let checkedAt: Date
-}
-
 /// RevenueCat wrapper. The `sill_pro` entitlement is the only source of
 /// `isPremium`; never derive it from a stored preference.
 @MainActor @Observable
@@ -84,7 +74,16 @@ public final class BillingService {
             : expectedUserId == Purchases.shared.appUserID
     }
 
-    public private(set) var isPremium = false
+    public var isPremium: Bool { allowsAccess(for: expectedUserId) }
+
+    /// Check the app's current owner as well as the SDK's identity. They can
+    /// differ while an account change is waiting on the serialized SDK queue.
+    public func allowsAccess(for userID: String?) -> Bool {
+        BillingRules.allowsAccess(
+            status: entitlementStatus, customerID: checkoutCustomerID, userID: userID,
+            standaloneTestStore: standaloneTestStore, now: .now
+        )
+    }
     /// Store product identifier of the active `sill_pro` entitlement, for
     /// showing which plan is current. Nil unless `isPremium` is true.
     public private(set) var activeProductId: String?
@@ -107,6 +106,7 @@ public final class BillingService {
     private var expectedUserId: String?
     @ObservationIgnored private var tail: Task<Void, Never>?
     @ObservationIgnored private var streamTask: Task<Void, Never>?
+    @ObservationIgnored private var expiryTask: Task<Void, Never>?
 
     public init(apiKey: String, standalone: Bool = false) {
         let apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -121,8 +121,15 @@ public final class BillingService {
         Purchases.configure(withAPIKey: apiKey)
         isConfigured = true
         streamTask = Task { [weak self] in
-            for await info in Purchases.shared.customerInfoStream {
-                self?.apply(info)
+            for await _ in Purchases.shared.customerInfoStream {
+                // A queued stream event can belong to the previous login.
+                // Read the SDK's current customer inside the identity queue.
+                guard let self else { return }
+                guard let customer = self.checkoutCustomerID else { continue }
+                try? await self.enqueue {
+                    guard self.checkoutCustomerID == customer else { return }
+                    self.apply(try await Purchases.shared.customerInfo())
+                }
             }
         }
     }
@@ -159,7 +166,7 @@ public final class BillingService {
                     return
                 }
                 if expectedUserId != userId || userId == nil {
-                    isPremium = false
+                    expiryTask?.cancel()
                     hasLoadedEntitlement = false
                     activeProductId = nil
                     entitlementStatus = nil
@@ -189,7 +196,7 @@ public final class BillingService {
         guard isConfigured else { throw BillingError.notConfigured }
         try await enqueue { [self] in
             try await requireIdentity()
-            apply(try await Purchases.shared.customerInfo())
+            apply(try await Purchases.shared.customerInfo(fetchPolicy: .fetchCurrent))
         }
     }
 
@@ -232,12 +239,14 @@ public final class BillingService {
 
     public func purchase(packageId: String) async throws {
         guard isConfigured else { throw BillingError.notConfigured }
+        guard let owner = checkoutCustomerID else { throw BillingError.identityNotReady }
         do {
             try await enqueue { [self] in
                 // Never buy or restore on the anonymous id. The store would charge,
                 // the app would show premium from local CustomerInfo, and the
                 // webhook would ignore a non-UUID id, so the backend never learns.
                 try await requireIdentity()
+                guard checkoutCustomerID == owner else { throw BillingError.identityNotReady }
                 guard let pkg = rcPackages[packageId] else { throw BillingError.packageNotFound(packageId) }
                 let result = try await Purchases.shared.purchase(package: pkg)
                 if result.userCancelled { throw BillingError.cancelled }
@@ -253,11 +262,13 @@ public final class BillingService {
     /// Throws `.nothingToRestore` when restore succeeds but grants no `sill_pro`.
     public func restore() async throws {
         guard isConfigured else { throw BillingError.notConfigured }
+        guard let owner = checkoutCustomerID else { throw BillingError.identityNotReady }
         do {
           try await enqueue { [self] in
             // The same identity rule as purchase: a restore on the anonymous id
             // would grant premium locally and never reach the backend.
             try await requireIdentity()
+            guard checkoutCustomerID == owner else { throw BillingError.identityNotReady }
             apply(try await Purchases.shared.restorePurchases())
             if !isPremium { throw BillingError.nothingToRestore }
           }
@@ -292,14 +303,17 @@ public final class BillingService {
     private func apply(_ info: CustomerInfo) {
         guard checkoutReady else { return }
         let entitlement = info.entitlements[Self.entitlementId]
-        isPremium = entitlement?.isActive == true
+        if let previous = entitlementStatus, previous.checkedAt > info.requestDate { return }
+        let status = EntitlementStatus(
+            isActive: entitlement?.isActive == true, expiresAt: entitlement?.expirationDate,
+            checkedAt: info.requestDate
+        )
+        entitlementStatus = status
         activeProductId = Self.resolvedActiveProductId(
             isPremium: isPremium,
             productIdentifier: entitlement?.productIdentifier
         )
-        entitlementStatus = EntitlementStatus(
-            isActive: isPremium, expiresAt: entitlement?.expirationDate, checkedAt: info.requestDate
-        )
+        scheduleExpiration(for: status)
         // VERIFY: purchases-ios v5 `EntitlementInfo.periodType` is `.trial`
         // for a free trial; intro, prepaid and normal are paid periods.
         if isPremium, let entitlement {
@@ -317,6 +331,26 @@ public final class BillingService {
                   + info.entitlements.all.keys.sorted().joined(separator: ", "))
         }
         #endif
+    }
+
+    /// Wake the observing root even if the store never sends another event.
+    /// No locally added grace period while a renewal check is in flight.
+    private func scheduleExpiration(for status: EntitlementStatus) {
+        expiryTask?.cancel()
+        guard isPremium, let end = status.expiresAt else { return }
+        expiryTask = Task { [weak self] in
+            while end > Date.now {
+                do { try await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow))) }
+                catch { return }
+            }
+            guard !Task.isCancelled, let self, self.entitlementStatus == status else { return }
+            self.entitlementStatus = EntitlementStatus(
+                isActive: false, expiresAt: end, checkedAt: status.checkedAt
+            )
+            self.activeProductId = nil
+            self.premiumPhase = .none
+            try? await self.refreshCustomerInfo()
+        }
     }
 
     /// Ask to Buy and SCA arrive as thrown errors, not as `userCancelled`.

@@ -5,7 +5,7 @@
 1. On a Mac, use the [Swift package](https://www.revenuecat.com/docs/getting-started/installation/ios#install-via-swift-package-manager) already declared in `Packages/BillingKit/Package.swift` and `project.yml`. BillingKit links RevenueCat. The App target links RevenueCatUI from the same repository. Both start at 5.108.1. Avoid adding a second copy in Xcode.
 2. On a fresh checkout create the ignored `App/Config.xcconfig` below using the public SDK key from Sill's Test Store. This file is already configured on the Windows workstation. Leave the Supabase placeholders in place for anonymous Debug testing or replace them with Sill's public settings to exercise account identity.
 3. Run `xcodegen generate` at the repository root. Open `Sill.xcodeproj`, choose the App scheme and Debug configuration, and leave Run > Options > StoreKit Configuration set to None. Run on iOS 17 or later.
-4. Open Settings > Get a plan or restore one, or complete the first widget. Test success, cancellation and failure. Check the customer in RevenueCat after buying. An anonymous Test Store purchase belongs to that customer. Use the same identity for restore, and a fresh test customer for each plan. Check that access survives relaunch, an expired plan locks again, and Lifetime shows no renewal.
+4. Launch without an entitlement. Confirm the paywall appears before onboarding or the library. Test success, cancellation and failure. Check the customer in RevenueCat after buying. Use the same identity for restore and a fresh test customer for each plan. Check that access survives relaunch, an expired plan locks again, and Test Store Lifetime shows no renewal.
 5. With access, Settings > Your plan opens [Customer Center](https://www.revenuecat.com/docs/tools/customer-center/customer-center-integration-ios). Review its support destinations in the dashboard. Test Apple's subscription management and cross-install restore separately with an App Store sandbox account.
 
 ```xcconfig
@@ -18,13 +18,13 @@ REVENUECAT_API_KEY = $(SILL_RC_$(CONFIGURATION))
 
 The current offering is `default`. Every package below grants `sill_pro`.
 
-| Test Store ID | Type | Package |
-| --- | --- | --- |
-| `monthly` | Auto-renewing, P1M | `$rc_monthly` |
-| `yearly` | Auto-renewing, P1Y | `$rc_annual` |
-| `lifetime` | Non-consumable | `$rc_lifetime` |
+| Product ID | Stores | US price | Package |
+| --- | --- | --- | --- |
+| `monthly` | Apple and Test Store | $4.99 per month | `$rc_monthly` |
+| `yearly` | Apple and Test Store | $29.99 per year upfront | `$rc_annual` |
+| `lifetime` | Test Store only | $99.99 once | `$rc_lifetime` |
 
-[RevenueCatUI's default paywall](https://www.revenuecat.com/docs/tools/paywalls/displaying-paywalls#default-paywall) shows all available packages. For a custom design, attach a paywall to the same offering. Preview all three prices, annual renewal terms, restore, privacy and terms links before publishing. Buying lifetime does not cancel a running Apple subscription.
+[RevenueCatUI's default paywall](https://www.revenuecat.com/docs/tools/paywalls/displaying-paywalls#default-paywall) shows the packages available for the configured store. On TestFlight, verify that only monthly and yearly appear. Check localized prices, renewal terms, trial eligibility, restore, privacy and terms links. The two-tile developer preview uses simulated packages.
 
 ### SwiftUI implementation
 
@@ -98,26 +98,24 @@ BillingKit reads `REVENUECAT_API_KEY`. The entitlement must be named `sill_pro`.
 
 ## 1. App Store Connect products
 
-1. Sign the Paid Applications agreement under Business (Agreements, Tax, and Banking). Products do not load until it is active.
-2. Open your app, then Monetization, then Subscriptions. Create a subscription group, for example `Premium`.
-3. Add monthly and yearly subscriptions in that group and a separate non-consumable lifetime purchase under In-App Purchases. Set duration, price, and at least one localization.
-4. Optional: add an introductory offer (free trial) on a product. BillingKit shows "free trial" only when RevenueCat confirms the user is eligible.
-5. Add a review screenshot for each product. Status must reach Ready to Submit.
-6. Turn on Billing Grace Period on the Subscriptions page: 16 days, Only Paid to Paid Renewals, first in the sandbox and then in production. When a payment fails, the person keeps the whole app while Apple retries, including the AI with the same limits as any subscriber. The AI gate is not built yet; when it is, gate it on `isPremium`, which stays true during this time.
+1. The Paid Apps Agreement is active. Sill's [Sill Pro group](https://appstoreconnect.apple.com/apps/6845936318/distribution/subscription-groups/22761529) contains [monthly](https://appstoreconnect.apple.com/apps/6845936318/distribution/subscriptions/6852436193) and [yearly](https://appstoreconnect.apple.com/apps/6845936318/distribution/subscriptions/6852436585) with English (U.S.) localizations.
+2. Both plans cover the 175 storefronts available at setup. Each has a one-week free trial for eligible customers from December 26, 2026 with no end date. Use Apple's localized prices and verify eligibility before displaying trial copy.
+3. The app is free to download in all 175 current regions. Both plans provide the same features at service level 1. Capture a real checkout screenshot for each product, then include the first subscriptions with the app version when submitting for review.
+4. Billing Grace Period is off. Test expiration and renewal on a real device as described in the [launch checklist](checklist.md).
 
 ## 2. In-App Purchase key
 
-1. In App Store Connect: Users and Access, then Integrations, then In-App Purchase. Generate a key.
-2. Download the `.p8` (once only) and note the Key ID and Issuer ID.
-3. Older setups use an App-Specific Shared Secret (Monetization, then App-Specific Shared Secret). RevenueCat now prefers the In-App Purchase key. Use the secret only if RevenueCat asks for it.
+RevenueCat has the In-App Purchase key for Sill iOS. Apple's sandbox accepted a read-only notification history request signed with it. Purchase and restore still need separate testing.
+
+Only generate a new key when rotating credentials. In App Store Connect, open Users and Access > Integrations > In-App Purchase. Download the `.p8` once, store it securely outside the repository and record the Key ID and Issuer ID.
 
 ## 3. RevenueCat project
 
-1. In the existing Sill project add an App Store app for `com.zeydev.sill`.
-2. Upload the In-App Purchase key (`.p8`, Key ID, Issuer ID).
-3. Products: import the App Store products.
-4. Entitlements: select the existing `sill_pro`. Attach every paid product.
-5. Offerings: attach the Apple products to the matching packages above alongside the Test Store products.
+1. Use the existing Sill iOS app (`appd7e431124b`, bundle ID `com.zeydev.sill`) in project `projcaca3738`. Keep the Test Store app for Debug.
+2. If rotating the In-App Purchase key, update the `.p8`, Key ID and Issuer ID on the Sill iOS app.
+3. Both Apple products were added manually and linked to `sill_pro` and the matching packages in `default`. A separate App Store Connect API key is optional for automatic import.
+4. Both Version 2 URLs in [App Information](https://appstoreconnect.apple.com/apps/6845936318/distribution/info) match the Apple Server Notification URL in [Sill iOS](https://app.revenuecat.com/projects/caca3738/apps/appd7e431124b). If resetting either URL, click Reveal before copying it. Keep the full URL out of source control.
+5. Test each environment with Apple's [Request a Test Notification](https://developer.apple.com/documentation/appstoreserverapi/request-a-test-notification) and check the returned token with [Get Test Notification Status](https://developer.apple.com/documentation/appstoreserverapi/get-test-notification-status). Confirm a successful delivery attempt. The separate Supabase webhook test below covers only the next step.
 
 ## 4. Public SDK key
 
@@ -133,20 +131,16 @@ Keys starting with `test_` are Test Store keys. Debug builds accept them. Releas
 
 ## 5. Webhook to Supabase
 
-1. Make a secret: `openssl rand -hex 32`.
-2. Set it in Supabase: `supabase secrets set REVENUECAT_WEBHOOK_SECRET=<secret>`.
-3. In RevenueCat: Integrations, then Webhooks, then Add.
-   - URL: `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook`
-   - Authorization header value: `Bearer <secret>` (match exactly what the function compares against)
-   - Environment: both sandbox and production, or production only once you launch.
-4. Save and click Send test event.
-5. The webhook re-reads the subscriber from RevenueCat before it writes, so the latest state always wins. In RevenueCat, open Project settings, then API keys, and create a secret API key (v1, starts with `sk_`). Set it with `supabase secrets set REVENUECAT_SECRET_API_KEY=<sk_key>`. Never put this key in the app.
+1. In RevenueCat, open Integrations, then Webhooks. The existing **Sill iOS to Supabase** integration sends production events for Sill iOS to `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook`.
+2. Keep a separate random 32-byte secret in Supabase as `REVENUECAT_WEBHOOK_SECRET`. For rotation, update the RevenueCat authorization header to `Bearer <secret>` and the Supabase secret together. Keep this value out of the app and shell arguments.
+3. The server re-reads the subscriber before it writes. The Supabase setting `REVENUECAT_SECRET_API_KEY` keeps its historical name and holds the Sill iOS public SDK key for [RevenueCat's v1 subscriber lookup](https://www.revenuecat.com/docs/customers/customer-info#getting-subscription-status-via-the-rest-api). This operation needs no project-wide secret key.
+4. The RevenueCat dashboard test returned HTTP 200 with `{"status":"ignored","reason":"sandbox"}`. This confirms authenticated delivery to Supabase. Verify a real production entitlement separately.
 
 ## 6. Sandbox testing
 
 1. In App Store Connect: Users and Access, then Sandbox, create a sandbox tester.
 2. On a device: Settings, then Developer (or App Store), then Sandbox Account, sign in.
-3. Run a debug build, buy a package, and confirm `isPremium` turns true.
+3. Run a TestFlight build with the Apple SDK key, buy a package, and confirm `isPremium` turns true. Debug uses the Test Store by default.
 4. Test Restore on a fresh install.
 5. Sandbox renewals are fast (a month lasts minutes), so you can watch expiry.
 

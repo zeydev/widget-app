@@ -10,7 +10,10 @@ checker rules live in one place, not in the functions.
 Both functions require `POST` and `Authorization: Bearer <user JWT>`. The
 gateway verifies the JWT (`verify_jwt = true` in `supabase/config.toml`), and
 the handler calls `auth.getUser` again so a deleted account is rejected.
-Anonymous device sessions are accepted. A user with no credits gets 402.
+Anonymous device sessions are accepted. Both endpoints require the caller's
+active production `premium` row in `user_entitlements_active`. The RevenueCat
+webhook derives it from `sill_pro`. App Store sandbox and Test Store purchases
+do not grant production server access. Generation also requires credits.
 
 `generate-widget` body:
 
@@ -42,8 +45,10 @@ Errors are short JSON with no stack traces:
 | 400 | `{"error": "invalid_design", "issues": [...]}` | `current` fails the checker |
 | 401 | `{"error": "unauthorized"}` | Missing or invalid JWT |
 | 402 | `{"error": "out_of_credits"}` | Balance is 0 |
+| 403 | `{"error": "subscription_required"}` | No active production plan |
 | 429 | `{"error": "rate_limited", "retry_after": 42}` | Over the rate limit |
 | 503 | `{"error": "provider_not_configured"}` | `SILL_PROVIDER` has no implementation |
+| 503 | `{"error": "entitlement_unavailable"}` | The service could not check access |
 | 503 | `{"error": "server_not_configured"}` | Missing `SUPABASE_URL` or service role key |
 
 A successful call returns `text/event-stream`. Each event has an event name and

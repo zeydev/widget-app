@@ -10,14 +10,11 @@ import UniformTypeIdentifiers
 /// the Shortcut path (`sill://feed/...`) for people who arrive from
 /// the share sheet instead.
 final class ShareViewController: UIViewController {
-    private var sharedText: String?
-
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
         loadSharedText { text in
-            self.sharedText = text
-            DispatchQueue.main.async { self.finish() }
+            Task { @MainActor in await self.finish(text) }
         }
     }
 
@@ -41,10 +38,11 @@ final class ShareViewController: UIViewController {
         }
     }
 
-    private func finish() {
+    private func finish(_ sharedText: String?) async {
         defer { extensionContext?.completeRequest(returningItems: nil, completionHandler: nil) }
         guard let text = sharedText, !text.isEmpty,
               let appGroup = Bundle.main.object(forInfoDictionaryKey: "AppGroupID") as? String,
+              (await WidgetAccessRule.current(appGroup: appGroup)).allowsDesign(at: .now),
               let store = FeedStore(appGroup: appGroup),
               let designStore = DesignStore(appGroup: appGroup),
               let index = designStore.readIndex()

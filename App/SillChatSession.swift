@@ -358,6 +358,7 @@ final class SillChatSession {
     }
 
     private func reserveAllowance(for action: BuildAllowanceAction) -> AllowanceStart {
+        if let billing, !testOptions.enabled, !billing.isPremium { return .blocked }
         guard let allowance, let billing else { return .allowed(nil) }
         guard let decision = allowance.reserve(action: action, billing: billing) else {
             adoptAllowanceStatus()
@@ -461,6 +462,10 @@ final class SillChatSession {
             do {
                 try await Task.sleep(for: delay)
                 try Task.checkCancellation()
+                if let billing, !testOptions.enabled, !billing.isPremium {
+                    stop()
+                    return
+                }
                 if let asyncGenerator {
                     await deliverRemote(turn, using: asyncGenerator)
                 } else {
@@ -722,6 +727,7 @@ final class SillChatSession {
 
 struct SillUITestOptions {
     let enabled: Bool
+    let bypassSubscriptionForUITests: Bool
     let keepLibrary: Bool
     let failOnce: Bool
     let slowGeneration: Bool
@@ -742,6 +748,7 @@ struct SillUITestOptions {
         enabled = false
         #endif
         keepLibrary = enabled && arguments.contains("-sill-ui-keep-library")
+        bypassSubscriptionForUITests = enabled && !arguments.contains("-sill-ui-require-subscription")
         failOnce = enabled && arguments.contains("-sill-ui-fail-once")
         slowGeneration = enabled && arguments.contains("-sill-ui-slow-generation")
         reduceTransparency = enabled && arguments.contains("-sill-ui-reduce-transparency")

@@ -3,14 +3,26 @@ import XCTest
 /// First-run onboarding smoke flow: intro, sentence, size, prompt, build,
 /// preview, paywall, placement, then the saved library row.
 ///
-/// The paywall is hard. UI tests run without RevenueCat keys, so they leave it
-/// through "Continue without a plan", which only debug and TestFlight builds
-/// without a store have. `FirstRunRulesTests` and `PaywallPlanTests` cover the
-/// rules; a purchase needs the live store.
+/// Only isolated Debug UI tests can bypass the store. Exercise the real
+/// missing-store behavior separately on fresh and returning launches.
 final class SillOnboardingUITests: XCTestCase {
     override func setUpWithError() throws {
         try super.setUpWithError()
         continueAfterFailure = false
+    }
+
+    func testMissingStoreBlocksNewAndReturningUsers() {
+        for flags in [["-sill-ui-onboarding", "-sill-ui-reset-gates"], []] {
+            let app = sillLaunchApp(extraArguments: flags + ["-sill-ui-require-subscription"])
+            let retry = app.buttons["Try again"]
+            XCTAssertTrue(retry.waitForExistence(timeout: 10))
+            retry.tap()
+            XCTAssertTrue(app.staticTexts["Purchases are unavailable right now."].waitForExistence(timeout: 5))
+            for id in [SillID.firstRunGetStarted, SillID.openSettings, SillID.createWidgetTopEmpty, SillID.paywallContinueFree] {
+                XCTAssertFalse(app.descendants(matching: .any)[id].exists)
+            }
+            app.terminate()
+        }
     }
 
     func testFirstRunOnboardingBuildsSavesAndFinishesFree() {

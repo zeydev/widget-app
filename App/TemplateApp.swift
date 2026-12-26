@@ -222,7 +222,8 @@ struct TemplateApp: App {
     var body: some Scene {
         WindowGroup {
             if let library {
-                libraryRoot(library)
+                accessRoot(library)
+                    .id(account?.userId)
                     .environment(analytics)
                     .environment(\.theme, SillTheme())
                     .tint(SillTheme().accent)
@@ -239,6 +240,7 @@ struct TemplateApp: App {
                                 if let billing, billing.checkoutReady {
                                     try? await billing.refreshCustomerInfo()
                                 }
+                                guard canUseApp else { return }
                                 // Location first: weather may follow it.
                                 await locationFetcher?.refreshAll()
                                 await weatherFetcher?.refreshAll()
@@ -255,15 +257,29 @@ struct TemplateApp: App {
                             }
                         }
                     }
-                    .onChange(of: account?.userId, initial: true) { _, userId in
+                    .onChange(of: account?.userId, initial: true) { previous, userId in
                         analytics.update(account: account, config: loadedConfig, owner: userId)
-                        Task { @MainActor in _ = await billing?.identify(userId: userId) }
+                        // Checkout prepares the device session and identifies its
+                        // owner. Invalidate the previous widget grant immediately.
+                        if previous != userId {
+                            if previous != nil {
+                                pendingWidgetID = nil
+                                router.pausedWidgetID = nil
+                            }
+                            shareAccess(canUseApp ? billing?.entitlementStatus : nil)
+                            if userId == nil {
+                                Task { @MainActor in _ = await billing?.identify(userId: nil) }
+                            }
+                        }
                     }
                     .onChange(of: billing?.entitlementStatus, initial: true) { _, status in
-                        shareAccess(status)
+                        if status != nil || billing?.isConfigured != true || account?.userId == nil {
+                            shareAccess(status)
+                        }
                         dropTrialReminder(status)
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sillAccessGranted)) { _ in
+                        guard canUseApp else { return }
                         Task { @MainActor in
                             await healthFetcher?.refreshAll()
                             await calendarFetcher?.refreshAll()
@@ -278,6 +294,7 @@ struct TemplateApp: App {
                         }
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sillHealthRefreshRequested)) { _ in
+                        guard canUseApp else { return }
                         Task { @MainActor in
                             let report = await healthFetcher?.refreshAll()
                             if report.map({ !$0.succeededWidgetIDs.isEmpty }) ?? false {
@@ -350,6 +367,29 @@ struct TemplateApp: App {
         #endif
     }
 
+    private var canUseApp: Bool {
+        // SillUITestOptions.enabled is compiled out in Release and TestFlight.
+        testOptions.bypassSubscriptionForUITests || billing?.allowsAccess(for: account?.userId) == true
+    }
+
+    /// Mount the entire navigation and presentation tree only after RevenueCat
+    /// grants access. A sheet, saved onboarding flag or URL cannot bypass this.
+    @ViewBuilder
+    private func accessRoot(_ library: WidgetLibrary) -> some View {
+        if canUseApp {
+            libraryRoot(library)
+        } else {
+            let service = billing ?? fallbackBilling
+            SillStoreScreen(
+                billing: service,
+                prepare: { await SillPurchaseIdentity.prepare(account: account, billing: service) },
+                onClose: nil,
+                // Only the observed entitlement above opens the app.
+                onPurchased: {}
+            )
+        }
+    }
+
     @ViewBuilder
     private func libraryRoot(_ library: WidgetLibrary) -> some View {
         #if DEBUG
@@ -395,6 +435,7 @@ struct TemplateApp: App {
         case let .paused(id):
             router.pausedWidgetID = id
         case let .feed(widgetID):
+            guard canUseApp else { return }
             handleFeedURL(url, widgetID: widgetID)
         case .library, .paywall:
             break
@@ -408,12 +449,12 @@ struct TemplateApp: App {
         Task { _ = await Notify.cancel(ids: [SillTrialReminder.id]) }
     }
 
-    /// Tells the placed widgets what RevenueCat said. Nil means unknown, and
-    /// unknown leaves the last answer alone.
+    /// A change of owner must also invalidate the extension's previous grant.
     private func shareAccess(_ status: EntitlementStatus?) {
-        guard let status, let store = WidgetAccessStore(appGroup: Bundle.main.appGroupID) else { return }
+        guard !testOptions.enabled, let store = WidgetAccessStore(appGroup: Bundle.main.appGroupID) else { return }
         let changed = try? store.save(WidgetAccessRecord(
-            isActive: status.isActive, expiresAt: status.expiresAt, checkedAt: status.checkedAt
+            isActive: status?.isActive == true && canUseApp,
+            expiresAt: status?.expiresAt, checkedAt: status?.checkedAt ?? .now
         ))
         if changed == true { WidgetBridge.reload() }
     }

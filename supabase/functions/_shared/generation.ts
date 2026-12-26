@@ -1,7 +1,7 @@
 // Shared request handler for generate-widget and edit-widget.
 //
 // Both functions run the same pipeline: POST + user JWT, validate the body at
-// the trust boundary, pick a provider, consume one credit, stream SSE events
+// the trust boundary, verify Sill Pro, pick a provider, consume one credit, stream SSE events
 // from ai/generate.ts, refund a credit when generation fails before any model
 // output, and mark the usage row. Prompts and designs are user content, so
 // they are never logged.
@@ -34,6 +34,7 @@ export type CreditResult = {
  */
 export type GenerationStore = {
   authenticate(token: string): Promise<Caller | null>;
+  hasActivePlan(userId: string): Promise<boolean>;
   consumeCredit(userId: string, kind: GenerationKind): Promise<CreditResult>;
   refundCredit(userId: string): Promise<void>;
   markUsage(usageId: number, ok: boolean): Promise<void>;
@@ -128,6 +129,15 @@ export function createSupabaseStore(admin: SupabaseClient): GenerationStore {
       const { data, error } = await admin.auth.getUser(token);
       if (error || !data?.user?.id) return null;
       return { id: data.user.id.toLowerCase() };
+    },
+
+    async hasActivePlan(userId) {
+      // The webhook maps production sill_pro to premium. This view computes
+      // expiry at query time even if the expiration webhook hasn't arrived.
+      const { data, error } = await admin.from("user_entitlements_active")
+        .select("is_active").eq("user_id", userId).eq("entitlement_id", "premium").maybeSingle();
+      if (error) throw new Error("entitlement check failed");
+      return data?.is_active === true;
     },
 
     async consumeCredit(userId, kind) {
@@ -374,7 +384,6 @@ export function createGenerationHandler(
     } catch {
       return json(503, { error: "auth_unavailable" });
     }
-    // Every device signs in anonymously; credits are what bound spending.
     if (!caller) return json(401, { error: "unauthorized" });
 
     const text = await request.text().catch(() => null);
@@ -394,6 +403,13 @@ export function createGenerationHandler(
     const now = clock();
     const validation = validate(kind, raw, now);
     if (!validation.ok) return validation.response;
+
+    // A valid device session or a remaining credit alone cannot authorize a build.
+    try {
+      if (!(await store.hasActivePlan(caller.id))) return json(403, { error: "subscription_required" });
+    } catch {
+      return json(503, { error: "entitlement_unavailable" });
+    }
 
     const provider = options.provider !== undefined
       ? options.provider

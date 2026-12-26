@@ -17,8 +17,8 @@ private enum SillOnboardingStep: Int {
 /// then an optional trial reminder. It reuses the real chat session, billing
 /// and add-to-Home-Screen guide.
 ///
-/// The paywall is hard: the first widget and three changes are free, and the
-/// library opens only once a plan is active. `FirstRunRules` decides that.
+/// The app checks access before mounting this flow. The in-flow paywall
+/// remains available for developer previews and isolated UI tests.
 struct SillOnboardingFlow: View {
     let testOptions: SillUITestOptions
     let billing: BillingService
@@ -91,11 +91,6 @@ struct SillOnboardingFlow: View {
             // Paid for already: a finished change goes straight to the library.
             if savedWidgetID != nil { _ = save(session) } else { onDraft(session) }
         }
-        .onChange(of: billing.isPremium) { _, isPremium in
-            // A plan that turns up late: a slow answer at launch, or a restore.
-            // Once there is a widget, the paywall moves on by itself.
-            if isPremium, simulation == nil, !isReplay, session == nil { onComplete() }
-        }
         .onDisappear { session?.stop() }
     }
 
@@ -127,7 +122,7 @@ struct SillOnboardingFlow: View {
         case .welcome:
             SillOnboardingWelcomeView(
                 onContinue: { go(.sentence) },
-                onRestore: restore,
+                onSkip: isPremium ? onComplete : nil,
                 onDeveloper: onDeveloper
             )
 
@@ -151,7 +146,6 @@ struct SillOnboardingFlow: View {
                 prompt: $promptText,
                 sizeTitle: sizeChoice.title,
                 privacyURL: privacyURL,
-                offersTrial: offersTrial,
                 onBack: { go(.size) },
                 onSend: startBuild
             )
@@ -232,22 +226,13 @@ struct SillOnboardingFlow: View {
             ),
             moment: moment,
             onPurchased: planStarted,
-            onContinueFree: allowsNoStore ? planStarted : nil,
+            onContinueFree: testOptions.enabled ? planStarted : nil,
             closeSymbol: "chevron.left",
             preparePurchase: {
                 await SillPurchaseIdentity.prepare(account: account, billing: billing)
             },
             simulation: simulation
         )
-    }
-
-    /// Test builds without a store key can still reach the library.
-    private var allowsNoStore: Bool {
-        #if DEBUG || SILL_TESTFLIGHT
-        return !billing.isConfigured
-        #else
-        return false
-        #endif
     }
 
     /// Back leads only to the person's own widget. A reopened Sill has nothing
@@ -302,11 +287,9 @@ struct SillOnboardingFlow: View {
             return
         }
         let draft = simulation == nil ? SillOnboardingDraft.load() : nil
-        switch FirstRunRules.start(hasDraft: draft != nil, isPremium: isPremium, isReplay: isReplay || simulation != nil) {
+        switch FirstRunRules.start(hasDraft: draft != nil, isPremium: isPremium) {
         case .intro:
             break
-        case .library:
-            onComplete()
         case .waiting, .place:
             guard let draft else { return }
             adopt(SillChatSession(draft: draft, testOptions: testOptions, billing: billing, allowance: allowance))
@@ -325,6 +308,7 @@ struct SillOnboardingFlow: View {
     }
 
     private func startBuild() {
+        guard isPremium || simulation != nil || testOptions.enabled else { return }
         let trimmed = promptText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         if simulation == nil, !isReplay { Telemetry.capture(SillEvent.onboardingStarted) }
@@ -376,7 +360,8 @@ struct SillOnboardingFlow: View {
             savedWidgetID = "simulated"
             return true
         }
-        guard let saved = commitWidget(session, savedWidgetID) else { return false }
+        guard isPremium || testOptions.enabled,
+              let saved = commitWidget(session, savedWidgetID) else { return false }
         savedWidgetID = saved.id
         savedWidgetName = saved.name
         return true
@@ -391,24 +376,6 @@ struct SillOnboardingFlow: View {
             session.send()
         } else {
             go(.place)
-        }
-    }
-
-    private func restore() async -> String? {
-        guard simulation == nil else { return BillingError.nothingToRestore.localizedDescription }
-        Telemetry.capture(SillEvent.restoreStarted)
-        guard await SillPurchaseIdentity.prepare(account: account, billing: billing) else {
-            Telemetry.capture(SillEvent.restoreFailed)
-            return BillingError.identityNotReady.localizedDescription
-        }
-        do {
-            try await billing.restore()
-            Telemetry.capture(SillEvent.restored)
-            onComplete()
-            return nil
-        } catch {
-            Telemetry.capture(error as? BillingError == .nothingToRestore ? SillEvent.restoreEmpty : SillEvent.restoreFailed)
-            return error.localizedDescription
         }
     }
 

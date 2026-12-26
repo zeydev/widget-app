@@ -1,5 +1,17 @@
 import Foundation
 
+/// A RevenueCat answer for one customer. The SDK may return an older cached
+/// answer, so a known end date is also a deadline for access.
+public struct EntitlementStatus: Equatable, Sendable {
+    public let isActive: Bool
+    public let expiresAt: Date?
+    public let checkedAt: Date
+
+    func isCurrent(at now: Date) -> Bool {
+        isActive && (expiresAt.map { $0 > max(now, checkedAt) } ?? true)
+    }
+}
+
 /// Three-state trial eligibility. Pure, so it can be unit tested without the SDK.
 public enum TrialEligibility: Equatable, Sendable {
     case eligible, ineligible, unknown
@@ -10,6 +22,14 @@ public enum TrialEligibility: Equatable, Sendable {
 }
 
 public enum BillingRules {
+    static func allowsAccess(
+        status: EntitlementStatus?, customerID: String?, userID: String?,
+        standaloneTestStore: Bool, now: Date
+    ) -> Bool {
+        guard let customerID, !customerID.isEmpty, status?.isCurrent(at: now) == true else { return false }
+        return standaloneTestStore || customerID == userID
+    }
+
     /// Test Store keys start with "test_". Release builds must refuse them.
     /// Trim first: a stray space from a hand-edited xcconfig must not slip a
     /// test key past this check.

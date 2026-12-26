@@ -138,6 +138,14 @@ struct SillRootScreen: View {
             openPausedWidget()
         }
         .onChange(of: pausedWidgetID) { _, _ in openPausedWidget() }
+        .onDisappear {
+            // A presented sheet can also hide the root. Only cancel work
+            // when the current customer has actually lost access.
+            guard !testOptions.enabled,
+                  !billing.allowsAccess(for: settingsEnvironment?.account.userId) else { return }
+            session?.stop()
+            drafts.forEach { $0.stop() }
+        }
         .onChange(of: billing.hasLoadedEntitlement) { _, _ in openPausedWidget() }
         .fullScreenCover(item: $planRequest) { request in
             PaywallScreen(
@@ -461,10 +469,9 @@ struct SillRootScreen: View {
 
     // MARK: Plan
 
-    /// Runs an action that needs a plan, or shows the paywall instead. Looking
-    /// at widgets, renaming and deleting stay free.
+    /// Recheck before starting a new action as an entitlement may just have expired.
     private func withPlan(for widget: SavedWidget? = nil, _ action: () -> Void) {
-        guard FirstRunRules.libraryNeedsPlan(
+        guard !testOptions.enabled, FirstRunRules.libraryNeedsPlan(
             isConfigured: billing.isConfigured,
             hasLoaded: billing.hasLoadedEntitlement,
             isPremium: billing.isPremium

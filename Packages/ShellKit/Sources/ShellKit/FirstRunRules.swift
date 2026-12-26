@@ -4,7 +4,7 @@ import Foundation
 /// the hard paywall can be tested without a store or a view. `isPremium` must
 /// always come from `BillingService`.
 public enum FirstRunRules {
-    /// Changes to the first widget before a plan is needed.
+    /// Change limit in the developer's simulated onboarding flow only.
     public static let freeChanges = 3
 
     public enum Start: Equatable, Sendable {
@@ -14,15 +14,12 @@ public enum FirstRunRules {
         case waiting
         /// Paid, with a built widget that is not in the library yet.
         case place
-        /// Paid, for example after a reinstall. Nothing to sell or teach.
-        case library
     }
 
-    /// - Parameter isReplay: Someone asked to see onboarding again, so having a
-    ///   plan does not skip it.
-    public static func start(hasDraft: Bool, isPremium: Bool, isReplay: Bool = false) -> Start {
+    /// Paying at the app entrance must not skip the first widget walkthrough.
+    public static func start(hasDraft: Bool, isPremium: Bool) -> Start {
         if hasDraft { return isPremium ? .place : .waiting }
-        return isPremium && !isReplay ? .library : .intro
+        return .intro
     }
 
     public enum ChatExit: Equatable, Sendable { case prompt, stay, library }
@@ -38,9 +35,8 @@ public enum FirstRunRules {
         !isPremium && changes >= freeChanges
     }
 
-    /// Whether making, changing and placing widgets needs a plan. An answer
-    /// that has not arrived never locks out someone who may have paid.
+    /// A missing configuration or pending check cannot authorize an action.
     public static func libraryNeedsPlan(isConfigured: Bool, hasLoaded: Bool, isPremium: Bool) -> Bool {
-        isConfigured && hasLoaded && !isPremium
+        !isConfigured || !hasLoaded || !isPremium
     }
 }

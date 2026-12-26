@@ -1,0 +1,48 @@
+import Foundation
+import XCTest
+@testable import BillingKit
+
+final class SubscriptionAccessTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func allows(
+        _ status: EntitlementStatus?, customer: String? = "a", user: String? = "a",
+        standalone: Bool = false, at date: Date? = nil
+    ) -> Bool {
+        BillingRules.allowsAccess(
+            status: status, customerID: customer, userID: user,
+            standaloneTestStore: standalone, now: date ?? now
+        )
+    }
+
+    func testOnlyCurrentOwnerCanUseActiveEntitlement() {
+        let paid = EntitlementStatus(isActive: true, expiresAt: now.addingTimeInterval(60), checkedAt: now)
+        XCTAssertTrue(allows(paid))
+        XCTAssertFalse(allows(paid, customer: nil))
+        XCTAssertFalse(allows(paid, user: nil))
+        XCTAssertFalse(allows(paid, customer: nil, user: nil))
+        XCTAssertFalse(allows(paid, customer: "", user: ""))
+        XCTAssertFalse(allows(paid, user: "b"))
+        XCTAssertFalse(allows(nil))
+    }
+
+    func testExpiredTrialRelocksEvenIfTheSDKStillHasACachedGrant() {
+        let expiry = now.addingTimeInterval(60)
+        let trial = EntitlementStatus(isActive: true, expiresAt: expiry, checkedAt: now)
+        XCTAssertTrue(allows(trial, at: expiry.addingTimeInterval(-1)))
+        XCTAssertFalse(allows(trial, at: expiry))
+        XCTAssertFalse(allows(trial, at: expiry.addingTimeInterval(1)))
+        let renewed = EntitlementStatus(isActive: true, expiresAt: expiry.addingTimeInterval(60), checkedAt: expiry)
+        XCTAssertTrue(allows(renewed, at: expiry))
+        XCTAssertFalse(allows(.init(isActive: false, expiresAt: expiry, checkedAt: now)))
+        XCTAssertFalse(allows(.init(isActive: true, expiresAt: expiry, checkedAt: expiry)))
+    }
+
+    func testStandaloneTestStoreStillRequiresACustomerAndAnActiveGrant() {
+        let active = EntitlementStatus(isActive: true, expiresAt: nil, checkedAt: now)
+        XCTAssertTrue(allows(active, user: nil, standalone: true))
+        XCTAssertFalse(allows(active, customer: nil, user: nil, standalone: true))
+        XCTAssertFalse(allows(nil, user: nil, standalone: true))
+        XCTAssertFalse(allows(.init(isActive: false, expiresAt: nil, checkedAt: now)))
+    }
+}

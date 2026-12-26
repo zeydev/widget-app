@@ -75,7 +75,9 @@ public struct WidgetButtonIntent: AppIntent {
     // VERIFY: WidgetKit reloads the timeline when perform returns; confirm
     // on device that the redrawn widget shows the new state.
     public func perform() async throws -> some IntentResult {
-        guard let store = WidgetStateStore(appGroup: Bundle.main.appGroupID) else {
+        let appGroup = Bundle.main.appGroupID
+        guard !(await WidgetAccessRule.current(appGroup: appGroup)).isPaused,
+              let store = WidgetStateStore(appGroup: appGroup) else {
             return .result()
         }
         perform(store: store, now: .now)

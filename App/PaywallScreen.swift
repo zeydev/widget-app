@@ -98,7 +98,6 @@ struct PaywallScreen: View {
 
     private var rows: [PaywallPlan.Row] { plan?.subscriptionRows ?? [] }
     private var selectedRow: PaywallPlan.Row? { rows.first { $0.id == selectedId } }
-    private var offersTrial: Bool { rows.contains { $0.trialText != nil } }
     /// Active subscribers from Settings see "Your plan."; simulation covers
     /// both directions without a real purchase.
     private var isManagingPlan: Bool {
@@ -267,7 +266,6 @@ struct PaywallScreen: View {
                 } else {
                     offerSection
                 }
-                messageText
             }
             .padding(.horizontal, 24)
         } else {
@@ -283,6 +281,7 @@ struct PaywallScreen: View {
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.danger)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 10)
                 .accessibilityIdentifier("paywall-message")
@@ -403,7 +402,7 @@ struct PaywallScreen: View {
             return pauses ? "Your plan ended, so your widgets are paused. They are all still here."
                 : "Your plan ended. Your widgets are all still here."
         }
-        return "Start \(offersTrial ? "your free trial" : "a plan") to put it on your Home Screen and make more."
+        return "Start \(selectedRow?.trialText != nil ? "your free trial" : "a plan") to put it on your Home Screen and make more."
     }
 
     /// The paywall may only promise a pause while widgets really pause.
@@ -719,10 +718,6 @@ struct PaywallScreen: View {
     // MARK: Trial timeline
 
     private func timelineContent(_ row: PaywallPlan.Row) -> some View {
-        let now = Date.now
-        let calendar = Calendar.current
-        let endDate = row.trialPeriod?.endDate(from: now, calendar: calendar)
-        let reminderDate = row.trialPeriod?.reminderDate(from: now, calendar: calendar)
         let name = hero.map { widgetName($0.design) } ?? "your widgets"
 
         return VStack(alignment: .leading, spacing: 0) {
@@ -738,18 +733,16 @@ struct PaywallScreen: View {
                     detail: "Put \(name) on your Home Screen and make more. Nothing is charged.",
                     showsLine: true
                 )
-                if let reminderDate {
+                if let renewalTitle = row.trialRenewalTitle {
                     timelineStep(
                         symbol: "bell",
-                        title: timelineDate(reminderDate),
-                        detail: "We remind you that the trial is ending, if you allow notifications.",
+                        title: "Before your trial ends",
+                        detail: "You can set a reminder after checkout if you allow notifications.",
                         showsLine: true
                     )
-                }
-                if let endDate {
                     timelineStep(
                         symbol: "creditcard",
-                        title: timelineDate(endDate),
+                        title: renewalTitle,
                         detail: timelinePlanCopy(for: row),
                         showsLine: false
                     )
@@ -769,8 +762,6 @@ struct PaywallScreen: View {
                 .foregroundStyle(theme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 24)
-
-            messageText
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 10)
@@ -807,10 +798,6 @@ struct PaywallScreen: View {
             .padding(.bottom, showsLine ? 28 : 0)
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private func timelineDate(_ date: Date) -> String {
-        date.formatted(.dateTime.weekday(.wide).month(.wide).day())
     }
 
     private func timelinePlanCopy(for row: PaywallPlan.Row) -> String {
@@ -860,6 +847,10 @@ struct PaywallScreen: View {
     @ViewBuilder private var footer: some View {
         if !showsPremium && !isManagingPlan {
             VStack(spacing: 0) {
+                // Keep checkout errors with the controls, outside the scrolling hero.
+                if message != nil, !rows.isEmpty {
+                    messageText.padding(.bottom, 10)
+                }
                 if showsPlans, !rows.isEmpty { plansGrid }
 
                 if let row = selectedRow {

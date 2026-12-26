@@ -29,6 +29,27 @@ final class SillOnboardingUITests: XCTestCase {
         assertLocked(app)
     }
 
+    func testRestoreMessageStaysVisibleAbovePlansAndTrialUsesDuration() {
+        let app = sillLaunchApp()
+        sillTap(app, SillID.openSettings)
+        sillTap(app, "open-developer")
+        sillTap(app, "simulate-waiting-paywall")
+        sillTap(app, "paywall-restore")
+        let message = sillWaitFor(app, "paywall-message")
+        let yearly = sillWaitFor(app, SillID.paywallPlanAnnual)
+        XCTAssertEqual(message.label, "No previous purchase was found.")
+        XCTAssertTrue(app.frame.contains(message.frame))
+        XCTAssertLessThanOrEqual(message.frame.maxY, yearly.frame.minY)
+        sillTap(app, SillID.paywallPlanMonthly)
+        XCTAssertFalse(message.exists)
+        sillTap(app, SillID.paywallPurchase)
+        let renewal = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH %@", "After 7 days")
+        ).firstMatch
+        XCTAssertTrue(renewal.waitForExistence(timeout: 5))
+        XCTAssertEqual(sillWaitFor(app, SillID.paywallPurchase).label, "Start 7-day free trial")
+    }
+
     private func assertLocked(_ app: XCUIApplication) {
         sillWaitFor(app, SillID.paywall)
         let retry = app.buttons["Try again"]

@@ -88,6 +88,8 @@ Other tables: `profiles(id uuid pk references auth.users, display_name text, cre
 
 ## Accepted changes after the build
 
+- `PaywallPlan.Row.trialRenewalTitle` describes the selected eligible offer by duration. Apple determines the actual expiry at purchase, so calendar dates and reminders use the confirmed entitlement after checkout.
+
 - The owner restored the onboarding and paywall from PRs #78 and #82. The first unsaved widget and three changes are free. `FirstRunRules.start(hasDraft:isPremium:isReplay:)` resumes a waiting draft and skips onboarding for returning subscribers. Saving, placement and library access require an active `sill_pro` entitlement for the current customer, including trial access. Only isolated Debug UI tests can bypass checkout. Starting an anonymous Supabase session must preserve the preview and its pending edits.
 - The Apple offering has monthly and yearly plans. Lifetime remains in the Test Store only. `WidgetAccessRule.current(appGroup:)` requires an active RevenueCat snapshot for placed widgets, Shortcuts, the share extension and interactive actions. A verified renewal of an existing Sill subscription may extend its display period. An absent or inactive snapshot pauses access. The snapshot cannot unlock the app.
 - Direct Supabase generation and editing require an active production `premium` row for the authenticated caller before spending credits. This protects the service independently of the iOS paywall. Sandbox purchases stay isolated from production.

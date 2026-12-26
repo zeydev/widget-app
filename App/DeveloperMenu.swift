@@ -55,6 +55,7 @@ struct DeveloperMenu: View {
                     Button("Onboarding: place the widget") { simulate(.onboarding(PaywallSimulation(opens: .placement))) }
                     Button("Paywall: out of free changes") { simulate(.paywall(.keepChanging)) }
                     Button("Paywall: reopened without a plan") { simulate(.paywall(.waiting)) }
+                        .accessibilityIdentifier("simulate-waiting-paywall")
                     Button("Paywall: plan ended") { simulate(.paywall(.ended)) }
                     Button("Your plan: yearly active") { simulate(.planSwitch("simulated.annual")) }
                     Button("Your plan: monthly active") { simulate(.planSwitch("simulated.monthly")) }

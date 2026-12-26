@@ -306,7 +306,8 @@ public final class BillingService {
         if let previous = entitlementStatus, previous.checkedAt > info.requestDate { return }
         let status = EntitlementStatus(
             isActive: entitlement?.isActive == true, expiresAt: entitlement?.expirationDate,
-            checkedAt: info.requestDate
+            checkedAt: info.requestDate,
+            renewalCancelled: entitlement?.unsubscribeDetectedAt != nil && entitlement?.willRenew == false
         )
         entitlementStatus = status
         activeProductId = Self.resolvedActiveProductId(

@@ -426,10 +426,11 @@ struct TemplateApp: App {
         }
     }
 
-    /// A trial that became a paid plan, or ended, needs no reminder. Without an
+    /// A canceled, converted or ended trial needs no reminder. Without an
     /// end date the answer only means "not signed in yet".
     private func dropTrialReminder(_ status: EntitlementStatus?) {
-        guard let status, billing?.premiumPhase != .trial, status.expiresAt != nil || status.isActive else { return }
+        guard let status, status.renewalCancelled || billing?.premiumPhase != .trial,
+              status.expiresAt != nil || status.isActive else { return }
         Task { _ = await Notify.cancel(ids: [SillTrialReminder.id]) }
     }
 

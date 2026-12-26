@@ -88,6 +88,8 @@ Other tables: `profiles(id uuid pk references auth.users, display_name text, cre
 
 ## Accepted changes after the build
 
+- `BillingKit.EntitlementStatus` carries RevenueCat's confirmed cancellation state for plan details and trial reminder cleanup. Cancellation alone never revokes access before expiry.
+
 - `PaywallPlan.Row.trialRenewalTitle` describes the selected eligible offer by duration. Apple determines the actual expiry at purchase, so calendar dates and reminders use the confirmed entitlement after checkout.
 
 - The owner restored the onboarding and paywall from PRs #78 and #82. The first unsaved widget and three changes are free. `FirstRunRules.start(hasDraft:isPremium:isReplay:)` resumes a waiting draft and skips onboarding for returning subscribers. Saving, placement and library access require an active `sill_pro` entitlement for the current customer, including trial access. Only isolated Debug UI tests can bypass checkout. Starting an anonymous Supabase session must preserve the preview and its pending edits.

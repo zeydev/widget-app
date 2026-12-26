@@ -171,7 +171,10 @@ struct PaywallScreen: View {
         .accessibilityIdentifier("paywall")
         .interactiveDismissDisabled(working || onClose == nil)
         .sillScreen(analyticsScreen)
-        .sheet(isPresented: $showingCustomerCenter) {
+        .sheet(isPresented: $showingCustomerCenter, onDismiss: {
+            guard simulation == nil, let id = customerID, billing.checkoutCustomerID == id else { return }
+            Task { try? await billing.refreshCustomerInfo() }
+        }) {
             if let customerID {
                 SillCustomerCenter(billing: billing, customerID: customerID)
             }
@@ -566,6 +569,15 @@ struct PaywallScreen: View {
 
     // MARK: Your plan
 
+    private func planDetail(_ planSwitch: PlanSwitch) -> String {
+        guard simulation == nil, let end = billing.entitlementStatus?.cancelledAccessEnd(at: .now) else {
+            return planSwitch.activeDetail
+        }
+        let date = end.formatted(date: .long, time: .shortened)
+        let plan = billing.premiumPhase == .trial ? "trial" : "subscription"
+        return "\(planSwitch.current.title) \(plan) canceled. Access ends \(date)."
+    }
+
     private func planSwitchLayout(_ planSwitch: PlanSwitch) -> some View {
         VStack(spacing: 0) {
             header
@@ -574,10 +586,11 @@ struct PaywallScreen: View {
                     VStack(spacing: 0) {
                         headline("Your plan.")
                             .padding(.top, min(132, max(24, proxy.size.height * 0.17)))
-                        Text(planSwitch.activeDetail)
+                        Text(planDetail(planSwitch))
                             .font(theme.body(size: 17))
                             .foregroundStyle(theme.textMuted)
                             .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 10)
                         planSwitchGrid(planSwitch)
                             .padding(.top, 52)

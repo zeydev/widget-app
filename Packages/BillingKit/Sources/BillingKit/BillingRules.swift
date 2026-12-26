@@ -6,6 +6,19 @@ public struct EntitlementStatus: Equatable, Sendable {
     public let isActive: Bool
     public let expiresAt: Date?
     public let checkedAt: Date
+    /// Cancellation stops renewal. Access still lasts through the verified period.
+    public let renewalCancelled: Bool
+
+    init(isActive: Bool, expiresAt: Date?, checkedAt: Date, renewalCancelled: Bool = false) {
+        self.isActive = isActive
+        self.expiresAt = expiresAt
+        self.checkedAt = checkedAt
+        self.renewalCancelled = renewalCancelled
+    }
+
+    public func cancelledAccessEnd(at now: Date) -> Date? {
+        renewalCancelled && isCurrent(at: now) ? expiresAt : nil
+    }
 
     func isCurrent(at now: Date) -> Bool {
         isActive && (expiresAt.map { $0 > max(now, checkedAt) } ?? true)

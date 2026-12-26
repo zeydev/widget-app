@@ -409,7 +409,8 @@ struct SillOnboardingFlow: View {
 
     private func placed() {
         if simulation == nil { Telemetry.capture(SillEvent.placementReported) }
-        guard let expiry = trialExpiry,
+        guard simulation != nil || billing.entitlementStatus?.renewalCancelled != true,
+              let expiry = trialExpiry,
               let remindAt = TrialReminder.date(before: expiry, now: .now, calendar: .current)
         else {
             onComplete()

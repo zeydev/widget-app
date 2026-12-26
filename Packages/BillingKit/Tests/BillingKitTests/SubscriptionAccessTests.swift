@@ -5,6 +5,22 @@ import XCTest
 final class SubscriptionAccessTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
+    func testCancellationChangesTheDisplayedEndWithoutRevokingCurrentAccess() {
+        let end = now.addingTimeInterval(3600)
+        let canceled = EntitlementStatus(isActive: true, expiresAt: end, checkedAt: now, renewalCancelled: true)
+        XCTAssertEqual(canceled.cancelledAccessEnd(at: now), end)
+        XCTAssertTrue(allows(canceled))
+        XCTAssertFalse(allows(canceled, user: "other"))
+        XCTAssertFalse(allows(canceled, at: end))
+        XCTAssertNil(canceled.cancelledAccessEnd(at: end))
+        let resumed = EntitlementStatus(isActive: true, expiresAt: end, checkedAt: now)
+        XCTAssertNil(resumed.cancelledAccessEnd(at: now))
+        XCTAssertTrue(allows(resumed))
+        let revoked = EntitlementStatus(isActive: false, expiresAt: end, checkedAt: now, renewalCancelled: true)
+        XCTAssertNil(revoked.cancelledAccessEnd(at: now))
+        XCTAssertFalse(allows(revoked))
+    }
+
     private func allows(
         _ status: EntitlementStatus?, customer: String? = "a", user: String? = "a",
         standalone: Bool = false, at date: Date? = nil

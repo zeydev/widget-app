@@ -338,16 +338,18 @@ struct PaywallScreen: View {
     /// Gaps follow the approved 428pt Doop page; the final spacer absorbs
     /// extra height on larger phones.
     private var offerSection: some View {
-        VStack(spacing: 0) {
+        // Leave room for a one-line checkout error before scrolling is needed.
+        let compact = message != nil && !textSize.isAccessibilitySize
+        return VStack(spacing: 0) {
             if let hero {
                 heroTile(hero, isLarge: false)
                     .padding(.horizontal, 8)
-                    .padding(.top, 12)
+                    .padding(.top, compact ? 6 : 12)
             }
-            headline(moment == .keepChanging ? "Want more changes."
+            headline(moment == .keepChanging ? "Want more changes?"
                 : moment == .ready ? "Your widget is ready." : "Make any widget.")
-                .padding(.top, hero == nil ? 24 : 18)
-            VStack(alignment: .leading, spacing: 18) {
+                .padding(.top, compact ? 10 : (hero == nil ? 24 : 18))
+            VStack(alignment: .leading, spacing: compact ? 10 : 18) {
                 if moment == .keepChanging { changeRow }
                 benefitRow(
                     symbol: "iphone",
@@ -364,7 +366,7 @@ struct PaywallScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
-            .padding(.top, 16)
+            .padding(.top, compact ? 8 : 16)
             Spacer(minLength: 0)
         }
     }

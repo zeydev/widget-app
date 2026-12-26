@@ -50,6 +50,29 @@ final class SillOnboardingUITests: XCTestCase {
         XCTAssertEqual(sillWaitFor(app, SillID.paywallPurchase).label, "Start 7-day free trial")
     }
 
+    func testRestoreAfterFreeEditsKeepsTheErrorAndPlansSeparate() {
+        let app = sillLaunchApp()
+        sillTap(app, SillID.openSettings)
+        sillTap(app, "open-developer")
+        sillTap(app, "simulate-changes-paywall")
+        XCTAssertTrue(app.staticTexts["Want more changes?"].waitForExistence(timeout: 10))
+        sillTap(app, "paywall-restore")
+        let message = sillWaitFor(app, "paywall-message")
+        let yearly = sillWaitFor(app, SillID.paywallPlanAnnual)
+        XCTAssertTrue(app.frame.contains(message.frame))
+        XCTAssertLessThanOrEqual(message.frame.maxY, yearly.frame.minY)
+        // On a tall phone the entire combined benefit must fit above the error.
+        // Smaller screens and accessibility sizes intentionally scroll.
+        if app.frame.height >= 926, app.frame.width >= 428, sillScreenshotVariant != "accessibility" {
+            let detail = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label CONTAINS %@", "Any idea you can describe.")
+            ).firstMatch
+            XCTAssertTrue(detail.exists)
+            XCTAssertTrue(detail.isHittable)
+            XCTAssertLessThanOrEqual(detail.frame.maxY, message.frame.minY)
+        }
+    }
+
     private func assertLocked(_ app: XCUIApplication) {
         sillWaitFor(app, SillID.paywall)
         let retry = app.buttons["Try again"]

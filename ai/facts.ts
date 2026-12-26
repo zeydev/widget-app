@@ -158,7 +158,8 @@ const MUST_READ = new Set(["weather", "health", "calendar", "reminders", "contac
 export function factUseIssues(design: unknown, facts: Fact[]): Issue[] {
   const text = JSON.stringify(design ?? null);
   const issues: Issue[] = [];
-  for (const root of new Set(facts.filter((f) => f.from === "phone").map((f) => f.ref.split(".")[0]))) {
+  const phoneRoots = facts.filter((f) => f.from === "phone").flatMap((f) => f.ref.split(/\s*(?:,|;|\+|\band\b)\s*(?=[a-z_]+\.[A-Za-z])/).map((part) => part.split(".")[0].trim()));
+  for (const root of new Set(phoneRoots)) {
     if (MUST_READ.has(root) && !text.includes(`${root}.`)) {
       issues.push({ path: "layouts", code: "fact-unused", message: `Nothing reads ${root}.*, but the widget needs: ${facts.filter((f) => f.ref.startsWith(`${root}.`)).map((f) => f.need).join(", ")}.` });
     }

@@ -41,6 +41,7 @@ export function createCodexProvider(options: CodexOptions = {}): CodexProvider {
 
   return {
     name: "codex-cli",
+    supportsImages: false,
     model: selector,
     async *stream(request: StreamRequest): AsyncGenerator<string> {
       const workspace = await createCliWorkspace(cliWorkspaceRoot(), "codex");

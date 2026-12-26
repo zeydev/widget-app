@@ -108,3 +108,17 @@ test("a new widget is judged by the planner, a plain one being changed only when
     assert.equal(art, undefined);
   }
 });
+
+test("a stalled redraw is cancelled and leaves the original picture", async () => {
+  const f = fake({ plan: { ...PLAN, change: "draw" } });
+  const original = f.provider.stream.bind(f.provider);
+  let cancelled = false;
+  f.provider.stream = async function* (request) {
+    if (!request.system.startsWith("You draw")) return yield* original(request);
+    await new Promise<void>(resolve => request.signal!.addEventListener("abort", () => { cancelled = true; resolve(); }));
+  };
+  const current = { ...DESIGN, art: { small: svg("777777") } };
+  const { art } = await run(f, { current, mode: "edit", artBudgetMs: 50 });
+  assert.equal(cancelled, true);
+  assert.deepEqual(art, current.art);
+});

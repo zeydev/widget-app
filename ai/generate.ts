@@ -46,6 +46,8 @@ export type StreamRequest = {
 };
 
 export type Provider = {
+  /** False when the adapter cannot forward image parts. */
+  supportsImages?: boolean;
   name: string;
   stream(req: StreamRequest): AsyncIterable<string>;
 };
@@ -845,7 +847,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   };
   /** Only when there is a choice, and only while the build is still quick: the last version already answers the review. */
   const pickBest = async (candidates: unknown[]): Promise<{ index: number } | undefined> =>
-    options.judgeSelect && options.renderForReview && candidates.length > 1 && Date.now() - startedMs < 40_000
+    options.provider.supportsImages !== false && options.judgeSelect && options.renderForReview && candidates.length > 1 && Date.now() - startedMs < 40_000
       ? await judgeAmongVersions({ ...options, renderForReview: render }, candidates, sizes, now)
       : undefined;
 
@@ -931,10 +933,10 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       // Harmless in a saved design, but a new one would show a dead value or a repairable fault.
       const mustFix = !checked.ok || (faults.length > 0 && (fallback !== undefined || (checkerRepairs < 2 && attempt < 4)));
       const maxVisionRounds = Math.max(0, Math.floor(options.visionRounds ?? 1));
-      const canReview = !mustFix && !needsFit && attempt < 4 && options.visionRevise === true && options.renderForReview !== undefined &&
+      const canReview = options.provider.supportsImages !== false && !mustFix && !needsFit && attempt < 4 && options.visionRevise === true && options.renderForReview !== undefined &&
         visionRoundsDone < maxVisionRounds && !(fallback !== undefined && tooTall(checked) && !tooTall(fallback.check)) &&
-        // A second look is worth the wait only while the build is still quick.
-        (visionRoundsDone === 0 || Date.now() - startedMs < 40_000);
+        // Keep optional visual work within the same budget as judging.
+        Date.now() - startedMs < 40_000;
       // Most designs pass the fact check, so the review does not wait for it.
       const review = canReview ? startReview(parsed) : undefined;
       const same = JSON.stringify(parsed);

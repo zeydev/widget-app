@@ -11,6 +11,8 @@ import type { ToolModel } from "./providers/muse.ts";
 
 const INSTRUCTIONS = `You check a finished iPhone widget for invented facts. You get the user's request, what the designer was given, every piece of text and data typed into the widget, and the finished text of each size as it reads right now with the real values filled in.
 
+Distinguish literal copy from styling. "Large cream text Hello and a small gold star" asks for the word Hello and a visual star. Symbols and artwork do not appear in finished text. Never require style descriptions, icons or the widget's name as printed words. Check each size using the symbol and style evidence below.
+
 An invented fact is a specific value, name, event, time or status about the real world or about the user that is typed into the widget and is not in the request, not in what the designer was given, and not common knowledge that never changes.
 
 These are fine: anything in {{ }} that reads a live field (weather, web, health, calendar, date, state and so on), labels, headings, units, button text, "--", zero as a starting count, a goal or list the user gave, a quote, poem or word the request asks the widget to choose, general advice, layout numbers such as bar positions, and the date inside daysUntil("...") when it is a fixed holiday such as New Year or a date the user or the designer was given. If the request asks for an example or a mockup, everything is fine.
@@ -35,6 +37,10 @@ export function shownText(design: unknown): string[] {
     if ((node as { type?: unknown } | null)?.type === "logo") lines.push(`${path}: the real logo of ${(node as { name?: unknown }).name}`);
     if (Array.isArray(node)) return node.forEach((item, index) => walk(item, `${path}[${index}]`));
     if (node === null || typeof node !== "object") return;
+    const { type, name, color, font, fontSize } = node as Record<string, unknown>;
+    if (type === "symbol" || type === "text") {
+      lines.push(`${path} style: ${JSON.stringify({ type, name, color, font, fontSize })}`);
+    }
     for (const [key, value] of Object.entries(node)) {
       if (key === "value" || key === "label" || key === "progress") {
         if (typeof value === "string" || typeof value === "number") lines.push(`${path}.${key}: ${value}${typeof (node as { color?: unknown }).color === "string" ? ` [colour ${(node as { color: string }).color}]` : ""}`);
@@ -42,7 +48,8 @@ export function shownText(design: unknown): string[] {
       } else walk(value, `${path}.${key}`);
     }
   };
-  const { data, layouts, bindings } = (foldLogos(design) ?? {}) as Record<string, unknown>;
+  const { data, layouts, bindings, palette, paletteDark } = (foldLogos(design) ?? {}) as Record<string, unknown>;
+  if (palette) lines.push(`colours: ${JSON.stringify({ palette, paletteDark })}`);
   if (data !== undefined) lines.push(`data: ${JSON.stringify(data)}`);
   if (bindings !== undefined) lines.push(`live fields: ${JSON.stringify(bindings)}`);
   walk(layouts, "layouts");
@@ -120,4 +127,45 @@ export async function inventedFacts(input: {
     // ponytail: the provider already retried. An unreachable checker lets the design through.
     return [];
   }
+}
+
+/** Only a fully specified literal card can dispense with research and a semantic model.
+ * Unknown modifiers, follow-ups and dynamic requests take the ordinary path. */
+export function literalCard(input: { mode: string; prompt: string; current?: unknown; earlier?: string[]; sizes: string[] }) {
+  if (input.mode !== "create" || input.current != null || input.earlier?.length) return;
+  const prompt = input.prompt.trim().replace(/\s+/g, " ").replace(/^[\w-]+: /, "");
+  if (/\b(?:draw\w*|illustrat\w*|paint\w*|scen\w*|mascot|photo|artwork|poster|sketch|cartoon|image|picture)\b/i.test(prompt)) return;
+  const match = /^(?:(?:make|create|build) (?:me )?)?(?:a )?static (?:[\w-]+ ){0,3}(?:card|widget) with (?:[\w-]+ ){0,3}text (?:"([^"]{1,100})"|([^.,!?]{1,80}?))(?: and (?:a )?(?:[\w-]+ ){0,3}(star|heart|moon|sun)(?: icon| symbol)?)?\.(?: name it ([\w -]+)\.)? no live data\.?$/i.exec(prompt);
+  if (!match) return;
+  const copy = match[1] ?? match[2];
+  if (!match[1] && (/\b(and|with|show|from|today|current|time|weather|date|draw|picture|image|chart|button)\b/i.test(copy) || /[{}]/.test(copy))) return;
+  const icon = match[3]?.toLowerCase();
+  const glyphs: Record<string, string> = { star: "\u2605\u2606\u2B50", heart: "\u2665\u2764\u2661", moon: "\u263E\u263D\u{1F319}", sun: "\u2600\u{1F31E}" };
+  const context = 'Static card. Only print ' + JSON.stringify(copy) + '. ' +
+    (icon ? 'Use a native ' + icon + ' symbol. ' : '') + (match[4] ? 'Set the design name to ' + match[4] + '.' : '');
+  function hasIcon(node: unknown): boolean {
+    if (!node || typeof node !== "object") return false;
+    const part = node as { type?: string; name?: string };
+    if (part.type === "symbol" && part.name?.split(".")[0] === icon) return true;
+    return Object.values(node).some(hasIcon);
+  }
+  function check(design: unknown): Issue[] {
+    const { layouts, bindings, data, name } = design as { layouts: Record<string, unknown>; bindings?: object; data?: object; name?: string };
+    const issues: Issue[] = [];
+    if (Object.keys(bindings ?? {}).length || Object.keys(data ?? {}).length || /\{\{|\"type\":\"button\"/.test(JSON.stringify(layouts))) {
+      issues.push({ path: "$", code: "invented-fact", message: "Remove data and bindings from this static card." });
+    }
+    if (match?.[4] && name !== match[4]) issues.push({ path: "$.name", code: "wrong-name", message: context });
+    for (const size of input.sizes) {
+      const layout = layouts[size];
+      const lines = finishedText({ ...(design as object), layouts: { [size]: layout } }).split("\n").slice(1);
+      const printed = lines.join(" ").trim();
+      const words = icon && printed !== copy ? Array.from(printed).filter(c => !glyphs[icon].includes(c)).join("").replaceAll("\uFE0F", "").trim() : printed;
+      if (words !== copy || (icon && !hasIcon(layout) && !Array.from(printed).some(c => glyphs[icon].includes(c)))) {
+        issues.push({ path: "$.layouts." + size, code: "literal-content", message: context });
+      }
+    }
+    return issues;
+  }
+  return { context, check };
 }

@@ -250,3 +250,12 @@ test("live groups list new proxy models and fall back when the proxy is down", a
   const down = (async () => { throw new Error("refused"); }) as typeof fetch;
   assert.deepEqual(await liveModelGroups(() => fetchProxyModels({ fetchImpl: down })), defaultModelGroups());
 });
+
+test("the bridge offers Vercel DeepSeek and only image-capable transports review renders", () => {
+  const id = "vercel/deepseek/deepseek-v4.1-flash-1214#max";
+  assert.ok(defaultModelGroups().some(group => group.kind === "opencode" && group.models.includes(id)));
+  for (const selector of ["opencode:" + id, "claude:sonnet", "codex:gpt-5.6-sol"]) {
+    assert.equal(createProviderForSelector(selector).supportsImages, false);
+  }
+  assert.notEqual(createProviderForSelector("proxy:muse-ember-1.1#max").supportsImages, false);
+});

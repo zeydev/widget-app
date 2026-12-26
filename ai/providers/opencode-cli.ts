@@ -534,6 +534,7 @@ export function createOpencodeCliProvider(options: OpencodeOptions = {}): Openco
   const server = new Server(options);
   return {
     name: "opencode-cli",
+    supportsImages: false,
     model: server.model,
     async *stream(request: StreamRequest): AsyncGenerator<string> {
       if (options.fallbackToRun === true) {

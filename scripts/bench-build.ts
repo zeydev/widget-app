@@ -6,7 +6,7 @@
 //
 // Writes <out-dir>/<prompt>-<run>/<label>/ with design.json, the pictures and
 // calls.json (every model call: kind, seconds to first text, total seconds).
-// Needs the local CLI proxy. SILL_BENCH_MODEL picks another design model.
+// Needs the local CLI proxy. SILL_BENCH_MODEL accepts a proxy id or a full selector including #effort.
 
 import { execSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -19,6 +19,7 @@ type Size = "small" | "medium" | "large";
 type Prompt = { id: string; prompt: string; sizes: Size[]; edit?: string };
 
 const PROMPTS: Prompt[] = [
+  { id: "card", sizes: ["medium"], prompt: "Make a static midnight blue card with large cream text Hello Sill and a small gold star. Name it Welcome. No live data." },
   { id: "kyoto", sizes: ["medium"], prompt: "A countdown to my Kyoto trip on January 4, with a red sun" },
   { id: "water", sizes: ["small"], prompt: "Water tracker, 8 glasses, button to add one" },
   { id: "manila", sizes: ["medium"], prompt: "Weather in Manila today with the hourly rain chance" },
@@ -51,8 +52,10 @@ type Call = { kind: string; at: number; first: number | null; seconds: number; t
 
 async function build(label: string, side: string, test: Prompt, run: number): Promise<void> {
   const [root, effort = "max"] = side.split("#");
-  const [{ generateWidget }, { prepareLiveData }, { createProxyProvider, proxyBaseURL, PROXY_SEARCH_MODEL }, muse, { createWebTools }, { buildContext }, { renderWidget, widgetCss }] = await Promise.all(
+  const [{ generateWidget }, { prepareLiveData }, { proxyBaseURL, PROXY_SEARCH_MODEL }, muse, { createWebTools }, { buildContext }, { renderWidget, widgetCss }] = await Promise.all(
     ["ai/generate.ts", "ai/live-data.ts", "ai/providers/proxy.ts", "ai/providers/muse.ts", "ai/web/tools.ts", "lang/context.ts", "lang/render.ts"].map((file) => load(root, file)));
+  const [{ generateWithArt }, { createProviderForSelector }, { literalCard }] = await Promise.all(
+    ["ai/art.ts", "ai/providers/index.ts", "ai/invented.ts"].map(file => load(root, file)));
   const folder = join(outDir, `${test.id}-${run}`, label);
   mkdirSync(folder, { recursive: true });
   const started = Date.now();
@@ -60,15 +63,20 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
   const calls: Call[] = [];
 
   const kindOf = (system: string): string =>
+    system.startsWith("You are the art director") ? "art-plan" : system.startsWith("You draw") ? "draw" : system.startsWith("You check") ? "readability" :
     system.includes("# Judging Sill widget") ? "judge" : system.includes("# Revising a Sill widget") ? "revise" : system.includes("# Repairing a Sill widget") ? "repair" : "draft";
-  const inner = createProxyProvider({ model: `${process.env["SILL_BENCH_MODEL"] ?? "muse-ember-1.1"}#${effort}` });
-  const provider = {
-    name: inner.name,
+  const modelId = process.env["SILL_BENCH_MODEL"] ?? "muse-ember-1.1";
+  const selector = (modelId.includes(":") ? "" : "proxy:") + modelId + (modelId.includes("#") ? "" : "#" + effort);
+  const inner = createProviderForSelector(selector);
+  const planner = selector.endsWith("#low") ? inner : createProviderForSelector(selector.replace(/#\w+$/, "#low"));
+  const timed = (source: any) => ({
+    name: source.name,
+    supportsImages: source.supportsImages,
     async *stream(request: any): AsyncGenerator<string> {
       const call: Call = { kind: kindOf(request.system), at: at(), first: null, seconds: 0 };
       calls.push(call);
       try {
-        for await (const chunk of inner.stream(request)) {
+        for await (const chunk of source.stream(request)) {
           call.first ??= at() - call.at;
           call.text = (call.text ?? "") + chunk;
           yield chunk;
@@ -77,7 +85,7 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
         call.seconds = at() - call.at;
       }
     },
-  };
+  });
 
   const connection = { baseURL: proxyBaseURL(), apiKey: process.env["SILL_PROXY_KEY"], effort: "low" };
   const searcher = muse.createMuseProvider({ ...connection, model: PROXY_SEARCH_MODEL, timeoutMs: 90_000 });
@@ -104,14 +112,16 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
   let live: any;
   try {
     const web = createWebTools({ resolve: async (host: string) => (await lookup(host, { all: true })).map((a) => a.address), search: (query: string, signal?: AbortSignal) => searcher.search(query, signal) });
-    live = await prepareLiveData({
+    const card = literalCard?.({ mode: "create", prompt: test.prompt, sizes: test.sizes });
+    live = card ?? await prepareLiveData({
+      pictures: true, drawings: true, sizes: test.sizes,
       model, prompt: test.prompt, connectorTools: [], callConnector: () => Promise.reject(new Error("No apps are connected.")),
       web, sourceBase: "https://bench.invalid/source", userId: "bench", saveSource: async () => {}, timeZone, canAsk: false,
     });
-    result = await generateWidget({
-      provider, mode: "create", prompt: test.prompt, sizes: test.sizes, context: live.context, extraCheck: live.check, liveValues: live.values,
-      visionRevise: true, visionRounds: 2, judgeSelect: true, judgeRounds: 2,
-      renderForReview: (design: unknown, sizes: Size[]) => shoot(design, sizes, live.values(design)),
+    result = await (generateWithArt ?? generateWidget)({
+      provider: timed(inner), planner: timed(planner), art: !card, fonts: true, mode: "create", prompt: test.prompt, sizes: test.sizes, context: live.context, extraCheck: live.check, liveValues: live.values,
+      visionRevise: true, visionRounds: 1, judgeSelect: true, judgeRounds: 1,
+      renderForReview: (design: unknown, sizes: Size[]) => shoot(design, sizes, live.values?.(design)),
       onEvent: (event: any) => {
         if (event.type === "delta" || event.type === "partial") return;
         if (event.type === "checked" && event.result.ok) firstDraft ??= at();
@@ -122,13 +132,14 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
     result = { ok: false, error: String(error) };
   }
   const total = at();
+  await Promise.all([...new Set([inner, planner])].map(provider => provider.dispose?.()));
   const warnings = (result.check?.warnings ?? []).map((w: any) => w.code);
   if (result.design !== undefined && result.ok) {
     writeFileSync(join(folder, "design.json"), JSON.stringify(result.design, null, 2));
-    for (const shot of await shoot(result.design, test.sizes, live.values(result.design))) writeFileSync(join(folder, `${shot.size}-${shot.dark ? "dark" : "light"}.png`), Buffer.from(shot.data, "base64"));
+    for (const shot of await shoot(result.design, test.sizes, live.values?.(result.design))) writeFileSync(join(folder, `${shot.size}-${shot.dark ? "dark" : "light"}.png`), Buffer.from(shot.data, "base64"));
   }
   await page.close();
-  writeFileSync(join(folder, "calls.json"), JSON.stringify({ id: test.id, prompt: test.prompt, run, label, ok: result.ok, error: result.error, total, firstDraft, warnings, log, calls }, null, 2));
+  writeFileSync(join(folder, "calls.json"), JSON.stringify({ id: test.id, prompt: test.prompt, run, label, selector, attempts: result.attempts, ok: result.ok, error: result.error, total, firstDraft, warnings, log, calls }, null, 2));
   console.log(`${label.padEnd(6)} ${test.id.padEnd(9)} ${result.ok ? "ok  " : "FAIL"} ${total.toFixed(0).padStart(4)} s  first good ${firstDraft?.toFixed(0) ?? "-"} s  ${calls.map((c) => `${c.kind} ${c.first === null ? "" : `${c.first.toFixed(0)}/`}${c.seconds.toFixed(0)}`).join(", ")}${warnings.length ? `  [${warnings.join(" ")}]` : ""}${result.error ? `  ${result.error}` : ""}`);
 }
 

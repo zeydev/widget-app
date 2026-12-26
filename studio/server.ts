@@ -15,6 +15,7 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { literalCard } from "../ai/invented.ts";
 import { generateWithArt, withoutArt } from "../ai/art.ts";
 import { plainFailure } from "../ai/generate.ts";
 import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture, type Question } from "../ai/ask.ts";
@@ -539,7 +540,8 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       // Connector data only for requests carrying the bridge token: the
       // bridge listens on the network and connector data is private.
       const connectors = bridge?.connectors;
-      const data = connectors !== undefined && connectors.authorized(req)
+      const card = literalCard(parsed);
+      const data = !card && connectors !== undefined && connectors.authorized(req)
         ? await connectors.dataStep({
           prompt: parsed.prompt,
           current: withoutArt(parsed.current),
@@ -553,19 +555,19 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
           onEvent: (event) => sendRawEvent(res, event),
         })
         : undefined;
-      const vision = bridge !== undefined && bridge.vision !== false;
+      const vision = provider.supportsImages !== false && bridge !== undefined && bridge.vision !== false;
       asked = data?.ask;
       if (asked) sendEvent(res, { type: "ask", ...asked });
       result = asked ? { design: undefined, attempts: 0, ok: true } : await generateWithArt({
         provider,
-        art: parsed.supports.art,
+        art: !card && parsed.supports.art,
         planner: /#\w+$/.test(parsed.model) ? await providerFor(parsed.model.replace(/#\w+$/, "#low")).catch(() => provider) : provider,
         mode: parsed.mode,
         prompt: parsed.prompt,
         sizes: parsed.sizes,
         current: parsed.current,
-        context: data?.context,
-        extraCheck: data?.check,
+        context: card?.context ?? data?.context,
+        extraCheck: card?.check ?? data?.check,
         fonts: parsed.supports.fonts,
         liveValues: data?.values,
         signal: controller.signal,

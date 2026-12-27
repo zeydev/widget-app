@@ -151,3 +151,5 @@ Keys starting with `test_` are Test Store keys. Debug builds accept them. Releas
 Test Store and Apple sandbox events are ignored by the production webhook. The optional local `Store.storekit` fixture is separate from RevenueCat Test Store. Select it manually only for local StoreKit testing.
 
 After deploying the webhook, check a production customer under their Supabase UUID. Confirm `sill_pro` is active, webhook responses are successful, and `user_entitlements_active` contains the internal `premium` row. The Test Store SDK key cannot configure the webhook or replace an Apple SDK key.
+
+Before the first public App Store release, Apple's production App Store Server API returns HTTP 401 for notification history and Request a Test Notification, even with a valid In-App Purchase key; use the sandbox endpoints for TestFlight. After release, rerun Request a Test Notification and Get Notification History in production, confirm the delivery attempt is `SUCCESS`, then reconcile a real production purchase.

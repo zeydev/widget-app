@@ -33,7 +33,7 @@ Do these in order. Each step links to the detailed guide.
     - [x] Manually link both Apple products to `sill_pro` and the matching packages in `default`. Lifetime stays in the Test Store only.
     - [x] Verify both Apple server notification URLs match Sill iOS in RevenueCat and use Version 2.
     - [x] Confirm Apple sandbox test notification delivery to RevenueCat. Apple reported `SUCCESS`.
-    - [ ] Verify production notification delivery. Apple's production notification history request returned HTTP 401.
+    - [ ] Verify production notification delivery. Apple's production API returns HTTP 401 until the app's first public release; sandbox history returned HTTP 200 and the sandbox test notification delivered `SUCCESS`. After release, rerun Request a Test Notification and Get Notification History in production.
 11. [x] `appl_` key in local Release, TestFlight and GitHub Actions configuration. Debug retains the Test Store key. ([revenuecat.md](revenuecat.md) step 4)
 12. [x] Production webhook pointing at `revenuecat-webhook`, secret configured on both sides. ([revenuecat.md](revenuecat.md) step 5)
     - [x] Send a RevenueCat test webhook and verify Supabase returns HTTP 200 and ignores the sandbox event.

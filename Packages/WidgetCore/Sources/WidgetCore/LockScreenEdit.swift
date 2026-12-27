@@ -8,17 +8,25 @@ extension WidgetDesign {
         let words = Set(tokens)
         let phrase = " " + tokens.joined(separator: " ") + " "
         func mentions(_ text: String) -> Bool { phrase.contains(" \(text) ") }
-        let circle = words.contains("circular") || words.contains("circle") ||
-            mentions("round widget") || mentions("round version") || mentions("round lock screen")
-        let rectangle = words.contains("rectangular") || words.contains("rectangle")
-        let namedShape = (circle || rectangle) && !words.isDisjoint(with: ["version", "layout", "accessory"])
-        guard mentions("lock screen") || mentions("lockscreen") || namedShape else { return nil }
+        let lockScreenNamed = mentions("lock screen") || mentions("lockscreen")
+        let homeNamed = mentions("home screen") || mentions("homescreen")
+        // "Make the icon in this layout a circle" describes Home Screen art.
+        // Only infer an accessory from a shape directly naming its surface.
+        func namesSurface(_ shape: String) -> Bool {
+            ["version", "layout", "accessory"].contains { mentions("\(shape) \($0)") }
+        }
+        let circleNamed = namesSurface("circular") || namesSurface("round") || namesSurface("circle")
+        let rectangleNamed = namesSurface("rectangular") || namesSurface("rectangle")
+        guard lockScreenNamed || (!homeNamed && (circleNamed || rectangleNamed)) else { return nil }
+        let circle = circleNamed || (lockScreenNamed && (words.contains("circular") ||
+            words.contains("circle") || mentions("round widget") || mentions("round lock screen")))
+        let rectangle = rectangleNamed || (lockScreenNamed && (words.contains("rectangular") || words.contains("rectangle")))
 
         let unclear = SampleWidgetGeneration.Result(
             design: self,
             reply: "Try one Lock Screen change at a time. Ask for the main value, an icon, a gauge, temperature or the automatic layout."
         )
-        guard !mentions("home screen"), !mentions("homescreen"), !(circle && rectangle),
+        guard !homeNamed, !(circle && rectangle),
               words.isDisjoint(with: ["except", "instead", "inline", "rounding"]),
               !mentions("round the"), !mentions("round up"), !mentions("round down") else {
             return unclear

@@ -93,6 +93,27 @@ public enum SampleWidgetGeneration {
         }
     }
 
+    /// Offline samples support the common size phrases without a model.
+    static func requestedSizes(_ prompt: String) -> [WidgetSize]? {
+        let text = prompt.lowercased().replacingOccurrences(of: "-", with: " ")
+        func matches(_ pattern: String) -> Bool {
+            text.range(of: pattern, options: .regularExpression) != nil
+        }
+        guard !matches(#"\b(lock ?screen|inline|control|remove|delete|without|don['’]?t|never|rename|call it|name it|dark|darker|warm|warmer|blue)\b"#) else { return nil }
+        if matches(#"\b(all|every|missing|remaining|other)( (three|3|missing|remaining|home screen))* sizes?\b|\ball (three|3)[.!?]*$"#) {
+            return WidgetSize.allCases
+        }
+        guard !matches(#"\b(text|font|icon|button|photo|image|title|label|background|shape)\b"#),
+              matches(#"\b(small|medium|large|square|wide|rectangle|rectangular)( (size|layout|widget|version|variant|too|please|one|as well)\b|[.!?]*$)"#) else { return nil }
+        return WidgetSize.allCases.filter { size in
+            switch size {
+            case .small: matches(#"\b(small|square)\b"#)
+            case .medium: matches(#"\b(medium|rectangle|rectangular|wide)\b"#)
+            case .large: matches(#"\blarge\b"#)
+            }
+        }
+    }
+
     public static func refine(_ original: WidgetDesign, prompt: String) -> Result {
         var design = original
         let words = prompt.lowercased()

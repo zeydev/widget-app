@@ -8,6 +8,7 @@
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { generateWithArt, withoutArt } from "../../../ai/art.ts";
+import { sizeEdit } from "../../../ai/generate.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../../../ai/generate.ts";
 import { check } from "../../../lang/checker.ts";
 import { json } from "./http.ts";
@@ -257,7 +258,7 @@ function streamGeneration(input: StreamInput): Response {
         // made-up facts also run when no apps can be connected.
         let live: LiveData | undefined;
         const toolModel = (input.provider as Partial<MuseProvider>).respond ? input.provider as MuseProvider : undefined;
-        if (toolModel) {
+        if (toolModel && !sizeEdit(input)) {
           const connectors = input.connectors;
           try {
             live = await prepareLiveData({
@@ -327,7 +328,7 @@ function streamGeneration(input: StreamInput): Response {
         if (result.ok && live) {
           await live.finalize(result.design).catch(() => console.error(`[generation] source save failed for ${input.kind}`));
         }
-        if (!result.ok && !sawDelta) await refund();
+        if ((!result.ok || result.attempts === 0) && !sawDelta) await refund();
         await markUsage(result.ok);
       } catch {
         if (!sawDelta) await refund();
@@ -395,9 +396,10 @@ export function createGenerationHandler(
     const validation = validate(kind, raw, now);
     if (!validation.ok) return validation.response;
 
+    const mode = kind === "edit" ? "edit" : "create";
     const provider = options.provider !== undefined
       ? options.provider
-      : selectProvider(env, validation.body.sizes);
+      : selectProvider(env, sizeEdit({ ...validation.body, mode })?.sizes ?? validation.body.sizes);
     if (!provider) return json(503, { error: "provider_not_configured" });
 
     let credit: CreditResult;
@@ -419,7 +421,7 @@ export function createGenerationHandler(
     }
 
     return streamGeneration({
-      mode: kind === "edit" ? "edit" : "create",
+      mode,
       kind,
       prompt: validation.body.prompt,
       sizes: validation.body.sizes,

@@ -16,7 +16,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { generateWithArt, withoutArt } from "../ai/art.ts";
-import { plainFailure } from "../ai/generate.ts";
+import { plainFailure, sizeEdit } from "../ai/generate.ts";
 import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture, type Question } from "../ai/ask.ts";
 import { knownTimeZone } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
@@ -539,7 +539,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       // Connector data only for requests carrying the bridge token: the
       // bridge listens on the network and connector data is private.
       const connectors = bridge?.connectors;
-      const data = connectors !== undefined && connectors.authorized(req)
+      const data = connectors !== undefined && connectors.authorized(req) && !sizeEdit(parsed)
         ? await connectors.dataStep({
           prompt: parsed.prompt,
           current: withoutArt(parsed.current),

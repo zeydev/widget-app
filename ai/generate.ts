@@ -270,6 +270,65 @@ export type GenerateResult = {
 
 const SIZE_ORDER: Size[] = ["small", "medium", "large"];
 
+/** Only layout requests expand the canvas set. "Add a small icon" and
+ * "make the text large" remain ordinary edits. */
+export function sizeEdit(input: { mode: Mode; prompt: string; current?: unknown }) {
+  const current = input.current;
+  if (input.mode !== "edit" || !isObject(current) || !isObject(current.layouts)) return;
+  const original = current.layouts;
+  const text = input.prompt.toLowerCase().replace(/[’']/g, "").replace(/[-\s]+/g, " ").trim();
+  if (/\b(lock screen|lockscreen|inline|control widgets?|dont|never|without|remove|delete)\b/.test(text)) return;
+  const all = /\b(?:all|every|remaining|missing|other)(?: (?:three|3|missing|remaining|home screen))* sizes?\b|\ball (?:three|3)[.!?]*$/.test(text);
+  const names = /\b(?:small|medium|large|rectangle|rectangular|wide|square)\b/g;
+  const list = text.replace(names, "#");
+  // Targeted refinements of existing layouts still belong to the model.
+  if (/\b(?:rename|call it|name it|recolor|change the color)\b/.test(text)) return;
+  if (/\b(?:in|on|for|across) (?:the )?(?:#|all sizes)/.test(list) &&
+      !/\b(?:another|add|generate|create|version|support|available|make (?:it|this) in)\b/.test(list)) return;
+  if (!all) {
+    if (!/\b(?:add|make|create|generate|give|build|support|include|want|need|do|get|another|also|version|layout|size|one|too)\b/.test(list) && !/^#(?: please)?[.!?]*$/.test(list)) return;
+    if (!/#(?: (?:one|versions?|variants?|layouts?|sizes?|widgets?|too|also|as well|please|format|option|home screen)\b|[.!?]*$)/.test(list)) return;
+    if (/\b(?:text|font|title|icon|button|photo|image|label|heading|clock|shape|background|border|box)\b/.test(list) && !/# (?:version|layout|widget|size|variant)\b/.test(list)) return;
+  }
+  const wanted = (text.match(names) ?? []).map(name => name === "square" ? "small" : ["wide", "rectangle", "rectangular"].includes(name) ? "medium" : name);
+  const added = SIZE_ORDER.filter(size => !(size in original) && (all || wanted.includes(size)));
+  if (!added.length && !/(?:#|all (?:three|3)|sizes?)(?: (?:one|versions?|variants?|layouts?|widgets?|too|also|as well|please))*[.!?]*$/.test(list)) return;
+  const sizes = SIZE_ORDER.filter(size => size in original || added.includes(size));
+  return { current, original, added, sizes };
+}
+
+function buttonActions(node: unknown): string[] {
+  if (!isObject(node)) return [];
+  if (node.type === "button") return [JSON.stringify([node.action, node.stateKey, node.amount ?? 1, node.value])];
+  return Array.isArray(node.children) ? node.children.flatMap(buttonActions) : buttonActions(node.child);
+}
+
+/** The checker permits a static layout alongside an interactive one.
+ * Keep the controls and live sources shared by every original layout. */
+function missingFeatures(edit: NonNullable<ReturnType<typeof sizeEdit>>, design: unknown): Issue[] {
+  if (!isObject(design) || !isObject(design.layouts)) return [];
+  const layouts = design.layouts;
+  const originals = Object.values(edit.original).map(buttonActions);
+  const shared = originals[0]?.filter(action => originals.every(actions => actions.includes(action))) ?? [];
+  const bindings = isObject(edit.current.bindings) ? Object.keys(edit.current.bindings) : [];
+  const sources = bindings.filter(key => Object.values(edit.original).every(root => JSON.stringify(root).includes(key + ".")));
+  return edit.added.flatMap(size => {
+    const actions = buttonActions(layouts[size]);
+    const issues = shared.filter(action => !actions.includes(action)).map(action => ({
+      path: "layouts." + size, code: "missing-action",
+      message: "Keep the original button [action, stateKey, amount, value]: " + action,
+    }));
+    const content = JSON.stringify(layouts[size]);
+    for (const key of sources) {
+      if (!content.includes(key + ".")) issues.push({
+        path: "layouts." + size, code: "missing-source",
+        message: "Keep reading the original live values from " + key + ".",
+      });
+    }
+    return issues;
+  });
+}
+
 function isObject(value: unknown): value is { [key: string]: unknown } {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -648,8 +707,9 @@ export function sizeIssues(design: unknown, sizes: Size[]): Issue[] {
   return issues;
 }
 
-function withSizeIssues(result: ValidationResult, sizes: Size[], design: unknown): ValidationResult {
+function withSizeIssues(result: ValidationResult, sizes: Size[], design: unknown, edit?: ReturnType<typeof sizeEdit>): ValidationResult {
   const extra = sizeIssues(design, sizes);
+  if (edit && result.ok && !extra.length) extra.push(...missingFeatures(edit, design));
   if (extra.length === 0) return result;
   const errors = [...result.errors, ...extra];
   const known = new Set(result.findings.map((finding) => `${finding.code}|${finding.path}|${finding.message}`));
@@ -786,7 +846,17 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   const emit = (event: GenerateEvent): void => {
     options.onEvent?.(event);
   };
-  const sizes = normalizeSizes(options.sizes);
+  const edit = sizeEdit(options);
+  if (edit && !edit.added.length) {
+    emit({ type: "done", design: edit.current, attempts: 0, ok: true });
+    return { design: edit.current, attempts: 0, ok: true };
+  }
+  const sizes = edit?.sizes ?? normalizeSizes(options.sizes);
+  if (edit) {
+    const instruction = "Add only these new Home Screen layouts: " + edit.added.join(", ") +
+      ". Recompose for each canvas in the same visual style. Reuse the exact palette, live expressions, image references, button actions and state keys. Existing layouts and shared fields are read-only.";
+    options = { ...options, context: [options.context, instruction].filter(Boolean).join("\n\n") };
+  }
   const now = options.now ?? new Date();
 
   let request: BuiltRequest;
@@ -810,9 +880,18 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let checked: ValidationResult | undefined;
   // A photo or bigger text does not make it another widget, so it keeps its name.
   const oldName = options.mode === "edit" && onlyAdds(options.prompt) && /\b(photo|picture|bigger|larger)/i.test(options.prompt) ? (options.current as { name?: unknown } | undefined)?.name : undefined;
-  const known = <T>(design: T): T => {
-    const named = keepRefs(typeof oldName === "string" && isObject(design) ? { ...design, name: oldName } as T : design, options.current);
-    return options.fonts ? named : basicFonts(named);
+  const known = (design: unknown): unknown => {
+    const named = keepRefs(typeof oldName === "string" && isObject(design) ? { ...design, name: oldName } : design, options.current);
+    const candidate = options.fonts ? named : basicFonts(named);
+    if (!edit || candidate === undefined) return candidate;
+    // Apply the same boundary to streaming previews, repairs and vision revisions.
+    const layouts = { ...edit.original };
+    if (isObject(candidate) && isObject(candidate.layouts)) {
+      for (const size of edit.added) {
+        if (size in candidate.layouts) layouts[size] = candidate.layouts[size];
+      }
+    }
+    return { ...edit.current, layouts };
   };
   let lastText = "";
   let checkerRepairs = 0;
@@ -919,7 +998,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       }
 
       design = parsed;
-      checked = withSizeIssues(validate(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed);
+      checked = withSizeIssues(validate(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed, edit);
       const warningFindings = checked.findings.filter((finding) => finding.severity === "warning");
       const fitIssues = warningFindings.filter((finding) => finding.action === "repair" && isFitCode(finding.code));
       const faults = warningFindings.filter((finding) => finding.action === "repair" && !isFitCode(finding.code));

@@ -319,6 +319,24 @@ Deno.test("a question ends the stream, costs nothing, and its answer builds the 
   assert.equal(store.refunds.length, 1);
 });
 
+Deno.test("edit adds a rectangle to a square and refunds a duplicate request", async () => {
+  const store = new FakeStore();
+  const handler = createGenerationHandler("edit", {
+    store, env: name => name === "SILL_PROVIDER" ? "fake" : undefined,
+  });
+  const current = { ...fakeDesign(["small"]), name: "My square" };
+  const prompt = "can you generate another one that's rectangle";
+  const response = await handler(makeRequest({ prompt, sizes: ["small"], current }));
+  const done = parseSse(await response.text()).at(-1)?.data;
+  assert.equal(done?.type, "done");
+  if (done?.type !== "done") throw new Error("No design");
+  assert.deepEqual(done.design, { ...fakeDesign(["small", "medium"]), name: current.name });
+  assert.equal(store.refunds.length, 0);
+  const duplicate = await handler(makeRequest({ prompt, sizes: ["small", "medium"], current: done.design }));
+  assert.equal(parseSse(await duplicate.text()).at(-1)?.event, "done");
+  assert.equal(store.refunds.length, 1);
+});
+
 Deno.test("edit mode sends the current design to the provider", async () => {
   const current = fakeDesign(["small"]);
   const provider = recordingProvider(JSON.stringify(current));

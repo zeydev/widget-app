@@ -1,5 +1,6 @@
 // Generation core tests. No network.
 
+import { sizeEdit } from "./generate.ts";
 import { tableRows } from "./web/tools.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -48,6 +49,90 @@ function collect() {
   const events: GenerateEvent[] = [];
   return { events, onEvent: (event: GenerateEvent) => events.push(event) };
 }
+
+test("size phrases target only missing Home Screen layouts", () => {
+  const current = { layouts: { large: {} } };
+  const targets = (prompt: string) => sizeEdit({ mode: "edit", prompt, current })?.added;
+  for (const prompt of ["can you generate another one thats rectangle", "make a rectangular version", "add medium", "wide too"]) {
+    assert.deepEqual(targets(prompt), ["medium"]);
+  }
+  for (const prompt of ["add a small one", "make a square version"]) assert.deepEqual(targets(prompt), ["small"]);
+  for (const prompt of ["all missing Home Screen sizes", "add all three", "add small and medium sizes"]) {
+    assert.deepEqual(targets(prompt), ["small", "medium"]);
+  }
+  assert.deepEqual(targets("add large"), []);
+  for (const prompt of ["add a small icon", "make the font medium", "make the title large", "make the large version warmer", "rename it Large", "darken the background across all sizes", "add a rectangle behind the date", "change all three colors", "add a lock screen rectangle", "inline small", "add a medium control widget"]) {
+    assert.equal(targets(prompt), undefined, prompt);
+  }
+});
+
+test("rectangle merges only medium, including streaming and review, with the saved fields untouched", async () => {
+  const current = { ...smallDesign(), name: "Day — trip" };
+  const layouts = readExample("countdown.json").layouts as Record<string, unknown>;
+  const provider = fakeProvider([JSON.stringify({ name: "New", data: {}, bindings: {}, palette: {}, layouts: { ...layouts, small: null } }), '{"keep":true}'], 180);
+  const { events, onEvent } = collect();
+  const result = await generateWidget({
+    provider, mode: "edit", current, prompt: "can you generate another one that's rectangle", sizes: ["small"],
+    onEvent, now: new Date("2026-12-10T09:30:00Z"), visionRevise: true,
+    renderForReview: async (design, sizes) => {
+      assert.deepEqual(sizes, ["small", "medium"]);
+      assert.deepEqual(design, { ...current, layouts: { small: layouts.small, medium: layouts.medium } });
+      return [];
+    },
+  });
+  assert.equal(result.ok, true, result.error);
+  assert.deepEqual(result.design, { ...current, layouts: { small: layouts.small, medium: layouts.medium } });
+  assert.match(JSON.stringify(provider.requests[0].messages), /Requested sizes: small, medium/);
+  const partials = events.filter(event => event.type === "partial");
+  assert.ok(partials.length);
+  for (const event of partials) {
+    const partial = event.design as typeof current & { layouts: Record<string, unknown> };
+    assert.deepEqual({ ...partial, layouts: { small: partial.layouts.small } }, current);
+  }
+});
+
+test("adding all sizes fails atomically if a layout stays missing or invalid", async () => {
+  for (const candidate of [{}, { layouts: { medium: { type: "unknown" }, large: null } }]) {
+    const { events, onEvent } = collect();
+    const current = smallDesign();
+    const result = await generateWidget({ provider: fakeProvider([JSON.stringify(candidate)]), mode: "edit", current, prompt: "add all sizes", sizes: ["small"], onEvent });
+    assert.equal(result.ok, false);
+    assert.ok(events.some(e => e.type === "repair"));
+    assert.ok(!events.some(e => e.type === "done"));
+    assert.deepEqual(current, smallDesign());
+  }
+});
+
+test("all missing sizes reuse the countdown after repairing a static substitute", async () => {
+  const current = smallDesign();
+  const full = readExample("countdown.json");
+  const layouts = full.layouts as Record<string, unknown>;
+  const broken = { layouts: { large: layouts.large, medium: { type: "text", value: "Trip", font: { size: 18 }, color: "ink" } } };
+  const provider = fakeProvider([JSON.stringify(broken), JSON.stringify(full)], 10000);
+  const { events, onEvent } = collect();
+  const result = await generateWidget({ provider, mode: "edit", current, prompt: "add all sizes", sizes: ["small"], onEvent });
+  assert.ok(events.some(e => e.type === "repair" && e.errors.some(issue => issue.code === "missing-source")));
+  assert.equal(result.ok, true);
+  const saved = result.design as { layouts: Record<string, unknown> };
+  assert.deepEqual(Object.keys(saved.layouts).sort(), ["large", "medium", "small"]);
+  assert.deepEqual(saved.layouts.small, layouts.small);
+  assert.match(JSON.stringify(saved.layouts.medium), /countdown\.days/);
+});
+
+test("new layouts must retain the tracker's working button and state key", async () => {
+  const full = readExample("button-tracker.json");
+  const layouts = full.layouts as Record<string, unknown>;
+  const current = { ...full, layouts: { small: layouts.small } };
+  const broken = { layouts: { medium: { type: "text", value: "Water", font: { size: 18 }, color: "ink" } } };
+  const provider = fakeProvider([JSON.stringify(broken), JSON.stringify(full)], 10000);
+  const { events, onEvent } = collect();
+  const result = await generateWidget({ provider, mode: "edit", current, prompt: "add medium", sizes: ["small"], onEvent });
+  assert.ok(events.some(e => e.type === "repair" && e.errors.some(issue => issue.code === "missing-action")));
+  assert.equal(result.ok, true);
+  const saved = result.design as { layouts: Record<string, unknown> };
+  assert.deepEqual(saved.layouts.small, layouts.small);
+  assert.match(JSON.stringify(saved.layouts.medium), /"action":"increment","stateKey":"glasses"/);
+});
 
 test("normalizeSizes dedupes and orders sizes", () => {
   assert.deepEqual(normalizeSizes(["large", "small", "large"]), ["small", "large"]);

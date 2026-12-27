@@ -2164,6 +2164,7 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
     public var palette: [String: String]?
     public var paletteDark: [String: String]?
     public var layouts: [WidgetSize: Node]
+    public var lockScreen: [String: LockScreenFocus]?
     /// The picture drawn behind each size, as a strict subset of SVG. See ArtScene.
     public var art: [WidgetSize: String]?
 
@@ -2219,11 +2220,11 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case version, name, data, bindings, palette, paletteDark, layouts, art
+        case version, name, data, bindings, palette, paletteDark, layouts, art, lockScreen
     }
 
     static let allowedKeys: Set<String> = [
-        "version", "name", "data", "bindings", "palette", "paletteDark", "layouts", "art",
+        "version", "name", "data", "bindings", "palette", "paletteDark", "layouts", "art", "lockScreen",
     ]
 
     public init(from decoder: Decoder) throws {
@@ -2252,6 +2253,13 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
             decoded[size] = node
         }
         layouts = decoded
+        if container.contains(.lockScreen) {
+            let choices = try container.decode([String: LockScreenFocus].self, forKey: .lockScreen)
+            guard !choices.isEmpty, choices.keys.allSatisfy({ LockScreenFamily(rawValue: $0) != nil }) else {
+                throw corruptedError(container, "Expected rectangular or circular Lock Screen focus.")
+            }
+            lockScreen = choices
+        }
         art = try container.decodeIfPresent([String: String].self, forKey: .art).map { raw in
             var pictures: [WidgetSize: String] = [:]
             for (key, svg) in raw {
@@ -2277,6 +2285,7 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
             raw[size.rawValue] = node
         }
         try container.encode(raw, forKey: .layouts)
+        try container.encodeIfPresent(lockScreen, forKey: .lockScreen)
         if let art {
             try container.encode(Dictionary(uniqueKeysWithValues: art.map { ($0.key.rawValue, $0.value) }), forKey: .art)
         }

@@ -250,6 +250,11 @@ final class SillChatSession {
             onNeedsPlan()
             return
         }
+        if state.applyLockScreenEdit(trimmed) {
+            prompt = ""
+            buildSeconds = nil
+            return
+        }
         let reservation: BuildAllowanceReservation?
         switch reserveAllowance(for: isEditing ? .change : .create) {
         case .blocked:

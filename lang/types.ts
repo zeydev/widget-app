@@ -484,7 +484,13 @@ export type Layouts = {
   large?: Node;
 };
 
+export const LOCK_SCREEN_FOCUS = [
+  "value", "icon", "valueAndIcon", "gauge", "temperature", "temperatureAndIcon", "weatherIcon",
+] as const;
+export type LockScreenFocus = typeof LOCK_SCREEN_FOCUS[number];
+
 export type DesignDocument = {
+  lockScreen?: Partial<Record<"rectangular" | "circular", LockScreenFocus>>;
   version: 1;
   name: string;
   data?: { [key: string]: unknown };

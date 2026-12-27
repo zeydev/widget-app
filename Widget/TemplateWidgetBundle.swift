@@ -7,5 +7,7 @@ struct SillWidgetBundle: WidgetBundle {
         SillSmallWidget()
         SillMediumWidget()
         SillLargeWidget()
+        SillRectangularWidget()
+        SillCircularWidget()
     }
 }

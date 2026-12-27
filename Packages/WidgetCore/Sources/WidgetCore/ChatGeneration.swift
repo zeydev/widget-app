@@ -173,6 +173,15 @@ public struct WidgetChatState {
         return turn
     }
 
+    @discardableResult
+    public mutating func applyLockScreenEdit(_ prompt: String) -> Bool {
+        guard !isGenerating, let result = design?.lockScreenEdit(prompt),
+              let turn = send(prompt) else { return false }
+        begin(turn)
+        complete(turn.id, result: result, localEdit: true)
+        return true
+    }
+
     public var canUndo: Bool { !earlier.isEmpty && !isGenerating }
 
     /// Whether a message only asks to go back. "Undo the green" is an edit.
@@ -221,7 +230,9 @@ public struct WidgetChatState {
         guard let question, let asked else {
             return ChatRequest(
                 prompt: turn.prompt, answers: [],
-                earlier: turns.filter { $0.id != turn.id && $0.reply != nil }.suffix(10).map { turn in
+                earlier: turns.filter {
+                    $0.id != turn.id && $0.reply != nil && !WidgetDesign.isLockScreenRequest($0.prompt)
+                }.suffix(10).map { turn in
                     turn.source.map { "\(turn.prompt) (this read \($0))" } ?? turn.prompt
                 }
             )
@@ -284,18 +295,24 @@ public struct WidgetChatState {
     }
 
     public mutating func complete(_ turnID: UUID, result: SampleWidgetGeneration.Result) {
+        complete(turnID, result: result, localEdit: false)
+    }
+
+    private mutating func complete(_ turnID: UUID, result: SampleWidgetGeneration.Result, localEdit: Bool) {
         // `inFlightTurnID` must still name this turn: `fail` leaves it set,
         // so a success landing after a failure still completes the turn,
         // but once a completion (or stop/removal) has cleared it, a
         // duplicate or late callback is a no-op and cannot overwrite the
         // reply and design or clear a later error.
         guard turns.last?.id == turnID, inFlightTurnID == turnID else { return }
-        if let settledDesign {
+        var finished = result.design
+        if !localEdit, let previous = settledDesign { finished.lockScreen = previous.lockScreen }
+        if let settledDesign, !localEdit || settledDesign != finished {
             earlier.append(settledDesign)
-            if settledDesign != result.design { changes += 1 }
+            if settledDesign != finished { changes += 1 }
         }
-        design = result.design
-        settledDesign = result.design
+        design = finished
+        settledDesign = finished
         question = nil
         asked = nil
         turns[turns.count - 1].reply = result.reply
@@ -468,7 +485,8 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         if let picture = chat.picture {
             object["picture"] = ["colors": picture.colors, "shape": picture.shape] as [String: Any]
         }
-        if let existing {
+        if var existing {
+            existing.lockScreen = nil
             let data = try JSONEncoder().encode(existing)
             object["earlier"] = chat.earlier
             object["current"] = try JSONSerialization.jsonObject(with: data)

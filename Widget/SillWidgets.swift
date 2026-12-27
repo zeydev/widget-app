@@ -70,6 +70,12 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     typealias Entry = DesignEntry
 
     let size: WidgetSize
+    var accessory: LockScreenFamily? = nil
+
+    private func supports(_ design: WidgetDesign) -> Bool {
+        if let accessory { return design.supports(accessory) }
+        return design.layout(for: size) != nil
+    }
 
     private var store: DesignStore? {
         DesignStore(appGroup: Bundle.main.appGroupID)
@@ -79,7 +85,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         // The gallery shows the first design that fits this family. This reads a
         // small file instead of decoding every design, and only ever for the
         // placeholder. `// ponytail:`
-        let first = WidgetPause.hidesDesign
+        let first = accessory != nil || WidgetPause.hidesDesign
             ? nil
             : store?.readIndex()?.designs.first { $0.sizes.contains(size.rawValue) }
         return DesignEntry(
@@ -103,7 +109,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let now = Date.now
         guard let designJSON = designJSON(for: configuration),
               let design = try? JSONDecoder().decode(WidgetDesign.self, from: designJSON),
-              design.layout(for: size) != nil
+              supports(design)
         else {
             // No choice, deleted design, or an unreadable file. Re-check soon so a
             // new publish heals without waiting an hour.
@@ -213,7 +219,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         }
         guard let data = store.readDesign(id: designID),
               let design = try? JSONDecoder().decode(WidgetDesign.self, from: data),
-              design.layout(for: size) != nil
+              supports(design)
         else { return noSelectionEntry }
         return DesignEntry(
             date: date,
@@ -361,6 +367,7 @@ struct SillLargeWidget: Widget {
 struct SillWidgetView: View {
     let entry: DesignEntry
     let size: WidgetSize
+    var accessory: LockScreenFamily? = nil
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -389,12 +396,20 @@ struct SillWidgetView: View {
             // into one solid block. Placeholder states get the system
             // background they were designed against.
             .containerBackground(for: .widget) {
-                switch entry.content {
-                case let .design(design): WidgetBackdrop(design: featured(design), size: size, colorScheme: colorScheme)
-                case .paused: PausedWidgetCard.background(colorScheme)
-                case .noSelection, .removed: Color(.systemBackground)
+                if accessory != nil {
+                    Color.clear
+                } else {
+                    homeBackground
                 }
             }
+    }
+
+    @ViewBuilder private var homeBackground: some View {
+        switch entry.content {
+        case let .design(design): WidgetBackdrop(design: featured(design), size: size, colorScheme: colorScheme)
+        case .paused: PausedWidgetCard.background(colorScheme)
+        case .noSelection, .removed: Color(.systemBackground)
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -410,7 +425,7 @@ struct SillWidgetView: View {
                 // crosses midnight drops intraday steps/distance for that
                 // entry instead of showing the fetch day's numbers as
                 // today's.
-                WidgetView(
+                let widget = WidgetView(
                     design: featured(design),
                     size: size,
                     now: entry.date,
@@ -436,14 +451,22 @@ struct SillWidgetView: View {
                     designID: entry.designID,
                     state: entry.state
                 )
-                .drawingBackdrop(contentDrawsBackdrop)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if let accessory {
+                    widget.lockScreen(accessory)
+                } else {
+                    widget.drawingBackdrop(contentDrawsBackdrop)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             case .noSelection:
                 message("Choose a design in Edit Widget", systemImage: "square.grid.2x2")
             case .removed:
                 message("This widget was removed", systemImage: "trash")
             case let .paused(name):
-                PausedWidgetCard(name: name, size: size)
+                if accessory != nil {
+                    message("Paused", systemImage: "lock.fill")
+                } else {
+                    PausedWidgetCard(name: name, size: size)
+                }
             }
         }
     }
@@ -468,7 +491,21 @@ struct SillWidgetView: View {
         return UIImage(contentsOfFile: store.previewURL(id: id, size: size.rawValue).path)
     }
 
-    private func message(_ text: String, systemImage: String) -> some View {
+    @ViewBuilder private func message(_ text: String, systemImage: String) -> some View {
+        if accessory == .circular {
+            Image(systemName: systemImage)
+                .font(.title3)
+                .accessibilityLabel(Text(text))
+        } else if accessory == .rectangular {
+            Label(text, systemImage: systemImage)
+                .font(.caption)
+                .multilineTextAlignment(.center)
+        } else {
+            homeMessage(text, systemImage: systemImage)
+        }
+    }
+
+    private func homeMessage(_ text: String, systemImage: String) -> some View {
         VStack(spacing: 8) {
             Image(systemName: systemImage)
                 .font(.title3)
@@ -498,28 +535,6 @@ extension WeatherSnapshotValues {
 
 // Duplicated from App/WebFetcher.swift, which this extension target
 // cannot import. Keep the two copies in sync.
-extension WebSnapshotValues {
-    /// The WidgetCore fields for one render: each fetched WebJSONValue
-    /// mapped case by case to WidgetCore's JSONValue, which is the shape
-    /// WidgetContext.make(web:) takes.
-    var widgetCoreFields: [String: JSONValue] {
-        fields.mapValues(\.widgetCoreValue)
-    }
-}
-
-private extension WebJSONValue {
-    var widgetCoreValue: JSONValue {
-        switch self {
-        case .null: .null
-        case let .bool(value): .bool(value)
-        case let .number(value): .number(value)
-        case let .string(value): .string(value)
-        case let .array(value): .array(value.map(\.widgetCoreValue))
-        case let .object(value): .object(value.mapValues(\.widgetCoreValue))
-        }
-    }
-}
-
 extension WidgetCalendarSnapshot {
     var contextData: CalendarContextData {
         CalendarContextData(
@@ -692,21 +707,34 @@ extension WidgetPhotoSnapshot {
     }
 }
 
-extension WidgetFeedData {
-    /// Feed fields for one render: each alias in `mappings` resolved
-    /// against the latest item stored for that alias's path root. A
-    /// feed item's key is the alias root: the Shortcut pushed a value
-    /// under that key, and the item's own value is the JSON root the
-    /// path walks. Mirrors WebSnapshotValues.widgetCoreFields.
-    func widgetCoreFields(mappings: [String: String]) -> [String: JSONValue] {
-        var fields: [String: JSONValue] = [:]
-        for (alias, path) in mappings {
-            guard let root = value(forKey: path.split(separator: ".").first.map(String.init) ?? path),
-                  let extracted = WebJSONPath.extract(root, path: path),
-                  extracted != .null
-            else { continue }
-            fields[alias] = extracted.widgetCoreValue
+struct SillRectangularWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(
+            kind: "SillRectangularWidget",
+            intent: SelectRectangularDesignIntent.self,
+            provider: DesignTimelineProvider<SelectRectangularDesignIntent>(size: .medium, accessory: .rectangular)
+        ) { entry in
+            SillWidgetView(entry: entry, size: .medium, accessory: .rectangular)
         }
-        return fields
+        .configurationDisplayName("Sill, rectangular")
+        .description("Choose a saved widget with text, an icon or a ring.")
+        .supportedFamilies([.accessoryRectangular])
+        .contentMarginsDisabled()
+    }
+}
+
+struct SillCircularWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(
+            kind: "SillCircularWidget",
+            intent: SelectCircularDesignIntent.self,
+            provider: DesignTimelineProvider<SelectCircularDesignIntent>(size: .small, accessory: .circular)
+        ) { entry in
+            SillWidgetView(entry: entry, size: .small, accessory: .circular)
+        }
+        .configurationDisplayName("Sill, circular")
+        .description("Choose a saved widget with text, an icon or a ring.")
+        .supportedFamilies([.accessoryCircular])
+        .contentMarginsDisabled()
     }
 }

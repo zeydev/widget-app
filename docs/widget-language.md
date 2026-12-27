@@ -32,6 +32,7 @@ A design is one JSON object.
 | `bindings` | No | object | Inputs the app fills per widget. Keys: `countdown.target`, `sun.lat`/`sun.lon`, `weather`, `health.metrics`, `web` (`url`, `mappings`, `refreshMinutes`), `calendar`, and `reminders`. |
 | `palette` | No | object of colors | Named colors for light mode. At most 16 entries. |
 | `paletteDark` | No | object of colors | Overrides from `palette` in dark mode. Same caps. |
+| `lockScreen` | No | object | Optional focus by accessory family. See below. |
 | `layouts` | Yes | object | At least one of `small`, `medium`, `large`. Each value is a root node. |
 | `art` | No | object | The picture drawn behind a size, over the root background, as SVG text. At most 16000 characters and 140 shapes. The subset is in `lang/art.ts` and `ArtScene.swift`: basic shapes, paths, groups, clips and gradients, with `#RRGGBB` colours. No text, images, styles, filters, scripts or addresses. iOS removes the background and the art on a tinted Home Screen. |
 
@@ -52,6 +53,23 @@ Each layout root fills the whole widget. The root node may set `background`, whi
 ### Colors
 
 Any color field accepts `#RRGGBB`, `#RRGGBBAA`, or a palette name such as `ground`, `ink`, or `accent`. Palette names match the pattern of a letter followed by letters, digits, underscore, or hyphen. A name that is not in `palette` (or `paletteDark` in dark mode) is a checker error. When both palettes are present, every name used by a layout must exist in both (`palette-missing-in-mode`). The checker resolves each name before contrast lint runs. Raw hex colors belong in the palettes; a raw hex color in a layout warns `color-raw-hex`, except a fully transparent fade (`#RRGGBB00`) and the dark button scrim (`#000000A6`).
+
+## Lock Screen
+
+Every compatible design supplies a compact summary automatically. The app and extension read the saved design locally. The Home Screen `layouts` keys, timeline, data bindings and button actions stay unchanged.
+
+- Rectangular tries medium, small, then large. It uses the most prominent eligible text, a distinct secondary line and the first symbol when space permits.
+- Circular tries small, medium, then large. It favors a single value, then an icon or ring. Both families skip decoration, buttons and repeated rows. A ring uses its evaluated fraction clamped to 0 through 1.
+- Text candidates are short labels (up to 26 characters rectangular or 8 circular), complete numbers and live templates. Resolve conditions and templates at display time. Try complete lines at native sizes, dropping supporting content as needed. Large numbers may use localized compact notation. No Home Screen canvas is scaled or cropped.
+- The picker checks structural compatibility before data arrives. Missing live content shows a waiting symbol. Photo-only or decorative designs without an eligible summary stay out of the picker.
+
+An optional focus overrides automatic selection for just the named families. Omit the object for automatic selection on both. The object must contain at least one of `rectangular` and `circular`. Each accepts `value`, `icon`, `valueAndIcon`, `gauge`, `temperature`, `weatherIcon` or `temperatureAndIcon`. The last three use existing weather data. The checker validates shape and vocabulary. The picker checks content availability separately.
+
+```json
+"lockScreen": { "rectangular": "temperatureAndIcon", "circular": "temperature" }
+```
+
+In an existing design's chat, ask "For the Lock Screen version, just show the temperature and weather icon" or "Reset the circular Lock Screen to automatic". These local edits support the focus choices above and use normal save, version and undo behavior. Omitting the shape targets both. A request for unavailable content leaves the design unchanged.
 
 ## Nodes
 

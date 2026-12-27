@@ -463,7 +463,9 @@ final class SillChatSession {
         buildStarted = .now
         buildSeconds = nil
         draftWeb = nil
-        let delay: Duration = testOptions.slowGeneration ? .seconds(5) : .milliseconds(700)
+        // UI test snapshots and taps can take seconds; keep the test build
+        // open long enough that 'close chat mid-build' does not race it.
+        let delay: Duration = testOptions.slowGeneration ? .seconds(20) : .milliseconds(700)
         generation = Task { [weak self] in
             let awake = BuildStayAwake()
             defer { awake.end() }

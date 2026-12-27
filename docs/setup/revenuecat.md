@@ -145,6 +145,7 @@ Keys starting with `test_` are Test Store keys. Debug builds accept them. Releas
 3. Run a TestFlight build with the Apple SDK key, buy a package, and confirm `isPremium` turns true. Debug uses the Test Store by default.
 4. Test Restore on a fresh install.
 5. Sandbox renewals are fast (a month lasts minutes), so you can watch expiry.
+6. On TestFlight build 1.0 (51992970810), an active sandbox yearly trial showed `sill_pro`, Customer Center showed the plan and cancellation, and Restore past purchases returned the same active entitlement. With the device clock past expiry (2026-12-28 00:45 PHT), Sill replaced the library with the ended paywall and Restore reported no previous purchase; restoring automatic time brought back all 47 saved widgets. Monthly 7-day trial eligibility and checkout on a fresh sandbox account remain to verify.
 
 ## 7. Production verification
 

@@ -59,7 +59,9 @@ Do these in order. Each step links to the detailed guide.
 21. [ ] SKIP (no accounts by decision).
 22. [ ] Camera, Photos and Face ID prompts show the usage strings, and the Settings rows update after a change in iOS Settings.
 23. [ ] Apple sandbox purchase sets `isPremium` and restore works on a fresh install. Sandbox events must leave production entitlement rows unchanged.
+    - [x] TestFlight build 1.0 (51992970810): an active sandbox yearly trial showed Sill Pro and Restore past purchases returned the same active entitlement. Fresh-install restore and sandbox-to-production isolation still need verification.
 24. [ ] Paywall shows localized prices, trial copy only for an eligible account, and a working Restore.
+    - [x] TestFlight build 1.0 (51992970810) showed localized ₱1,990 yearly and ₱299 monthly prices and the ended-plan copy after expiry. Monthly 7-day trial eligibility and checkout on a fresh sandbox account remain to verify.
 25. [ ] No analytics events before consent. Events after consent carry only allowlisted properties. A debug crash arrives as a non-fatal error when consent is on.
 26. [ ] SKIP (no accounts, so no server-side user data to delete).
 27. [ ] Widget gallery offers Compact and Detailed, and a placed widget redraws after the app publishes.
@@ -76,3 +78,4 @@ Do these in order. Each step links to the detailed guide.
 33. [ ] Privacy policy URL and terms (EULA) linked in App Store Connect and on the paywall.
     - [x] Saved the privacy URL and draft listing with Apple's standard EULA. Verify the links in the release build.
 34. [ ] Verify on a real iPhone that Sill requires a plan before saving, placement and library access. Check expiry, account changes, a paused widget without opening Sill, a renewed widget and restoring the saved library. ([revenuecat.md](revenuecat.md) step 1)
+    - [x] TestFlight build 1.0 (51992970810): fast-forwarding the device clock past the trial expiry switched Sill to the ended paywall, hid the library and did not unlock on Restore. Restoring the clock brought back the library with all 47 saved widgets.

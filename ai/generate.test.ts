@@ -50,6 +50,24 @@ function collect() {
   return { events, onEvent: (event: GenerateEvent) => events.push(event) };
 }
 
+test("live and offline size requests use the same Home Screen vocabulary", () => {
+  const file = new URL("../Packages/WidgetCore/Tests/WidgetCoreTests/Fixtures/size-requests.json", import.meta.url);
+  const cases: [string, string][] = JSON.parse(readFileSync(file, "utf8"));
+  for (const [prompt, expected] of cases) {
+    const edit = sizeEdit({ mode: "edit", prompt, current: { layouts: {} } });
+    assert.equal(edit?.added.join(" ") ?? "", expected, prompt);
+  }
+});
+
+test("ordinary edits mentioning an existing size still reach the model", async () => {
+  const current = smallDesign();
+  const provider = fakeProvider([JSON.stringify({ ...current, name: "Updated" })]);
+  const result = await generateWidget({ provider, mode: "edit", current, prompt: "make it blue in the small version", sizes: ["small"] });
+  assert.ok(provider.calls > 0);
+  assert.equal(result.ok, true);
+  assert.equal((result.design as typeof current).name, "Updated");
+});
+
 test("size phrases target only missing Home Screen layouts", () => {
   const current = { layouts: { large: {} } };
   const targets = (prompt: string) => sizeEdit({ mode: "edit", prompt, current })?.added;
@@ -71,17 +89,18 @@ test("rectangle merges only medium, including streaming and review, with the sav
   const layouts = readExample("countdown.json").layouts as Record<string, unknown>;
   const provider = fakeProvider([JSON.stringify({ name: "New", data: {}, bindings: {}, palette: {}, layouts: { ...layouts, small: null } }), '{"keep":true}'], 180);
   const { events, onEvent } = collect();
+  const reviews: unknown[] = [];
   const result = await generateWidget({
     provider, mode: "edit", current, prompt: "can you generate another one that's rectangle", sizes: ["small"],
     onEvent, now: new Date("2026-12-10T09:30:00Z"), visionRevise: true,
     renderForReview: async (design, sizes) => {
-      assert.deepEqual(sizes, ["small", "medium"]);
-      assert.deepEqual(design, { ...current, layouts: { small: layouts.small, medium: layouts.medium } });
+      reviews.push({ sizes, design });
       return [];
     },
   });
   assert.equal(result.ok, true, result.error);
   assert.deepEqual(result.design, { ...current, layouts: { small: layouts.small, medium: layouts.medium } });
+  assert.deepEqual(reviews, [{ sizes: ["small", "medium"], design: result.design }]);
   assert.match(JSON.stringify(provider.requests[0].messages), /Requested sizes: small, medium/);
   const partials = events.filter(event => event.type === "partial");
   assert.ok(partials.length);
@@ -107,7 +126,7 @@ test("all missing sizes reuse the countdown after repairing a static substitute"
   const current = smallDesign();
   const full = readExample("countdown.json");
   const layouts = full.layouts as Record<string, unknown>;
-  const broken = { layouts: { large: layouts.large, medium: { type: "text", value: "Trip", font: { size: 18 }, color: "ink" } } };
+  const broken = { layouts: { large: layouts.large, medium: { type: "text", value: "Trip countdown.", font: { size: 18 }, color: "ink" } } };
   const provider = fakeProvider([JSON.stringify(broken), JSON.stringify(full)], 10000);
   const { events, onEvent } = collect();
   const result = await generateWidget({ provider, mode: "edit", current, prompt: "add all sizes", sizes: ["small"], onEvent });

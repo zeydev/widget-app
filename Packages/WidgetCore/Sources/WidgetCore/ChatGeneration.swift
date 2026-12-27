@@ -136,7 +136,8 @@ public struct WidgetChatState {
     /// stopped build goes back to it, so a half-built one is never kept.
     private var settledDesign: WidgetDesign?
     /// Finished designs before the current one, newest last.
-    private var earlier: [WidgetDesign] = []
+    private var earlier: [(design: WidgetDesign, selection: WidgetSize?)] = []
+    private var selection: WidgetSize?
     public let original: WidgetDesign?
     /// Finished changes to a design that was already there. An undo does not
     /// give one back, and a build that failed or was stopped does not count.
@@ -162,13 +163,14 @@ public struct WidgetChatState {
     public func previewSize(initial: WidgetSize) -> WidgetSize {
         let sizes = settledSizes
         guard !sizes.isEmpty else { return initial }
-        // Keep the latest addition in view across refinements and undo.
-        for previous in earlier.reversed() {
-            let added = sizes.filter { previous.layout(for: $0) == nil }
-            if let first = added.first { return added.contains(.medium) ? .medium : first }
-        }
+        if let selection, sizes.contains(selection) { return selection }
         return sizes.contains(initial) ? initial : sizes[0]
     }
+
+    public mutating func selectPreviewSize(_ size: WidgetSize) {
+        if settledSizes.contains(size) { selection = size }
+    }
+
     public var canSave: Bool { hasChanges && !isGenerating && errorMessage == nil }
     /// Leaving the chat now would lose something, so it has to stay reachable.
     public var isUnfinished: Bool {
@@ -208,7 +210,9 @@ public struct WidgetChatState {
         guard canUndo, Self.isUndo(prompt), var turn = send(prompt) else { return false }
         turn.reply = "Done. This is the version before your last change."
         turns[turns.count - 1] = turn
-        design = earlier.removeLast()
+        let previous = earlier.removeLast()
+        design = previous.design
+        selection = previous.selection
         settledDesign = design
         errorMessage = nil
         question = nil
@@ -305,9 +309,11 @@ public struct WidgetChatState {
         // duplicate or late callback is a no-op and cannot overwrite the
         // reply and design or clear a later error.
         guard turns.last?.id == turnID, inFlightTurnID == turnID else { return }
-        if let settledDesign {
-            earlier.append(settledDesign)
-            if settledDesign != result.design { changes += 1 }
+        if let settledDesign, settledDesign != result.design {
+            earlier.append((settledDesign, selection))
+            let added = WidgetSize.allCases.filter { settledDesign.layouts[$0] == nil && result.design.layouts[$0] != nil }
+            if let first = added.first { selection = added.contains(.medium) ? .medium : first }
+            changes += 1
         }
         design = result.design
         settledDesign = result.design

@@ -19,7 +19,10 @@ final class SillChatSession {
     let widgetID: String?
     private let initialSize: WidgetSize
     private let initialSizes: [WidgetSize]
-    var size: WidgetSize { state.previewSize(initial: initialSize) }
+    var size: WidgetSize {
+        get { state.previewSize(initial: initialSize) }
+        set { state.selectPreviewSize(newValue) }
+    }
     private var sizes: [WidgetSize] {
         let settled = state.settledSizes
         return settled.isEmpty ? initialSizes : settled

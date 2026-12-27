@@ -4,102 +4,28 @@ import SwiftUI
 import UXKit
 import WidgetCore
 
-struct SillPreviewScreen: View {
+struct SillPreviewSizePicker: View {
     let design: WidgetDesign
-    let weather: WeatherData?
-    let health: HealthData?
-    let web: [String: JSONValue]?
-    let phone: PhoneValues
-    let state: WidgetInteractionState?
-    let actionTitle: String
-    let actionEnabled: Bool
-    let action: (WidgetSize) -> Void
-
+    @Binding var size: WidgetSize
     @Environment(\.theme) private var theme
-    @Environment(\.colorScheme) private var systemAppearance
     @Environment(\.dynamicTypeSize) private var textSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var appearance: ColorScheme?
-    @State private var size: WidgetSize
-
-    init(
-        design: WidgetDesign, initialSize: WidgetSize,
-        actionTitle: String, actionEnabled: Bool = true, weather: WeatherData? = nil,
-        health: HealthData? = nil, web: [String: JSONValue]? = nil, phone: PhoneValues = PhoneValues(),
-        state: WidgetInteractionState? = nil,
-        action: @escaping (WidgetSize) -> Void
-    ) {
-        self.design = design
-        self.weather = weather
-        self.health = health
-        self.web = web
-        self.phone = phone
-        self.state = state
-        self.actionTitle = actionTitle
-        self.actionEnabled = actionEnabled
-        self.action = action
-        _size = State(initialValue: initialSize)
-    }
 
     private var sizes: [WidgetSize] { WidgetSize.allCases.filter { design.layout(for: $0) != nil } }
-    private var isDark: Bool { (appearance ?? systemAppearance) == .dark }
 
     var body: some View {
-        GeometryReader { proxy in
-            ScrollView {
-                VStack(spacing: 8) {
-                    SillHomeScreenMock(design: design, size: size, isDark: isDark, weather: weather, health: health, web: web, phone: phone, state: state)
-                        .frame(width: min(
-                            320,
-                            proxy.size.width * 0.69,
-                            max(135, proxy.size.height - 30) * 0.489
-                        ))
-                        .accessibilityIdentifier("widget-preview")
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 2)
-                .padding(.bottom, 8)
-            }
-            .defaultScrollAnchor(.top)
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            controls
-        }
-        .background(theme.background)
-        // The appearance toggle restyles the mock and the widget inside it.
-        // Screen chrome keeps the system appearance.
-        .navigationTitle(design.name)
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var controls: some View {
-        VStack(spacing: 12) {
-            if sizes.count > 1 {
-                if textSize.isAccessibilitySize {
-                    sizeOptionButtons
-                } else if textSize >= .xxLarge {
-                    Picker("Widget size", selection: $size) { sizeOptions }
-                        .pickerStyle(.menu)
-                        .frame(minHeight: 44)
-                } else {
-                    Picker("Widget size", selection: $size) { sizeOptions }
-                        .pickerStyle(.segmented)
-                }
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { appearanceButton; saveButton }
-                VStack(spacing: 8) { appearanceButton; saveButton }
+        if sizes.count > 1 {
+            if textSize.isAccessibilitySize {
+                sizeOptionButtons
+            } else if textSize >= .xxLarge {
+                Picker("Widget size", selection: $size) { sizeOptions }
+                    .pickerStyle(.menu)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("preview-size-menu")
+            } else {
+                Picker("Widget size", selection: $size) { sizeOptions }
+                    .pickerStyle(.segmented)
             }
         }
-        .padding(14)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 34, style: .continuous)
-                .stroke(theme.rule, lineWidth: 0.5)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 3)
-        .background(theme.background)
     }
 
     private var sizeOptions: some View {
@@ -141,6 +67,92 @@ struct SillPreviewScreen: View {
                 .accessibilityIdentifier("preview-size-\(item.title.lowercased())")
             }
         }
+    }
+}
+
+struct SillPreviewScreen: View {
+    let design: WidgetDesign
+    let weather: WeatherData?
+    let health: HealthData?
+    let web: [String: JSONValue]?
+    let phone: PhoneValues
+    let state: WidgetInteractionState?
+    let actionTitle: String
+    let actionEnabled: Bool
+    let action: (WidgetSize) -> Void
+
+    @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var systemAppearance
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appearance: ColorScheme?
+    @State private var size: WidgetSize
+
+    init(
+        design: WidgetDesign, initialSize: WidgetSize,
+        actionTitle: String, actionEnabled: Bool = true, weather: WeatherData? = nil,
+        health: HealthData? = nil, web: [String: JSONValue]? = nil, phone: PhoneValues = PhoneValues(),
+        state: WidgetInteractionState? = nil,
+        action: @escaping (WidgetSize) -> Void
+    ) {
+        self.design = design
+        self.weather = weather
+        self.health = health
+        self.web = web
+        self.phone = phone
+        self.state = state
+        self.actionTitle = actionTitle
+        self.actionEnabled = actionEnabled
+        self.action = action
+        _size = State(initialValue: initialSize)
+    }
+
+    private var isDark: Bool { (appearance ?? systemAppearance) == .dark }
+
+    var body: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 8) {
+                    SillHomeScreenMock(design: design, size: size, isDark: isDark, weather: weather, health: health, web: web, phone: phone, state: state)
+                        .frame(width: min(
+                            320,
+                            proxy.size.width * 0.69,
+                            max(135, proxy.size.height - 30) * 0.489
+                        ))
+                        .accessibilityIdentifier("widget-preview")
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 2)
+                .padding(.bottom, 8)
+            }
+            .defaultScrollAnchor(.top)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            controls
+        }
+        .background(theme.background)
+        // The appearance toggle restyles the mock and the widget inside it.
+        // Screen chrome keeps the system appearance.
+        .navigationTitle(design.name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var controls: some View {
+        VStack(spacing: 12) {
+            SillPreviewSizePicker(design: design, size: $size)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { appearanceButton; saveButton }
+                VStack(spacing: 8) { appearanceButton; saveButton }
+            }
+        }
+        .padding(14)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 34, style: .continuous)
+                .stroke(theme.rule, lineWidth: 0.5)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 3)
+        .background(theme.background)
     }
 
     private var appearanceButton: some View {

@@ -352,6 +352,43 @@ function streamReader(response: Response): StreamReader {
   };
 }
 
+test("chat bridge adds a rectangle, returns one design and keeps both layouts on the next edit", async () => {
+  const current = { ...smallDesign(), name: "My Kyoto trip" };
+  const { layouts } = JSON.parse(readFileSync(join(EXAMPLES, "countdown.json"), "utf8"));
+  const running = await startBridge({
+    name: "fake",
+    async *stream(request) {
+      if (JSON.stringify(request.messages).includes("make it warmer")) {
+        yield JSON.stringify({ ...current, layouts: { small: layouts.small, medium: layouts.medium }, name: "Warm Kyoto" });
+      } else {
+        yield JSON.stringify({ name: "Wrong", layouts: { medium: layouts.medium }, bindings: {} });
+      }
+    },
+  }, { visionRounds: 0 });
+  try {
+    async function edit(prompt: string, design: unknown, sizes: string[]) {
+      const response = await fetch(running.url + "/api/generate", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer " + TEST_TOKEN },
+        body: JSON.stringify({ mode: "edit", current: design, prompt, sizes, supports: ["fonts", "pictures", "art"] }),
+      });
+      assert.equal(response.status, 200);
+      const events = parseEvents(await response.text());
+      const done = events.filter(e => e.type === "done");
+      assert.equal(done.length, 1);
+      assert.equal(done[0].ok, true);
+      return done[0].design;
+    }
+    const both = await edit("ok can you generate another one thats rectangle", current, ["small"]);
+    const expected = { ...current, layouts: { small: layouts.small, medium: layouts.medium } };
+    assert.deepEqual(both, expected);
+    const revised = await edit("make it warmer", both, ["small", "medium"]);
+    assert.deepEqual(revised, { ...expected, name: "Warm Kyoto" });
+  } finally {
+    await stop(running);
+  }
+});
+
 test("the bridge asks the app to render, accepts the post-back, and finishes", async () => {
   const design = smallDesign();
   const provider: Provider = {

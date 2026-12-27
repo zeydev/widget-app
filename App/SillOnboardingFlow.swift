@@ -158,7 +158,7 @@ struct SillOnboardingFlow: View {
                 let live = liveValues(session)
                 SillOnboardingPreviewView(
                     design: displayDesign(design),
-                    size: session.size,
+                    size: Binding(get: { session.size }, set: { session.size = $0 }),
                     weather: live.weather,
                     health: live.health,
                     web: live.web,

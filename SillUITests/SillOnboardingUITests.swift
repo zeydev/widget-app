@@ -13,6 +13,27 @@ final class SillOnboardingUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testFirstWidgetCanPreviewBothSizesAfterChatAddsARectangle() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-onboarding", "-sill-ui-reset-gates"])
+        sillTap(app, SillID.firstRunGetStarted)
+        sillTap(app, SillID.firstRunBuildFirst)
+        sillTap(app, "first-run-size-small")
+        sillTap(app, SillID.firstRunSizeContinue)
+        let field = sillWaitFor(app, SillID.firstRunPromptField)
+        sillTap(app, SillID.firstRunPromptField)
+        field.typeText("A countdown to Kyoto")
+        sillTap(app, SillID.firstRunPromptSend)
+        sillWaitForPreviewReady(app)
+        sillSendPrompt(app, "Can you generate another one that's rectangle?")
+        sillWaitForPreviewReady(app)
+        sillTap(app, SillID.openPreview)
+        let preview = sillWaitFor(app, "first-run-preview-home")
+        XCTAssertEqual(preview.value as? String, "Medium")
+        if sillIsPresent(app, "preview-size-menu") { sillTap(app, "preview-size-menu") }
+        sillTap(app, sillIsPresent(app, "preview-size-small") ? "preview-size-small" : "Small")
+        XCTAssertEqual(preview.value as? String, "Small")
+    }
+
     func testFirstRunOnboardingBuildsSavesAndFinishesFree() {
         let app = sillLaunchApp(extraArguments: [
             "-sill-ui-onboarding",

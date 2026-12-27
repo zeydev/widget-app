@@ -11,6 +11,15 @@ final class WidgetChatStateTests: XCTestCase {
         XCTAssertEqual(WidgetSizeChoice.small.sizes, [.small])
     }
 
+    func testSizePhrasesMatchLiveGenerator() throws {
+        let file = try XCTUnwrap(Bundle.module.url(forResource: "size-requests", withExtension: "json", subdirectory: "Fixtures"))
+        let cases = try JSONDecoder().decode([[String]].self, from: Data(contentsOf: file))
+        for row in cases {
+            let sizes = SampleWidgetGeneration.requestedSizes(row[0]) ?? []
+            XCTAssertEqual(sizes.map(\.rawValue).joined(separator: " "), row[1], row[0])
+        }
+    }
+
     func testAddSizesInDraftAndSavedChat() throws {
         let sample = try fixture("countdown")
         let generator = SampleGenerationService { $0 == .countdown ? sample : nil }
@@ -30,6 +39,10 @@ final class WidgetChatStateTests: XCTestCase {
             state.complete(turn.id, result: result)
             XCTAssertEqual(state.settledSizes, [.small, .medium])
             XCTAssertEqual(state.previewSize(initial: .small), .medium)
+            state.selectPreviewSize(.large)
+            XCTAssertEqual(state.previewSize(initial: .small), .medium)
+            state.selectPreviewSize(.small)
+            XCTAssertEqual(state.previewSize(initial: .medium), .small)
             XCTAssertTrue(state.canSave)
             var expected = square
             expected.layouts[.medium] = sample.layouts[.medium]
@@ -48,8 +61,14 @@ final class WidgetChatStateTests: XCTestCase {
             reopened.fail("Connection lost")
             XCTAssertEqual(reopened.design, expected)
             XCTAssertEqual(reopened.settledSizes, [.small, .medium])
+            let duplicate = try XCTUnwrap(state.send("add medium"))
+            state.begin(duplicate)
+            state.complete(duplicate.id, result: try XCTUnwrap(generator.generate(
+                prompt: duplicate.prompt, sizes: state.settledSizes, existing: state.design, now: .now, calendar: .current
+            )))
             XCTAssertTrue(state.undo("undo"))
-            XCTAssertEqual(state.design, square)
+            XCTAssertEqual(state.settledSizes, [.small], "A duplicate request must not consume an undo step.")
+            XCTAssertTrue(state.design == square)
             XCTAssertEqual(state.previewSize(initial: .small), .small)
             XCTAssertEqual(expanded.design.layouts, sample.layouts)
         }

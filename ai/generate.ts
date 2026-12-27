@@ -5,6 +5,7 @@
 
 import { onlyAdds } from "./invented.ts";
 import { basicFonts } from "../lang/fonts.ts";
+import { extractInterpolations, parseExpr } from "../lang/expr.ts";
 import { blankLogos, drawLogos, foldLogos } from "./logo.ts";
 import type { Issue } from "../lang/checker.ts";
 import { validate } from "../lang/validator.ts";
@@ -276,31 +277,57 @@ export function sizeEdit(input: { mode: Mode; prompt: string; current?: unknown 
   const current = input.current;
   if (input.mode !== "edit" || !isObject(current) || !isObject(current.layouts)) return;
   const original = current.layouts;
+  // Match a request for layouts, not every size adjective in a sentence.
   const text = input.prompt.toLowerCase().replace(/[’']/g, "").replace(/[-\s]+/g, " ").trim();
-  if (/\b(lock screen|lockscreen|inline|control widgets?|dont|never|without|remove|delete)\b/.test(text)) return;
-  const all = /\b(?:all|every|remaining|missing|other)(?: (?:three|3|missing|remaining|home screen))* sizes?\b|\ball (?:three|3)[.!?]*$/.test(text);
-  const names = /\b(?:small|medium|large|rectangle|rectangular|wide|square)\b/g;
-  const list = text.replace(names, "#");
-  // Targeted refinements of existing layouts still belong to the model.
-  if (/\b(?:rename|call it|name it|recolor|change the color)\b/.test(text)) return;
-  if (/\b(?:in|on|for|across) (?:the )?(?:#|all sizes)/.test(list) &&
-      !/\b(?:another|add|generate|create|version|support|available|make (?:it|this) in)\b/.test(list)) return;
-  if (!all) {
-    if (!/\b(?:add|make|create|generate|give|build|support|include|want|need|do|get|another|also|version|layout|size|one|too)\b/.test(list) && !/^#(?: please)?[.!?]*$/.test(list)) return;
-    if (!/#(?: (?:one|versions?|variants?|layouts?|sizes?|widgets?|too|also|as well|please|format|option|home screen)\b|[.!?]*$)/.test(list)) return;
-    if (/\b(?:text|font|title|icon|button|photo|image|label|heading|clock|shape|background|border|box)\b/.test(list) && !/# (?:version|layout|widget|size|variant)\b/.test(list)) return;
-  }
-  const wanted = (text.match(names) ?? []).map(name => name === "square" ? "small" : ["wide", "rectangle", "rectangular"].includes(name) ? "medium" : name);
+  if (/\b(lock ?screen|inline|control widgets?|dont|never|remove|delete)\b/.test(text)) return;
+  const positive = text.split(/\b(?:not|without|but keep|while keeping|and keep|keeping)\b/)[0];
+  if (/\b(?:large|small) (?:rectangle|rectangular|wide)\b/.test(positive)) return;
+  const layout = /\b(?:widget|layout|version|variant|another one)\b/.test(positive);
+  const request = (layout ? positive.replace(/\b(rectangle|rectangular|square) shape\b/g, "$1") : positive)
+    .replace(/[,.!? ]+$/, "").replace(/(?: (?:please|too|as well|also))+$/, "")
+    .replace(/ of (?:it|(?:this|that|the same)(?: widget)?)$/, "")
+    .replace(/\b(large|small) square\b/g, "$1")
+    .replace(/\b(?:wide|rectangular|rectangle)\b/g, "medium").replace(/\bsquare\b/g, "small");
+  const target = request
+    .replace(/^(?:(?:ok(?:ay)?,?|also|please|can (?:i|you|we)|could (?:i|you|we)|would you|i(?:d)? (?:like|want|need)) +)+/, "")
+    .replace(/^(?:add|make|create|generate|give|build|support|include|do|get|have|show|also)\b */, "")
+    .replace(/^(?:(?:me|also|it|this|that is|that|widget|available|another|one|thats|in|for|as|a|an|the|same|both|version|layout|size) +)+/, "");
+  const all = /^(?:all|every|remaining|missing|other)(?: (?:the|three|3|missing|remaining|home screen))* sizes?$|^all (?:three|3)$/.test(target);
+  const wanted: string[] = target.match(/\b(?:small|medium|large)\b/g) ?? [];
+  if (!all && (!wanted.length || !/^(?:small|medium|large)\b/.test(target) ||
+      target.replace(/\b(?:small|medium|large|and|or|a|one|versions?|variants?|layouts?|sizes?|widgets?|too|also|as well|please|format|option|home screen)\b|[ ,&/]/g, ""))) return;
   const added = SIZE_ORDER.filter(size => !(size in original) && (all || wanted.includes(size)));
-  if (!added.length && !/(?:#|all (?:three|3)|sizes?)(?: (?:one|versions?|variants?|layouts?|widgets?|too|also|as well|please))*[.!?]*$/.test(list)) return;
   const sizes = SIZE_ORDER.filter(size => size in original || added.includes(size));
   return { current, original, added, sizes };
 }
 
-function buttonActions(node: unknown): string[] {
-  if (!isObject(node)) return [];
-  if (node.type === "button") return [JSON.stringify([node.action, node.stateKey, node.amount ?? 1, node.value])];
-  return Array.isArray(node.children) ? node.children.flatMap(buttonActions) : buttonActions(node.child);
+/** Only real expression identifiers count. Neither a label like "Trip
+ * countdown." nor a quoted literal inside an expression reads a binding. */
+function layoutFeatures(root: unknown) {
+  const actions = new Set<string>();
+  const sources = new Set<string>();
+  function identifiers(tree: unknown) {
+    if (Array.isArray(tree)) tree.forEach(identifiers);
+    if (!isObject(tree)) return;
+    if (tree.kind === "ident" && typeof tree.name === "string") sources.add(tree.name);
+    else Object.values(tree).forEach(identifiers);
+  }
+  function read(value: unknown) {
+    if (typeof value !== "string") return;
+    try { identifiers(parseExpr(value.trim())); } catch { /* Syntax errors belong to the checker. */ }
+  }
+  function walk(node: unknown) {
+    if (!isObject(node)) return;
+    if (node.type === "button") actions.add(JSON.stringify([node.action, node.stateKey, node.amount ?? 1, node.value]));
+    const template = node.type === "text" ? node.value : node.type === "symbol" ? node.name : node.label;
+    if (typeof template === "string") extractInterpolations(template).forEach(part => read(part.expr));
+    for (const field of ["if", "rotation", "items", "values", "highlightIndex", "progress"]) read(node[field]);
+    if (isObject(node.marker)) read(node.marker.at);
+    if (Array.isArray(node.children)) node.children.forEach(walk);
+    walk(node.child);
+  }
+  walk(root);
+  return { actions, sources };
 }
 
 /** The checker permits a static layout alongside an interactive one.
@@ -308,19 +335,18 @@ function buttonActions(node: unknown): string[] {
 function missingFeatures(edit: NonNullable<ReturnType<typeof sizeEdit>>, design: unknown): Issue[] {
   if (!isObject(design) || !isObject(design.layouts)) return [];
   const layouts = design.layouts;
-  const originals = Object.values(edit.original).map(buttonActions);
-  const shared = originals[0]?.filter(action => originals.every(actions => actions.includes(action))) ?? [];
+  const originals = Object.values(edit.original).map(layoutFeatures);
+  const shared = [...(originals[0]?.actions ?? [])].filter(action => originals.every(layout => layout.actions.has(action)));
   const bindings = isObject(edit.current.bindings) ? Object.keys(edit.current.bindings) : [];
-  const sources = bindings.filter(key => Object.values(edit.original).every(root => JSON.stringify(root).includes(key + ".")));
+  const sources = bindings.filter(key => originals.every(layout => layout.sources.has(key)));
   return edit.added.flatMap(size => {
-    const actions = buttonActions(layouts[size]);
-    const issues = shared.filter(action => !actions.includes(action)).map(action => ({
+    const layout = layoutFeatures(layouts[size]);
+    const issues = shared.filter(action => !layout.actions.has(action)).map(action => ({
       path: "layouts." + size, code: "missing-action",
       message: "Keep the original button [action, stateKey, amount, value]: " + action,
     }));
-    const content = JSON.stringify(layouts[size]);
     for (const key of sources) {
-      if (!content.includes(key + ".")) issues.push({
+      if (!layout.sources.has(key)) issues.push({
         path: "layouts." + size, code: "missing-source",
         message: "Keep reading the original live values from " + key + ".",
       });

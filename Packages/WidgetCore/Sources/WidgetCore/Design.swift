@@ -2164,7 +2164,7 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
     public var palette: [String: String]?
     public var paletteDark: [String: String]?
     public var layouts: [WidgetSize: Node]
-    public var lockScreen: [String: LockScreenFocus]?
+    public var lockScreen: [LockScreenFamily: LockScreenFocus]?
     /// The picture drawn behind each size, as a strict subset of SVG. See ArtScene.
     public var art: [WidgetSize: String]?
 
@@ -2255,10 +2255,17 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
         layouts = decoded
         if container.contains(.lockScreen) {
             let choices = try container.decode([String: LockScreenFocus].self, forKey: .lockScreen)
-            guard !choices.isEmpty, choices.keys.allSatisfy({ LockScreenFamily(rawValue: $0) != nil }) else {
-                throw corruptedError(container, "Expected rectangular or circular Lock Screen focus.")
+            guard !choices.isEmpty else {
+                throw corruptedError(container, "Expected at least one Lock Screen focus.")
             }
-            lockScreen = choices
+            var overrides: [LockScreenFamily: LockScreenFocus] = [:]
+            for (key, focus) in choices {
+                guard let family = LockScreenFamily(rawValue: key) else {
+                    throw corruptedError(container, "Unknown Lock Screen family '\(key)'.")
+                }
+                overrides[family] = focus
+            }
+            lockScreen = overrides
         }
         art = try container.decodeIfPresent([String: String].self, forKey: .art).map { raw in
             var pictures: [WidgetSize: String] = [:]
@@ -2285,7 +2292,10 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
             raw[size.rawValue] = node
         }
         try container.encode(raw, forKey: .layouts)
-        try container.encodeIfPresent(lockScreen, forKey: .lockScreen)
+        if let lockScreen, !lockScreen.isEmpty {
+            let choices = Dictionary(uniqueKeysWithValues: lockScreen.map { ($0.key.rawValue, $0.value) })
+            try container.encode(choices, forKey: .lockScreen)
+        }
         if let art {
             try container.encode(Dictionary(uniqueKeysWithValues: art.map { ($0.key.rawValue, $0.value) }), forKey: .art)
         }

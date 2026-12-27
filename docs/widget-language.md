@@ -59,17 +59,17 @@ Any color field accepts `#RRGGBB`, `#RRGGBBAA`, or a palette name such as `groun
 Every compatible design supplies a compact summary automatically. The app and extension read the saved design locally. The Home Screen `layouts` keys, timeline, data bindings and button actions stay unchanged.
 
 - Rectangular tries medium, small, then large. It uses the most prominent eligible text, a distinct secondary line and the first symbol when space permits.
-- Circular tries small, medium, then large. It favors a single value, then an icon or ring. Both families skip decoration, buttons and repeated rows. A ring uses its evaluated fraction clamped to 0 through 1.
+- Circular tries the same sizes in the same order to keep readings consistent. It looks for a short reading across sizes before settling on a plain label. It can fall back to an icon or ring if text does not fit. Both families skip decoration, buttons and repeated rows. A ring uses its evaluated fraction clamped to 0 through 1.
 - Text candidates are short labels (up to 26 characters rectangular or 8 circular), complete numbers and live templates. Resolve conditions and templates at display time. Try complete lines at native sizes, dropping supporting content as needed. Large numbers may use localized compact notation. No Home Screen canvas is scaled or cropped.
 - The picker checks structural compatibility before data arrives. Missing live content shows a waiting symbol. Photo-only or decorative designs without an eligible summary stay out of the picker.
 
-An optional focus overrides automatic selection for just the named families. Omit the object for automatic selection on both. The object must contain at least one of `rectangular` and `circular`. Each accepts `value`, `icon`, `valueAndIcon`, `gauge`, `temperature`, `weatherIcon` or `temperatureAndIcon`. The last three use existing weather data. The checker validates shape and vocabulary. The picker checks content availability separately.
+An optional focus overrides automatic selection for just the named families. Omit the object for automatic selection on both. The object must contain at least one of `rectangular` and `circular`. Each accepts `value`, `icon`, `valueAndIcon`, `gauge`, `temperature`, `weatherIcon` or `temperatureAndIcon`. The last three require a weather binding. A design without one keeps its current layouts and chat explains how to set up weather. The checker validates shape and vocabulary. The picker checks content availability separately.
 
 ```json
 "lockScreen": { "rectangular": "temperatureAndIcon", "circular": "temperature" }
 ```
 
-In an existing design's chat, ask "For the Lock Screen version, just show the temperature and weather icon" or "Reset the circular Lock Screen to automatic". These local edits support the focus choices above and use normal save, version and undo behavior. Omitting the shape targets both. A request for unavailable content leaves the design unchanged.
+In an existing design's chat, ask "For the Lock Screen version, just show the temperature and weather icon" or "Reset the circular Lock Screen to automatic". These local edits support the focus choices above and use normal save, version and undo behavior. Omitting the shape targets both. A request for unavailable content, conflicting shapes or mixed Home Screen and Lock Screen changes leaves the design unchanged. Send separate prompts for different shapes. Local changes stay out of subsequent generation history.
 
 ## Nodes
 

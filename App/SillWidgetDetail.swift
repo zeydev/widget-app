@@ -520,7 +520,9 @@ struct SillWidgetDetail: View {
             Text("Lock Screen")
                 .font(theme.body(size: 16).weight(.semibold))
             if families.isEmpty {
-                Text("Add text, a symbol or a ring to use this widget on the Lock Screen.")
+                Text(showsWeatherSettings && weatherBinding == nil
+                    ? "Set a weather place below to use this widget on the Lock Screen."
+                    : "Add text, a symbol or a ring to use this widget on the Lock Screen.")
                     .font(theme.body(size: 14))
                     .foregroundStyle(theme.textMuted)
             } else {
@@ -528,7 +530,8 @@ struct SillWidgetDetail: View {
                     ForEach(families, id: \.rawValue) { family in
                         view.lockScreen(family)
                             .frame(width: family == .circular ? 62 : 158, height: 62)
-                            .accessibilityHint(Text("\(family.rawValue) Lock Screen preview"))
+                            .accessibilityElement(children: .contain)
+                            .accessibilityLabel(Text("\(family.rawValue) Lock Screen preview"))
                     }
                 }
                 .frame(maxWidth: .infinity)

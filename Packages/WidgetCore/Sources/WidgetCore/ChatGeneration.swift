@@ -34,6 +34,8 @@ public struct WidgetChatTurn: Identifiable, Codable, Equatable, Sendable {
     public var reply: String?
     /// The address the finished widget reads, so "the first source" can be found again.
     public var source: String?
+    /// Local focus edits stay in the transcript but never steer later generation.
+    var isLockScreenEdit: Bool?
 
     public init(prompt: String) {
         id = UUID()
@@ -177,8 +179,9 @@ public struct WidgetChatState {
     public mutating func applyLockScreenEdit(_ prompt: String) -> Bool {
         guard !isGenerating, let result = design?.lockScreenEdit(prompt),
               let turn = send(prompt) else { return false }
+        turns[turns.count - 1].isLockScreenEdit = true
         begin(turn)
-        complete(turn.id, result: result, localEdit: true)
+        complete(turn.id, result: result)
         return true
     }
 
@@ -231,7 +234,7 @@ public struct WidgetChatState {
             return ChatRequest(
                 prompt: turn.prompt, answers: [],
                 earlier: turns.filter {
-                    $0.id != turn.id && $0.reply != nil && !WidgetDesign.isLockScreenRequest($0.prompt)
+                    $0.id != turn.id && $0.reply != nil && $0.isLockScreenEdit != true
                 }.suffix(10).map { turn in
                     turn.source.map { "\(turn.prompt) (this read \($0))" } ?? turn.prompt
                 }
@@ -294,22 +297,24 @@ public struct WidgetChatState {
         self.design = design
     }
 
-    public mutating func complete(_ turnID: UUID, result: SampleWidgetGeneration.Result) {
-        complete(turnID, result: result, localEdit: false)
-    }
-
-    private mutating func complete(_ turnID: UUID, result: SampleWidgetGeneration.Result, localEdit: Bool) {
+    /// Charge only for changes that actually landed, after restoring local focus
+    /// choices and comparing with the last settled design (never a partial).
+    @discardableResult
+    public mutating func complete(_ turnID: UUID, result: SampleWidgetGeneration.Result) -> Bool {
         // `inFlightTurnID` must still name this turn: `fail` leaves it set,
         // so a success landing after a failure still completes the turn,
         // but once a completion (or stop/removal) has cleared it, a
         // duplicate or late callback is a no-op and cannot overwrite the
         // reply and design or clear a later error.
-        guard turns.last?.id == turnID, inFlightTurnID == turnID else { return }
+        guard let turn = turns.last, turn.id == turnID, inFlightTurnID == turnID else { return false }
         var finished = result.design
-        if !localEdit, let previous = settledDesign { finished.lockScreen = previous.lockScreen }
-        if let settledDesign, !localEdit || settledDesign != finished {
+        if turn.isLockScreenEdit != true, let previous = settledDesign {
+            finished.lockScreen = previous.lockScreen
+        }
+        let changed = settledDesign != finished
+        if changed, let settledDesign {
             earlier.append(settledDesign)
-            if settledDesign != finished { changes += 1 }
+            changes += 1
         }
         design = finished
         settledDesign = finished
@@ -320,6 +325,7 @@ public struct WidgetChatState {
         isGenerating = false
         inFlightTurnID = nil
         errorMessage = nil
+        return changed
     }
 
     public mutating func fail(_ message: String) {

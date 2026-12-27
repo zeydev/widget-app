@@ -18,6 +18,8 @@ public enum LockScreenFamily: String, CaseIterable, Sendable {
 /// These choices select existing content. They cannot introduce bindings or actions.
 public enum LockScreenFocus: String, Codable, Sendable {
     case value, icon, valueAndIcon, gauge, temperature, temperatureAndIcon, weatherIcon
+
+    var usesWeather: Bool { self == .temperature || self == .temperatureAndIcon || self == .weatherIcon }
 }
 
 struct LockScreenContent: Equatable {
@@ -25,6 +27,7 @@ struct LockScreenContent: Equatable {
     var detail: String?
     var symbol: String?
     var progress: Double?
+    var pairsIconWithValue = false
 
     /// Keep complete numbers available to VoiceOver even when a narrow slot
     /// needs a shorter visual representation.
@@ -40,6 +43,8 @@ private struct Highlights {
     var texts: [(String, Double)] = []
     var symbol: String?
     var progress: String?
+    var unavailableWeatherSize: Double?
+    let hasWeatherBinding: Bool
     let context: WidgetContext?
     let engine = ExpressionEngine()
 
@@ -52,11 +57,19 @@ private struct Highlights {
         case .hstack(let stack, _): for child in stack.children { collect(child) }
         case .zstack(let stack, _): for child in stack.children { collect(child) }
         case .text(let text, _):
+            if text.value.contains("{{"), text.value.contains("weather."),
+               !hasWeatherBinding || resolve("{{ weather.temp }}").isEmpty {
+                unavailableWeatherSize = max(unavailableWeatherSize ?? 0, text.font.size)
+                return
+            }
             let value = resolve(text.value)
             if !value.isEmpty, value != "°" {
                 texts.append((text.uppercase == true ? value.uppercased() : value, text.font.size))
             }
         case .symbol(let image, _):
+            if image.name.contains("weather."), !hasWeatherBinding || resolve("{{ weather.temp }}").isEmpty {
+                return
+            }
             let name = resolve(image.name)
             if symbol == nil, !name.isEmpty { symbol = name }
         case .ring(let ring, _): progress = progress ?? ring.progress
@@ -66,13 +79,16 @@ private struct Highlights {
     }
 
     func resolve(_ source: String) -> String {
-        let result = context.map { engine.interpolate(source, context: $0) } ?? source
+        let result = context.map {
+            engine.interpolate(source, context: $0.values, timeZone: $0.timeZone, now: $0.now, requireAllValues: true)
+        } ?? source
         return result.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     func content(_ family: LockScreenFamily, focus: LockScreenFocus?) -> LockScreenContent {
         var result = LockScreenContent()
-        if focus == .temperature || focus == .temperatureAndIcon || focus == .weatherIcon {
+        result.pairsIconWithValue = focus == .valueAndIcon || focus == .temperatureAndIcon
+        if focus?.usesWeather == true {
             let temp = resolve("{{ weather.temp }}")
             guard !temp.isEmpty else { return result }
             if focus != .weatherIcon { result.value = temp + "°" }
@@ -86,19 +102,27 @@ private struct Highlights {
             (context == nil && text.contains("{{")) ||
                 text.count <= (family == .circular ? 8 : 26) || LockScreenContent.compact(text) != nil
         }
-        let hero = candidates.max { $0.1 < $1.1 }?.0
+        let readings = candidates.filter { $0.0.contains(where: \.isNumber) }
+        let ranked = family == .circular && !readings.isEmpty ? readings : candidates
+        let primary = ranked.max { $0.1 < $1.1 }
+        // Never promote a decorative sun or stale advice when the main
+        // reading is missing. An unrelated primary reading can still win.
+        if let unavailableWeatherSize, unavailableWeatherSize >= (primary?.1 ?? 0),
+           focus != .gauge, focus != .icon { return result }
+        let hero = primary?.0
         if focus != .icon && focus != .gauge { result.value = hero }
         if focus == nil && family == .rectangular {
             result.detail = candidates.first { $0.0 != hero }?.0
         }
-        if focus == .icon || focus == .valueAndIcon ||
-            (focus == nil && (family == .rectangular || hero == nil)) {
+        // Keep the symbol as a last resort even when a circular value
+        // looks short. The renderer makes the final decision in points.
+        if focus == .icon || focus == .valueAndIcon || focus == nil {
             result.symbol = symbol
         }
         if focus == .valueAndIcon && (result.value == nil || result.symbol == nil) {
             return LockScreenContent()
         }
-        if let progress, focus == .gauge || (focus == nil && result.isEmpty) {
+        if let progress, focus == .gauge || (focus == nil && result.symbol == nil) {
             if let context {
                 if case let .number(n) = engine.evaluate(progress, context: context), n.isFinite {
                     result.progress = min(1, max(0, n))
@@ -118,65 +142,26 @@ extension WidgetDesign {
     }
 
     func lockScreenContent(_ family: LockScreenFamily, context: WidgetContext?) -> LockScreenContent? {
-        let focus = lockScreen?[family.rawValue]
-        if focus == .temperature || focus == .weatherIcon || focus == .temperatureAndIcon {
-            guard bindings?.weather != nil || layouts.values.contains(where: { root in
-                var source = Highlights(context: nil)
-                source.collect(root)
-                return source.texts.contains { $0.0.lowercased().contains("weather.temp") }
-            }) else { return nil }
-        }
-        let sizes: [WidgetSize] = family == .rectangular ? [.medium, .small, .large] : [.small, .medium, .large]
-        for size in sizes {
+        let focus = lockScreen?[family]
+        if focus?.usesWeather == true, bindings?.weather == nil { return nil }
+        // Start from the same layout for both shapes. Different Home Screen
+        // sizes can use different expressions for a countdown or total.
+        var labelFallback: LockScreenContent?
+        for size in [WidgetSize.medium, .small, .large] {
             guard let root = layout(for: size) else { continue }
-            var highlights = Highlights(context: context)
+            var highlights = Highlights(hasWeatherBinding: bindings?.weather != nil, context: context)
             highlights.collect(root)
             let content = highlights.content(family, focus: focus)
-            if !content.isEmpty { return content }
+            guard !content.isEmpty else { continue }
+            // A short heading like WATER can fit while its reading is too
+            // long. Check the other sizes for a compact reading first.
+            if family == .circular, let value = content.value, !value.contains(where: \.isNumber),
+               content.symbol == nil, content.progress == nil {
+                labelFallback = labelFallback ?? content
+                continue
+            }
+            return content
         }
-        return nil
-    }
-
-    /// A scoped request never goes through whole-design regeneration, even if
-    /// the requested focus isn't available. Keep the other family untouched.
-    static func isLockScreenRequest(_ prompt: String) -> Bool {
-        let words = Set(prompt.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init))
-        return words.contains("lockscreen") || words.isSuperset(of: ["lock", "screen"]) ||
-            words.contains("accessory")
-    }
-
-    func lockScreenEdit(_ prompt: String) -> SampleWidgetGeneration.Result? {
-        guard Self.isLockScreenRequest(prompt) else { return nil }
-        let words = Set(prompt.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init))
-        let circle = !words.isDisjoint(with: ["circle", "circular", "round"])
-        let rectangle = !words.isDisjoint(with: ["rectangle", "rectangular"])
-        let families = LockScreenFamily.allCases.filter {
-            circle == rectangle || ($0 == .circular ? circle : rectangle)
-        }
-        let excludeIcon = ["without the icon", "without an icon", "no icon", "hide the icon"]
-            .contains { prompt.lowercased().contains($0) }
-        let icon = !excludeIcon && !words.isDisjoint(with: ["symbol", "icon"])
-        let temp = !words.isDisjoint(with: ["temperature", "temp"])
-        let value = !words.isDisjoint(with: ["value", "number", "hero"])
-        let focus: LockScreenFocus?
-        if !words.isDisjoint(with: ["reset", "automatic", "default"]) {
-            focus = nil
-        } else if temp || (icon && words.contains("weather")) {
-            focus = temp ? (icon ? .temperatureAndIcon : .temperature) : .weatherIcon
-        } else if value || icon {
-            focus = value ? (icon ? .valueAndIcon : .value) : .icon
-        } else if !words.isDisjoint(with: ["ring", "gauge", "progress"]) {
-            focus = .gauge
-        } else {
-            return .init(design: self, reply: "Try asking for the main value, an icon, a gauge or the automatic Lock Screen layout.")
-        }
-        var copy = self
-        var choices = lockScreen ?? [:]
-        for family in families { choices[family.rawValue] = focus }
-        copy.lockScreen = choices.isEmpty ? nil : choices
-        guard focus == nil || families.allSatisfy({ copy.supports($0) }) else {
-            return .init(design: self, reply: "This widget doesn't have that content. Try another Lock Screen focus.")
-        }
-        return .init(design: copy, reply: "Updated the \(families.map(\.rawValue).joined(separator: " and ")) Lock Screen layout. Save to update placed widgets.")
+        return labelFallback
     }
 }

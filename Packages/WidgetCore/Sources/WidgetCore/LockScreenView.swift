@@ -11,12 +11,13 @@ extension WidgetView {
 private struct LockScreenView: View {
     let family: LockScreenFamily
     let content: LockScreenContent?
+    @ScaledMetric(relativeTo: .body) var fontScale: CGFloat = 1
 
     var body: some View {
         if let content {
             ViewThatFits {
                 if let value = content.value {
-                    if let symbol = content.symbol {
+                    if let symbol = content.symbol, family == .rectangular || content.pairsIconWithValue {
                         if family == .circular {
                             VStack(spacing: 0) {
                                 icon(symbol, size: 14)
@@ -32,11 +33,14 @@ private struct LockScreenView: View {
                     if family == .rectangular { lines(value, detail: content.detail) }
                     line(value, size: family == .circular ? 20 : 24)
                     line(value, size: 14)
-                    line(value, size: 11)
+                    Text(verbatim: value)
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .fixedSize()
                     if let compact = LockScreenContent.compact(value) {
                         line(compact, size: 12)
                             .accessibilityLabel(Text(verbatim: value))
-                    } else if value.contains(" ") {
+                    } else if content.symbol == nil && content.progress == nil && Double(value) == nil {
                         Text(verbatim: value)
                             .font(.caption2.weight(.semibold))
                             .multilineTextAlignment(.center)
@@ -72,7 +76,7 @@ private struct LockScreenView: View {
 
     private func line(_ text: String, size: CGFloat) -> some View {
         Text(verbatim: text)
-            .font(.system(size: size, weight: .semibold, design: .rounded))
+            .font(.system(size: max(size, min(30, size * fontScale)), weight: .semibold, design: .rounded))
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
@@ -80,7 +84,7 @@ private struct LockScreenView: View {
 
     private func icon(_ name: String, size: CGFloat) -> some View {
         Image(systemName: UIImage(systemName: name) == nil ? "questionmark.circle" : name)
-            .font(.system(size: size))
+            .font(.system(size: min(30, size * fontScale)))
             .fixedSize()
     }
 }

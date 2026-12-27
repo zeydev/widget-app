@@ -12,7 +12,9 @@ final class LockScreenTests: XCTestCase {
 
     private func weather() throws -> WidgetDesign {
         try decode("""
-        {"version":1,"name":"Lisbon","data":{"note":"unchanged"},"layouts":{
+        {"version":1,"name":"Lisbon","data":{"note":"unchanged"},
+         "bindings":{"weather":{"place":"Lisbon","latitude":38.7,"longitude":-9.1,"units":"metric"}},
+         "layouts":{
           "medium":{"type":"vstack","children":[
             {"type":"text","font":{"size":12},"value":"Lisbon"},
             {"type":"text","font":{"size":45},"value":"{{ weather.temp }}°"},
@@ -30,11 +32,15 @@ final class LockScreenTests: XCTestCase {
                                  condition: "Snow", symbol: "snowflake", hourly: []))
         XCTAssertEqual(design.lockScreenContent(.rectangular, context: context),
                        LockScreenContent(value: "-12°", detail: "Lisbon", symbol: "snowflake"))
-        XCTAssertEqual(design.lockScreenContent(.circular, context: context), LockScreenContent(value: "Small"))
+        XCTAssertEqual(design.lockScreenContent(.circular, context: context),
+                       LockScreenContent(value: "-12°", symbol: "snowflake"))
+        var smallOnly = design
+        smallOnly.layouts[.medium] = nil
+        XCTAssertEqual(smallOnly.lockScreenContent(.circular, context: context), LockScreenContent(value: "Small"))
         var mediumOnly = design
         mediumOnly.layouts[.small] = nil
-        XCTAssertEqual(mediumOnly.lockScreenContent(.circular, context: context), LockScreenContent(value: "-12°"))
-        mediumOnly.lockScreen = ["circular": .gauge]
+        XCTAssertEqual(mediumOnly.lockScreenContent(.circular, context: context), LockScreenContent(value: "-12°", symbol: "snowflake"))
+        mediumOnly.lockScreen = [.circular: .gauge]
         XCTAssertFalse(mediumOnly.supports(.circular))
         XCTAssertTrue(mediumOnly.supports(.rectangular))
     }
@@ -64,18 +70,18 @@ final class LockScreenTests: XCTestCase {
         XCTAssertTrue(state.applyLockScreenEdit("For the Lock Screen version, just show the temperature and weather icon"))
         XCTAssertTrue(state.canSave)
         var expected = original
-        expected.lockScreen = ["rectangular": .temperatureAndIcon, "circular": .temperatureAndIcon]
+        expected.lockScreen = [.rectangular: .temperatureAndIcon, .circular: .temperatureAndIcon]
         let saved = try JSONEncoder().encode(XCTUnwrap(state.design))
         XCTAssertEqual(try JSONDecoder().decode(WidgetDesign.self, from: saved), expected)
         XCTAssertTrue(state.applyLockScreenEdit("On the circular Lock Screen just show temperature"))
-        XCTAssertEqual(state.design?.lockScreen, ["rectangular": .temperatureAndIcon, "circular": .temperature])
+        XCTAssertEqual(state.design?.lockScreen, [.rectangular: .temperatureAndIcon, .circular: .temperature])
         XCTAssertTrue(state.undo("undo"))
         XCTAssertEqual(state.design, expected)
         let turn = try XCTUnwrap(state.send("Rename it"))
         state.begin(turn)
         var renamed = original
         renamed.name = "New name"
-        state.complete(turn.id, result: .init(design: renamed, reply: "Done"))
+        XCTAssertTrue(state.complete(turn.id, result: .init(design: renamed, reply: "Done")))
         XCTAssertEqual(state.design?.name, "New name")
         XCTAssertEqual(state.design?.lockScreen, expected.lockScreen)
         XCTAssertTrue(state.applyLockScreenEdit("Reset Lock Screen to automatic"))
@@ -95,12 +101,12 @@ final class LockScreenTests: XCTestCase {
 
     func testOverrideUsesLiveWeatherAndNeverInventsReadings() throws {
         var design = try weather()
-        design.lockScreen = ["circular": .temperatureAndIcon]
+        design.lockScreen = [.circular: .temperatureAndIcon]
         let live = WidgetContext.make(design: design, now: .now, timeZone: .current,
             weather: WeatherData(place: "Lisbon", temp: 31, high: 32, low: 23,
                                  condition: "Clear", symbol: "sun.max", hourly: []))
         XCTAssertEqual(design.lockScreenContent(.circular, context: live),
-                       LockScreenContent(value: "31°", symbol: "sun.max"))
+                       LockScreenContent(value: "31°", symbol: "sun.max", pairsIconWithValue: true))
         let empty = WidgetContext.make(design: design, now: .now, timeZone: .current, weather: .missing)
         XCTAssertNil(design.lockScreenContent(.circular, context: empty))
     }
@@ -117,7 +123,7 @@ final class LockScreenTests: XCTestCase {
         try store.writeDesign(id: "broken", json: Data("bad".utf8))
         var design = try weather()
         try store.writeDesign(id: "two", json: JSONEncoder().encode(design))
-        design.lockScreen = ["circular": .gauge]
+        design.lockScreen = [.circular: .gauge]
         try store.writeDesign(id: "one", json: JSONEncoder().encode(design))
         XCTAssertEqual(LockScreenFamily.rectangular.suggestions(in: store).map(\.id), ["one", "two"])
         XCTAssertEqual(LockScreenFamily.circular.suggestions(in: store).map(\.id), ["two"])
@@ -143,6 +149,118 @@ final class LockScreenTests: XCTestCase {
                 // Identical suffix clipping, an ellipsis or a placeholder would give equal images.
                 XCTAssertNotEqual(try pixels("123451"), try pixels("123458"))
             }
+        }
+    }
+
+    func testOnlyExplicitRequestsChangeAnExistingDesign() throws {
+        let original = try weather()
+        var state = WidgetChatState(original: original)
+        XCTAssertFalse(state.applyLockScreenEdit("Show the temperature of my HomeKit accessory"))
+        XCTAssertFalse(state.applyLockScreenEdit("Draw a lock icon on the Home Screen"))
+        XCTAssertTrue(state.turns.isEmpty)
+        XCTAssertTrue(state.applyLockScreenEdit("On the Lock Screen only show the icon, not temperature"))
+        XCTAssertEqual(state.design?.lockScreen?[.rectangular], .icon)
+        XCTAssertTrue(state.applyLockScreenEdit("Lock Screen: remove the icon"))
+        XCTAssertEqual(state.design?.lockScreen?[.circular], .value)
+        XCTAssertTrue(state.applyLockScreenEdit("Round the temperature on the Lock Screen"))
+        XCTAssertEqual(state.design?.lockScreen?[.circular], state.design?.lockScreen?[.rectangular])
+        XCTAssertTrue(state.applyLockScreenEdit("For the circular version just show the temperature"))
+        XCTAssertEqual(state.design?.lockScreen?[.circular], .temperature)
+        let previous = state.design
+        XCTAssertTrue(state.applyLockScreenEdit("Show a Lock Screen gauge and make the Home Screen green"))
+        XCTAssertEqual(state.design, previous)
+        let turns = try JSONDecoder().decode([WidgetChatTurn].self, from: JSONEncoder().encode(state.completedTurns))
+        state = WidgetChatState(original: previous, turns: turns)
+        let next = try XCTUnwrap(state.send("Make it green"))
+        state.begin(next)
+        XCTAssertEqual(state.lastRequest?.earlier, [])
+    }
+
+    func testMissingWeatherDoesNotProduceFakeReadingsOrAnUnusableOverride() throws {
+        var design = try weather()
+        design.bindings = nil
+        var state = WidgetChatState(original: design)
+        XCTAssertTrue(state.applyLockScreenEdit("Lock Screen temperature and weather icon"))
+        XCTAssertEqual(state.design, design)
+        XCTAssertFalse(state.canSave)
+        let unavailable = try decode("""
+        {"version":1,"name":"High and low","layouts":{"small":{
+          "type":"text","font":{"size":24},"value":"H {{ weather.high }}° L {{ weather.low }}°"
+        }}}
+        """)
+        let context = WidgetContext.make(design: unavailable, now: .now, timeZone: .current, weather: .missing)
+        XCTAssertNil(unavailable.lockScreenContent(.rectangular, context: context))
+        XCTAssertFalse(unavailable.supports(.rectangular))
+    }
+
+    func testUnchangedGenerationKeepsOverrideAndDoesNotAddUndoOrChange() throws {
+        let original = try weather()
+        var previous = original
+        previous.lockScreen = [.rectangular: .temperatureAndIcon]
+        var state = WidgetChatState(original: previous)
+        let turn = try XCTUnwrap(state.send("Leave it as is"))
+        state.begin(turn)
+        state.setPartialDesign(original)
+        XCTAssertFalse(state.complete(turn.id, result: .init(design: original, reply: "Kept")))
+        XCTAssertEqual(state.design, previous)
+        XCTAssertEqual(state.changes, 0)
+        XCTAssertFalse(state.canUndo)
+        XCTAssertFalse(state.canSave)
+    }
+
+    func testCircularKeepsAnIconWhenTheHeadingIsTooWide() throws {
+        let design = try decode("""
+        {"version":1,"name":"Wide","layouts":{"small":{"type":"vstack","children":[
+          {"type":"text","font":{"size":24},"value":"WWWWWWWW"},
+          {"type":"symbol","name":"star"}
+        ]}}}
+        """)
+        let context = WidgetContext.make(design: design, now: .now, timeZone: .current)
+        XCTAssertEqual(design.lockScreenContent(.circular, context: context)?.symbol, "star")
+    }
+
+    func testBundledKeyValuesStayConsistentAcrossFamilies() throws {
+        let root = try XCTUnwrap(Bundle.module.resourceURL).appendingPathComponent("Fixtures/examples")
+        let time = Date(timeIntervalSince1970: 1_796_895_000)
+        for name in ["countdown", "habits"] {
+            let design = try JSONDecoder().decode(WidgetDesign.self, from: Data(contentsOf: root.appendingPathComponent("\(name).json")))
+            let context = WidgetContext.make(design: design, now: time, timeZone: TimeZone(secondsFromGMT: 0)!)
+            let rectangle = try XCTUnwrap(design.lockScreenContent(.rectangular, context: context)?.value)
+            XCTAssertTrue(rectangle.first?.isNumber == true)
+            XCTAssertEqual(design.lockScreenContent(.circular, context: context)?.value, rectangle, name)
+        }
+    }
+
+    func testCircularUsesTheShorterReadingFromAnotherSizeBeforeAHeading() throws {
+        let root = try XCTUnwrap(Bundle.module.resourceURL).appendingPathComponent("Fixtures/examples")
+        for (file, expected) in [("water-tracker", "5 of 8"), ("button-tracker", "0 of 8")] {
+            let data = try Data(contentsOf: root.appendingPathComponent("\(file).json"))
+            let design = try JSONDecoder().decode(WidgetDesign.self, from: data)
+            let context = WidgetContext.make(design: design, now: .now, timeZone: .current)
+            XCTAssertEqual(design.lockScreenContent(.circular, context: context)?.value, expected)
+        }
+    }
+
+    func testWeatherDependencyDoesNotSuppressAnIndependentReading() throws {
+        let design = try decode("""
+        {"version":1,"name":"Stats","layouts":{"small":{"type":"vstack","children":[
+          {"type":"text","font":{"size":30},"value":"42"},
+          {"type":"text","font":{"size":12},"value":"{{ weather.temp }}°"}
+        ]}}}
+        """)
+        let context = WidgetContext.make(design: design, now: .now, timeZone: .current, weather: .missing)
+        XCTAssertTrue(design.supports(.rectangular))
+        XCTAssertEqual(design.lockScreenContent(.rectangular, context: context)?.value, "42")
+    }
+
+    func testUnclearOrMixedShapesNeverRewriteBoth() throws {
+        let design = try weather()
+        for prompt in ["On the Lock Screen, temperature in the circle, icon in the rectangle",
+                       "Keep the circular Lock Screen unchanged and add an icon to the rectangular one",
+                       "On the Lock Screen show temperature but not on the circle"] {
+            var state = WidgetChatState(original: design)
+            XCTAssertTrue(state.applyLockScreenEdit(prompt))
+            XCTAssertEqual(state.design, design, prompt)
         }
     }
 

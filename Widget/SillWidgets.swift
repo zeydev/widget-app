@@ -533,8 +533,6 @@ extension WeatherSnapshotValues {
     }
 }
 
-// Duplicated from App/WebFetcher.swift, which this extension target
-// cannot import. Keep the two copies in sync.
 extension WidgetCalendarSnapshot {
     var contextData: CalendarContextData {
         CalendarContextData(

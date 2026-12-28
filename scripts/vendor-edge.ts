@@ -31,6 +31,7 @@ const FILES = [
   "lang/context.ts",
   "lang/expr.ts",
   "lang/limits.ts",
+  "lang/states.ts",
   "lang/symbols.ts",
 ];
 

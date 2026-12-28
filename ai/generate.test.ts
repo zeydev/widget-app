@@ -397,7 +397,8 @@ test("vision revision sends renders and accepts a clean revision", async () => {
   const parts = second.messages[0].content;
   assert.ok(Array.isArray(parts));
   const images = parts.filter((p) => p.type === "image");
-  assert.equal(images.length, 2);
+  // Light and dark now, then light only at two other moments.
+  assert.equal(images.length, 4);
 });
 
 test("vision revision falls back when the revision fails the checker", async () => {
@@ -467,7 +468,8 @@ test("judge select picks among versions by renders", async () => {
   assert.match(judgeRequest.system, /Judging Sill widget versions/);
   const parts = judgeRequest.messages[0].content;
   assert.ok(Array.isArray(parts));
-  assert.equal(parts.filter((p) => p.type === "image").length, 2);
+  // Each version now, the day after the date and one day before it.
+  assert.equal(parts.filter((p) => p.type === "image").length, 6);
 });
 
 test("a draft refused for being cut off is never picked again for its looks", async () => {
@@ -617,6 +619,42 @@ test("the review starts before the fact check is back, and is dropped when a fac
   assert.equal(events.filter((event) => event.type === "revise").length, 1);
 });
 
+test("the review sees the widget at other moments, named in words", async () => {
+  const provider = fakeProvider([JSON.stringify(smallDesign()), '{"keep": true}']);
+  const drawn: (string | undefined)[] = [];
+  await generateWidget({ provider, mode: "create", prompt: "a countdown", sizes: ["small"], visionRevise: true, renderForReview: (_design, _sizes, moment) => { drawn.push(moment?.label); return PICTURE(); } });
+  assert.deepEqual(drawn, [undefined, "the day after the date", "one day before the date"]);
+  const parts = provider.requests[1].messages[0].content as { type: string; text?: string }[];
+  assert.equal(parts.filter((part) => part.type === "image").length, 3);
+  assert.ok(parts.some((part) => part.text === "small, the day after the date:"));
+  assert.ok(!parts[0].text!.includes("already had"));
+});
+
+test("the review of an edit is told to keep the rest of the widget", async () => {
+  const provider = fakeProvider([JSON.stringify(smallDesign()), '{"keep": true}']);
+  await generateWidget({ provider, mode: "edit", current: smallDesign(), prompt: "make it blue", sizes: ["small"], visionRevise: true, renderForReview: PICTURE });
+  assert.match((provider.requests[1].messages[0].content as { text: string }[])[0].text, /never drop anything as an extra/);
+});
+
+test("a moment that cannot be drawn does not cost the review", async () => {
+  const provider = fakeProvider([JSON.stringify(smallDesign()), '{"keep": true}']);
+  const result = await generateWidget({ provider, mode: "create", prompt: "a countdown", sizes: ["small"], visionRevise: true, renderForReview: (_design, _sizes, moment) => { if (moment) throw new Error("no"); return PICTURE(); } });
+  assert.deepEqual([result.ok, provider.calls], [true, 2]);
+});
+
+test("text that is cut off only after a tap is repaired", async () => {
+  const tapped = (done: string): Record<string, unknown> => ({ ...smallDesign(), layouts: { small: { type: "vstack", children: [
+    { type: "text", value: `{{ state.takenToday ? "${done}" : "Not yet" }}`, font: { size: 30, weight: "bold" }, color: "ink", lineLimit: 1 },
+    { type: "button", label: "Taken", action: "toggle", stateKey: "takenToday" },
+  ] } } });
+  const provider = fakeProvider([JSON.stringify(tapped("Taken today with breakfast")), JSON.stringify(tapped("Taken"))]);
+  const { events, onEvent } = collect();
+  const result = await generateWidget({ provider, mode: "create", prompt: "medication", sizes: ["small"], onEvent });
+  assert.deepEqual([result.ok, provider.calls], [true, 2]);
+  const repair = events.find((event) => event.type === "repair");
+  assert.match(JSON.stringify(repair), /not at another moment \(after some taps\)/);
+});
+
 test("judge turns run at the same time", async () => {
   const first = smallDesign();
   const outputs = [JSON.stringify(first), JSON.stringify({ ...first, name: "Second" })];
@@ -634,7 +672,8 @@ test("judge turns run at the same time", async () => {
   };
   let renders = 0;
   const result = await generateWidget({ provider, mode: "create", prompt: "a countdown", sizes: ["small"], visionRevise: true, judgeSelect: true, judgeRounds: 2, renderForReview: () => { renders++; return PICTURE(); } });
-  assert.deepEqual([together, renders, result.design], [2, 2, first]);
+  // Two versions, each drawn once now and at two other moments.
+  assert.deepEqual([together, renders, result.design], [2, 6, first]);
 });
 
 test("one repair gets the checker errors and the fit problems together", async () => {

@@ -574,7 +574,8 @@ test("the bridge defaults to one vision revision round", async () => {
       }
     }
     await reader.cancel();
-    assert.equal(seen.filter((type) => type === "render-request").length, 1);
+    // The widget now and at two other moments.
+    assert.equal(seen.filter((type) => type === "render-request").length, 3);
     assert.equal(seen.filter((type) => type === "revise").length, 1);
     assert.ok(done !== undefined && done.ok === true);
   } finally {

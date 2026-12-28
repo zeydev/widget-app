@@ -395,10 +395,12 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     sizes: Size[],
     now: Date,
     web?: Record<string, unknown>,
+    moment = false,
   ): Promise<StudioRenderImage[]> {
     if (bridge === undefined) return Promise.resolve([]);
+    // A moment is a frozen copy of a design that passed, so only its errors count.
     const checked = checkDesign(design, { now, web });
-    if (checked.findings.some((finding) => finding.action !== "advisory")) return Promise.resolve([]);
+    if (moment ? !checked.ok : checked.findings.some((finding) => finding.action !== "advisory")) return Promise.resolve([]);
     const id = `r${++renderCounter}-${Date.now().toString(36)}`;
     return new Promise<StudioRenderImage[]>((resolve) => {
       const timer = setTimeout(() => {
@@ -575,7 +577,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         judgeSelect: vision,
         judgeRounds: bridge?.judgeRounds ?? 1,
         renderForReview: vision
-          ? (design, sizes) => renderForBridge(res, design, sizes, startedAt, data?.values(design))
+          ? (design, sizes, moment) => renderForBridge(res, design, sizes, startedAt, data?.values(design), moment !== undefined)
           : undefined,
         onEvent: (event) => {
           if (event.type === "delta" && firstDeltaMs === null) {

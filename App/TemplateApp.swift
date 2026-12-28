@@ -199,11 +199,13 @@ struct TemplateApp: App {
         let config = testOptions.enabled ? nil : try? AppConfig.load()
         loadedConfig = config
         if let config {
-            _account = State(initialValue: AccountService(config: AccountConfig(
+            let account = AccountService(config: AccountConfig(
                 supabaseURL: config.supabaseURL,
                 anonKey: config.supabaseAnonKey,
                 urlScheme: config.urlScheme
-            )))
+            ))
+            _account = State(initialValue: account)
+            SillChatSession.account = account
             if !config.revenueCatAPIKey.isEmpty {
                 _billing = State(initialValue: BillingService(apiKey: config.revenueCatAPIKey))
             }

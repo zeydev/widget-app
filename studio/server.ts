@@ -22,6 +22,7 @@ import { knownTimeZone } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
 import { createProviderForSelector, liveModelGroups } from "../ai/providers/index.ts";
+import { MAX_RENDER_BODY_BYTES, parseRenderImages } from "../ai/render-images.ts";
 import type { createConnectorBridge } from "./connectors.ts";
 import { validate as checkDesign } from "../lang/validator.ts";
 import type { ValidationResult } from "../lang/validator.ts";
@@ -38,9 +39,7 @@ const SIZE_ORDER: Size[] = ["small", "medium", "large"];
 
 // Personal bridge limits. The app posts rendered PNGs back for vision
 // revision and judging, so the body cap is larger than the studio's.
-const MAX_BRIDGE_BODY_BYTES = 8 * 1024 * 1024;
-const MAX_IMAGES = 12;
-const MAX_IMAGE_DATA = 2 * 1024 * 1024;
+const MAX_BRIDGE_BODY_BYTES = MAX_RENDER_BODY_BYTES;
 const RENDER_TIMEOUT_MS = 120_000;
 
 export type StudioRenderImage = {
@@ -67,24 +66,6 @@ type BridgeOptions = {
   /** Connector routes and the data step; absent when not configured. */
   connectors?: ReturnType<typeof createConnectorBridge>;
 };
-
-function parseRenderImages(value: unknown): StudioRenderImage[] | null {
-  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_IMAGES) return null;
-  const out: StudioRenderImage[] = [];
-  for (const entry of value) {
-    if (!isObject(entry)) return null;
-    const size = entry["size"];
-    const dark = entry["dark"];
-    const mediaType = entry["mediaType"];
-    const data = entry["data"];
-    if (size !== "small" && size !== "medium" && size !== "large") return null;
-    if (typeof dark !== "boolean") return null;
-    if (mediaType !== "image/png" && mediaType !== "image/jpeg") return null;
-    if (typeof data !== "string" || data.length === 0 || data.length > MAX_IMAGE_DATA) return null;
-    out.push({ size, dark, mediaType, data });
-  }
-  return out;
-}
 
 // Browser modules the studio may load. Everything here is pure logic and runs
 // without Node built-ins.

@@ -10,7 +10,7 @@ struct ConnectorsEndpoint: Sendable {
 
     /// Follows the generator: the personal bridge when it is active (DEBUG
     /// and TestFlight with a bridge URL, same gate as
-    /// `SillChatSession.bridgeGenerator`), otherwise Sill's Supabase backend
+    /// `SillChatSession.liveGenerator`), otherwise Sill's Supabase backend
     /// with this device's anonymous session. Nil in UI tests and when neither
     /// is configured.
     @MainActor

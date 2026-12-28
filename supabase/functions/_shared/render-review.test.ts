@@ -1,0 +1,174 @@
+// The stream asks for pictures and `render-back` answers it. Both run against
+// one in-memory table here, the way two servers share the real one.
+
+import assert from "node:assert/strict";
+import type { Provider, ReviewImage, StreamRequest } from "../../../ai/generate.ts";
+import { createGenerationHandler, type GenerationStore } from "./generation.ts";
+import { fakeDesign } from "./providers.ts";
+import { createRenderBackHandler, type RenderStore } from "./render-review.ts";
+
+const OWNER = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+const OTHER = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+const IMAGE = { size: "small", dark: false, mediaType: "image/png", data: "iVBORw0KGgo=" };
+
+function renderTable(): RenderStore & { rows: Map<string, { userId: string; images: ReviewImage[] | null }>; opened: number } {
+  const rows = new Map<string, { userId: string; images: ReviewImage[] | null }>();
+  return {
+    rows,
+    opened: 0,
+    async open(userId) {
+      this.opened += 1;
+      const id = crypto.randomUUID();
+      rows.set(id, { userId, images: null });
+      return id;
+    },
+    async read(id) {
+      return rows.get(id)?.images ?? null;
+    },
+    async save(userId, id, images) {
+      const row = rows.get(id);
+      if (!row || row.userId !== userId || row.images) return false;
+      row.images = images;
+      return true;
+    },
+    async close(id) {
+      rows.delete(id);
+    },
+  };
+}
+
+const authenticate = async (token: string) => token === "owner" ? { id: OWNER } : token === "other" ? { id: OTHER } : null;
+
+function generationStore(renders?: RenderStore): GenerationStore {
+  return {
+    authenticate,
+    consumeCredit: async () => ({ ok: true, reason: null, retryAfterSeconds: null, usageId: 1 }),
+    refundCredit: async () => {},
+    markUsage: async () => {},
+    renders,
+  };
+}
+
+/** Drafts a design, then says the pictures look right. */
+function reviewingProvider(): Provider & { requests: StreamRequest[] } {
+  const requests: StreamRequest[] = [];
+  return {
+    name: "reviewing",
+    requests,
+    async *stream(request) {
+      requests.push(request);
+      yield requests.length === 1 ? JSON.stringify(fakeDesign(["small"])) : '{"keep":true}';
+    },
+  };
+}
+
+const post = (path: string, body: unknown, token = "owner"): Request =>
+  new Request(`http://localhost/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+
+type Event = { type: string; id?: string; design?: unknown; ok?: boolean };
+
+/** Reads the stream as the app does, answering each request for pictures. */
+async function follow(response: Response, answer: (event: Event) => Promise<void>): Promise<Event[]> {
+  const events: Event[] = [];
+  let rest = "";
+  const decoder = new TextDecoder();
+  for await (const chunk of response.body!) {
+    rest += decoder.decode(chunk, { stream: true });
+    const blocks = rest.split("\n\n");
+    rest = blocks.pop()!;
+    for (const block of blocks) {
+      const event = JSON.parse(block.split("\n").find((line) => line.startsWith("data: "))!.slice(6)) as Event;
+      events.push(event);
+      if (event.type === "render-request") await answer(event);
+    }
+  }
+  return events;
+}
+
+const hasPictures = (request: StreamRequest | undefined): boolean => JSON.stringify(request?.messages ?? []).includes(IMAGE.data);
+const BODY = { prompt: "a countdown", sizes: ["small"], supports: ["renders"] };
+
+Deno.test("the phone's pictures reach the review and nothing stays behind", async () => {
+  const renders = renderTable();
+  const provider = reviewingProvider();
+  const generate = createGenerationHandler("generate", { store: generationStore(renders), provider, connectors: null, renderWait: { timeoutMs: 5000, pollMs: 1 } });
+  const renderBack = createRenderBackHandler({ authenticate, store: renders });
+
+  const events = await follow(await generate(post("generate-widget", BODY)), async (event) => {
+    assert.equal((await renderBack(post("render-back", { id: event.id, images: [IMAGE] }))).status, 200);
+  });
+
+  assert.equal(events.at(-1)?.type, "done");
+  assert.ok(renders.opened > 0);
+  assert.ok(provider.requests.some(hasPictures), "the reviewer saw the picture");
+  assert.equal(renders.rows.size, 0);
+});
+
+Deno.test("a phone that never answers is asked once and still gets its widget", async () => {
+  const renders = renderTable();
+  const provider = reviewingProvider();
+  const generate = createGenerationHandler("generate", { store: generationStore(renders), provider, connectors: null, renderWait: { timeoutMs: 20, pollMs: 1 } });
+  const events = await follow(await generate(post("generate-widget", BODY)), async () => {});
+  assert.equal(events.at(-1)?.type, "done");
+  assert.equal(events.at(-1)?.ok, true);
+  assert.equal(renders.opened, 1);
+  assert.equal(renders.rows.size, 0);
+  assert.ok(!provider.requests.some(hasPictures));
+});
+
+Deno.test("a phone that cannot draw the design says so and is not waited for", async () => {
+  const renders = renderTable();
+  const generate = createGenerationHandler("generate", { store: generationStore(renders), provider: reviewingProvider(), connectors: null, renderWait: { timeoutMs: 60_000, pollMs: 1 } });
+  const renderBack = createRenderBackHandler({ authenticate, store: renders });
+  const events = await follow(await generate(post("generate-widget", BODY)), async (event) => {
+    assert.equal((await renderBack(post("render-back", { id: event.id, images: [] }))).status, 200);
+  });
+  assert.equal(events.at(-1)?.type, "done");
+});
+
+Deno.test("a broken picture table never costs the widget", async () => {
+  const renders = { ...renderTable(), open: async () => { throw new Error("down"); } } as unknown as RenderStore;
+  const generate = createGenerationHandler("generate", { store: generationStore(renders), provider: reviewingProvider(), connectors: null });
+  const events = await follow(await generate(post("generate-widget", BODY)), async () => {});
+  assert.equal(events.at(-1)?.type, "done");
+});
+
+Deno.test("an app that cannot draw is never asked", async () => {
+  const renders = renderTable();
+  const generate = createGenerationHandler("generate", { store: generationStore(renders), provider: reviewingProvider(), connectors: null });
+  const events = await follow(await generate(post("generate-widget", { ...BODY, supports: ["fonts"] })), async () => {});
+  assert.equal(events.at(-1)?.type, "done");
+  assert.equal(renders.opened, 0);
+});
+
+Deno.test("render-back takes only the owner's pictures, once, for an open wait", async () => {
+  const renders = renderTable();
+  const handler = createRenderBackHandler({ authenticate, store: renders });
+  const id = await renders.open(OWNER);
+  const status = async (body: unknown, token?: string) => (await handler(post("render-back", body, token))).status;
+
+  assert.equal(await status({ id, images: [IMAGE] }, "other"), 404);
+  assert.equal(await status({ id, images: [IMAGE] }, "nobody"), 401);
+  assert.equal((await handler(new Request("http://localhost/render-back"))).status, 405);
+  assert.equal(await status({ id: "r1", images: [IMAGE] }), 400);
+  assert.equal(await status({ id, images: [{ ...IMAGE, mediaType: "text/html" }] }), 400);
+  assert.equal(await status(null), 400);
+  assert.equal(renders.rows.get(id)?.images, null);
+  assert.equal(await status({ id, images: [IMAGE] }), 200);
+  assert.equal(await status({ id, images: [IMAGE] }), 404);
+  assert.equal(await status({ id: crypto.randomUUID(), images: [IMAGE] }), 404);
+});
+
+Deno.test("render-back refuses a body that is too large", async () => {
+  const handler = createRenderBackHandler({ authenticate, store: renderTable() });
+  const request = new Request("http://localhost/render-back", {
+    method: "POST",
+    headers: { Authorization: "Bearer owner" },
+    body: new Uint8Array(9 * 1024 * 1024),
+  });
+  assert.equal((await handler(request)).status, 413);
+});

@@ -58,6 +58,19 @@ a JSON `data` line. The names come from `ai/generate.ts`:
 
 The handler aborts the model call when the client disconnects.
 
+## Picture review
+
+An app that lists `renders` in `supports` draws the design for the reviewer.
+The stream sends `render-request` with `id`, `design`, `sizes` and `web`. The
+app posts `{ "id": "...", "images": [...] }` to `render-back` with the same
+user JWT. That request can reach another server, so the pictures wait in
+`generation_renders`, which only the service role can use. The stream deletes
+the row once it has read it.
+
+The review is optional. When the phone does not answer within 20 seconds, or
+the table is unavailable, the design ships without it and that build does not
+ask again. An empty `images` list means the phone could not draw the design.
+
 ## Credits and rate limits
 
 Before the model call, the handler calls
@@ -114,6 +127,7 @@ supabase link --project-ref <ref>
 supabase db push
 supabase functions deploy generate-widget
 supabase functions deploy edit-widget
+supabase functions deploy render-back
 supabase secrets set SILL_PROVIDER=fake
 ```
 

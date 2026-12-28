@@ -345,16 +345,19 @@ public protocol AsyncWidgetGenerating: Sendable {
     ) async throws -> SampleWidgetGeneration.Result
 }
 
-/// The local personal bridge client. It streams the pipeline's events,
-/// renders each design the bridge asks about with the injected renderer,
-/// and posts the PNGs back. DEBUG-only config gates it in the app target.
+/// The live generator's client. It streams the pipeline's events, renders each
+/// design the server asks about with the injected renderer, and posts the PNGs
+/// back. The server is the personal PC bridge in test builds (the app target
+/// gates that) or Sill's hosted functions, which speak the same events.
 public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
     public typealias RenderHandler = @Sendable (
         _ design: Data, _ sizes: [WidgetSize], _ web: [String: JSONValue]?
     ) async -> [RemoteRenderImage]
 
     private let baseURL: URL
-    private let token: String
+    private let isHosted: Bool
+    /// The bearer token for one request, empty to send none.
+    private let token: @Sendable () async throws -> String
     private let model: String?
     private let renderHandler: RenderHandler
 
@@ -363,8 +366,22 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         renderHandler: @escaping RenderHandler
     ) {
         self.baseURL = baseURL
-        self.token = token
+        isHosted = false
+        self.token = { token }
         self.model = model
+        self.renderHandler = renderHandler
+    }
+
+    /// Sill's own server. `functionsURL` is the edge functions root, and
+    /// `accessToken` returns this device's current session token.
+    public init(
+        functionsURL: URL, accessToken: @escaping @Sendable () async throws -> String,
+        renderHandler: @escaping RenderHandler
+    ) {
+        baseURL = functionsURL
+        isHosted = true
+        token = accessToken
+        model = nil
         self.renderHandler = renderHandler
     }
 
@@ -376,7 +393,24 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
             return try await stream(asking: request, sizes: sizes, existing: existing, onEvent: onEvent)
         } catch let error as URLError {
             if error.code == .cancelled { throw CancellationError() }
+            if isHosted { throw HostedGenerationError.unreachable }
             throw BridgeGenerationError.unreachable
+        } catch let error as BridgeGenerationError where isHosted {
+            throw HostedGenerationError(error)
+        }
+    }
+
+    /// Where a new widget or a change is sent.
+    func generationPath(isEdit: Bool) -> String {
+        guard isHosted else { return "api/generate" }
+        return isEdit ? "edit-widget" : "generate-widget"
+    }
+
+    private func authorize(_ request: inout URLRequest) async throws {
+        let token = try await self.token()
+        // The bridge only runs the connector data step for authorized requests.
+        if !token.isEmpty {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
     }
 
@@ -386,13 +420,10 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
     ) async throws -> SampleWidgetGeneration.Result {
         let mode = existing == nil ? "create" : "edit"
         let payload = try encodeBody(mode: mode, chat: chat, sizes: sizes, existing: existing)
-        var request = URLRequest(url: baseURL.appendingPathComponent("api/generate"))
+        var request = URLRequest(url: baseURL.appendingPathComponent(generationPath(isEdit: existing != nil)))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        // The bridge only runs the connector data step for authorized requests.
-        if !token.isEmpty {
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        }
+        try await authorize(&request)
         request.httpBody = payload
         request.timeoutInterval = 600
 
@@ -421,7 +452,12 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
                 case .renderRequest(let id, let designData, let renderSizes, let web):
                     await onEvent(event)
                     let images = await renderHandler(designData, renderSizes, web)
-                    try await postRenderBack(id: id, images: images)
+                    // The review is a bonus: lost pictures must not lose the widget.
+                    do {
+                        try await postRenderBack(id: id, images: images)
+                    } catch {
+                        try? await postRenderBack(id: id, images: images)
+                    }
                     continue
                 case .done(let designData, let ok):
                     if ok, let design = try? decoder.decode(WidgetDesign.self, from: designData) {
@@ -433,6 +469,8 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
                     failure = ChatQuestion(text: question, options: options)
                 case .error(let message):
                     failure = BridgeGenerationError.remote(message)
+                    // The hosted server sends codes. The thrown error has the words.
+                    if isHosted { continue }
                 default:
                     break
                 }
@@ -459,7 +497,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
             "answers": chat.answers.map { ["question": $0.question, "answer": $0.answer] },
             "canAsk": true,
             // What this build understands, so an older one never gets it.
-            "supports": ["fonts", "pictures", "art"],
+            "supports": ["fonts", "pictures", "art", "renders"],
             "sizes": sizes.map(\.rawValue),
             // "Today" in a request means the user's day, not the server's.
             "timeZone": TimeZone.current.identifier,
@@ -477,12 +515,10 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
     }
 
     private func postRenderBack(id: String, images: [RemoteRenderImage]) async throws {
-        var request = URLRequest(url: baseURL.appendingPathComponent("api/render-back"))
+        var request = URLRequest(url: baseURL.appendingPathComponent(isHosted ? "render-back" : "api/render-back"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if !token.isEmpty {
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        }
+        try await authorize(&request)
         request.httpBody = try JSONEncoder().encode(RemoteRenderBack(id: id, images: images))
         request.timeoutInterval = 30
         let (_, response) = try await URLSession.shared.data(for: request)
@@ -519,6 +555,36 @@ public enum BridgeGenerationError: Error, LocalizedError, Equatable, Sendable {
             return "The bridge finished without a design. Try again."
         case .renderBackFailed:
             return "The bridge could not accept the render. Try again."
+        }
+    }
+}
+
+/// What went wrong on Sill's own server, in words for the person using it.
+public enum HostedGenerationError: Error, LocalizedError, Equatable, Sendable {
+    case unreachable
+    case needsPlan
+    case busy
+    case failed
+
+    init(_ error: BridgeGenerationError) {
+        switch error {
+        case .unreachable: self = .unreachable
+        case .httpStatus(402), .httpStatus(403): self = .needsPlan
+        case .httpStatus(429): self = .busy
+        default: self = .failed
+        }
+    }
+
+    public var errorDescription: String? {
+        switch self {
+        case .unreachable:
+            return "Sill couldn't be reached. Check your connection, then try again."
+        case .needsPlan:
+            return "Sill couldn't find an active plan for this iPhone. Check your plan in Settings, then try again."
+        case .busy:
+            return "That's a lot of widgets at once. Wait a minute, then try again."
+        case .failed:
+            return "Something went wrong while making this widget. Try again."
         }
     }
 }

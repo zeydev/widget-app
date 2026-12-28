@@ -96,6 +96,28 @@ final class RemoteGenerationTests: XCTestCase {
         XCTAssertNil(object["current"])
     }
 
+    func testNewWidgetsAndChangesGoToTheirOwnHostedFunction() throws {
+        let url = try XCTUnwrap(URL(string: "https://example.supabase.co/functions/v1"))
+        let hosted = LocalBridgeGenerationService(functionsURL: url, accessToken: { "t" }, renderHandler: { _, _, _ in [] })
+        XCTAssertEqual(hosted.generationPath(isEdit: false), "generate-widget")
+        XCTAssertEqual(hosted.generationPath(isEdit: true), "edit-widget")
+        let bridge = LocalBridgeGenerationService(baseURL: url, token: "t", renderHandler: { _, _, _ in [] })
+        XCTAssertEqual(bridge.generationPath(isEdit: true), "api/generate")
+    }
+
+    func testHostedErrorsNeverMentionTheBridge() {
+        XCTAssertEqual(HostedGenerationError(.httpStatus(402)), .needsPlan)
+        XCTAssertEqual(HostedGenerationError(.httpStatus(403)), .needsPlan)
+        XCTAssertEqual(HostedGenerationError(.httpStatus(429)), .busy)
+        XCTAssertEqual(HostedGenerationError(.remote("generation_failed")), .failed)
+        XCTAssertEqual(HostedGenerationError(.missingDesign), .failed)
+        for error in [HostedGenerationError.unreachable, .needsPlan, .busy, .failed] {
+            let words = error.localizedDescription
+            XCTAssertFalse(words.localizedCaseInsensitiveContains("bridge"), words)
+            XCTAssertFalse(words.contains("PC"), words)
+        }
+    }
+
     func testRenderImageEncodesBase64() throws {
         let image = RemoteRenderImage(size: .small, dark: true, data: Data([1, 2, 3]))
         let data = try JSONEncoder().encode(image)

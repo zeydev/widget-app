@@ -1,3 +1,4 @@
+import AccountKit
 import AppConfigKit
 import BillingKit
 import Foundation
@@ -125,7 +126,7 @@ final class SillChatSession {
         self.testOptions = testOptions
         shouldFailOnce = testOptions.failOnce
         self.generator = generator ?? Self.sampleGenerator()
-        self.asyncGenerator = asyncGenerator ?? Self.bridgeGenerator(testOptions: testOptions)
+        self.asyncGenerator = asyncGenerator ?? Self.liveGenerator(testOptions: testOptions)
         self.billing = billing
         self.allowance = allowance
     }
@@ -146,7 +147,7 @@ final class SillChatSession {
         self.testOptions = testOptions
         shouldFailOnce = testOptions.failOnce
         self.generator = generator ?? Self.sampleGenerator()
-        self.asyncGenerator = asyncGenerator ?? Self.bridgeGenerator(testOptions: testOptions)
+        self.asyncGenerator = asyncGenerator ?? Self.liveGenerator(testOptions: testOptions)
         self.billing = billing
         self.allowance = allowance
     }
@@ -174,25 +175,41 @@ final class SillChatSession {
         })
     }
 
-    /// The personal local bridge in DEBUG and TestFlight builds. UI tests
-    /// always run the samples, and App Store builds never see the bridge
-    /// URL, so a leftover value in Config.xcconfig cannot ship a personal
-    /// endpoint to the public.
-    private static func bridgeGenerator(testOptions: SillUITestOptions) -> (any AsyncWidgetGenerating)? {
-        #if DEBUG || SILL_TESTFLIGHT
+    /// This device's session on Sill's server. Set once at launch, and read
+    /// only when a request goes out.
+    static var account: AccountService?
+
+    /// The personal bridge when a DEBUG or TestFlight build has one, otherwise
+    /// Sill's server. App Store builds never see the bridge URL, so a leftover
+    /// value in Config.xcconfig cannot ship a personal endpoint to the public.
+    /// UI tests, and DEBUG builds without a bridge, run the samples.
+    private static func liveGenerator(testOptions: SillUITestOptions) -> (any AsyncWidgetGenerating)? {
         guard !testOptions.enabled else { return nil }
-        let configuredURL = (try? AppConfig.load())?.generationBaseURL
-        guard let baseURL = BridgeSettings.effectiveURL(configured: configuredURL) else { return nil }
-        let configuredToken = (try? AppConfig.load())?.generationBridgeToken ?? ""
+        let config = try? AppConfig.load()
+        #if DEBUG || SILL_TESTFLIGHT
+        if let baseURL = BridgeSettings.effectiveURL(configured: config?.generationBaseURL) {
+            return LocalBridgeGenerationService(
+                baseURL: baseURL,
+                token: BridgeSettings.effectiveToken(configured: config?.generationBridgeToken ?? ""),
+                model: BridgeSettings.model
+            ) { designData, renderSizes, web in
+                await renderForReview(designData: designData, sizes: renderSizes, web: web)
+            }
+        }
+        #endif
+        #if DEBUG
+        return nil
+        #else
+        guard let config else { return nil }
         return LocalBridgeGenerationService(
-            baseURL: baseURL,
-            token: BridgeSettings.effectiveToken(configured: configuredToken),
-            model: BridgeSettings.model
+            functionsURL: config.supabaseURL.appendingPathComponent("functions/v1"),
+            accessToken: { @MainActor in
+                guard let account else { throw HostedGenerationError.unreachable }
+                return try await account.accessToken()
+            }
         ) { designData, renderSizes, web in
             await renderForReview(designData: designData, sizes: renderSizes, web: web)
         }
-        #else
-        return nil
         #endif
     }
 

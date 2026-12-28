@@ -44,6 +44,10 @@ verify_jwt = true
 # The gateway verifies the caller's JWT before the handler runs.
 verify_jwt = true
 
+[functions.render-back]
+# The gateway verifies the caller's JWT before the handler runs.
+verify_jwt = true
+
 [functions.revenuecat-webhook]
 # RevenueCat has no Supabase JWT. The handler checks REVENUECAT_WEBHOOK_SECRET.
 verify_jwt = false

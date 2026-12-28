@@ -49,6 +49,9 @@ supabase link --project-ref <project-ref>
 supabase db push
 supabase functions deploy delete-account
 supabase functions deploy revenuecat-webhook --no-verify-jwt
+supabase functions deploy generate-widget
+supabase functions deploy edit-widget
+supabase functions deploy render-back
 ```
 
 `revenuecat-webhook` is called by RevenueCat, not by a signed-in user, so it checks its own Authorization secret instead of a JWT.

@@ -89,6 +89,8 @@ export type GenerateOptions = {
   fonts?: boolean;
   signal?: AbortSignal;
   now?: Date;
+  /** Where the person is, so the times in later moments read as they will on the phone. Default UTC. */
+  timeZone?: string;
   onEvent?: (event: GenerateEvent) => void;
   /**
    * When true and renderForReview is supplied, a checker-passing design gets
@@ -858,7 +860,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   /** A few light pictures of what the widget becomes. Without them the review still runs. */
   const renderLater = async (version: unknown): Promise<ReviewImage[]> => {
     const images: ReviewImage[] = [];
-    for (const moment of moments(version, now).slice(0, sizes.length > 2 ? 1 : 2)) {
+    for (const moment of moments(version, now, options.timeZone).slice(0, sizes.length > 2 ? 1 : 2)) {
       if (options.signal?.aborted) break;
       const drawn = await Promise.resolve(options.renderForReview!(moment.design, sizes, moment)).catch(() => []);
       images.push(...drawn.filter((image) => !image.dark).map((image) => ({ ...image, moment: moment.label })));

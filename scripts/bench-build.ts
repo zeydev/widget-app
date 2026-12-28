@@ -94,7 +94,7 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
 
   const page = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 2 });
   const shoot = async (design: unknown, sizes: Size[], web: unknown): Promise<any[]> => {
-    const ctx = buildContext(design, { now: new Date(), web });
+    const ctx = buildContext(design, { now: new Date(), timeZone, web });
     const shots = sizes.flatMap((size) => [false, true].map((dark) => ({ size, dark })));
     await page.setContent(`<!doctype html><meta charset="utf-8"><style>${widgetCss()} body{margin:0;padding:16px;background:#fff}.s{display:inline-block;padding:12px}</style>${shots.map((s, i) => `<div class="s" id="s${i}" style="background:${s.dark ? "#17171a" : "#f1f1f4"}">${renderWidget(design, s.size, { ctx, dark: s.dark, scale: 1.6 })}</div>`).join("")}`, { waitUntil: "load" });
     return await Promise.all(shots.map(async (s, i) => ({ ...s, mediaType: "image/png", data: (await page.locator(`#s${i}`).screenshot({ animations: "disabled" })).toString("base64") })));
@@ -112,7 +112,7 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
     });
     result = await generateWidget({
       provider, mode: "create", prompt: test.prompt, sizes: test.sizes, context: live.context, extraCheck: live.check, liveValues: live.values,
-      visionRevise: true, visionRounds: 1, judgeSelect: true, judgeRounds: 1,
+      fonts: true, visionRevise: true, visionRounds: 1, judgeSelect: true, judgeRounds: 1,
       renderForReview: (design: unknown, sizes: Size[]) => shoot(design, sizes, live.values(design)),
       onEvent: (event: any) => {
         if (event.type === "delta" || event.type === "partial") return;

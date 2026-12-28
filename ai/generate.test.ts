@@ -652,7 +652,7 @@ test("text that is cut off only after a tap is repaired", async () => {
   const result = await generateWidget({ provider, mode: "create", prompt: "medication", sizes: ["small"], onEvent });
   assert.deepEqual([result.ok, provider.calls], [true, 2]);
   const repair = events.find((event) => event.type === "repair");
-  assert.match(JSON.stringify(repair), /not at another moment \(after some taps\)/);
+  assert.match(JSON.stringify(repair), /not at another moment \(after some taps, 90 minutes after the last one\)/);
 });
 
 test("judge turns run at the same time", async () => {

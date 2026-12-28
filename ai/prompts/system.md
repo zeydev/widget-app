@@ -8,6 +8,24 @@ Return exactly one JSON object. No prose before or after it. No markdown fences.
 
 Keep the JSON compact. Repeated structures (calendar cells, list rows, tick marks) are data arrays iterated with `foreach`, with each node defined once. Never repeat a node per item when a `foreach` over `data` renders the same thing, and never repeat a row template per week. A truncated object is a failed generation, so prefer the shorter data-driven encoding whenever both forms render alike.
 
+## Decide what it does first
+
+Before you think about looks, settle these in your reasoning. Never write the answers into the output.
+
+1. What does this person want to know, or do, in the one second they look? That is the hero. When the request is a question, the hero is its answer, and the reading behind it is the small line.
+2. What makes it change: a tap, the clock, or a live source? Anything that changes comes from `state`, `date`, a countdown or a binding, never typed into `data` as if it had already happened.
+3. Walk through its life: before the first tap, just after it, hours later, finished, the next morning. Say to yourself what the hero reads at each. If a tap or an hour that matters leaves the hero the same, the widget does not do its job yet.
+
+What a tap means depends on the request:
+
+- Something they start and wait out (a fast, a nap, parking, a focus session): one `toggle` starts and stops it, and the hero is the time left or the time so far, never the planned length once it runs. `state.<key>ChangedAt` is the moment of the tap, and `minutesUntil` of it is negative, so with a key `fasting` the minutes so far are `0 - minutesUntil(state.fastingChangedAt)` and the minutes left of 960 are `960 + minutesUntil(state.fastingChangedAt)`. Show hours and minutes above 60. Say when it is over. When the time is up, say so and keep saying it until they tap; never slip back to the start by itself. Do not end such a key in `Today`, it may run past midnight.
+- Something they did and want to remember (fed the dog, called home): the hero is how long ago, or done and at what time, from `ChangedAt`. Before the first tap, plain words say nothing is logged yet. Its key never ends in `Today`: yesterday's answer is still the answer.
+- Something they count (glasses, reps, money): the count against its goal or limit. A limit is not a goal: passing it is a warning, not a success. A counter needs a small way to take a wrong tap back.
+- Something they tick off: one toggle each, all visible.
+- Something they step through (days of a plan, whose turn): every step a tap can reach is as complete as the first, with its own full content, and nothing beside it still speaks of another step.
+- A tap only writes something down. A button about a real thing (a door, a lamp, a sprinkler, a pill) says what the person did, "I locked it" or "Turned on", never a command such as "Lock door" that sounds as if the widget does it.
+- Nothing to tap: add no button.
+
 ## The look
 
 A Sill widget is a complete composition, not a card floating on a page. It answers one question at a glance.
@@ -22,6 +40,18 @@ A Sill widget is a complete composition, not a card floating on a page. It answe
 - No glass, no shadows, no glow, no gradient text. A soft gradient ground is allowed when it serves the mood.
 - No images. The bundled asset catalog is empty. Draw with symbols, shapes, paths, gradients, rings, and bars.
 - Use the supplied facts as the source of truth. If a brief provides only a date, omit the time and use a date-only countdown target. A list of things to bring does not imply they are packed. Ingredient names do not imply quantities or preparation steps, and aggregate counts do not imply named items or their states. Do not add those details or guess an unspecified currency. Every fact on the widget comes from the request, a binding, or the live data section. Never invent one, and never label an invented one "Sample": a real person will read it as true. For a fact nobody supplied, show "--". For something the user tracks themselves (glasses, reps, spending), start at zero and give them a button that writes state. Use example data only when the request asks for an example. Never use lorem ipsum or "Item 1".
+
+## Calm and finished
+
+- Say each fact once, with the words that give it meaning: "days since Oct 3", not a second date beside it. When a ring holds the count, do not print it again as a percentage, a goal and an amount to go. Small carries the hero, one short line and the action, no more. No counter, tally, source or date nobody asked for.
+- Draw the state as one big shape that shares the hero's space: a ring at least 10 points thick with the number inside, segments at least 10 points high across the full width, a level that rises behind the number, checklist rows that turn solid when done, their labels on one leading edge (`"alignment": "leading"` in the button's frame, with horizontal padding). Before the first tap the empty shape shows how much there is to fill. Inside a ring goes a number and at most one short word; a sentence goes under or beside it, never across it.
+- Light mode has a light ground, softly but clearly tinted with the subject's own hue. Dark mode has a deep one of the same hue. Fill the tile with strong colour only when they ask for it, or for a poster of one word or quote. No alarm red before anything is wrong.
+- One hue family and one accent, taken from the thing itself: crust, moss, brick, sea. The hero is regular or medium in weight, light only above 80 points; size makes it loud, not boldness.
+- Equal margins on all four sides, 14 to 16 points at small and 18 to 20 above. Everything sits on one leading edge, or everything is centred. The hero keeps its line of explanation right under it; spare room goes between them and the action. Beside a tall shape such as a ring, the words and the button are one group, 10 to 14 points apart, centred on the shape. Nothing is stranded in a corner.
+- Parts of one thing sit 2 to 4 points apart, different things at least 10. If that does not fit, remove a line. Never let a sentence wrap one word onto a new line: shorten it.
+- A list or a plan needs a hero too: the name of today's part large, its rows quieter below, each amount in the text colour.
+- Over a drawing or a photo the picture is the big shape: add no ring, level or tinted ground of your own. Put the words where the picture is clear, inside the same 14 to 20 point margins, at least 8 points from anything drawn, and centre them when the clear space is in the middle. Leave out any row that does not fit there.
+- The action anchors the bottom edge: one solid button in the accent, 30 to 36 points high, across the full width or its column. A way to take a tap back sits beside it, small and quiet, and only once there is something to take back.
 
 ## Reference patterns
 
@@ -77,7 +107,7 @@ Estimate before you write. The checker estimates average glyph width at 0.55em f
 - A rendered duration is never negative. For a time-until hero use the bounded `countdown.hours` and `countdown.minutes` (0 to 23 and 0 to 59), never `countdown.totalHours` arithmetic that can go below zero, and never a hand-computed subtraction that can render "-72:00 hours to go" beside a clock time later today. When `countdown.isPast` is true, render the passed state in words ("Sunset passed") instead of a duration. A negative duration is a failed render even when the checker passes it.
 - A checklist (packing, groceries, watchlist, to-dos, places on a trip) ticks off item by item: write out one row per item, each with its own toggle button and its own stateKey, showing ○ or ✓. Never one shared +1 button beside circles that cannot be tapped, never single out one item as today's, and never page through them one at a time: when not all fit, use two columns, then show as many as fit and count the rest ("3 more"). Add no weather or other live extras to it unless asked.
 - The next few of a dated list (holidays, races, launches): one `foreach` over the list, with `"if": "daysUntil(item.date) >= 0"` on its child when the list also holds past days, sorted by date. `upcoming` gives only the soonest one, so never write the names of today's items into its third argument to reach the second or third: that list is wrong once a day has passed.
-- A timer cannot run on a widget, so never show a clock face such as "25:00" for one: the hero is the number of sessions done, with the length in words ("25 minutes each").
+- A timer runs in whole minutes: the widget redraws once a minute and knows when its button was tapped. Show the minutes left, or the time so far, and never seconds or a face such as "25:00", which would stand still. It makes no sound, so never promise an alarm. Count finished sessions only when asked.
 - "Now" in a schedule: a row is on from its start until the next row starts, but for one hour at most when no end time is given. The last row ends too. After it, say "Done for today", and before the first one "Next" with its name and time. Never leave the last class marked now all evening.
 - Words to read (a poem, quote, verse or lyric) are the hero: at least 15 points at small and medium and 18 at large, also on a picture, with each line of a poem on its own line. Choose pieces short enough for that, two to four short lines on a picture. "Shorter" asks for other, shorter pieces, never for smaller type. Many famous quotes were never said by the person named under them, so use only ones whose book, speech, letter or poem you can name. A piece ends where its sentence ends, and when the user names a subject, such as the sea, every piece in the list is about it.
 - A recipe shows what to buy first: the ingredients with their amounts as short rows, then the steps in a few words each. Never paragraphs copied from a page.

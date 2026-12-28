@@ -50,8 +50,12 @@ function tapped(design: Obj): { partly: WidgetStateInput["values"]; full: Widget
         if (!new RegExp(`\\bstate\\.${key}\\b`).test(text)) continue;
         const step = Math.min(...list.filter((b) => b.action === "increment").map((b) => b.amount));
         if (!Number.isFinite(step)) continue;
-        for (const [word] of text.matchAll(/(?<![\w.#])\d+(?:\.\d+)?(?![\w.])|\bdata\.\w+/g)) {
+        // A number the count is multiplied by is a unit, such as 250 ml a glass.
+        // Beside a clock, 24 and 60 turn minutes into hours and days.
+        const clock = text.includes("minutesUntil(");
+        for (const [word] of text.matchAll(/(?<![\w.#]|\*\s*)(?:\d+(?:\.\d+)?(?![\w.])|\bdata\.\w+)(?!\w|\s*\*)/g)) {
           const goal = word.startsWith("data.") ? data[word.slice(5)] : Number(word);
+          if (clock && (goal === 24 || goal === 60 || goal === 1440)) continue;
           if (typeof goal === "number") raise(key, goal, step);
         }
         if (/\bindex\b/.test(text) && lists.length > 0) raise(key, lists[lists.length - 1] * step, step);
@@ -132,8 +136,13 @@ export function moments(design: unknown, now: Date, timeZone?: string): Moment[]
   const taps = tapped(design);
   if (taps) {
     const out = group();
-    for (const [label, values] of [["after some taps", taps.partly], ["everything done", taps.full]] as const) {
-      const changedAt = Object.fromEntries(Object.keys(values).map((key) => [key, at(-1.5)]));
+    // A design that counts from the tap is a clock: it is worth seeing early on and long after.
+    const clock = /\bminutesUntil\(\s*state\.\w+ChangedAt/.test(text);
+    const kinds = clock
+      ? [["10 minutes after the last tap", taps.partly, -1 / 6], ["a day after the last tap", taps.full, -26]] as const
+      : [["after some taps, 90 minutes after the last one", taps.partly, -1.5], ["everything done, 90 minutes after the last tap", taps.full, -1.5]] as const;
+    for (const [label, values, hours] of kinds) {
+      const changedAt = Object.fromEntries(Object.keys(values).map((key) => [key, at(hours)]));
       out.push({ label, design: freeze(design, { state: buildContext(design, { now, timeZone, state: { values, changedAt } })["state"] }) });
     }
   }

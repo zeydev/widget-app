@@ -572,6 +572,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         liveValues: data?.values,
         signal: controller.signal,
         now: startedAt,
+        timeZone: parsed.timeZone,
         visionRevise: vision,
         visionRounds: bridge?.visionRounds ?? 1,
         judgeSelect: vision,

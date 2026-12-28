@@ -608,3 +608,10 @@ test("path tracing tags design nodes and leaves the default output untouched", (
   assert.ok(traced.includes('data-sill-path="layouts.small.children[1].children[0]"'));
   assert.equal(traced.replace(/ data-sill-path="[^"]*"/g, ""), plain);
 });
+
+test("a row with a button that fills takes the whole width", () => {
+  const button = { type: "button", label: "Feed again", action: "increment", stateKey: "fed", amount: 1, background: "accent", frame: { height: 32, maxWidth: "infinity" } };
+  const row = (more: object) => render(minimal({ type: "vstack", alignment: "leading", children: [{ type: "text", value: "Hi" }, { type: "hstack", ...more, children: [button] }] }), "small");
+  assert.match(row({}), /align-self:stretch/);
+  assert.doesNotMatch(row({ frame: { width: 90 } }), /align-self:stretch/);
+});

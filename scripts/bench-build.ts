@@ -2,14 +2,14 @@
 // them: data step, draft, checks, picture reviews, judge. Two checkouts can run
 // side by side on the same prompts, so a change is compared fairly.
 //
-//   node scripts/bench-build.ts <out-dir> <label>=<checkout>[#effort] ... [--only a,b] [--runs 1] [--jobs 3]
+//   node scripts/bench-build.ts <out-dir> <label>=<checkout>[#effort] ... [--only a,b] [--runs 1] [--jobs 3] [--prompts file.json]
 //
 // Writes <out-dir>/<prompt>-<run>/<label>/ with design.json, the pictures and
 // calls.json (every model call: kind, seconds to first text, total seconds).
 // Needs the local CLI proxy. SILL_BENCH_MODEL picks another design model.
 
 import { execSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { lookup } from "node:dns/promises";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
@@ -18,7 +18,7 @@ import { pathToFileURL } from "node:url";
 type Size = "small" | "medium" | "large";
 type Prompt = { id: string; prompt: string; sizes: Size[]; edit?: string };
 
-const PROMPTS: Prompt[] = [
+let PROMPTS: Prompt[] = [
   { id: "kyoto", sizes: ["medium"], prompt: "A countdown to my Kyoto trip on January 4, with a red sun" },
   { id: "water", sizes: ["small"], prompt: "Water tracker, 8 glasses, button to add one" },
   { id: "manila", sizes: ["medium"], prompt: "Weather in Manila today with the hourly rain chance" },
@@ -38,6 +38,8 @@ const flag = (name: string): string | undefined => { const i = args.indexOf(name
 const only = flag("--only")?.split(",");
 const runs = Number(flag("--runs") ?? 1);
 const jobs = Number(flag("--jobs") ?? 3);
+const promptFile = flag("--prompts");
+if (promptFile !== undefined) PROMPTS = JSON.parse(readFileSync(promptFile, "utf8")) as Prompt[];
 const [outArg, ...sides] = args;
 if (outArg === undefined || sides.length === 0) throw new Error("Usage: bench-build.ts <out-dir> <label>=<checkout> ...");
 const outDir = resolve(outArg);
@@ -92,7 +94,7 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
 
   const page = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 2 });
   const shoot = async (design: unknown, sizes: Size[], web: unknown): Promise<any[]> => {
-    const ctx = buildContext(design, { now: new Date(), web });
+    const ctx = buildContext(design, { now: new Date(), timeZone, web });
     const shots = sizes.flatMap((size) => [false, true].map((dark) => ({ size, dark })));
     await page.setContent(`<!doctype html><meta charset="utf-8"><style>${widgetCss()} body{margin:0;padding:16px;background:#fff}.s{display:inline-block;padding:12px}</style>${shots.map((s, i) => `<div class="s" id="s${i}" style="background:${s.dark ? "#17171a" : "#f1f1f4"}">${renderWidget(design, s.size, { ctx, dark: s.dark, scale: 1.6 })}</div>`).join("")}`, { waitUntil: "load" });
     return await Promise.all(shots.map(async (s, i) => ({ ...s, mediaType: "image/png", data: (await page.locator(`#s${i}`).screenshot({ animations: "disabled" })).toString("base64") })));
@@ -110,7 +112,7 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
     });
     result = await generateWidget({
       provider, mode: "create", prompt: test.prompt, sizes: test.sizes, context: live.context, extraCheck: live.check, liveValues: live.values,
-      visionRevise: true, visionRounds: 2, judgeSelect: true, judgeRounds: 2,
+      fonts: true, visionRevise: true, visionRounds: 1, judgeSelect: true, judgeRounds: 1,
       renderForReview: (design: unknown, sizes: Size[]) => shoot(design, sizes, live.values(design)),
       onEvent: (event: any) => {
         if (event.type === "delta" || event.type === "partial") return;
@@ -125,6 +127,7 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
   const warnings = (result.check?.warnings ?? []).map((w: any) => w.code);
   if (result.design !== undefined && result.ok) {
     writeFileSync(join(folder, "design.json"), JSON.stringify(result.design, null, 2));
+    writeFileSync(join(folder, "web.json"), JSON.stringify(live.values(result.design) ?? {}));
     for (const shot of await shoot(result.design, test.sizes, live.values(result.design))) writeFileSync(join(folder, `${shot.size}-${shot.dark ? "dark" : "light"}.png`), Buffer.from(shot.data, "base64"));
   }
   await page.close();

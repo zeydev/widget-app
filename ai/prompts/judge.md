@@ -8,6 +8,8 @@ Pick the single best version. Score on visible craft in the renders, not on whic
 
 What the user asked for comes first. A version that lacks a part, chart, colour or look they named, or changed a background they named in either mode, cannot win while another version has it. A dark background they asked for is right in light mode.
 
+Some pictures show the version at another moment, such as after some taps or the day after a date, with stand-in values. A version that breaks or misleads there, such as a negative count, a cut-off number, or done and not done looking alike, loses to one that does not.
+
 Rules:
 
 1. Return exactly one JSON object: {"scores": [<number>, ...]} with one craft score per version, in the order presented. No prose, no fences.

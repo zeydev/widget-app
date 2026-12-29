@@ -7,6 +7,8 @@ import { onlyAdds } from "./invented.ts";
 import { basicFonts } from "../lang/fonts.ts";
 import { blankLogos, drawLogos, foldLogos } from "./logo.ts";
 import type { Issue } from "../lang/checker.ts";
+import { moments } from "../lang/states.ts";
+import type { Moment } from "../lang/states.ts";
 import { validate } from "../lang/validator.ts";
 import type { ValidationResult } from "../lang/validator.ts";
 import { findingFor, groupFindings, isFitCode, resolveFinding } from "../lang/policy.ts";
@@ -37,6 +39,8 @@ export type ReviewImage = {
   dark: boolean;
   mediaType: "image/png" | "image/jpeg";
   data: string;
+  /** Set when the picture shows another moment than now, such as "everything done". */
+  moment?: string;
 };
 
 export type StreamRequest = {
@@ -85,6 +89,8 @@ export type GenerateOptions = {
   fonts?: boolean;
   signal?: AbortSignal;
   now?: Date;
+  /** Where the person is, so the times in later moments read as they will on the phone. Default UTC. */
+  timeZone?: string;
   onEvent?: (event: GenerateEvent) => void;
   /**
    * When true and renderForReview is supplied, a checker-passing design gets
@@ -96,6 +102,8 @@ export type GenerateOptions = {
   renderForReview?: (
     design: unknown,
     sizes: Size[],
+    /** Set for a copy of a passing design frozen at another moment. */
+    moment?: Moment,
   ) => Promise<ReviewImage[]> | ReviewImage[];
   /** Vision revision rounds when visionRevise is on. Default 1. */
   visionRounds?: number;
@@ -422,6 +430,8 @@ export function buildRepairRequest(input: {
 export function buildVisionRevisionRequest(input: {
   /** What the user asked for, so the review never undoes it. */
   prompt?: string;
+  /** The request changed a widget they already had. */
+  edit?: boolean;
   sizes: Size[];
   current: unknown;
   images: ReviewImage[];
@@ -436,6 +446,7 @@ export function buildVisionRevisionRequest(input: {
       type: "text",
       text: [
         ...(input.prompt?.trim() ? [`What the user asked for: ${input.prompt.trim()}`, ""] : []),
+        ...(input.edit ? ["That was a change to a widget they already had. Everything else in it is theirs: fix what is broken, and never drop anything as an extra.", ""] : []),
         "The current design passed the checker. It is rendered below in light and dark for every requested size.",
         "",
         "Current design:",
@@ -450,13 +461,15 @@ export function buildVisionRevisionRequest(input: {
       ].join("\n"),
     },
   ];
-  for (const image of input.images) {
-    parts.push({
-      type: "image",
-      mediaType: image.mediaType,
-      data: image.data,
-      alt: `${image.size} ${image.dark ? "dark" : "light"} render`,
-    });
+  // A picture reaches the model without its alt text, so the moments are named in words.
+  const later = input.images.filter((image) => image.moment !== undefined);
+  for (const image of input.images.filter((image) => image.moment === undefined)) {
+    parts.push({ type: "image", mediaType: image.mediaType, data: image.data, alt: `${image.size} ${image.dark ? "dark" : "light"} render` });
+  }
+  if (later.length > 0) parts.push({ type: "text", text: "The same design at other moments of its life, drawn with stand-in values. The design must work at each of them:" });
+  for (const image of later) {
+    parts.push({ type: "text", text: `${image.size}, ${image.moment}:` });
+    parts.push({ type: "image", mediaType: image.mediaType, data: image.data, alt: `${image.size} render, ${image.moment}` });
   }
   return { system, messages: [{ role: "user", content: parts }], sizes };
 }
@@ -488,6 +501,7 @@ export function buildJudgeRequest(input: {
   input.versions.forEach((version, index) => {
     parts.push({ type: "text", text: `Version ${index}:` });
     for (const image of version.images) {
+      if (image.moment !== undefined) parts.push({ type: "text", text: `Version ${index}, ${image.size}, ${image.moment}, with stand-in values:` });
       parts.push({
         type: "image",
         mediaType: image.mediaType,
@@ -659,6 +673,24 @@ function withSizeIssues(result: ValidationResult, sizes: Size[], design: unknown
   return { ...result, ok: false, errors, findings: [...result.findings, ...extraFindings] };
 }
 
+const CUT_CODES = ["text-overflow", "text-ellipsis", "text-clipped", "text-collision", "content-too-tall"];
+
+/** Text that fits today and is cut off later, such as "Taken today" once it is tapped. */
+function laterFitIssues(design: unknown, result: ValidationResult, now: Date, web?: Record<string, unknown>): Finding[] {
+  const key = (finding: Finding): string => `${finding.code}|${finding.path}`;
+  const seen = new Set(result.findings.map(key));
+  const out: Finding[] = [];
+  for (const moment of moments(design, now)) {
+    for (const finding of validate(moment.design, { now, web }).findings) {
+      if (!CUT_CODES.includes(finding.code) || finding.action !== "repair" || seen.has(key(finding))) continue;
+      if (moment.longNames && finding.code !== "content-too-tall") continue;
+      seen.add(key(finding));
+      out.push({ ...finding, message: `Fits now, but not at another moment (${moment.label}): ${finding.message}` });
+    }
+  }
+  return out;
+}
+
 /** Longer than any normal wait for the first words: the slowest in 269 test builds took 47 seconds. */
 const SILENT_MS = 120_000;
 
@@ -825,19 +857,30 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let spareIssues = Infinity;
   const versions: unknown[] = [];
   let ahead: Ahead | undefined;
+  /** A few light pictures of what the widget becomes. Without them the review still runs. */
+  const renderLater = async (version: unknown): Promise<ReviewImage[]> => {
+    const images: ReviewImage[] = [];
+    for (const moment of moments(version, now, options.timeZone).slice(0, sizes.length > 2 ? 1 : 2)) {
+      if (options.signal?.aborted) break;
+      const drawn = await Promise.resolve(options.renderForReview!(moment.design, sizes, moment)).catch(() => []);
+      images.push(...drawn.filter((image) => !image.dark).map((image) => ({ ...image, moment: moment.label })));
+    }
+    return images;
+  };
   const pictures = new Map<unknown, ReviewImage[]>();
   /** Each version is drawn once, for its review and for the judge. */
   const render = async (version: unknown): Promise<ReviewImage[]> => {
     const known = pictures.get(version);
     if (known) return known;
-    const images = await options.renderForReview!(version, sizes);
+    const current = await options.renderForReview!(version, sizes);
+    const images = current.length === 0 ? [] : [...current, ...await renderLater(version).catch(() => [])];
     pictures.set(version, images);
     return images;
   };
   const startReview = async (version: unknown): Promise<Ahead | undefined> => {
     const images = await render(version).catch(() => []);
     if (images.length === 0 || options.signal?.aborted) return undefined;
-    return startAhead(options.provider, buildVisionRevisionRequest({ prompt: options.prompt, sizes, current: version, images, now, context: options.context }), images.length, options.signal);
+    return startAhead(options.provider, buildVisionRevisionRequest({ prompt: options.prompt, edit: options.mode === "edit", sizes, current: version, images, now, context: options.context }), images.length, options.signal);
   };
   const finish = (version: unknown, check: ValidationResult): GenerateResult => {
     emit({ type: "done", design: version, attempts, ok: true });
@@ -921,7 +964,10 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       design = parsed;
       checked = withSizeIssues(validate(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed);
       const warningFindings = checked.findings.filter((finding) => finding.severity === "warning");
-      const fitIssues = warningFindings.filter((finding) => finding.action === "repair" && isFitCode(finding.code));
+      const fitIssues = [
+        ...warningFindings.filter((finding) => finding.action === "repair" && isFitCode(finding.code)),
+        ...(checked.ok ? laterFitIssues(parsed, checked, now, options.liveValues?.(parsed)) : []),
+      ];
       const faults = warningFindings.filter((finding) => finding.action === "repair" && !isFitCode(finding.code));
       // One fit repair per generation, or up to three while the content is
       // still cut off. It may land on a later attempt when checker errors came first.

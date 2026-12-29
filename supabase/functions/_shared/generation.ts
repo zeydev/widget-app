@@ -16,6 +16,7 @@ import { knownTimeZone, prepareLiveData, type LiveData } from "../../../ai/live-
 import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture } from "../../../ai/ask.ts";
 import { withFallback, type MuseProvider } from "../../../ai/providers/muse.ts";
 import { connectorEnv, createServerWebTools, type ConnectorEnv } from "./connector-env.ts";
+import { createRenderStore, phoneRenderer, type RenderStore, type RenderWait } from "./render-review.ts";
 
 export type GenerationKind = "generate" | "edit";
 
@@ -37,6 +38,8 @@ export type GenerationStore = {
   consumeCredit(userId: string, kind: GenerationKind): Promise<CreditResult>;
   refundCredit(userId: string): Promise<void>;
   markUsage(usageId: number, ok: boolean): Promise<void>;
+  /** Where the phone's pictures arrive. Without it designs are not reviewed by eye. */
+  renders?: RenderStore;
 };
 
 export type HandlerOptions = {
@@ -47,9 +50,14 @@ export type HandlerOptions = {
   /** undefined builds from env; null turns the connector data step off. */
   connectors?: ConnectorEnv | null;
   now?: () => Date;
+  /** How long to wait for the phone's pictures. Tests shorten it. */
+  renderWait?: RenderWait;
 };
 
 type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; supports: { fonts: boolean; pictures: boolean; art: boolean } };
+
+/** Whether the app that asked answers `render-request`. Older builds say nothing. */
+const canRender = (supports: unknown): boolean => Array.isArray(supports) && supports.includes("renders");
 
 type Validation =
   | { ok: true; body: ParsedBody }
@@ -167,6 +175,8 @@ export function createSupabaseStore(admin: SupabaseClient): GenerationStore {
       const { error } = await admin.from("generation_usage").update({ ok }).eq("id", usageId);
       if (error) throw new Error("usage update failed");
     },
+
+    renders: createRenderStore(admin),
   };
 }
 
@@ -187,6 +197,9 @@ type StreamInput = {
   usageId: number | null;
   requestSignal: AbortSignal;
   connectors: ConnectorEnv | null;
+  /** Set when this phone can draw a design for the review. */
+  renders?: RenderStore;
+  renderWait?: RenderWait;
 };
 
 function streamGeneration(input: StreamInput): Response {
@@ -297,6 +310,15 @@ function streamGeneration(input: StreamInput): Response {
           return;
         }
 
+        const review = input.renders && phoneRenderer({
+          store: input.renders,
+          userId: input.userId,
+          signal: abort.signal,
+          send: (event) => send(event as unknown as GenerateEvent),
+          web: (design) => live?.values(design),
+          wait: input.renderWait,
+        });
+
         const result = await generateWithArt({
           provider: input.provider,
           art: input.supports.art,
@@ -310,6 +332,10 @@ function streamGeneration(input: StreamInput): Response {
           current: input.current,
           signal: abort.signal,
           now: input.now,
+          timeZone: input.timeZone,
+          visionRevise: review !== undefined,
+          judgeSelect: review !== undefined,
+          renderForReview: review,
           onEvent: (event) => {
             if (event.type === "delta" && event.text.length > 0) sawDelta = true;
             send(event);
@@ -434,6 +460,8 @@ export function createGenerationHandler(
       userId: caller.id,
       usageId: credit.usageId,
       requestSignal: request.signal,
+      renders: canRender((raw as Record<string, unknown>)["supports"]) ? store.renders : undefined,
+      renderWait: options.renderWait,
       connectors: options.connectors !== undefined ? options.connectors : await connectorEnv(env).catch(() => null),
     });
   };

@@ -214,15 +214,20 @@ function hasFixedHeight(node: Node): boolean {
   return isNum(f?.["height"]);
 }
 
+/** A frame that fills makes the stack around it fill too, as it does on the phone. */
+function asksFor(node: Node, side: "maxWidth" | "maxHeight"): boolean {
+  return !(side === "maxWidth" ? hasFixedWidth(node) : hasFixedHeight(node)) && frameOf(node)?.[side] === "infinity";
+}
+
 function fillsWidth(node: Node, depth = 0): boolean {
   if (depth > 14 || !isObj(node)) return false;
   if (hasFixedWidth(node)) return false;
   const type = node["type"];
   if (type === "vstack" || type === "zstack") {
-    return childList(node).some((c) => fillsWidth(c, depth + 1));
+    return childList(node).some((c) => asksFor(c, "maxWidth") || fillsWidth(c, depth + 1));
   }
   if (type === "hstack") {
-    return childList(node).some((c) => c["type"] === "spacer" || fillsWidth(c, depth + 1));
+    return childList(node).some((c) => c["type"] === "spacer" || asksFor(c, "maxWidth") || fillsWidth(c, depth + 1));
   }
   if (type === "foreach") {
     const child = node["child"];
@@ -237,10 +242,10 @@ function fillsHeight(node: Node, depth = 0): boolean {
   if (hasFixedHeight(node)) return false;
   const type = node["type"];
   if (type === "vstack" || type === "zstack") {
-    return childList(node).some((c) => c["type"] === "spacer" || fillsHeight(c, depth + 1));
+    return childList(node).some((c) => c["type"] === "spacer" || asksFor(c, "maxHeight") || fillsHeight(c, depth + 1));
   }
   if (type === "hstack") {
-    return childList(node).some((c) => fillsHeight(c, depth + 1));
+    return childList(node).some((c) => asksFor(c, "maxHeight") || fillsHeight(c, depth + 1));
   }
   if (type === "foreach") {
     const child = node["child"];

@@ -7,6 +7,8 @@
 // Writes <out-dir>/<prompt>-<run>/<label>/ with design.json, the pictures and
 // calls.json (every model call: kind, seconds to first text, total seconds).
 // Needs the local CLI proxy. SILL_BENCH_MODEL picks another design model.
+// SILL_BENCH_CLI=<provider/model> designs through the opencode CLI instead and
+// skips the live data step, for when the proxy has no quota left.
 
 import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -64,7 +66,8 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
 
   const kindOf = (system: string): string =>
     system.includes("# Judging Sill widget") ? "judge" : system.includes("# Revising a Sill widget") ? "revise" : system.includes("# Repairing a Sill widget") ? "repair" : "draft";
-  const inner = createProxyProvider({ model: `${process.env["SILL_BENCH_MODEL"] ?? "muse-ember-1.1"}#${effort}` });
+  const cli = process.env["SILL_BENCH_CLI"];
+  const inner = cli !== undefined ? (await load(root, "ai/providers/opencode-cli.ts")).createOpencodeCliProvider({ model: `${cli}#${effort}`, timeoutMs: 600_000 }) : createProxyProvider({ model: `${process.env["SILL_BENCH_MODEL"] ?? "muse-ember-1.1"}#${effort}` });
   const provider = {
     name: inner.name,
     async *stream(request: any): AsyncGenerator<string> {
@@ -110,13 +113,13 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
     const current = test.current === undefined ? undefined : JSON.parse(readFileSync(test.current, "utf8"));
     // Another size of a saved widget reuses its live data, as the bridge does.
     const resize = sizeEdit?.({ mode: current === undefined ? "create" : "edit", prompt: test.prompt, current, lockScreen: true });
-    live = resize !== undefined ? { context: undefined, check: undefined, values: () => undefined } : await prepareLiveData({
+    live = resize !== undefined || cli !== undefined ? { context: undefined, check: undefined, values: () => undefined } : await prepareLiveData({
       model, prompt: test.prompt, connectorTools: [], callConnector: () => Promise.reject(new Error("No apps are connected.")),
       web, sourceBase: "https://bench.invalid/source", userId: "bench", saveSource: async () => {}, timeZone, canAsk: false,
     });
     result = await generateWidget({
       provider, mode: current === undefined ? "create" : "edit", current, lockScreen: true, prompt: test.prompt, sizes: test.sizes, context: live.context, extraCheck: live.check, liveValues: live.values,
-      fonts: true, visionRevise: true, visionRounds: 1, judgeSelect: true, judgeRounds: 1,
+      fonts: true, silentMs: cli === undefined ? undefined : 600_000, visionRevise: true, visionRounds: 1, judgeSelect: true, judgeRounds: 1,
       renderForReview: (design: unknown, sizes: Size[]) => shoot(design, sizes, live.values(design)),
       onEvent: (event: any) => {
         if (event.type === "delta" || event.type === "partial") return;

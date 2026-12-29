@@ -107,6 +107,33 @@ test("a widget can be for the Lock Screen alone", async () => {
   assert.deepEqual(validate(result.design, { now }).errors, []);
 });
 
+test("a Lock Screen version may drop a heading's date, and weather counts without a binding", async () => {
+  const example = (name: string) => JSON.parse(readFileSync(new URL(`../lang/examples/${name}.json`, import.meta.url), "utf8"));
+  const show = (value: string) => ({ rectangular: root("leading", [words(value, 32)]), circular: root("center", [words(value, 26)]) });
+  for (const [name, value] of [["habits", '{{ count(data.habits, "done") }}/{{ len(data.habits) }}'], ["weather", "{{ round(weather.temp) }}°"]] as const) {
+    const provider = fake([{ layouts: show(value) }]);
+    const result = await generateWidget({ provider, mode: "edit", current: example(name), prompt: PROMPT, sizes: ["small"], lockScreen: true, now });
+    assert.equal(result.ok, true, result.error);
+    assert.equal(provider.requests.length, 1, name);
+  }
+});
+
+test("a counter for the Lock Screen alone may bring the small widget with its button, and nothing else", async () => {
+  const count = "{{ state.glassesToday == null ? 0 : state.glassesToday }}/8";
+  const shapes = { rectangular: root("leading", [words(count, 32)]), circular: root("center", [words(count, 26)]) };
+  const button = { type: "button", action: "increment", stateKey: "glassesToday", amount: 1, label: "+1 glass" };
+  const make = async (small: unknown) => {
+    const provider = fake([{ ...countdown, bindings: undefined, layouts: { small, ...shapes } }, { ...countdown, bindings: undefined, layouts: { small: root("center", [words(count, 40, "ink"), button]), ...shapes } }]);
+    const codes: string[] = [];
+    const result = await generateWidget({ provider, mode: "create", prompt: "Water tracker", sizes: ["rectangular", "circular"], lockScreen: true, now, onEvent: (event) => { if (event.type === "repair") codes.push(...event.errors.map((e) => e.code)); } });
+    assert.equal(result.ok, true, result.error);
+    assert.deepEqual(Object.keys((result.design as typeof countdown)["layouts"]).sort(), ["circular", "rectangular", "small"]);
+    return codes;
+  };
+  assert.ok(!(await make(root("center", [words(count, 40, "ink"), button]))).includes("sizes-extra"));
+  assert.ok((await make(root("center", [words("Water", 30, "ink")]))).includes("sizes-extra"));
+});
+
 test("a drawn picture stays on the Home Screen and out of the request", async () => {
   const art = { small: '<svg viewBox="0 0 170 170"><rect width="170" height="170" fill="#112233"/></svg>' };
   const provider = fake([{ layouts: lock }]);

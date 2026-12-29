@@ -41,6 +41,7 @@ If it does not fit, say less. Never make it smaller.
 - A chart is one line or one row of bars across the full width, at least 26 points high, with one point marked (`highlightIndex`) and no axis, grid or labels except one or two words at its ends. Draw it only from values the design really has, with at least 4 of them. Never invent a value to fill it.
 - Leave out the widget's name, the place and the date unless they are the answer or it could be mistaken without them. A bare number does need its unit or a word: "3 of 8", "12 days", "64 bpm".
 - Nothing can be tapped: a tap opens Sill. Leave buttons out, keep reading the `state` they write, and show the result. Before the first tap it must still look finished: "0 of 8" and an empty shape.
+- When only Lock Screen layouts are requested and the widget records something the person does, such as glasses, habits or sets, also write `layouts.small` with the button that records it: without it nothing could ever change. This is the only layout you may add. Never replace the button with a `feed` or any other source the person did not ask for.
 - Cover the other moments with `if`, as on the Home Screen: nothing planned, finished, no data yet, access not given. Then say it in two or three words that fit.
 - It redraws every 15 minutes at best. Do not show anything that is wrong a few minutes later, such as seconds.
 - Keep the widget's facts and wording, so that both belong together, but not its composition.

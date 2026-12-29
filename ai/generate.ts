@@ -412,7 +412,10 @@ function missingFeatures(edit: SizeEdit, design: unknown): Issue[] {
   const originals = (home.length > 0 ? home : Object.entries(edit.original)).map(([, layout]) => layoutFeatures(layout));
   if (edit.lock) {
     // It may show less, but a widget that changes must not get a Lock Screen version that never does.
-    const live = [...Object.keys(isObject(edit.current.bindings) ? edit.current.bindings : {}), "state", "date"].filter((key) => originals.some((layout) => layout.sources.has(key)));
+    const used = (keys: string[]) => keys.filter((key) => originals.some((layout) => layout.sources.has(key)));
+    const live = used([...new Set([...Object.keys(isObject(edit.current.bindings) ? edit.current.bindings : {}), "state", "weather", "date"])]);
+    // With only a date, that is often just a heading. The widget's own values say as much about it.
+    if (live.length === 1 && live[0] === "date") live.push(...used(["data"]));
     return edit.added.filter((size) => live.length > 0 && !live.some((key) => layoutFeatures(layouts[size]).sources.has(key))).map((size) => ({
       path: "layouts." + size, code: "missing-source",
       message: `This never changes, and the widget does. Read one of the values it already uses: ${live.join(", ")}.`,
@@ -835,6 +838,12 @@ export function sizeIssues(design: unknown, sizes: Size[]): Issue[] {
   return issues;
 }
 
+/** Nothing can be tapped on the Lock Screen, so a counter made only for it also brings the small widget that holds its button. */
+function withTapTarget(sizes: Size[], design: unknown): Size[] {
+  if (!sizes.every(isLockScreenSize) || !isObject(design) || !isObject(design.layouts)) return sizes;
+  return layoutFeatures(design.layouts["small"]).actions.size > 0 ? normalizeSizes(["small", ...sizes]) : sizes;
+}
+
 function withSizeIssues(result: ValidationResult, sizes: Size[], design: unknown, edit?: ReturnType<typeof sizeEdit>): ValidationResult {
   const extra = sizeIssues(design, sizes);
   if (edit && result.ok && !extra.length) extra.push(...missingFeatures(edit, design));
@@ -998,9 +1007,9 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
     return { design: edit.current, attempts: 0, ok: true };
   }
   /** Every layout the finished widget has. */
-  const allSizes = edit?.sizes ?? normalizeSizes(options.sizes);
+  let allSizes = edit?.sizes ?? normalizeSizes(options.sizes);
   /** The ones to ask for and to look at. The Home Screen ones cost nothing in a Lock Screen edit. */
-  const sizes = edit?.lock ? edit.added : allSizes;
+  let sizes = edit?.lock ? edit.added : allSizes;
   if (edit) {
     const instruction = sizeInstruction(edit);
     options = { ...options, context: [options.context, instruction].filter(Boolean).join("\n\n") };
@@ -1159,6 +1168,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       }
 
       design = parsed;
+      if (!edit) sizes = allSizes = withTapTarget(normalizeSizes(options.sizes), parsed);
       checked = withSizeIssues(validate(parsed, { now, web: options.liveValues?.(parsed) }), allSizes, parsed, edit);
       const warningFindings = checked.findings.filter((finding) => finding.severity === "warning");
       const fitIssues = [

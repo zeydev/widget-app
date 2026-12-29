@@ -53,6 +53,7 @@ export type StreamRequest = {
 
 export type Provider = {
   name: string;
+  /** An empty chunk means the model is thinking, so the wait for its first words starts over. */
   stream(req: StreamRequest): AsyncIterable<string>;
 };
 
@@ -814,7 +815,7 @@ async function streamOnce(
 ): Promise<string> {
   for (let attempt = 1;; attempt++) {
     const silent = new AbortController();
-    const timer = setTimeout(() => silent.abort(), silentMs);
+    let timer = setTimeout(() => silent.abort(), silentMs);
     let text = "";
     try {
       for await (const chunk of provider.stream({
@@ -822,8 +823,12 @@ async function streamOnce(
         messages: request.messages,
         signal: signal ? AbortSignal.any([signal, silent.signal]) : silent.signal,
       })) {
-        if (typeof chunk !== "string" || chunk.length === 0) continue;
+        if (typeof chunk !== "string") continue;
         clearTimeout(timer);
+        if (chunk.length === 0) {
+          if (text.length === 0) timer = setTimeout(() => silent.abort(), silentMs);
+          continue;
+        }
         text += chunk;
         onDelta(chunk);
       }

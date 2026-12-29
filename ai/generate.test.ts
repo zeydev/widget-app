@@ -855,6 +855,24 @@ test("a call that never answers is sent once more", async () => {
   assert.deepEqual(await run(9), [false, 2, "no answer"]);
 });
 
+test("a model that thinks for longer than the silent limit is not cut off", async () => {
+  let calls = 0;
+  const provider: Provider = {
+    name: "fake",
+    async *stream(request) {
+      calls++;
+      for (let i = 0; i < 8; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        if (request.signal!.aborted) throw new Error("cut off");
+        yield "";
+      }
+      yield JSON.stringify(smallDesign());
+    },
+  };
+  const result = await generateWidget({ provider, mode: "create", prompt: "a countdown", sizes: ["small"], silentMs: 200 });
+  assert.deepEqual([result.ok, calls, result.error], [true, 1, undefined]);
+});
+
 test("a valid widget with a maybe missing fact beats an error, an invented fact does not", async () => {
   const design = smallDesign();
   const broken = { ...smallDesign(), version: 2 };

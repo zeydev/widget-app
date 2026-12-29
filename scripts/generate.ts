@@ -52,7 +52,7 @@ function usage(): string {
     "  --model <provider/model>          Default SILL_MODEL or " + DEFAULT_MODEL + ".",
     "  --edit <path>                     Edit an existing design instead of creating one.",
     "  --out <path>                      Write the design to this path instead of out/generated/.",
-    "  --timeout <ms>                    Model timeout. Default 180000.",
+    "  --timeout <ms>                    Model timeout. Default 600000.",
     "  --help                            Show this text.",
   ].join("\n");
 }

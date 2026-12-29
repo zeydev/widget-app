@@ -11,6 +11,7 @@ import { generateWithArt, withoutArt } from "../../../ai/art.ts";
 import { sizeEdit } from "../../../ai/generate.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../../../ai/generate.ts";
 import { check } from "../../../lang/checker.ts";
+import { LAYOUT_SIZES, isWidgetSize } from "../../../lang/types.ts";
 import { json } from "./http.ts";
 import { selectProvider } from "./providers.ts";
 import { knownTimeZone, prepareLiveData, type LiveData } from "../../../ai/live-data.ts";
@@ -55,7 +56,7 @@ export type HandlerOptions = {
   renderWait?: RenderWait;
 };
 
-type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; supports: { fonts: boolean; pictures: boolean; art: boolean } };
+type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; supports: { fonts: boolean; pictures: boolean; art: boolean; lockScreen: boolean } };
 
 /** Whether the app that asked answers `render-request`. Older builds say nothing. */
 const canRender = (supports: unknown): boolean => Array.isArray(supports) && supports.includes("renders");
@@ -66,7 +67,7 @@ type Validation =
 
 const MAX_PROMPT = 500;
 const MAX_BODY_BYTES = 256 * 1024;
-const SIZES: Size[] = ["small", "medium", "large"];
+const SIZES: readonly Size[] = LAYOUT_SIZES;
 const RATE_LIMIT_FALLBACK_SECONDS = 60;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -79,12 +80,12 @@ function bearerToken(header: string | null): string {
 }
 
 function parseSizes(value: unknown): Size[] | null {
-  if (!Array.isArray(value) || value.length < 1 || value.length > 3) return null;
+  if (!Array.isArray(value) || value.length < 1 || value.length > SIZES.length) return null;
   const seen = new Set<Size>();
   for (const item of value) {
-    if (item !== "small" && item !== "medium" && item !== "large") return null;
-    if (seen.has(item)) return null;
-    seen.add(item);
+    if (!(SIZES as readonly unknown[]).includes(item)) return null;
+    if (seen.has(item as Size)) return null;
+    seen.add(item as Size);
   }
   return SIZES.filter((size) => seen.has(size));
 }
@@ -102,7 +103,7 @@ function validate(kind: GenerationKind, raw: unknown, now: Date): Validation {
   }
 
   const sizes = parseSizes(raw["sizes"]);
-  if (!sizes) return invalid(400, "invalid_sizes", "sizes must be 1 to 3 unique values from small, medium, large.");
+  if (!sizes) return invalid(400, "invalid_sizes", `sizes must be unique values from ${SIZES.join(", ")}.`);
 
   const timeZone = knownTimeZone(raw["timeZone"]);
   const answers = parseAnswers(raw["answers"]);
@@ -190,7 +191,7 @@ type StreamInput = {
   earlier?: string[];
   timeZone?: string;
   canAsk: boolean;
-  supports: { fonts: boolean; pictures: boolean; art: boolean };
+  supports: { fonts: boolean; pictures: boolean; art: boolean; lockScreen: boolean };
   provider: Provider;
   now: Date;
   store: GenerationStore;
@@ -271,7 +272,7 @@ function streamGeneration(input: StreamInput): Response {
         // made-up facts also run when no apps can be connected.
         let live: LiveData | undefined;
         const toolModel = (input.provider as Partial<MuseProvider>).respond ? input.provider as MuseProvider : undefined;
-        if (toolModel && !sizeEdit(input)) {
+        if (toolModel && !sizeEdit({ ...input, lockScreen: input.supports.lockScreen })) {
           const connectors = input.connectors;
           try {
             live = await prepareLiveData({
@@ -282,7 +283,7 @@ function streamGeneration(input: StreamInput): Response {
               earlier: input.earlier,
               timeZone: input.timeZone,
               canAsk: input.canAsk,
-              pictures: input.supports.pictures,
+              pictures: input.supports.pictures && input.sizes.some(isWidgetSize),
               drawings: input.supports.art,
               sizes: input.sizes,
               connectorTools: await connectors?.service.tools(input.userId, abort.signal).catch(() => []) ?? [],
@@ -326,6 +327,7 @@ function streamGeneration(input: StreamInput): Response {
           context: live?.context,
           extraCheck: live?.check,
           fonts: input.supports.fonts,
+          lockScreen: input.supports.lockScreen,
           liveValues: live?.values,
           mode: input.mode,
           prompt: input.prompt,
@@ -425,7 +427,7 @@ export function createGenerationHandler(
     const mode = kind === "edit" ? "edit" : "create";
     const provider = options.provider !== undefined
       ? options.provider
-      : selectProvider(env, sizeEdit({ ...validation.body, mode })?.sizes ?? validation.body.sizes);
+      : selectProvider(env, sizeEdit({ ...validation.body, mode, lockScreen: validation.body.supports.lockScreen })?.sizes ?? validation.body.sizes);
     if (!provider) return json(503, { error: "provider_not_configured" });
 
     let credit: CreditResult;

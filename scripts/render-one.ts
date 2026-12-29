@@ -10,7 +10,8 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { buildContext } from "../lang/context.ts";
-import { renderWidget, widgetCss } from "../lang/render.ts";
+import { renderReview, widgetCss } from "../lang/render.ts";
+import type { WidgetSize } from "../lang/types.ts";
 
 type Browser = {
   newContext: (options: Record<string, unknown>) => Promise<Context>;
@@ -40,9 +41,9 @@ if (designPath === undefined || outDir === undefined) {
 
 const design: unknown = JSON.parse(readFileSync(designPath, "utf8"));
 const layouts = (design as { layouts?: Record<string, unknown> }).layouts ?? {};
-const sizes = ["small", "medium", "large"].filter((size) => layouts[size] !== undefined);
+const sizes = ["small", "medium", "large", "rectangular", "circular"].filter((size) => layouts[size] !== undefined);
 if (sizes.length === 0) {
-  console.error("Design has no small, medium, or large layout.");
+  console.error("Design has no layout to draw.");
   process.exit(1);
 }
 
@@ -52,7 +53,7 @@ const ctx = buildContext(design, { now: web === undefined ? new Date("2026-12-10
 const figures: string[] = [];
 for (const size of sizes) {
   for (const dark of [false, true]) {
-    const html = renderWidget(design, size as "small" | "medium" | "large", { ctx, dark, scale: 1.6 });
+    const html = renderReview(design, size as WidgetSize, { ctx, dark, scale: 1.6 });
     figures.push(`<figure><div class="stage ${dark ? "dark" : "light"}" id="shot-${size}-${dark ? "dark" : "light"}">${html}</div><figcaption>${size} / ${dark ? "dark" : "light"}</figcaption></figure>`);
   }
 }

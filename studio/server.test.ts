@@ -96,7 +96,7 @@ test("serves the page, browser modules, and config with the right content types"
     assert.equal(app.status, 200);
     assert.match(app.headers.get("content-type") ?? "", /^text\/javascript/);
     const appText = await app.text();
-    assert.match(appText, /renderWidget/);
+    assert.match(appText, /renderReview/);
     assert.match(appText, /findingFor/);
     assert.match(appText, /validate/);
 
@@ -141,7 +141,7 @@ test("serves the page, browser modules, and config with the right content types"
     assert.equal(config.status, 200);
     const configBody = (await config.json()) as { model: string; sizes: string[] };
     assert.equal(typeof configBody.model, "string");
-    assert.deepEqual(configBody.sizes, ["small", "medium", "large"]);
+    assert.deepEqual(configBody.sizes, ["small", "medium", "large", "rectangular", "circular"]);
 
     const examples = await fetch(`${running.url}/api/examples`);
     assert.equal(examples.status, 200);

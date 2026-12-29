@@ -259,6 +259,12 @@
         },
         "large": {
           "$ref": "#/$defs/node"
+        },
+        "rectangular": {
+          "$ref": "#/$defs/node"
+        },
+        "circular": {
+          "$ref": "#/$defs/node"
         }
       }
     }

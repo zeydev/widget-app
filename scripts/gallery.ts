@@ -16,7 +16,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const NOW = new Date("2026-12-10T09:30:00Z");
 const SIZES: WidgetSize[] = ["small", "medium", "large"];
-const LABELS: Record<WidgetSize, string> = {
+const LABELS: Partial<Record<WidgetSize, string>> = {
   small: "Small",
   medium: "Medium",
   large: "Large",

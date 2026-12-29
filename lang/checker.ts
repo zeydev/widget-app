@@ -13,7 +13,7 @@
 // designs, plus tracking per character, wrapped greedily by words at the width
 // left by frames, padding, and stack siblings on the reference canvas.
 
-import { LOCK_SCREEN_FOCUS } from "./types.ts";
+import { CANVAS, LAYOUT_SIZES, LOCK_SCREEN_BACKDROP, LOCK_SCREEN_COLORS, LOCK_SCREEN_FOCUS, WIDGET_SIZES, isLockScreenSize, isWidgetSize, type WidgetSize } from "./types.ts";
 import { checkArt } from "./art.ts";
 import { buildContext } from "./context.ts";
 import { evaluate, extractInterpolations, interpolate, isTruthy, staticCheckDetailed } from "./expr.ts";
@@ -21,11 +21,10 @@ import type { Ctx, Scope, Value } from "./expr.ts";
 import { FONTS, fontWidth } from "./fonts.ts";
 
 /** Points. The widest estimate runs a little high, so this sits under MIN_TEXT_SIZE. */
-const ART_CANVAS: Record<string, [number, number]> = { small: [170, 170], medium: [364, 170], large: [364, 382] };
-
 const MIN_READABLE = 7.5;
 import { KNOWN_SYMBOL_NAMES } from "./symbols.ts";
 import {
+  LOCK_MAX_NODES, LOCK_MIN_MARK, LOCK_MIN_RING, LOCK_MIN_SCALED_TEXT, LOCK_MIN_STROKE, LOCK_MIN_TEXT_SIZE,
   MAX_BLUR, MAX_CHILDREN, MAX_CORNER_RADIUS, MAX_DATA_ITEMS, MAX_DATA_KEYS,
   MAX_DEPTH, MAX_FEED_MAPPINGS, MAX_FEED_PATH_LENGTH, MAX_FEED_PATH_SEGMENTS,
   MAX_GRADIENT_STOPS, MAX_LIST_ITEMS, MAX_NODES,
@@ -73,11 +72,13 @@ function isValidFeedPath(path: string): boolean {
   return segments.every((segment) => /^[A-Za-z_][A-Za-z0-9_]*(?:\[\d*\])*$/.test(segment));
 }
 
-const SIZES = ["small", "medium", "large"] as const;
-const CANVAS: { [k: string]: { w: number; h: number } } = {
-  small: { w: 170, h: 170 },
-  medium: { w: 364, h: 170 },
-  large: { w: 364, h: 382 },
+/** Nodes a Lock Screen layout cannot use, and what to do instead. */
+const LOCK_REFUSED: { [k: string]: string } = {
+  button: "The Lock Screen layout has no buttons: a tap there opens the app. Show what the buttons record instead.",
+  image: "A photo turns into a grey patch on a Lock Screen. Use a symbol, a shape or words.",
+  scene: "A scene turns into a grey patch on a Lock Screen. Draw one simple shape instead.",
+  gradient: "A gradient turns into a grey patch on a Lock Screen. Use a flat primary, secondary or faint.",
+  divider: "A hairline cannot be seen on a Lock Screen. Separate with space, or use a capsule 2pt or thicker.",
 };
 
 const COMMON_FIELDS = ["padding", "frame", "offset", "rotation", "opacity", "blur", "cornerRadius", "clip", "background", "overlay", "if"];
@@ -309,6 +310,8 @@ class Checker {
   errors: Issue[] = [];
   warnings: Issue[] = [];
   nodeCount = 0;
+  /** True while a Lock Screen layout is being checked. */
+  lock = false;
   depthReported = false;
   nodesReported = false;
   paletteLight: { [k: string]: string } = {};
@@ -428,10 +431,9 @@ class Checker {
   checkArt(v: unknown): void {
     if (!isObj(v)) { this.error("art", "schema-wrong-type", "art must be an object with a picture per size."); return; }
     for (const [size, svg] of Object.entries(v)) {
-      const canvas = ART_CANVAS[size];
-      if (canvas === undefined) this.error(`art.${size}`, "schema-unknown-field", `Unknown art size "${size}".`);
+      if (!isWidgetSize(size)) this.error(`art.${size}`, "schema-unknown-field", `Unknown art size "${size}".`);
       else {
-        const faults = checkArt(svg, canvas[0], canvas[1]);
+        const faults = checkArt(svg, CANVAS[size].w, CANVAS[size].h);
         if (faults.length > 0) this.error(`art.${size}`, "art-invalid", faults.slice(0, 5).join(" "));
       }
     }
@@ -888,16 +890,104 @@ class Checker {
       return;
     }
     const keys = Object.keys(v);
-    if (keys.length === 0) this.error("layouts", "schema-bad-value", "layouts needs at least one of small, medium, large.");
+    if (keys.length === 0) this.error("layouts", "schema-bad-value", `layouts needs at least one of ${LAYOUT_SIZES.join(", ")}.`);
     for (const key of keys) {
-      if (!(SIZES as readonly string[]).includes(key)) {
-        this.error(`layouts.${key}`, "schema-unknown-field", `Unknown layout size "${key}". Known: small, medium, large.`);
+      if (!(LAYOUT_SIZES as readonly string[]).includes(key)) {
+        this.error(`layouts.${key}`, "schema-unknown-field", `Unknown layout size "${key}". Known: ${LAYOUT_SIZES.join(", ")}.`);
       }
     }
-    for (const size of SIZES) {
+    for (const size of LAYOUT_SIZES) {
       const node = v[size];
-      if (node !== undefined) this.validateNode(node, `layouts.${size}`, 1);
+      if (node === undefined) continue;
+      this.lock = isLockScreenSize(size);
+      const before = this.nodeCount;
+      this.validateNode(node, `layouts.${size}`, 1);
+      if (this.lock) {
+        const used = this.nodeCount - before;
+        if (used > LOCK_MAX_NODES) this.error(`layouts.${size}`, "limit-nodes", `The ${size} Lock Screen layout has ${used} nodes. The limit is ${LOCK_MAX_NODES}. Show one idea.`);
+        this.nodeCount = before;
+        this.checkLockFills(node, `layouts.${size}`);
+        this.checkLockBars(node, `layouts.${size}`, CANVAS[size].w);
+      }
+      this.lock = false;
     }
+  }
+
+  // ---------- Lock Screen layouts ----------
+
+  /** What cannot be seen on a Lock Screen is refused here, so it never depends on the prompt alone. */
+  checkLockNode(node: { [k: string]: unknown }, path: string, root: boolean): void {
+    const type = String(node["type"]);
+    if (LOCK_REFUSED[type] !== undefined) {
+      this.error(path, "lock-node", LOCK_REFUSED[type]);
+      return;
+    }
+    for (const field of ["opacity", "blur"]) {
+      if (node[field] !== undefined) this.error(`${path}.${field}`, "lock-color", `A Lock Screen layout does not use ${field}. Pick primary, secondary or faint instead.`);
+    }
+    if (node["background"] === LOCK_SCREEN_BACKDROP && !root) {
+      this.error(`${path}.background`, "lock-color", `"${LOCK_SCREEN_BACKDROP}" only works as the background of the layout's outermost node.`);
+    } else if (root && node["background"] !== undefined && node["background"] !== LOCK_SCREEN_BACKDROP) {
+      this.error(`${path}.background`, "lock-color", `The wallpaper shows behind a Lock Screen widget. Leave the outermost background out, or use "${LOCK_SCREEN_BACKDROP}".`);
+    }
+    const thin = (value: unknown, least: number, field: string): void => {
+      if (isNum(value) && value < least) this.error(`${path}.${field}`, "lock-too-small", `${field} ${value} is too thin to see on a Lock Screen. Use ${least} or more.`);
+    };
+    const frame = isObj(node["frame"]) ? node["frame"] : {};
+    if (type === "text") {
+      const font = isObj(node["font"]) ? node["font"] : {};
+      if (["ultraLight", "thin", "light"].includes(String(font["weight"]))) this.error(`${path}.font.weight`, "lock-too-small", "Thin letters disappear over a wallpaper. Use regular or heavier.");
+      const factor = node["minimumScaleFactor"];
+      if (isNum(font["size"]) && isNum(factor) && font["size"] >= LOCK_MIN_TEXT_SIZE && font["size"] * factor < LOCK_MIN_SCALED_TEXT) {
+        this.error(`${path}.minimumScaleFactor`, "lock-too-small", `This text may shrink to ${(font["size"] * factor).toFixed(1)}pt. Set minimumScaleFactor to ${(Math.ceil((LOCK_MIN_SCALED_TEXT / font["size"]) * 100) / 100).toFixed(2)} or more, and show fewer words.`);
+      }
+      if (typeof node["value"] === "string" && /\p{Emoji_Presentation}/u.test(node["value"])) this.error(`${path}.value`, "lock-node", "An emoji turns into a grey blob on a Lock Screen. Use a symbol or words.");
+    }
+    if (node["stroke"] !== undefined) thin(node["strokeWidth"] ?? (type === "arc" ? 3 : 1), LOCK_MIN_STROKE, "strokeWidth");
+    if (type === "ring") thin(node["lineWidth"] ?? 4, LOCK_MIN_RING, "lineWidth");
+    if (type === "shape") {
+      for (const side of ["width", "height"]) {
+        const least = node["shape"] === "circle" ? LOCK_MIN_MARK : LOCK_MIN_STROKE;
+        const value = frame[side];
+        if (isNum(value) && value < least) this.error(`${path}.frame.${side}`, "lock-too-small", `A mark ${value}pt across is too small to see on a Lock Screen. Use ${least} or more.`);
+      }
+    }
+  }
+
+  /** Bars that share the width among so many values that each is a hairline. */
+  checkLockBars(node: unknown, path: string, width: number): void {
+    if (!isObj(node)) return;
+    const inner = this.innerWidth(node, width);
+    if (node["type"] === "bars" && node["style"] !== "line" && typeof node["values"] === "string") {
+      const rows = evaluate(node["values"], this.liveCtx);
+      const gap = isNum(node["gap"]) ? node["gap"] : 4;
+      if (Array.isArray(rows) && rows.length > 0) {
+        const each = (inner - gap * (rows.length - 1)) / rows.length;
+        if (each < LOCK_MIN_MARK) this.error(path, "lock-too-small", `${rows.length} bars leave ${Math.max(0, each).toFixed(1)}pt for each one. Show fewer, use a smaller gap, or use style "line".`);
+      }
+    }
+    if (Array.isArray(node["children"])) node["children"].forEach((c, i) => this.checkLockBars(c, `${path}.children[${i}]`, inner));
+    if (node["child"] !== undefined) this.checkLockBars(node["child"], `${path}.child`, inner);
+    if (node["overlay"] !== undefined) this.checkLockBars(node["overlay"], `${path}.overlay`, inner);
+  }
+
+  /** Text has one tint, so on a bright fill of the same tint it cannot be read. */
+  checkLockFills(node: unknown, path: string, onFill = false): void {
+    if (!isObj(node)) return;
+    const bright = (fill: unknown): boolean => fill === "primary" || fill === "secondary";
+    const here = onFill || bright(node["background"]);
+    if (here && (node["type"] === "text" || node["type"] === "symbol")) {
+      this.error(path, "lock-on-fill", "This sits on a primary or secondary fill, and both turn into the same tint. Make the fill faint, or put the text beside it.");
+    }
+    if (Array.isArray(node["children"])) {
+      let covered = here;
+      node["children"].forEach((c, i) => {
+        this.checkLockFills(c, `${path}.children[${i}]`, covered);
+        if (node["type"] === "zstack" && isObj(c) && c["type"] === "shape" && bright(c["fill"])) covered = true;
+      });
+    }
+    if (node["child"] !== undefined) this.checkLockFills(node["child"], `${path}.child`, here);
+    if (node["overlay"] !== undefined) this.checkLockFills(node["overlay"], `${path}.overlay`, here || (node["type"] === "shape" && bright(node["fill"])));
   }
 
   // ---------- global limits (rule 2) ----------
@@ -977,6 +1067,10 @@ class Checker {
   checkColorValue(v: unknown, path: string): void {
     if (typeof v !== "string") {
       this.error(path, "schema-wrong-type", "Color must be a string.");
+      return;
+    }
+    if (this.lock) {
+      if (LOCK_SCREEN_COLORS[v] === undefined) this.error(path, "lock-color", `A Lock Screen layout has one tint, so "${v}" cannot show. Use ${Object.keys(LOCK_SCREEN_COLORS).join(", ")}.`);
       return;
     }
     if (HEX_RE.test(v)) {
@@ -1176,8 +1270,9 @@ class Checker {
 
   checkTextSize(size: unknown, path: string): void {
     if (!isNum(size)) return;
-    if (size < MIN_TEXT_SIZE) {
-      this.error(path, "text-too-small", `Text size ${size} is below the ${MIN_TEXT_SIZE}pt minimum.`);
+    const least = this.lock ? LOCK_MIN_TEXT_SIZE : MIN_TEXT_SIZE;
+    if (size < least) {
+      this.error(path, "text-too-small", `Text size ${size} is below the ${least}pt minimum${this.lock ? " for a Lock Screen layout" : ""}.`);
     } else if (size > MAX_TEXT_SIZE) {
       this.error(path, "limit-text-size", `Text size ${size} is above the ${MAX_TEXT_SIZE}pt maximum.`);
     }
@@ -1185,7 +1280,7 @@ class Checker {
 
   validateNode(node: unknown, path: string, depth: number): void {
     this.nodeCount++;
-    if (this.nodeCount > MAX_NODES && !this.nodesReported) {
+    if (!this.lock && this.nodeCount > MAX_NODES && !this.nodesReported) {
       this.nodesReported = true;
       this.error("layouts", "limit-nodes", `Design has more than ${MAX_NODES} nodes. The limit is ${MAX_NODES}.`);
     }
@@ -1216,6 +1311,8 @@ class Checker {
       if (!(req in node)) this.error(`${path}.${req}`, "schema-missing-field", `A ${type} node requires "${req}".`);
     }
 
+    if (this.lock) this.checkLockNode(node, path, depth === 1);
+
     // Common modifiers.
     if (node["padding"] !== undefined) this.checkPadding(node["padding"], `${path}.padding`);
     if (node["frame"] !== undefined) this.checkFrame(node["frame"], `${path}.frame`);
@@ -1225,7 +1322,7 @@ class Checker {
     this.numField(node, "blur", path, 0, MAX_BLUR);
     this.numField(node, "cornerRadius", path, 0, MAX_CORNER_RADIUS);
     this.boolField(node, "clip", path);
-    if (node["background"] !== undefined) this.checkFill(node["background"], `${path}.background`);
+    if (node["background"] !== undefined && !(this.lock && (depth === 1 || node["background"] === LOCK_SCREEN_BACKDROP))) this.checkFill(node["background"], `${path}.background`);
     this.checkExprString(node, "if", path);
 
     switch (type) {
@@ -2268,7 +2365,7 @@ class Checker {
     return Math.max(width + insets.l + insets.r, isNum(frame["minWidth"]) ? frame["minWidth"] : 0);
   }
 
-  checkWidth(node: unknown, path: string, size: string): void {
+  checkWidth(node: unknown, path: string, size: WidgetSize): void {
     const { w } = CANVAS[size];
     const needed = this.leastWidth(node);
     if (needed > w + 1) {
@@ -2292,7 +2389,7 @@ class Checker {
     walk(node, path);
   }
 
-  checkHeight(node: unknown, path: string, size: string): void {
+  checkHeight(node: unknown, path: string, size: WidgetSize): void {
     const { w, h } = CANVAS[size];
     const needed = Math.max(this.leastHeight(node, w, this.liveCtx) ?? 0, this.leastHeight(node, w, this.phoneCtx) ?? 0);
     if (needed > h + 1) {
@@ -2494,11 +2591,11 @@ class Checker {
 
   checkAppearanceSame(layouts: { [k: string]: unknown }): void {
     const used = new Set<string>();
-    for (const size of SIZES) {
+    for (const size of WIDGET_SIZES) {
       if (layouts[size] !== undefined) this.collectUsedColors(layouts[size], used);
     }
     if (used.size === 0) return;
-    const first = SIZES.find((s) => layouts[s] !== undefined) ?? "small";
+    const first = WIDGET_SIZES.find((s) => layouts[s] !== undefined) ?? "small";
     let allIdentical = true;
     for (const value of used) {
       const light = this.resolveColor(value, "light");
@@ -2679,12 +2776,14 @@ class Checker {
       feedAliases: this.feedAliases(),
       itemFields: null,
     };
-    for (const size of SIZES) {
+    for (const size of LAYOUT_SIZES) {
       const node = layouts[size];
       if (node === undefined) continue;
       this.walkExpressions(node, `layouts.${size}`, baseScope);
-      this.walkContrast(node, `layouts.${size}`, undefined, "light");
-      this.walkContrast(node, `layouts.${size}`, undefined, "dark");
+      if (!isLockScreenSize(size)) {
+        this.walkContrast(node, `layouts.${size}`, undefined, "light");
+        this.walkContrast(node, `layouts.${size}`, undefined, "dark");
+      }
       this.walkOverflow(node, `layouts.${size}`, CANVAS[size].w, CANVAS[size].h);
       this.checkHeight(node, `layouts.${size}`, size);
       this.checkWidth(node, `layouts.${size}`, size);

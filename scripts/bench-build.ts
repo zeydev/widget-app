@@ -15,8 +15,9 @@ import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-type Size = "small" | "medium" | "large";
-type Prompt = { id: string; prompt: string; sizes: Size[]; edit?: string };
+type Size = "small" | "medium" | "large" | "rectangular" | "circular";
+// `current` is a design file to change instead of starting a new widget.
+type Prompt = { id: string; prompt: string; sizes: Size[]; current?: string };
 
 let PROMPTS: Prompt[] = [
   { id: "kyoto", sizes: ["medium"], prompt: "A countdown to my Kyoto trip on January 4, with a red sun" },
@@ -53,7 +54,7 @@ type Call = { kind: string; at: number; first: number | null; seconds: number; t
 
 async function build(label: string, side: string, test: Prompt, run: number): Promise<void> {
   const [root, effort = "max"] = side.split("#");
-  const [{ generateWidget }, { prepareLiveData }, { createProxyProvider, proxyBaseURL, PROXY_SEARCH_MODEL }, muse, { createWebTools }, { buildContext }, { renderWidget, widgetCss }] = await Promise.all(
+  const [{ generateWidget, sizeEdit }, { prepareLiveData }, { createProxyProvider, proxyBaseURL, PROXY_SEARCH_MODEL }, muse, { createWebTools }, { buildContext }, { renderWidget, renderReview = renderWidget, widgetCss }] = await Promise.all(
     ["ai/generate.ts", "ai/live-data.ts", "ai/providers/proxy.ts", "ai/providers/muse.ts", "ai/web/tools.ts", "lang/context.ts", "lang/render.ts"].map((file) => load(root, file)));
   const folder = join(outDir, `${test.id}-${run}`, label);
   mkdirSync(folder, { recursive: true });
@@ -96,7 +97,7 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
   const shoot = async (design: unknown, sizes: Size[], web: unknown): Promise<any[]> => {
     const ctx = buildContext(design, { now: new Date(), timeZone, web });
     const shots = sizes.flatMap((size) => [false, true].map((dark) => ({ size, dark })));
-    await page.setContent(`<!doctype html><meta charset="utf-8"><style>${widgetCss()} body{margin:0;padding:16px;background:#fff}.s{display:inline-block;padding:12px}</style>${shots.map((s, i) => `<div class="s" id="s${i}" style="background:${s.dark ? "#17171a" : "#f1f1f4"}">${renderWidget(design, s.size, { ctx, dark: s.dark, scale: 1.6 })}</div>`).join("")}`, { waitUntil: "load" });
+    await page.setContent(`<!doctype html><meta charset="utf-8"><style>${widgetCss()} body{margin:0;padding:16px;background:#fff}.s{display:inline-block;padding:12px}</style>${shots.map((s, i) => `<div class="s" id="s${i}" style="background:${s.dark ? "#17171a" : "#f1f1f4"}">${renderReview(design, s.size, { ctx, dark: s.dark, scale: 1.6 })}</div>`).join("")}`, { waitUntil: "load" });
     return await Promise.all(shots.map(async (s, i) => ({ ...s, mediaType: "image/png", data: (await page.locator(`#s${i}`).screenshot({ animations: "disabled" })).toString("base64") })));
   };
 
@@ -106,12 +107,15 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
   let live: any;
   try {
     const web = createWebTools({ resolve: async (host: string) => (await lookup(host, { all: true })).map((a) => a.address), search: (query: string, signal?: AbortSignal) => searcher.search(query, signal) });
-    live = await prepareLiveData({
+    const current = test.current === undefined ? undefined : JSON.parse(readFileSync(test.current, "utf8"));
+    // Another size of a saved widget reuses its live data, as the bridge does.
+    const resize = sizeEdit?.({ mode: current === undefined ? "create" : "edit", prompt: test.prompt, current, lockScreen: true });
+    live = resize !== undefined ? { context: undefined, check: undefined, values: () => undefined } : await prepareLiveData({
       model, prompt: test.prompt, connectorTools: [], callConnector: () => Promise.reject(new Error("No apps are connected.")),
       web, sourceBase: "https://bench.invalid/source", userId: "bench", saveSource: async () => {}, timeZone, canAsk: false,
     });
     result = await generateWidget({
-      provider, mode: "create", prompt: test.prompt, sizes: test.sizes, context: live.context, extraCheck: live.check, liveValues: live.values,
+      provider, mode: current === undefined ? "create" : "edit", current, lockScreen: true, prompt: test.prompt, sizes: test.sizes, context: live.context, extraCheck: live.check, liveValues: live.values,
       fonts: true, visionRevise: true, visionRounds: 1, judgeSelect: true, judgeRounds: 1,
       renderForReview: (design: unknown, sizes: Size[]) => shoot(design, sizes, live.values(design)),
       onEvent: (event: any) => {
@@ -128,7 +132,7 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
   if (result.design !== undefined && result.ok) {
     writeFileSync(join(folder, "design.json"), JSON.stringify(result.design, null, 2));
     writeFileSync(join(folder, "web.json"), JSON.stringify(live.values(result.design) ?? {}));
-    for (const shot of await shoot(result.design, test.sizes, live.values(result.design))) writeFileSync(join(folder, `${shot.size}-${shot.dark ? "dark" : "light"}.png`), Buffer.from(shot.data, "base64"));
+    for (const shot of await shoot(result.design, Object.keys((result.design as { layouts: object }).layouts) as Size[], live.values(result.design))) writeFileSync(join(folder, `${shot.size}-${shot.dark ? "dark" : "light"}.png`), Buffer.from(shot.data, "base64"));
   }
   await page.close();
   writeFileSync(join(folder, "calls.json"), JSON.stringify({ id: test.id, prompt: test.prompt, run, label, ok: result.ok, error: result.error, total, firstDraft, warnings, log, calls }, null, 2));

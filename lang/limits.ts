@@ -14,6 +14,27 @@ export const MAX_DEPTH = 12;
 /** Smallest allowed text size in points. Smaller text is unreadable on a Home Screen. */
 export const MIN_TEXT_SIZE = 9;
 
+/**
+ * Smallest text in a Lock Screen layout. Apple asks for 11 pt or more, and the
+ * smallest iPhone draws the 72 pt canvas at 68 pt, so 12 stays above 11 there.
+ */
+export const LOCK_MIN_TEXT_SIZE = 12;
+
+/** Smallest a Lock Screen text may shrink to with minimumScaleFactor. */
+export const LOCK_MIN_SCALED_TEXT = 11;
+
+/** Thinnest line in a Lock Screen layout. */
+export const LOCK_MIN_STROKE = 2;
+
+/** Thinnest ring in a Lock Screen layout. */
+export const LOCK_MIN_RING = 4;
+
+/** Smallest mark, such as a dot, and narrowest bar in a Lock Screen layout. */
+export const LOCK_MIN_MARK = 3;
+
+/** Largest number of nodes in one Lock Screen layout, counted apart from the Home Screen ones. */
+export const LOCK_MAX_NODES = 24;
+
 /** Largest allowed text size in points. */
 export const MAX_TEXT_SIZE = 96;
 

@@ -39,6 +39,7 @@ export function buildPromptGen(): string {
   const repair = readText("repair.md");
   const revise = readText("revise.md");
   const judge = readText("judge.md");
+  const lockScreen = readText("lock-screen.md");
   const examples = readExamples();
   const art = Object.fromEntries(readdirSync(new URL("art/", PROMPTS_DIR)).sort().map((file) => [file.replace(".svg", ""), readText(`art/${file}`).trim()]));
 
@@ -63,6 +64,8 @@ export const REVISE_MD = ${JSON.stringify(revise)};
 
 export const JUDGE_MD = ${JSON.stringify(judge)};
 
+export const LOCK_SCREEN_MD = ${JSON.stringify(lockScreen)};
+
 export const ART_PLAN_MD = ${JSON.stringify(readText("art-plan.md"))};
 
 export const ART_STYLE_MD = ${JSON.stringify(readText("art-style.md"))};
@@ -71,7 +74,7 @@ export const ART_DRAWINGS: { [name: string]: string } = ${JSON.stringify(art, nu
 
 export const EXAMPLES: PromptExample[] = ${JSON.stringify(examples, null, 2)};
 
-export const PROMPT_FILES = ["system.md", "language.md", "edit.md", "repair.md", "revise.md", "judge.md", "art-plan.md", "art-style.md", "examples.json"] as const;
+export const PROMPT_FILES = ["system.md", "language.md", "edit.md", "repair.md", "revise.md", "judge.md", "lock-screen.md", "art-plan.md", "art-style.md", "examples.json"] as const;
 `;
 }
 

@@ -4,7 +4,50 @@
 // Node kinds form a discriminated union on the `type` field.
 // Expression fields are strings. The walker never stores a parsed tree.
 
-export type WidgetSize = "small" | "medium" | "large";
+/** Every Home Screen size, smallest first. */
+export const WIDGET_SIZES = ["small", "medium", "large"] as const;
+/** The Lock Screen shapes. They live in layouts beside the Home Screen sizes. */
+export const LOCK_SCREEN_SIZES = ["rectangular", "circular"] as const;
+/** Every key a design may have in layouts. */
+export const LAYOUT_SIZES = [...WIDGET_SIZES, ...LOCK_SCREEN_SIZES] as const;
+export type HomeSize = (typeof WIDGET_SIZES)[number];
+export type LockScreenSize = (typeof LOCK_SCREEN_SIZES)[number];
+export type WidgetSize = HomeSize | LockScreenSize;
+
+export function isWidgetSize(value: unknown): value is HomeSize {
+  return (WIDGET_SIZES as readonly unknown[]).includes(value);
+}
+
+export function isLockScreenSize(value: unknown): value is LockScreenSize {
+  return (LOCK_SCREEN_SIZES as readonly unknown[]).includes(value);
+}
+
+/**
+ * The reference canvas of each size, in points. Mirrors WidgetSize in
+ * WidgetCore. The Lock Screen ones are the 390 and 393 pt wide iPhones. Other
+ * iPhones scale them by 0.94 to 1.06, see LOCK_MIN_TEXT_SIZE in limits.ts.
+ */
+export const CANVAS: Record<WidgetSize, { w: number; h: number }> = {
+  small: { w: 170, h: 170 },
+  medium: { w: 364, h: 170 },
+  large: { w: 364, h: 382 },
+  rectangular: { w: 160, h: 72 },
+  circular: { w: 72, h: 72 },
+};
+
+/**
+ * The only colours in a Lock Screen layout. iOS turns everything there into
+ * one tint over the wallpaper and keeps only brightness, so a design picks one
+ * of three strengths. `gray` is what the iPhone draws, `alpha` is how strong
+ * white looks in a preview.
+ */
+export const LOCK_SCREEN_COLORS: Record<string, { gray: string; alpha: number }> = {
+  primary: { gray: "#FFFFFF", alpha: 1 },
+  secondary: { gray: "#B3B3B3", alpha: 0.7 },
+  faint: { gray: "#595959", alpha: 0.32 },
+};
+/** The root background that asks for the system's own Lock Screen backdrop. */
+export const LOCK_SCREEN_BACKDROP = "backdrop";
 
 export type ColorValue = string;
 
@@ -478,11 +521,7 @@ export type Bindings = {
   feed?: FeedBinding;
 };
 
-export type Layouts = {
-  small?: Node;
-  medium?: Node;
-  large?: Node;
-};
+export type Layouts = { [size in WidgetSize]?: Node };
 
 export const LOCK_SCREEN_FOCUS = [
   "value", "icon", "valueAndIcon", "gauge", "temperature", "temperatureAndIcon", "weatherIcon",
@@ -490,7 +529,7 @@ export const LOCK_SCREEN_FOCUS = [
 export type LockScreenFocus = typeof LOCK_SCREEN_FOCUS[number];
 
 export type DesignDocument = {
-  lockScreen?: Partial<Record<"rectangular" | "circular", LockScreenFocus>>;
+  lockScreen?: Partial<Record<LockScreenSize, LockScreenFocus>>;
   version: 1;
   name: string;
   data?: { [key: string]: unknown };

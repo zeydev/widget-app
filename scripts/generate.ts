@@ -26,14 +26,15 @@ type Args = {
   prompt: string;
 };
 
-const SIZES: Size[] = ["small", "medium", "large"];
+const HOME: Size[] = ["small", "medium", "large"];
+const SIZES: Size[] = [...HOME, "rectangular", "circular"];
 
 function parseSizes(value: string): Size[] {
-  if (value === "all") return [...SIZES];
+  if (value === "all") return [...HOME];
   const parts = value.split(",").map((part) => part.trim()).filter((part) => part.length > 0);
   const out: Size[] = [];
   for (const part of parts) {
-    if (!SIZES.includes(part as Size)) throw new Error(`Unknown size "${part}". Use small, medium, large, or all.`);
+    if (!SIZES.includes(part as Size)) throw new Error(`Unknown size "${part}". Use small, medium, large, rectangular, circular, or all (the three Home Screen sizes).`);
     if (!out.includes(part as Size)) out.push(part as Size);
   }
   if (out.length === 0) throw new Error("--size needs a value.");
@@ -48,7 +49,7 @@ function usage(): string {
     '  node scripts/generate.ts --edit out/generated/design.json "make it warmer"',
     "",
     "Flags:",
-    "  --size <small|medium|large|all>  Repeatable. Default small for create.",
+    "  --size <small|medium|large|rectangular|circular|all>  Repeatable. Default small for create.",
     "  --model <provider/model>          Default SILL_MODEL or " + DEFAULT_MODEL + ".",
     "  --edit <path>                     Edit an existing design instead of creating one.",
     "  --out <path>                      Write the design to this path instead of out/generated/.",

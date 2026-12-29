@@ -17,6 +17,7 @@ import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { generateWithArt, withoutArt } from "../ai/art.ts";
 import { plainFailure, sizeEdit } from "../ai/generate.ts";
+import { LAYOUT_SIZES, isWidgetSize } from "../lang/types.ts";
 import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture, type Question } from "../ai/ask.ts";
 import { knownTimeZone } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
@@ -35,7 +36,7 @@ const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_PROMPT = 2000;
 const MAX_MODEL = 200;
 
-const SIZE_ORDER: Size[] = ["small", "medium", "large"];
+const SIZE_ORDER: readonly Size[] = LAYOUT_SIZES;
 
 // Personal bridge limits. The app posts rendered PNGs back for vision
 // revision and judging, so the body cap is larger than the studio's.
@@ -127,7 +128,7 @@ type ParsedRequest = {
   model: string;
   timeZone?: string;
   canAsk?: boolean;
-  supports: { fonts: boolean; pictures: boolean; art: boolean };
+  supports: { fonts: boolean; pictures: boolean; art: boolean; lockScreen: boolean };
 };
 
 function messageOf(error: unknown): string {
@@ -220,10 +221,10 @@ function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
   }
   const picked = new Set<Size>();
   for (const raw of rawSizes) {
-    if (raw !== "small" && raw !== "medium" && raw !== "large") {
+    if (!(SIZE_ORDER as readonly unknown[]).includes(raw)) {
       throw new Error(`Unknown size "${String(raw)}".`);
     }
-    picked.add(raw);
+    picked.add(raw as Size);
   }
   const sizes = SIZE_ORDER.filter((size) => picked.has(size));
 
@@ -522,14 +523,14 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       // Connector data only for requests carrying the bridge token: the
       // bridge listens on the network and connector data is private.
       const connectors = bridge?.connectors;
-      const data = connectors !== undefined && connectors.authorized(req) && !sizeEdit(parsed)
+      const data = connectors !== undefined && connectors.authorized(req) && !sizeEdit({ ...parsed, lockScreen: parsed.supports.lockScreen })
         ? await connectors.dataStep({
           prompt: parsed.prompt,
           current: withoutArt(parsed.current),
           earlier: parsed.earlier,
           timeZone: parsed.timeZone,
           canAsk: parsed.canAsk,
-          pictures: parsed.supports.pictures,
+          pictures: parsed.supports.pictures && parsed.sizes.some(isWidgetSize),
           drawings: parsed.supports.art,
           sizes: parsed.sizes,
           signal: controller.signal,
@@ -550,6 +551,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         context: data?.context,
         extraCheck: data?.check,
         fonts: parsed.supports.fonts,
+        lockScreen: parsed.supports.lockScreen,
         liveValues: data?.values,
         signal: controller.signal,
         now: startedAt,

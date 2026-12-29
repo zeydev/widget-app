@@ -89,8 +89,9 @@ private struct Highlights {
         var result = LockScreenContent()
         result.pairsIconWithValue = focus == .valueAndIcon || focus == .temperatureAndIcon
         if focus?.usesWeather == true {
-            let temp = resolve("{{ weather.temp }}")
-            guard !temp.isEmpty else { return result }
+            guard !resolve("{{ weather.temp }}").isEmpty else { return result }
+            // Whole degrees, like the Home Screen layouts: never 25.9° beside 26°.
+            let temp = resolve("{{ round(weather.temp) }}")
             if focus != .weatherIcon { result.value = temp + "°" }
             if focus != .temperature { result.symbol = resolve("{{ weather.symbol }}") }
             return result

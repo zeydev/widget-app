@@ -45,6 +45,16 @@ final class LockScreenTests: XCTestCase {
         XCTAssertTrue(mediumOnly.supports(.rectangular))
     }
 
+    func testChosenTemperatureIsAWholeNumber() throws {
+        var design = try weather()
+        design.lockScreen = [.rectangular: .temperatureAndIcon, .circular: .temperature]
+        let context = WidgetContext.make(design: design, now: .now, timeZone: .current,
+            weather: WeatherData(place: "Makati", temp: 25.9, high: 32, low: 25,
+                                 condition: "Clear", symbol: "moon.stars.fill", hourly: []))
+        XCTAssertEqual(design.lockScreenContent(.rectangular, context: context)?.value, "26°")
+        XCTAssertEqual(design.lockScreenContent(.circular, context: context)?.value, "26°")
+    }
+
     func testPickerExcludesDecorationAndReflowsLongTextWithoutCuttingNumbers() throws {
         let art = try decode(#"{"version":1,"name":"Art","layouts":{"medium":{"type":"spacer"}}}"#)
         XCTAssertFalse(art.supports(.rectangular))

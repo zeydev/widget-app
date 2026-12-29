@@ -72,13 +72,15 @@ public struct WidgetButtonIntent: AppIntent {
         self.init(designID: "", stateKey: "", kind: "")
     }
 
-    // VERIFY: WidgetKit reloads the timeline when perform returns; confirm
-    // on device that the redrawn widget shows the new state.
+    // WidgetKit redraws only the tapped widget when perform returns (seen on
+    // device), so ask for the rest: the same design can sit on the Home Screen
+    // in another size and on the Lock Screen. Taps are exempt from the budget.
     public func perform() async throws -> some IntentResult {
         guard let store = WidgetStateStore(appGroup: Bundle.main.appGroupID) else {
             return .result()
         }
         perform(store: store, now: .now)
+        WidgetBridge.reload()
         await MainActor.run { NotificationCenter.default.post(name: .sillWidgetStateDidChange, object: designID) }
         return .result()
     }

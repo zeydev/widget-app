@@ -10,7 +10,7 @@
 // content that falls outside the widget canvas.
 
 import { GLYPH_WIDTHS } from "./glyphs.ts";
-import type { WidgetSize } from "./types.ts";
+import { CANVAS, type WidgetSize } from "./types.ts";
 
 export type GeometryCode =
   | "text-clipped"
@@ -31,12 +31,6 @@ export type LayoutResult = {
   root: LayoutBox;
   boxes: LayoutBox[];
   findings: GeometryFinding[];
-};
-
-const CANVAS: Record<string, { w: number; h: number }> = {
-  small: { w: 170, h: 170 },
-  medium: { w: 364, h: 170 },
-  large: { w: 364, h: 382 },
 };
 
 const CLIP_TOLERANCE = 4;
@@ -1804,6 +1798,24 @@ export function layoutWidgetHtml(html: string, size: WidgetSize): LayoutResult {
             `Text "${shortText(tm.rawText)}" is clipped by a parent with overflow hidden (${Math.round(maxCut)}px cut off). Give the text more room or remove the clip.`,
           );
         }
+      }
+    }
+
+    // A Lock Screen circle has no corners.
+    if (size === "circular") {
+      const mid = canvas.w / 2;
+      let over = 0;
+      for (const r of visibleLineRects(flatBox)) {
+        // The letters sit inside the line box, which is a little taller than they are.
+        const slack = r.h * 0.15;
+        for (const x of [r.x, r.x + r.w]) for (const y of [r.y + slack, r.y + r.h - slack]) over = Math.max(over, Math.hypot(x - mid, y - mid) - mid);
+      }
+      if (over > 1) {
+        add(
+          "content-off-canvas",
+          path,
+          `Text "${shortText(tm.rawText)}" reaches ${Math.ceil(over)}pt outside the circle, where the corners are cut off. Move it toward the middle, where the circle is widest, or make it shorter.`,
+        );
       }
     }
 

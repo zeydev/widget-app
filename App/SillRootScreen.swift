@@ -183,10 +183,10 @@ struct SillRootScreen: View {
             keepFinishedDrafts()
         }
         .sheet(isPresented: $showingSizes) {
-            SillSizePicker { choice in
+            SillSizePicker { choice, withLockScreen in
                 showingSizes = false
                 session = SillChatSession(
-                    choice: choice, prompt: starter ?? unsent, testOptions: testOptions,
+                    choice: choice, withLockScreen: withLockScreen, prompt: starter ?? unsent, testOptions: testOptions,
                     billing: settingsEnvironment?.billing,
                     allowance: settingsEnvironment?.allowance
                 )
@@ -309,9 +309,12 @@ struct SillRootScreen: View {
                     widget: widget,
                     createdAt: versions.last?.createdAt,
                     versions: versions,
-                    onEdit: { size in withPlan(for: widget) { openEdit(widget, size: size) } },
+                    onEdit: { size in withPlan(for: widget) { _ = openEdit(widget, size: size) } },
                     onPreview: { path.append(.libraryPreview(id, $0)) },
                     onGuide: { size in withPlan(for: widget) { openGuide(widget, size: size) } },
+                    onLockScreen: {
+                        withPlan(for: widget) { openEdit(widget, size: .rectangular)?.makeLockScreenVersion() }
+                    },
                     onDelete: { delete(widget) },
                     onDuplicate: { withPlan(for: widget) { duplicate(widget) } },
                     onRename: { rename(widget, to: $0) },
@@ -470,7 +473,7 @@ struct SillRootScreen: View {
 
     private func planHero(_ widget: SavedWidget) -> PaywallScreen.Hero? {
         guard var design = decoded(widget),
-              let size = [WidgetSize.medium, .small, .large].first(where: { design.layout(for: $0) != nil })
+              case let size = SillWidgetSizes.preferred(in: design), design.layout(for: size) != nil
         else { return nil }
         design.name = widget.name
         return PaywallScreen.Hero(
@@ -593,21 +596,24 @@ struct SillRootScreen: View {
         library.draftAssetIDs = drafts.reduce(into: []) { $0.formUnion($1.assetIDs) }
     }
 
-    private func openEdit(_ widget: SavedWidget, size: WidgetSize) {
+    @discardableResult
+    private func openEdit(_ widget: SavedWidget, size: WidgetSize) -> SillChatSession? {
         if let draft = drafts.first(where: { $0.widgetID == widget.id }) {
             resume(draft)
-            return
+            return draft
         }
         guard let design = decoded(widget) else {
             failure = "This design couldn't be opened for editing."
-            return
+            return nil
         }
-        session = SillChatSession(
+        let chat = SillChatSession(
             widget: widget, design: design, size: size, testOptions: testOptions,
             billing: settingsEnvironment?.billing,
             allowance: settingsEnvironment?.allowance
         )
+        session = chat
         path.append(.chat)
+        return chat
     }
 
     private func openGuide(_ widget: SavedWidget, size: WidgetSize) {

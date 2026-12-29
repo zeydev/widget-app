@@ -4,6 +4,9 @@ import SharedStore
 public enum LockScreenFamily: String, CaseIterable, Sendable {
     case rectangular, circular
 
+    /// The layout a design can bring for this shape.
+    public var size: WidgetSize { self == .rectangular ? .rectangular : .circular }
+
     /// Preserve publication order so the default is the newest compatible design.
     public func suggestions(in store: DesignStore) -> [PublishedDesignSummary] {
         guard let index = store.readIndex() else { return [] }
@@ -139,7 +142,7 @@ private struct Highlights {
 extension WidgetDesign {
     /// Do not rely on new index metadata. Old publications have only Home Screen sizes.
     public func supports(_ family: LockScreenFamily) -> Bool {
-        lockScreenContent(family, context: nil) != nil
+        layouts[family.size] != nil || lockScreenContent(family, context: nil) != nil
     }
 
     func lockScreenContent(_ family: LockScreenFamily, context: WidgetContext?) -> LockScreenContent? {

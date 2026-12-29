@@ -23,15 +23,11 @@ import type { Ctx } from "./expr.ts";
 import { MAX_LIST_ITEMS } from "./limits.ts";
 import { FONTS, fontFace, fontWidth } from "./fonts.ts";
 import { symbolSvg } from "./symbols.ts";
-import type { WidgetSize } from "./types.ts";
+import { CANVAS, LOCK_SCREEN_BACKDROP, LOCK_SCREEN_COLORS, isLockScreenSize, type WidgetSize } from "./types.ts";
 
 const DEFAULT_FONT = FONTS["default"].css;
 
-export const CANVAS: Record<WidgetSize, { w: number; h: number }> = {
-  small: { w: 170, h: 170 },
-  medium: { w: 364, h: 170 },
-  large: { w: 364, h: 382 },
-};
+export { CANVAS };
 
 export type RenderOptions = {
   ctx?: Ctx;
@@ -53,6 +49,8 @@ type Box = { style: Style; html: string; path?: string; errorBox?: boolean };
 type RenderState = {
   ctx: Ctx;
   dark: boolean;
+  /** Lock Screen layouts have three strengths of one tint instead of the palette. */
+  lock: boolean;
   palette: Palette;
   paletteDark: Palette;
   imageResolver?: (ref: string) => string | null;
@@ -134,6 +132,10 @@ function childList(node: Node): Node[] {
 const HEX_RE = /^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/;
 
 function resolveColor(state: RenderState, value: unknown, depth = 0): string {
+  if (state.lock) {
+    const alpha = (typeof value === "string" ? LOCK_SCREEN_COLORS[value] : undefined)?.alpha ?? 1;
+    return alpha === 1 ? "#FFFFFF" : `rgba(255,255,255,${alpha})`;
+  }
   if (typeof value !== "string") return "#000000";
   if (HEX_RE.test(value)) return value;
   if (depth > 8) return "#000000";
@@ -1433,9 +1435,11 @@ export function renderWidget(design: unknown, size: WidgetSize, opts: RenderOpti
   const d = isObj(design) ? design : {};
   const palette = isObj(d["palette"]) ? d["palette"] as Palette : {};
   const paletteDark = isObj(d["paletteDark"]) ? d["paletteDark"] as Palette : {};
+  const lock = isLockScreenSize(size);
   const state: RenderState = {
     ctx: opts.ctx ?? {},
     dark,
+    lock,
     palette,
     paletteDark,
     imageResolver: opts.imageResolver,
@@ -1450,7 +1454,8 @@ export function renderWidget(design: unknown, size: WidgetSize, opts: RenderOpti
   let rootFill: Style = {};
   try {
     if (root !== null) {
-      if (root["background"] !== undefined) rootFill = fillStyle(state, root["background"]);
+      if (lock) rootFill = root["background"] === LOCK_SCREEN_BACKDROP ? { backgroundColor: "rgba(0,0,0,0.22)" } : {};
+      else if (root["background"] !== undefined) rootFill = fillStyle(state, root["background"]);
       const boxes = renderNode(state, root, state.ctx, "none", canvas.w, true, `layouts.${size}`);
       content = boxes.map(div).join("");
     } else {
@@ -1460,18 +1465,18 @@ export function renderWidget(design: unknown, size: WidgetSize, opts: RenderOpti
     content = div(errorBox());
   }
 
-  if (isObj(d["art"])) content = `<div style="position:relative;width:100%;height:100%;isolation:isolate">${artHtml(d["art"][size], canvas.w, canvas.h, `art${state.uid}`)}${content}</div>`;
+  if (!lock && isObj(d["art"])) content = `<div style="position:relative;width:100%;height:100%;isolation:isolate">${artHtml(d["art"][size], canvas.w, canvas.h, `art${state.uid}`)}${content}</div>`;
 
   const outerStyle: Style = {
     position: "relative",
     width: `${canvas.w * scale}px`,
     height: `${canvas.h * scale}px`,
-    borderRadius: `${22 * scale}px`,
+    borderRadius: size === "circular" ? "50%" : `${(lock ? 12 : 22) * scale}px`,
     overflow: "hidden",
     boxSizing: "border-box",
     fontFamily: DEFAULT_FONT,
     lineHeight: 1.2,
-    color: "#000000",
+    color: lock ? "#FFFFFF" : "#000000",
     ...rootFill,
   };
   const innerStyle: Style = {
@@ -1487,6 +1492,26 @@ export function renderWidget(design: unknown, size: WidgetSize, opts: RenderOpti
     innerStyle["transformOrigin"] = "0 0";
   }
   return `<div class="sill-widget" style="${styleAttr(outerStyle)}"><div style="${styleAttr(innerStyle)}">${content}</div></div>`;
+}
+
+/** Stand-in wallpapers: bright, dark, and one with detail right behind the widget. */
+export const LOCK_SCREEN_WALLPAPERS = {
+  light: "linear-gradient(170deg,#9CC3DD 0%,#D3D9D6 48%,#E3BE9B 100%)",
+  dark: "radial-gradient(120% 90% at 70% 0%,#33405F 0%,#151A2B 55%,#0A0C14 100%)",
+  busy: "radial-gradient(circle at 18% 30%,#F2C14E 0 9%,transparent 9.5%),radial-gradient(circle at 62% 72%,#F6E7CB 0 12%,transparent 12.5%),radial-gradient(circle at 86% 26%,#D1495B 0 14%,transparent 14.5%),radial-gradient(circle at 38% 88%,#7FB069 0 13%,transparent 13.5%),repeating-linear-gradient(115deg,#2E5E4E 0 14px,#3F7D62 14px 26px,#24483D 26px 34px)",
+} as const;
+export type LockScreenWallpaper = keyof typeof LOCK_SCREEN_WALLPAPERS;
+
+/** A Lock Screen layout the way a person meets it: in one tint, over a wallpaper. */
+export function renderLockScreen(design: unknown, size: WidgetSize, wallpaper: LockScreenWallpaper, opts: RenderOptions = {}): string {
+  const scale = isNum(opts.scale) && opts.scale > 0 ? opts.scale : 1;
+  // iOS darkens the wallpaper a little under the clock and widgets.
+  return `<div style="display:inline-block;padding:${16 * scale}px;background:linear-gradient(rgba(0,0,0,0.16),rgba(0,0,0,0.16)),${LOCK_SCREEN_WALLPAPERS[wallpaper]}">${renderWidget(design, size, opts)}</div>`;
+}
+
+/** One review picture: a Home Screen size in light or dark, or a Lock Screen shape over a busy or dark wallpaper. */
+export function renderReview(design: unknown, size: WidgetSize, opts: RenderOptions = {}): string {
+  return isLockScreenSize(size) ? renderLockScreen(design, size, opts.dark === true ? "dark" : "busy", opts) : renderWidget(design, size, opts);
 }
 
 export function widgetCss(): string {

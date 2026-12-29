@@ -47,7 +47,7 @@ struct SillInstallSheet: View {
                     SillPrimaryButton(title: "Got it") { dismiss() }
                         .accessibilityIdentifier("finish-guide")
                 } else {
-                    SillPrimaryButton(title: "Add to Home Screen") { showingGuide = true }
+                    SillPrimaryButton(title: size.isLockScreen ? "Add to Lock Screen" : "Add to Home Screen") { showingGuide = true }
                         .accessibilityIdentifier("add-to-home-screen")
                     Button("Done") { dismiss() }
                         .font(theme.body(size: 17).weight(.semibold))
@@ -91,7 +91,7 @@ struct SillInstallSheet: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("widget-saved")
             Text(isNew
-                 ? "\(design.name) is in your widgets. Put it on your Home Screen next."
+                 ? "\(design.name) is in your widgets. Put it on your \(size.isLockScreen ? "Lock" : "Home") Screen next."
                  : "\(design.name) is updated in your library.")
                 .font(theme.body(size: 15))
                 .foregroundStyle(theme.textMuted)
@@ -115,7 +115,7 @@ struct SillInstallGuide: View {
     let design: WidgetDesign
     let size: WidgetSize
     var showsHeader: Bool = true
-    var title: String = "Add it to your Home Screen"
+    var title: String? = nil
     var subtitle: String = "Place your widget in three steps."
     /// Onboarding names the saved widget here; the saved-widget sheet keeps
     /// the generic copy.
@@ -127,7 +127,7 @@ struct SillInstallGuide: View {
         VStack(alignment: .leading, spacing: 21) {
             if showsHeader {
                 VStack(alignment: .leading, spacing: 7) {
-                    Text(title)
+                    Text(title ?? "Add it to your \(size.isLockScreen ? "Lock" : "Home") Screen")
                         .font(theme.display(size: 28))
                         .accessibilityAddTraits(.isHeader)
                     Text(subtitle)
@@ -135,33 +135,54 @@ struct SillInstallGuide: View {
                         .foregroundStyle(theme.textMuted)
                 }
             }
-            step(1, "Touch and hold the Home Screen", "Hold an empty spot until the apps jiggle.") {
-                HStack(spacing: 11) {
-                    SillHomeIcons(rows: 1, iconWidth: 32, showsLabels: false, jiggles: true)
-                    Image(systemName: "hand.tap.fill")
-                        .font(theme.display(size: 22))
-                        .foregroundStyle(theme.accent)
-                        .padding(8)
-                }
-            }
-            step(2, "Tap Edit, then Add Widget", "On iOS 17, tap the plus button. Search for Sill and add the \(size.title.lowercased()) size.") {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 6) { guideChip("Edit"); guideChip("Add Widget"); guideChip("Sill") }
-                    VStack(alignment: .leading, spacing: 6) { guideChip("Edit"); guideChip("Add Widget"); guideChip("Sill") }
-                }
-            }
-            step(3, designStepTitle ?? "Choose your design", "Touch and hold the new widget, tap Edit Widget, then choose \(design.name).") {
-                ViewThatFits(in: .horizontal) {
-                    HStack { Text("Design"); Spacer(minLength: 12); Text(design.name).foregroundStyle(theme.accent) }
-                    VStack(alignment: .leading, spacing: 5) { Text("Design"); Text(design.name).foregroundStyle(theme.accent) }
-                }
-                .font(theme.body(size: 15).weight(.medium))
-                .padding(12)
-                .background(theme.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            }
+            if size.isLockScreen { lockScreenSteps } else { homeScreenSteps }
         }
         .foregroundStyle(theme.text)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var lockScreenSteps: some View {
+        step(1, "Touch and hold the Lock Screen", "Unlock your iPhone first, then hold until Customize appears.") {
+            guideChip("Customize")
+        }
+        step(2, "Tap Customize, then Lock Screen", "Tap Add Widgets, find Sill and choose the rectangle or the circle.") {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { guideChip("Lock Screen"); guideChip("Add Widgets"); guideChip("Sill") }
+                VStack(alignment: .leading, spacing: 6) { guideChip("Lock Screen"); guideChip("Add Widgets"); guideChip("Sill") }
+            }
+        }
+        step(3, "Choose your design", "Tap the new widget, then choose \(design.name).") { designRow }
+    }
+
+    @ViewBuilder private var homeScreenSteps: some View {
+        step(1, "Touch and hold the Home Screen", "Hold an empty spot until the apps jiggle.") {
+            HStack(spacing: 11) {
+                SillHomeIcons(rows: 1, iconWidth: 32, showsLabels: false, jiggles: true)
+                Image(systemName: "hand.tap.fill")
+                    .font(theme.display(size: 22))
+                    .foregroundStyle(theme.accent)
+                    .padding(8)
+            }
+        }
+        step(2, "Tap Edit, then Add Widget", "On iOS 17, tap the plus button. Search for Sill and add the \(size.title.lowercased()) size.") {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { guideChip("Edit"); guideChip("Add Widget"); guideChip("Sill") }
+                VStack(alignment: .leading, spacing: 6) { guideChip("Edit"); guideChip("Add Widget"); guideChip("Sill") }
+            }
+        }
+        step(3, designStepTitle ?? "Choose your design", "Touch and hold the new widget, tap Edit Widget, then choose \(design.name).") {
+            designRow
+        }
+    }
+
+    private var designRow: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack { Text("Design"); Spacer(minLength: 12); Text(design.name).foregroundStyle(theme.accent) }
+            VStack(alignment: .leading, spacing: 5) { Text("Design"); Text(design.name).foregroundStyle(theme.accent) }
+        }
+        .font(theme.body(size: 15).weight(.medium))
+        .padding(12)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private func step<Illustration: View>(

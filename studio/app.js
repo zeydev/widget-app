@@ -3,15 +3,17 @@
 // Rendering happens here, from the same language modules the server uses.
 // Generation streams from /api/generate as server-sent events.
 
-import { renderWidget, widgetCss } from "/lang/render.ts";
+import { renderReview, widgetCss } from "/lang/render.ts";
 import { buildContext } from "/lang/context.ts";
 import { findingFor } from "/lang/policy.ts";
 import { validate } from "/lang/validator.ts";
 
-const SIZE_ORDER = ["small", "medium", "large"];
-const SIZE_WORD = { small: "Small", medium: "Medium", large: "Large" };
-const CARD_SCALE = { small: 0.95, medium: 0.62, large: 0.62 };
-const CANVAS = { small: { w: 170, h: 170 }, medium: { w: 364, h: 170 }, large: { w: 364, h: 382 } };
+const HOME_SIZES = ["small", "medium", "large"];
+const SIZE_ORDER = [...HOME_SIZES, "rectangular", "circular"];
+const SIZE_WORD = { small: "Small", medium: "Medium", large: "Large", rectangular: "Lock rectangle", circular: "Lock circle" };
+const SIZE_MARK = { small: "S", medium: "M", large: "L", rectangular: "LR", circular: "LC" };
+const CARD_SCALE = { small: 0.95, medium: 0.62, large: 0.62, rectangular: 1.3, circular: 1.3 };
+const CANVAS = { small: { w: 170, h: 170 }, medium: { w: 364, h: 170 }, large: { w: 364, h: 382 }, rectangular: { w: 192, h: 104 }, circular: { w: 104, h: 104 } };
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const style = document.createElement("style");
@@ -156,7 +158,7 @@ function renderPicker() {
   for (const chip of sizesEl.querySelectorAll("[data-size]")) {
     const key = chip.dataset.size;
     if (key === "all") {
-      chip.setAttribute("aria-pressed", state.sizes.length === SIZE_ORDER.length ? "true" : "false");
+      chip.setAttribute("aria-pressed", HOME_SIZES.every((size) => state.sizes.includes(size)) ? "true" : "false");
       continue;
     }
     chip.setAttribute("aria-pressed", state.sizes.includes(key) ? "true" : "false");
@@ -174,7 +176,7 @@ sizesEl.addEventListener("click", (event) => {
   if (chip === null) return;
   const key = chip.dataset.size;
   if (key === "all") {
-    setSizes([...SIZE_ORDER]);
+    setSizes([...HOME_SIZES]);
     return;
   }
   const next = state.sizes.includes(key)
@@ -196,7 +198,7 @@ function renderStageControls(sizes, effectiveSize) {
   stageSizesEl.textContent = "";
   if (sizes.length <= 1) return;
   for (const size of sizes) {
-    const button = element("button", "", SIZE_WORD[size][0]);
+    const button = element("button", "", SIZE_MARK[size]);
     button.type = "button";
     button.dataset.size = size;
     button.setAttribute("aria-label", SIZE_WORD[size]);
@@ -222,7 +224,7 @@ function renderStage() {
   const sizes = designSizes(design);
   const size = sizes.includes(state.stage.size) ? state.stage.size : sizes[0] ?? "small";
   const scale = stageScale(size);
-  stageWidgetEl.innerHTML = renderWidget(design, size, {
+  stageWidgetEl.innerHTML = renderReview(design, size, {
     ctx: contextFor(design),
     dark: state.stage.dark,
     scale,
@@ -374,7 +376,7 @@ function createControls(card) {
     segmented.setAttribute("role", "group");
     segmented.setAttribute("aria-label", "Card size");
     for (const size of sizes) {
-      const button = element("button", "", SIZE_WORD[size][0]);
+      const button = element("button", "", SIZE_MARK[size]);
       button.type = "button";
       button.dataset.size = size;
       button.setAttribute("aria-label", SIZE_WORD[size]);
@@ -438,7 +440,7 @@ function renderCard(card) {
   if (card.design === null) return;
   const sizes = designSizes(card.design);
   if (!sizes.includes(card.size)) card.size = sizes[0] ?? "small";
-  card.previewEl.innerHTML = renderWidget(card.design, card.size, {
+  card.previewEl.innerHTML = renderReview(card.design, card.size, {
     ctx: contextFor(card.design),
     dark: card.dark,
     scale: CARD_SCALE[card.size],

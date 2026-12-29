@@ -33,7 +33,7 @@ A design is one JSON object.
 | `palette` | No | object of colors | Named colors for light mode. At most 16 entries. |
 | `paletteDark` | No | object of colors | Overrides from `palette` in dark mode. Same caps. |
 | `lockScreen` | No | object | Optional focus by accessory family. See below. |
-| `layouts` | Yes | object | At least one of `small`, `medium`, `large`. Each value is a root node. |
+| `layouts` | Yes | object | At least one of `small`, `medium`, `large`, `rectangular`, `circular`. Each value is a root node. |
 | `art` | No | object | The picture drawn behind a size, over the root background, as SVG text. At most 16000 characters and 140 shapes. The subset is in `lang/art.ts` and `ArtScene.swift`: basic shapes, paths, groups, clips and gradients, with `#RRGGBB` colours. No text, images, styles, filters, scripts or addresses. iOS removes the background and the art on a tinted Home Screen. |
 
 Unknown fields are rejected at every level. The schema sets `additionalProperties: false` on node objects and on the top level object. A renderer must not guess at a field it does not know.
@@ -47,6 +47,10 @@ Units are SwiftUI points on a reference canvas. Renderers scale uniformly to the
 | `small` | 170 by 170 | 2 by 2 |
 | `medium` | 364 by 170 | 4 by 2 |
 | `large` | 364 by 382 | 4 by 4 |
+| `rectangular` | 160 by 72 | Lock Screen rectangle |
+| `circular` | 72 by 72 | Lock Screen circle |
+
+"All sizes" means the three Home Screen sizes. A design may hold only Lock Screen layouts.
 
 Each layout root fills the whole widget. The root node may set `background`, which becomes the widget container background. A design may hold a separate layout per size, or one size only. If a size is missing, the widget for that size shows a removed placeholder in the app. The renderer does not invent a layout for a missing size.
 
@@ -55,6 +59,22 @@ Each layout root fills the whole widget. The root node may set `background`, whi
 Any color field accepts `#RRGGBB`, `#RRGGBBAA`, or a palette name such as `ground`, `ink`, or `accent`. Palette names match the pattern of a letter followed by letters, digits, underscore, or hyphen. A name that is not in `palette` (or `paletteDark` in dark mode) is a checker error. When both palettes are present, every name used by a layout must exist in both (`palette-missing-in-mode`). The checker resolves each name before contrast lint runs. Raw hex colors belong in the palettes; a raw hex color in a layout warns `color-raw-hex`, except a fully transparent fade (`#RRGGBB00`) and the dark button scrim (`#000000A6`).
 
 ## Lock Screen
+
+The Lock Screen shows the design's own `rectangular` or `circular` layout. A design without one gets an automatic summary.
+
+### Designed layouts
+
+These two roots use the same nodes with stricter rules, because iOS draws them in one tint over a wallpaper. The numbers are in `lang/limits.ts`.
+
+- Colors are exactly `primary`, `secondary` and `faint`. The palette, hex colors and `opacity` do not apply. They map to opaque white and greys on the Lock Screen, where iOS turns brightness into strength, and to see-through white in previews (`LOCK_SCREEN_COLORS`, `LockScreenInk`). `faint` is for the empty part of a shape, never for text.
+- `"background": "backdrop"` on the root draws the system's own disc or panel (`AccessoryWidgetBackground`). No other background is allowed on the root.
+- Buttons, images, scenes, gradients, dividers and `art` are rejected (`lock-node`). A tap opens the app.
+- Text is at least 12 points, or 11 after `minimumScaleFactor`. Strokes, rings, bars and dots have minimums too (`lock-too-small`). Text on a `primary` or `secondary` fill is rejected (`lock-on-fill`), because both are the same tint.
+- In the circle, text outside the disc reports `content-off-canvas`.
+
+A Lock Screen request changes only these layouts and may add `data` keys. Home Screen layouts, palettes, bindings, existing data and art are put back as they were. An app says it can draw these layouts with `"lockScreen"` in `supports`. Without it the server never makes one.
+
+### Automatic summary
 
 Every compatible design supplies a compact summary automatically. The app and extension read the saved design locally. The Home Screen `layouts` keys, timeline, data bindings and button actions stay unchanged.
 
@@ -70,6 +90,8 @@ An optional focus overrides automatic selection for just the named families. Omi
 ```
 
 In an existing design's chat, ask "For the Lock Screen version, just show the temperature and weather icon" or "Reset the circular Lock Screen to automatic". These local edits support the focus choices above and use normal save, version and undo behavior. Omitting the shape targets both. A request for unavailable content, conflicting shapes or mixed Home Screen and Lock Screen changes leaves the design unchanged. Send separate prompts for different shapes. Local changes stay out of subsequent generation history.
+
+With the live generator only plain choices like these are answered on the phone. Anything else, such as "Make a Lock Screen version", is designed by the AI and counts as a change. Once a design has its own layout, "Reset the Lock Screen to automatic" removes it, and undo brings it back.
 
 ## Nodes
 

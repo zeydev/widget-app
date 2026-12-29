@@ -7,26 +7,26 @@
 // and the repair loop.
 
 import type { Provider, Size } from "../../../ai/generate.ts";
+import { isLockScreenSize } from "../../../lang/types.ts";
 import { createMuseProvider, MUSE_BASE_URL, MUSE_MODEL } from "../../../ai/providers/muse.ts";
 
 type Env = (name: string) => string | undefined;
 
 export const FAKE_PROVIDER_NAME = "fake";
 
-function panel(): { [key: string]: unknown } {
+function panel(lock: boolean): { [key: string]: unknown } {
   return {
     type: "vstack",
     spacing: 6,
     alignment: "leading",
-    background: "ground",
-    padding: 16,
+    ...(lock ? {} : { background: "ground", padding: 16 }),
     frame: { maxWidth: "infinity", maxHeight: "infinity", alignment: "leading" },
     children: [
       {
         type: "text",
         value: "Fake widget",
         font: { size: 15, weight: "semibold" },
-        color: "ink",
+        color: lock ? "primary" : "ink",
       },
     ],
   };
@@ -35,7 +35,7 @@ function panel(): { [key: string]: unknown } {
 /** A small design that passes the checker for every requested size. */
 export function fakeDesign(sizes: Size[]): { [key: string]: unknown } {
   const layouts: { [key: string]: unknown } = {};
-  for (const size of sizes) layouts[size] = panel();
+  for (const size of sizes) layouts[size] = panel(isLockScreenSize(size));
   return {
     version: 1,
     name: "Fake widget",

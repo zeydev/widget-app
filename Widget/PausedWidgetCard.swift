@@ -39,7 +39,7 @@ struct PausedWidgetCard: View {
     /// 60-character name cap.
     private var nameLimit: Int {
         switch size {
-        case .small: 26
+        case .small, .rectangular, .circular: 26
         case .medium, .large: 60
         }
     }
@@ -47,7 +47,7 @@ struct PausedWidgetCard: View {
     /// The largest text at which "is paused" still fits.
     private var largestText: DynamicTypeSize {
         switch size {
-        case .small: .xxxLarge
+        case .small, .rectangular, .circular: .xxxLarge
         case .medium: .accessibility1
         case .large: .accessibility3
         }

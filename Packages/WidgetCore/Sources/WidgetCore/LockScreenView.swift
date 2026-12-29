@@ -2,9 +2,20 @@ import SwiftUI
 import UIKit
 
 extension WidgetView {
-    /// Reuse this view's snapshot and expression context without drawing its canvas.
-    public func lockScreen(_ family: LockScreenFamily) -> some View {
-        LockScreenView(family: family, content: design.lockScreenContent(family, context: context))
+    /// The design's own layout for this shape, or else its main value picked
+    /// from the Home Screen layouts. Both read this view's snapshot.
+    @ViewBuilder public func lockScreen(_ family: LockScreenFamily) -> some View {
+        if design.layout(for: family.size) != nil {
+            WidgetView(
+                design: design, size: family.size, context: context,
+                colorScheme: .dark, imageResolver: imageResolver
+            )
+            .clipShape(family == .circular ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 12)))
+            .accessibilityElement(children: .combine)
+            .privacySensitive()
+        } else {
+            LockScreenView(family: family, content: design.lockScreenContent(family, context: context))
+        }
     }
 }
 

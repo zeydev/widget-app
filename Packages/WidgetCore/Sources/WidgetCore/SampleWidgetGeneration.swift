@@ -120,10 +120,10 @@ public enum SampleWidgetGeneration {
         replace(#"^(?:add|make|create|generate|give|build|support|include|do|get|have|show|also)\b *"#)
         replace(#"^(?:(?:me|also|it|this|that is|that|widget|available|another|one|thats|in|for|as|a|an|the|same|both|version|layout|size) +)+"#)
         if matches(#"^(?:all|every|remaining|missing|other)(?: (?:the|three|3|missing|remaining|home screen))* sizes?$|^all (?:three|3)$"#) {
-            return WidgetSize.allCases
+            return WidgetSize.home
         }
         guard matches(#"^(small|medium|large)\b"#) else { return nil }
-        let sizes = WidgetSize.allCases.filter { matches("\\b\($0.rawValue)\\b") }
+        let sizes = WidgetSize.home.filter { matches("\\b\($0.rawValue)\\b") }
         replace(#"\b(?:small|medium|large|and|or|a|one|versions?|variants?|layouts?|sizes?|widgets?|too|also|as well|please|format|option|home screen)\b|[ ,&/]"#)
         return text.isEmpty ? sizes : nil
     }

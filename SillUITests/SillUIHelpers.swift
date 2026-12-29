@@ -10,7 +10,8 @@ import XCTest
 /// this target only drives the app through it:
 ///
 /// Buttons: `create-widget`, `create-widget-top-empty`, `size-small`,
-/// `size-medium`, `size-large`, `size-all`, `close-size-picker`,
+/// `size-medium`, `size-large`, `size-all`, `size-lockScreen`,
+/// `also-lock-screen`, `make-lock-screen`, `close-size-picker`,
 /// `continue-size`, `send-prompt`, `open-preview`, `save-widget`,
 /// `add-to-home-screen`, `finish-guide`, `edit-widget`,
 /// `delete-widget`, `confirm-delete-widget`, `retry-generation`,
@@ -101,6 +102,9 @@ enum SillID {
     static let createWidgetTopEmpty = "create-widget-top-empty"
     static let closeSizePicker = "close-size-picker"
     static let sizeAll = "size-all"
+    static let sizeLockScreen = "size-lockScreen"
+    static let alsoLockScreen = "also-lock-screen"
+    static let makeLockScreen = "make-lock-screen"
     static let openSettings = "open-settings"
     static let settingsConnectedApps = "settings-connected-apps"
     static let settingsDone = "settings-done"

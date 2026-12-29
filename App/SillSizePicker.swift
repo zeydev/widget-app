@@ -6,13 +6,15 @@ import WidgetCore
 // MARK: - Size picker
 
 struct SillSizePicker: View {
-    let onContinue: (WidgetSizeChoice) -> Void
+    /// The size, and whether a Home Screen widget also gets a Lock Screen version.
+    let onContinue: (WidgetSizeChoice, Bool) -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var selection: WidgetSizeChoice = .medium
+    @State private var alsoLockScreen = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -35,11 +37,30 @@ struct SillSizePicker: View {
                         columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: textSize.isAccessibilitySize ? 1 : 2),
                         spacing: 12
                     ) {
-                        ForEach(WidgetSizeChoice.allCases) { choice in
+                        ForEach(WidgetSizeChoice.allCases.filter { $0 != .lockScreen }) { choice in
                             sizeCard(choice)
                         }
                     }
                     .padding(.top, 16)
+
+                    sizeCard(.lockScreen)
+                        .padding(.top, 12)
+
+                    if selection != .lockScreen {
+                        Toggle(isOn: $alsoLockScreen) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Also design it for the Lock Screen")
+                                    .font(theme.body(size: 16))
+                                    .foregroundStyle(theme.text)
+                                Text("Part of the same build. You can also do this later.")
+                                    .font(theme.body(size: 14))
+                                    .foregroundStyle(theme.textMuted)
+                            }
+                        }
+                        .tint(theme.accent)
+                        .padding(.top, 16)
+                        .accessibilityIdentifier("also-lock-screen")
+                    }
                 }
                 .padding(20)
                 .padding(.bottom, 4)
@@ -49,7 +70,7 @@ struct SillSizePicker: View {
             // sheet at accessibility sizes the inset button reported a
             // frame outside the window; the footer stays pinned to the
             // sheet bottom at every size.
-            SillPrimaryButton(title: "Continue") { onContinue(selection) }
+            SillPrimaryButton(title: "Continue") { onContinue(selection, alsoLockScreen && selection != .lockScreen) }
                 .accessibilityIdentifier("continue-size")
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
@@ -61,7 +82,7 @@ struct SillSizePicker: View {
         // leaving see-through triangles where the presenting screen
         // shows below the sheet. The system default rounds only the
         // top corners and sits square at the bottom edge.
-        .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(520), .large])
+        .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(720), .large])
         .presentationDragIndicator(.visible)
     }
 
@@ -124,6 +145,7 @@ struct SillSizePicker: View {
         case .medium: "The space of eight apps"
         case .large: "Half the screen"
         case .all: "Decide later"
+        case .lockScreen: "A rectangle and a circle under the clock"
         }
     }
 
@@ -151,6 +173,15 @@ struct SillSizePicker: View {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(fill)
                     .frame(width: 28, height: 42)
+            }
+        case .lockScreen:
+            HStack(alignment: .bottom, spacing: 6) {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(isSelected(choice) ? theme.accent : fill)
+                    .frame(width: 71, height: 32)
+                Circle()
+                    .fill(isSelected(choice) ? theme.accent : fill)
+                    .frame(width: 32, height: 32)
             }
         }
         // ponytail: blue fill on the selected card's shape mirrors the mock.

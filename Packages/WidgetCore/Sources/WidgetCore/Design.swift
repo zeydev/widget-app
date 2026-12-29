@@ -103,11 +103,23 @@ public enum WidgetSize: String, Codable, Sendable, Equatable, CaseIterable {
     case small
     case medium
     case large
+    /// The two Lock Screen shapes. They have their own rules: one tint, no
+    /// buttons, larger minimum sizes. See LOCK_SCREEN_SIZES in lang/types.ts.
+    case rectangular
+    case circular
+
+    /// "All sizes" means these three.
+    public static let home: [WidgetSize] = [.small, .medium, .large]
+    public static let lockScreen: [WidgetSize] = [.rectangular, .circular]
+
+    public var isLockScreen: Bool { self == .rectangular || self == .circular }
 
     public var referenceWidth: Double {
         switch self {
         case .small: 170
         case .medium, .large: 364
+        case .rectangular: 160
+        case .circular: 72
         }
     }
 
@@ -115,10 +127,17 @@ public enum WidgetSize: String, Codable, Sendable, Equatable, CaseIterable {
         switch self {
         case .small, .medium: 170
         case .large: 382
+        case .rectangular, .circular: 72
         }
     }
 
-    public var title: String { rawValue.capitalized }
+    public var title: String {
+        switch self {
+        case .small, .medium, .large: rawValue.capitalized
+        case .rectangular: "Lock Screen rectangle"
+        case .circular: "Lock Screen circle"
+        }
+    }
 }
 
 // MARK: - Alignments and small enums
@@ -2190,6 +2209,12 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
 
     public func layout(for size: WidgetSize) -> Node? {
         layouts[size]
+    }
+
+    /// True when Sill designed at least one Lock Screen shape. Without one the
+    /// Lock Screen shows the main value picked from the Home Screen layouts.
+    public var hasLockScreenLayout: Bool {
+        WidgetSize.lockScreen.contains { layouts[$0] != nil }
     }
 
     /// True when any layout holds a button, at any depth.

@@ -63,6 +63,8 @@ struct ColorResolver {
     let colorScheme: ColorScheme
     /// Set only on a tinted or clear Home Screen.
     var tint: Tint?
+    /// Set only in a Lock Screen layout, where the palette does not apply.
+    var ink: LockScreenInk?
 
     /// The colour as written, for words and lines.
     func color(_ spec: String) -> Color {
@@ -101,6 +103,7 @@ struct ColorResolver {
 
     /// Follows palette names to a hex value.
     private func hex(_ spec: String) -> String? {
+        if let ink { return ink.hex(spec) }
         var seen = spec
         for _ in 0..<4 {
             if seen.hasPrefix("#") { return seen }
@@ -309,7 +312,9 @@ public struct WidgetView: View {
     }
 
     @ViewBuilder var rootBackgroundView: some View {
-        if drawsBackdrop {
+        if size.isLockScreen {
+            if design.layout(for: size)?.modifiers.background == .color("backdrop") { LockScreenBackdrop() }
+        } else if drawsBackdrop {
             WidgetBackdrop(design: design, size: size, colorScheme: colorScheme)
         }
     }
@@ -340,14 +345,31 @@ public struct WidgetView: View {
                 // The backdrop draws the ground, with the picture on it.
                 node: root.withoutBackground, context: context, design: design, engine: engine,
                 colorScheme: colorScheme, imageResolver: imageResolver,
-                designID: designID, rootBackground: root.modifiers.background
+                designID: designID, rootBackground: size.isLockScreen ? nil : root.modifiers.background
             )
             .frame(width: CGFloat(size.referenceWidth * fit), height: CGFloat(size.referenceHeight * fit))
             .scaleEffect(CGFloat(1 / fit))
+            .modifier(LockScreenLayoutStyle(isOn: size.isLockScreen))
         } else {
             Text("Not available at this size")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// What a Lock Screen layout starts from: white on the wallpaper.
+private struct LockScreenLayoutStyle: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content
+                .foregroundStyle(Color.white)
+                .environment(\.isLockScreenLayout, true)
+                .environment(\.colorScheme, .dark)
+        } else {
+            content
         }
     }
 }
@@ -368,10 +390,17 @@ struct NodeView: View {
     @Environment(\.tintGround) private var tintGround
     @Environment(\.tintCovered) private var tintCovered
     @Environment(\.tintLayered) private var tintLayered
+    @Environment(\.isLockScreenLayout) private var isLockScreenLayout
 
     private var plainResolver: ColorResolver {
-        ColorResolver(design: design, colorScheme: colorScheme)
+        var resolver = ColorResolver(design: design, colorScheme: colorScheme)
+        if isLockScreenLayout { resolver.ink = renderingMode == .vibrant ? .vibrant : .preview }
+        return resolver
     }
+
+    /// A tinted or clear Home Screen. A Lock Screen layout is already drawn in
+    /// one tint, so the rules in Tint.swift would only make it fainter.
+    private var dropsColors: Bool { renderingMode != .fullColor && !isLockScreenLayout }
 
     /// What this node is drawn on.
     private var outerGround: RGBA {
@@ -396,7 +425,7 @@ struct NodeView: View {
 
     /// For what the node draws. See Tint.swift.
     var resolver: ColorResolver {
-        guard renderingMode != .fullColor else { return plainResolver }
+        guard dropsColors else { return plainResolver }
         var resolver = plainResolver
         resolver.tint = Tint(
             ground: innerGround,
@@ -413,7 +442,7 @@ struct NodeView: View {
 
     /// For the node's own background, which lies under its content.
     private var backgroundResolver: ColorResolver {
-        guard renderingMode != .fullColor else { return plainResolver }
+        guard dropsColors else { return plainResolver }
         var resolver = plainResolver
         resolver.tint = Tint(ground: outerGround, covered: tintCovered || node.holdsContent)
         return resolver
@@ -425,8 +454,8 @@ struct NodeView: View {
            !engine.evaluate(condition, context: context).isTruthy {
             return AnyView(EmptyView())
         }
-        var view = renderingMode == .fullColor
-            ? rawContent : AnyView(rawContent.environment(\.tintGround, innerGround))
+        var view = dropsColors
+            ? AnyView(rawContent.environment(\.tintGround, innerGround)) : rawContent
         // Fixed modifier order from the spec:
         // if (above), padding, frame, offset, rotation, opacity, blur,
         // background, overlay, cornerRadius and clip.
@@ -538,10 +567,10 @@ struct NodeView: View {
             return AnyView(ZStack(
                 alignment: fields.alignment.map(Self.alignmentValue) ?? .center
             ) {
-                if renderingMode == .fullColor {
-                    childViews(fields.children)
-                } else {
+                if dropsColors {
                     layeredViews(fields.children)
+                } else {
+                    childViews(fields.children)
                 }
             })
         case let .foreach(fields, _):

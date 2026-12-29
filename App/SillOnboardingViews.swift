@@ -294,7 +294,8 @@ private struct SillOnboardingSizeDiagram: View {
     private var span: (columns: Int, rows: Int) {
         switch choice {
         case .small: (2, 2)
-        case .medium, .all: (4, 2)
+        // First run offers only the Home Screen sizes.
+        case .medium, .all, .lockScreen: (4, 2)
         case .large: (4, 4)
         }
     }

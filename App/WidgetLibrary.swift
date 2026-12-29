@@ -334,7 +334,7 @@ final class WidgetLibrary {
         }
     }
 
-    /// Renders the gallery and placeholder image for each size the design has.
+    /// Renders the gallery and placeholder image for each Home Screen size the design has.
     /// These are never the live widget view; the live view is `WidgetView`.
     /// Calendar data is deliberately not passed: published PNGs must never
     /// bake calendar event titles. Health aggregates pass (per #47),
@@ -343,7 +343,7 @@ final class WidgetLibrary {
     /// for all of them. designID stays nil here, so buttons in published
     /// PNGs are inert.
     private func renderPreviews(design: WidgetDesign, id: String, weather: WeatherData?, health: HealthData?, web: [String: JSONValue]? = nil, state: WidgetInteractionState? = nil, into designStore: DesignStore) {
-        for size in WidgetSize.allCases where design.layout(for: size) != nil {
+        for size in WidgetSize.home where design.layout(for: size) != nil {
             let view = WidgetView(
                 design: design,
                 size: size,

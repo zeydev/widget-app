@@ -88,7 +88,10 @@ final class SillChatSession {
 
     var isEditing: Bool { widgetID != nil }
     var title: String { design?.name ?? "New widget" }
-    var sizeLabel: String { sizes.count == WidgetSize.allCases.count ? "All three" : size.title }
+    var sizeLabel: String {
+        if sizes.filter({ !$0.isLockScreen }).count == WidgetSize.home.count { return "All three" }
+        return size.isLockScreen ? "Lock Screen" : size.title
+    }
     var hasChanges: Bool { state.hasChanges }
     var changes: Int { state.changes }
     var canSave: Bool { state.canSave }
@@ -119,7 +122,7 @@ final class SillChatSession {
     }
 
     init(
-        choice: WidgetSizeChoice, prompt: String?, testOptions: SillUITestOptions,
+        choice: WidgetSizeChoice, withLockScreen: Bool = false, prompt: String?, testOptions: SillUITestOptions,
         generator: (any WidgetGenerating)? = nil,
         asyncGenerator: (any AsyncWidgetGenerating)? = nil,
         billing: BillingService? = nil,
@@ -127,7 +130,7 @@ final class SillChatSession {
     ) {
         widgetID = nil
         initialSize = choice.initialSize
-        initialSizes = choice.sizes
+        initialSizes = choice.sizes + (withLockScreen ? WidgetSize.lockScreen : [])
         state = WidgetChatState()
         self.prompt = prompt ?? ""
         self.testOptions = testOptions
@@ -246,14 +249,36 @@ final class SillChatSession {
                         ref == WidgetDesign.attachedRef ? picture.map { Image(uiImage: $0) } : nil
                     }
                 )
-                .frame(width: widgetSize.referenceWidth, height: widgetSize.referenceHeight)
-                let renderer = ImageRenderer(content: view)
+                let renderer = ImageRenderer(content: reviewPicture(view, size: widgetSize, dark: dark))
                 renderer.scale = 2
                 guard let png = renderer.uiImage?.pngData() else { continue }
                 images.append(RemoteRenderImage(size: widgetSize, dark: dark, data: png))
             }
         }
         return images
+    }
+
+    /// A Lock Screen shape is judged over a wallpaper, a busy one and a dark
+    /// one, like renderReview in lang/render.ts.
+    @ViewBuilder
+    private static func reviewPicture(_ view: WidgetView, size: WidgetSize, dark: Bool) -> some View {
+        if size.isLockScreen {
+            view.lockScreen(size == .circular ? .circular : .rectangular)
+                .frame(width: size.referenceWidth, height: size.referenceHeight)
+                .padding(16)
+                .background(LockScreenWallpaper(dark ? .dark : .busy))
+        } else {
+            view.frame(width: size.referenceWidth, height: size.referenceHeight)
+        }
+    }
+
+    /// Asks for a Lock Screen version of a saved widget. It waits when this
+    /// chat is busy, holds a question or has an unsent message.
+    func makeLockScreenVersion() {
+        guard design?.hasLockScreenLayout != true, !isGenerating, errorMessage == nil, state.question == nil,
+              prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        prompt = "Make a Lock Screen version"
+        send()
     }
 
     var canUndo: Bool { state.canUndo }
@@ -274,7 +299,7 @@ final class SillChatSession {
             onNeedsPlan()
             return
         }
-        if state.applyLockScreenEdit(trimmed) {
+        if state.applyLockScreenEdit(trimmed, canDesign: asyncGenerator != nil) {
             // This turn consumes the composer chip, even if the requested
             // focus was unavailable. Never reuse its photo on a later turn.
             featuredAssetID = nil

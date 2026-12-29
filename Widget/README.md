@@ -15,6 +15,8 @@ Files:
 
 ## Lock Screen
 
+A design with its own `rectangular` or `circular` layout shows that. Any other compatible design shows an automatic summary.
+
 Add Sill in the iPhone Lock Screen editor, then tap the rectangular or circular widget to pick a saved design. Each family checks published JSON, so old index entries work without opening the app. A library without a match shows guidance in the picker. The two stable kinds are `SillRectangularWidget` and `SillCircularWidget`.
 
 Widget detail and the extension both call `WidgetView.lockScreen`. They use current snapshot values and the [same content selection rules](../docs/widget-language.md#lock-screen). The extension uses a clear background, marks the result privacy sensitive, and reuses the existing access, deletion, refresh and deep link paths. Only Home Screen placeholders use saved PNGs.

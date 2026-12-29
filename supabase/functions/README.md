@@ -31,7 +31,7 @@ Anonymous device sessions are accepted. A user with no credits gets 402.
 Rules at the boundary:
 
 - `prompt` is a non-empty string of at most 500 characters.
-- `sizes` has 1 to 3 unique values from `small`, `medium`, `large`.
+- `sizes` has 1 to 5 unique values from `small`, `medium`, `large`, `rectangular`, `circular`. The last two are Lock Screen shapes and need `"lockScreen"` in `supports`.
 - `current` must be an object that passes `check()` before any model call.
 
 Errors are short JSON with no stack traces:

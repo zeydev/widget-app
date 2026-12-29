@@ -14,11 +14,13 @@ import { validate } from "../lang/validator.ts";
 import type { ValidationResult } from "../lang/validator.ts";
 import { findingFor, groupFindings, isFitCode, resolveFinding } from "../lang/policy.ts";
 import type { Finding } from "../lang/policy.ts";
-import { EDIT_MD, EXAMPLES, JUDGE_MD, LANGUAGE_MD, REPAIR_MD, REVISE_MD, SYSTEM_MD } from "./prompts.gen.ts";
+import { LAYOUT_SIZES, LOCK_SCREEN_SIZES, WIDGET_SIZES, isLockScreenSize, isWidgetSize } from "../lang/types.ts";
+import type { WidgetSize } from "../lang/types.ts";
+import { EDIT_MD, EXAMPLES, JUDGE_MD, LANGUAGE_MD, LOCK_SCREEN_MD, REPAIR_MD, REVISE_MD, SYSTEM_MD } from "./prompts.gen.ts";
 import type { PromptExample } from "./prompts.gen.ts";
 import { parsePartialJson } from "./partial-json.ts";
 
-export type Size = "small" | "medium" | "large";
+export type Size = WidgetSize;
 export type Mode = "create" | "edit";
 
 export type TextPart = { type: "text"; text: string };
@@ -88,6 +90,8 @@ export type GenerateOptions = {
   liveValues?: (design: unknown) => Record<string, unknown> | undefined;
   /** The app that asked knows the named typefaces. Without it they become the closest basic one. */
   fonts?: boolean;
+  /** The app that asked can draw Lock Screen layouts. Without it a request for one is an ordinary edit. */
+  lockScreen?: boolean;
   signal?: AbortSignal;
   now?: Date;
   /** Where the person is, so the times in later moments read as they will on the phone. Default UTC. */
@@ -135,6 +139,7 @@ const REPAIR_WORDS: [RegExp, string][] = [
   [/^(fixed-place|follow-)/, "Fixing which place it uses"],
   [/^(fixed-|countdown-days|all-day-time|zone-label|state-)/, "Fixing something that would be wrong tomorrow"],
   [/^(color-raw-hex|palette-)/, "Moving colors into the palette"],
+  [/^lock-/, "Making it readable on the Lock Screen"],
   [/^(text-overflow|text-too-small|text-clipped|text-ellipsis|text-collision)/, "Fixing text that does not fit"],
   [/^(content-too|content-overflow|content-off-canvas)/, "Making everything fit the widget"],
   [/^(contrast|symbol-contrast|appearance)/, "Making faint text easier to read"],
@@ -277,16 +282,53 @@ export type GenerateResult = {
   error?: string;
 };
 
-const SIZE_ORDER: Size[] = ["small", "medium", "large"];
+const SIZE_ORDER: readonly Size[] = LAYOUT_SIZES;
+
+/**
+ * Which Lock Screen shapes a request is about. Everything else in the widget
+ * is read-only then. A request that also names the Home Screen, other than to
+ * leave it alone, is an ordinary edit.
+ */
+function lockScreenEdit(text: string, original: { [key: string]: unknown }): Size[] | undefined {
+  if (!/\block ?screen/.test(text) || /\binline\b/.test(text)) return;
+  if (/\b(?:remove|delete|drop|get rid of)(?: (?:the|my|this|its))? lock ?screen\b/.test(text)) return;
+  const others = text.replace(/\b(?:keep|leave|without (?:changing|touching)|dont (?:change|touch|edit))\b[^.,;]*\bhome ?screen\b/g, "");
+  if (/\bhome ?screen\b/.test(others)) return;
+  const had = LOCK_SCREEN_SIZES.filter((size) => size in original);
+  const circle = /\bcircular\b|\b(?:round|circle) (?:one|version|widget|layout|lock)\b/.test(text);
+  const rectangle = /\brectang(?:le|ular)\b/.test(text);
+  if (circle !== rectangle && (had.length > 0 || /\b(?:only|just)\b/.test(text))) return circle ? ["circular"] : ["rectangular"];
+  const anew = /\b(?:make|create|add|design|build|give|turn)\b.*\b(?:version|widget|both)\b/.test(text);
+  return had.length > 0 && !anew ? [...had] : [...LOCK_SCREEN_SIZES];
+}
+
+export type SizeEdit = {
+  current: { [key: string]: unknown };
+  original: { [key: string]: unknown };
+  /** The layouts this request may write. */
+  added: Size[];
+  /** Every layout of the finished widget. */
+  sizes: Size[];
+  /** Set when the request is about the Lock Screen. Its layouts may be replaced, not only added. */
+  lock: boolean;
+};
 
 /** Only layout requests expand the canvas set. "Add a small icon" and
  * "make the text large" remain ordinary edits. */
-export function sizeEdit(input: { mode: Mode; prompt: string; current?: unknown }) {
+export function sizeEdit(input: { mode: Mode; prompt: string; current?: unknown; lockScreen?: boolean }): SizeEdit | undefined {
   const current = input.current;
   if (input.mode !== "edit" || !isObject(current) || !isObject(current.layouts)) return;
   const original = current.layouts;
   // Match a request for layouts, not every size adjective in a sentence.
   const text = input.prompt.toLowerCase().replace(/[’']/g, "").replace(/[-\s]+/g, " ").trim();
+  if (input.lockScreen) {
+    const added = lockScreenEdit(text, original);
+    if (added) return { current, original, added, sizes: SIZE_ORDER.filter((size) => size in original || added.includes(size)), lock: true };
+    // A Lock Screen widget that should come to the Home Screen too.
+    if (/\bhome ?screen\b/.test(text) && !/\b(?:small|medium|large|sizes?|dont|not|without|keep)\b/.test(text) && !WIDGET_SIZES.some((size) => size in original)) {
+      return { current, original, added: ["small"], sizes: ["small", ...SIZE_ORDER.filter((size) => size in original)], lock: false };
+    }
+  }
   if (/\b(lock ?screen|inline|control widgets?|dont|never|remove|delete)\b/.test(text)) return;
   const positive = text.split(/\b(?:not|without|but keep|while keeping|and keep|keeping)\b/)[0];
   if (/\b(?:large|small) (?:rectangle|rectangular|wide)\b/.test(positive)) return;
@@ -304,16 +346,24 @@ export function sizeEdit(input: { mode: Mode; prompt: string; current?: unknown 
   const wanted: string[] = target.match(/\b(?:small|medium|large)\b/g) ?? [];
   if (!all && (!wanted.length || !/^(?:small|medium|large)\b/.test(target) ||
       target.replace(/\b(?:small|medium|large|and|or|a|one|versions?|variants?|layouts?|sizes?|widgets?|too|also|as well|please|format|option|home screen)\b|[ ,&/]/g, ""))) return;
-  const added = SIZE_ORDER.filter(size => !(size in original) && (all || wanted.includes(size)));
-  const sizes = SIZE_ORDER.filter(size => size in original || added.includes(size));
-  return { current, original, added, sizes };
+  const added = WIDGET_SIZES.filter(size => !(size in original) && (all || wanted.includes(size)));
+  const sizes = SIZE_ORDER.filter(size => size in original || (added as Size[]).includes(size));
+  return { current, original, added, sizes, lock: false };
 }
 
 /** What a new canvas is for: more room answers more, less room keeps the answer. */
-export function sizeInstruction(edit: NonNullable<ReturnType<typeof sizeEdit>>): string {
-  const had = SIZE_ORDER.filter((size) => size in edit.original).map((size) => SIZE_ORDER.indexOf(size));
-  const bigger = edit.added.filter((size) => SIZE_ORDER.indexOf(size) > Math.max(...had));
-  const smaller = edit.added.filter((size) => SIZE_ORDER.indexOf(size) < Math.min(...had));
+export function sizeInstruction(edit: SizeEdit): string {
+  if (edit.lock) {
+    const old = edit.added.filter((size) => size in edit.original);
+    return [
+      `This request is only about the Lock Screen. Write only these layouts: ${edit.added.join(", ")}, and return "layouts" with just ${edit.added.length > 1 ? "those" : "that one"}. Every other layout, the palette and the bindings are read-only and are put back for you, so do not repeat them.`,
+      WIDGET_SIZES.some((size) => size in edit.original) ? "It is the same widget as on the Home Screen: read the same live expressions and state keys and mean the same by them. Do not shrink or crop a Home Screen layout. You may add new keys to data for fixed lists, such as slots to repeat over, but never a fact." : "",
+      old.length > 0 ? `The widget already has ${old.join(" and ")}. When the request changes something about ${old.length > 1 ? "them" : "it"}, keep the rest as it is. When it asks for a new version, design it anew.` : "",
+    ].filter(Boolean).join(" ");
+  }
+  const had = WIDGET_SIZES.filter((size) => size in edit.original).map((size) => WIDGET_SIZES.indexOf(size as never));
+  const bigger = edit.added.filter((size) => WIDGET_SIZES.indexOf(size as never) > Math.max(...had));
+  const smaller = edit.added.filter((size) => WIDGET_SIZES.indexOf(size as never) < Math.min(...had));
   return [
     `Add only these new Home Screen layouts: ${edit.added.join(", ")}. Same widget, same visual style: reuse the exact palette, live expressions, image references, button actions and state keys. Existing layouts and shared fields are read-only.`,
     "Compose each new layout for its own canvas, never an enlarged or shrunk copy of another one.",
@@ -330,6 +380,8 @@ function layoutFeatures(root: unknown) {
   function identifiers(tree: unknown) {
     if (Array.isArray(tree)) tree.forEach(identifiers);
     if (!isObject(tree)) return;
+    // These read the clock without naming it.
+    if (tree.kind === "call" && ["daysUntil", "minutesUntil", "upcoming"].includes(String(tree.name))) sources.add("date");
     if (tree.kind === "ident" && typeof tree.name === "string") sources.add(tree.name);
     else Object.values(tree).forEach(identifiers);
   }
@@ -353,10 +405,22 @@ function layoutFeatures(root: unknown) {
 
 /** The checker permits a static layout alongside an interactive one.
  * Keep the controls and live sources shared by every original layout. */
-function missingFeatures(edit: NonNullable<ReturnType<typeof sizeEdit>>, design: unknown): Issue[] {
+function missingFeatures(edit: SizeEdit, design: unknown): Issue[] {
   if (!isObject(design) || !isObject(design.layouts)) return [];
   const layouts = design.layouts;
-  const originals = Object.values(edit.original).map(layoutFeatures);
+  const home = Object.entries(edit.original).filter(([size]) => isWidgetSize(size));
+  const originals = (home.length > 0 ? home : Object.entries(edit.original)).map(([, layout]) => layoutFeatures(layout));
+  if (edit.lock) {
+    // It may show less, but a widget that changes must not get a Lock Screen version that never does.
+    const used = (keys: string[]) => keys.filter((key) => originals.some((layout) => layout.sources.has(key)));
+    const live = used([...new Set([...Object.keys(isObject(edit.current.bindings) ? edit.current.bindings : {}), "state", "weather", "date"])]);
+    // With only a date, that is often just a heading. The widget's own values say as much about it.
+    if (live.length === 1 && live[0] === "date") live.push(...used(["data"]));
+    return edit.added.filter((size) => live.length > 0 && !live.some((key) => layoutFeatures(layouts[size]).sources.has(key))).map((size) => ({
+      path: "layouts." + size, code: "missing-source",
+      message: `This never changes, and the widget does. Read one of the values it already uses: ${live.join(", ")}.`,
+    }));
+  }
   const shared = [...(originals[0]?.actions ?? [])].filter(action => originals.every(layout => layout.actions.has(action)));
   const bindings = isObject(edit.current.bindings) ? Object.keys(edit.current.bindings) : [];
   const sources = bindings.filter(key => originals.every(layout => layout.sources.has(key)));
@@ -429,6 +493,18 @@ function exampleMessages(sizes: Size[], now: Date): Message[] {
   return messages;
 }
 
+/** The Lock Screen part goes only with requests that need it. */
+function systemFor(sizes: Size[]): string {
+  return [SYSTEM_MD, LANGUAGE_MD, ...(sizes.some(isLockScreenSize) ? [LOCK_SCREEN_MD] : [])].join("\n\n");
+}
+
+/** What the review and the judge look at when a Lock Screen shape is in the pictures. */
+function lockScreenPictures(sizes: Size[]): string[] {
+  const lock = sizes.filter(isLockScreenSize);
+  if (lock.length === 0) return [];
+  return [`The ${lock.join(" and ")} pictures show a Lock Screen, enlarged, in its one tint: first over a busy wallpaper, then over a dark one. No ground, light mode or dark mode exists there, so ignore every rule about those for ${lock.length > 1 ? "them" : "it"}. Judge ${lock.length > 1 ? "them" : "it"} at arm's length instead: is the one thing that matters readable at once over the busy wallpaper, is every mark big enough, and is it a design for this subject and shape rather than an icon, a number and a label?`];
+}
+
 export function buildRequest(input: {
   mode: Mode;
   prompt: string;
@@ -446,7 +522,7 @@ export function buildRequest(input: {
 
   if (input.mode === "edit") {
     if (input.current === undefined) throw new Error("An edit request needs the current design.");
-    const system = `${SYSTEM_MD}\n\n${LANGUAGE_MD}\n\n${EDIT_MD}`;
+    const system = `${systemFor(sizes)}\n\n${EDIT_MD}`;
     const messages: Message[] = [
       {
         role: "user",
@@ -467,7 +543,7 @@ export function buildRequest(input: {
     return { system, messages, sizes };
   }
 
-  const system = `${SYSTEM_MD}\n\n${LANGUAGE_MD}`;
+  const system = systemFor(sizes);
   const messages: Message[] = exampleMessages(sizes, now);
   messages.push({
     role: "user",
@@ -491,7 +567,7 @@ export function buildRepairRequest(input: {
 }): BuiltRequest {
   const sizes = normalizeSizes(input.sizes);
   const now = input.now ?? new Date();
-  const system = `${SYSTEM_MD}\n\n${LANGUAGE_MD}\n\n${REPAIR_MD}`;
+  const system = `${systemFor(sizes)}\n\n${REPAIR_MD}`;
   let issueNumber = 0;
   const errorText = groupFindings(input.errors)
     .map((group) => {
@@ -538,7 +614,7 @@ export function buildVisionRevisionRequest(input: {
 }): BuiltRequest {
   const sizes = normalizeSizes(input.sizes);
   const now = input.now ?? new Date();
-  const system = `${SYSTEM_MD}\n\n${LANGUAGE_MD}\n\n${REVISE_MD}`;
+  const system = `${systemFor(sizes)}\n\n${REVISE_MD}`;
   const parts: ContentPart[] = [
     {
       type: "text",
@@ -546,6 +622,7 @@ export function buildVisionRevisionRequest(input: {
         ...(input.prompt?.trim() ? [`What the user asked for: ${input.prompt.trim()}`, ""] : []),
         ...(input.edit ? ["That was a change to a widget they already had. Everything else in it is theirs: fix what is broken, and never drop anything as an extra.", ""] : []),
         "The current design passed the checker. It is rendered below in light and dark for every requested size.",
+        ...lockScreenPictures(sizes),
         "",
         "Current design:",
         "```json",
@@ -581,7 +658,7 @@ export function buildJudgeRequest(input: {
 }): BuiltRequest {
   const sizes = normalizeSizes(input.sizes);
   const now = input.now ?? new Date();
-  const system = `${SYSTEM_MD}\n\n${LANGUAGE_MD}\n\n${JUDGE_MD}`;
+  const system = `${systemFor(sizes)}\n\n${JUDGE_MD}`;
   const parts: ContentPart[] = [
     {
       type: "text",
@@ -589,6 +666,7 @@ export function buildJudgeRequest(input: {
         `Original request: ${input.prompt}`,
         `Requested sizes: ${sizeList(sizes)}.`,
         `Today is ${isoDay(now)}.`,
+        ...lockScreenPictures(sizes),
         `${input.versions.length} versions follow, in order. Score each by rendered craft and return {"scores": [<one number per version>]}.`,
       ].join("\n"),
     },
@@ -760,6 +838,12 @@ export function sizeIssues(design: unknown, sizes: Size[]): Issue[] {
   return issues;
 }
 
+/** Nothing can be tapped on the Lock Screen, so a counter made only for it also brings the small widget that holds its button. */
+function withTapTarget(sizes: Size[], design: unknown): Size[] {
+  if (!sizes.every(isLockScreenSize) || !isObject(design) || !isObject(design.layouts)) return sizes;
+  return layoutFeatures(design.layouts["small"]).actions.size > 0 ? normalizeSizes(["small", ...sizes]) : sizes;
+}
+
 function withSizeIssues(result: ValidationResult, sizes: Size[], design: unknown, edit?: ReturnType<typeof sizeEdit>): ValidationResult {
   const extra = sizeIssues(design, sizes);
   if (edit && result.ok && !extra.length) extra.push(...missingFeatures(edit, design));
@@ -922,7 +1006,10 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
     emit({ type: "done", design: edit.current, attempts: 0, ok: true });
     return { design: edit.current, attempts: 0, ok: true };
   }
-  const sizes = edit?.sizes ?? normalizeSizes(options.sizes);
+  /** Every layout the finished widget has. */
+  let allSizes = edit?.sizes ?? normalizeSizes(options.sizes);
+  /** The ones to ask for and to look at. The Home Screen ones cost nothing in a Lock Screen edit. */
+  let sizes = edit?.lock ? edit.added : allSizes;
   if (edit) {
     const instruction = sizeInstruction(edit);
     options = { ...options, context: [options.context, instruction].filter(Boolean).join("\n\n") };
@@ -961,7 +1048,9 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         if (size in candidate.layouts) layouts[size] = candidate.layouts[size];
       }
     }
-    return { ...edit.current, layouts };
+    // New lists for the Lock Screen may be added. What the other layouts read stays as it was.
+    const added = edit.lock && isObject(candidate) && isObject(candidate.data) ? { data: { ...candidate.data, ...(isObject(edit.current.data) ? edit.current.data : {}) } } : {};
+    return { ...edit.current, ...added, layouts };
   };
   let lastText = "";
   let checkerRepairs = 0;
@@ -1079,7 +1168,8 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       }
 
       design = parsed;
-      checked = withSizeIssues(validate(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed, edit);
+      if (!edit) sizes = allSizes = withTapTarget(normalizeSizes(options.sizes), parsed);
+      checked = withSizeIssues(validate(parsed, { now, web: options.liveValues?.(parsed) }), allSizes, parsed, edit);
       const warningFindings = checked.findings.filter((finding) => finding.severity === "warning");
       const fitIssues = [
         ...warningFindings.filter((finding) => finding.action === "repair" && isFitCode(finding.code)),

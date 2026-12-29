@@ -138,6 +138,7 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
     for (const shot of await shoot(result.design, Object.keys((result.design as { layouts: object }).layouts) as Size[], live.values(result.design))) writeFileSync(join(folder, `${shot.size}-${shot.dark ? "dark" : "light"}.png`), Buffer.from(shot.data, "base64"));
   }
   await page.close();
+  if (cli !== undefined) await inner.dispose();
   writeFileSync(join(folder, "calls.json"), JSON.stringify({ id: test.id, prompt: test.prompt, run, label, ok: result.ok, error: result.error, total, firstDraft, warnings, log, calls }, null, 2));
   console.log(`${label.padEnd(6)} ${test.id.padEnd(9)} ${result.ok ? "ok  " : "FAIL"} ${total.toFixed(0).padStart(4)} s  first good ${firstDraft?.toFixed(0) ?? "-"} s  ${calls.map((c) => `${c.kind} ${c.first === null ? "" : `${c.first.toFixed(0)}/`}${c.seconds.toFixed(0)}`).join(", ")}${warnings.length ? `  [${warnings.join(" ")}]` : ""}${result.error ? `  ${result.error}` : ""}`);
 }

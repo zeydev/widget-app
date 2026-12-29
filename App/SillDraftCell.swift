@@ -65,6 +65,7 @@ struct SillDraftCell: View {
 
     private var preview: some View {
         tile
+            .frame(maxWidth: tileWidth)
             .overlay {
                 if draft.isGenerating {
                     ProgressView().controlSize(.large).tint(theme.accent)
@@ -95,6 +96,9 @@ struct SillDraftCell: View {
                 .aspectRatio(draft.size.referenceWidth / draft.size.referenceHeight, contentMode: .fit)
         }
     }
+
+    /// Same width as the saved cell, so finishing does not resize it.
+    private var tileWidth: CGFloat { draft.size == .extraLarge ? draft.size.tileWidth : .infinity }
 
     private var discardButton: some View {
         Button { confirming = true } label: {

@@ -105,7 +105,7 @@ public enum SampleWidgetGeneration {
         replace(#"[’']"#)
         replace(#"[-\s]+"#, " ")
         // One word, so "large" inside it never matches on its own.
-        replace(#"\b(?:(?:extra|x) ?large|xl|full (?:page|screen))(?: (?:portrait|rectangle|rectangular|square))?\b"#, "extralarge")
+        replace(#"\b(?:(?:extra|x) ?large|xl|full (?:page|screen))(?: (?:portrait|rectangle|rectangular|square|wide))?\b"#, "extralarge")
         guard !matches(#"\b(lock ?screen|inline|control widgets?|dont|never|remove|delete)\b"#) else { return nil }
         replace(#"\b(?:not|without|but keep|while keeping|and keep|keeping)\b.*$"#)
         guard !matches(#"\b(?:large|small) (?:rectangle|rectangular|wide)\b"#) else { return nil }
@@ -121,9 +121,15 @@ public enum SampleWidgetGeneration {
         replace(#"^(?:(?:ok(?:ay)?,?|also|please|can (?:i|you|we)|could (?:i|you|we)|would you|i(?:d)? (?:like|want|need)) +)+"#)
         replace(#"^(?:add|make|create|generate|give|build|support|include|do|get|have|show|also)\b *"#)
         replace(#"^(?:(?:me|also|it|this|that is|that|widget|available|another|one|thats|in|for|as|a|an|the|same|both|version|layout|size) +)+"#)
+        // "All sizes and extra large" is the one way to ask for all four.
+        let plusExtraLarge = #" (?:and|plus|including|with) (?:(?:an|the) )?extralarge$"#
+        let named = matches(plusExtraLarge)
+        let before = text
+        replace(plusExtraLarge)
         if matches(#"^(?:all|every|remaining|missing|other)(?: (?:the|three|3|missing|remaining|home screen))* sizes?$|^all (?:three|3)$"#) {
-            return WidgetSize.standard
+            return named ? WidgetSize.allCases : WidgetSize.standard
         }
+        text = before
         guard matches(#"^(small|medium|large|extralarge)\b"#) else { return nil }
         let sizes = WidgetSize.allCases.filter { matches("\\b\($0.rawValue.lowercased())\\b") }
         replace(#"\b(?:small|medium|large|extralarge|and|or|a|one|versions?|variants?|layouts?|sizes?|widgets?|too|also|as well|please|format|option|home screen)\b|[ ,&/]"#)

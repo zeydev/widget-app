@@ -500,10 +500,11 @@ struct SillWidgetView: View {
 
     // WidgetKit drops a widget whose images hold too many pixels, and the
     // stored photos go up to 1600 px, so the Home Screen gets a smaller copy.
+    // Extra Large shows a photo at more than twice the height, so it gets more.
     // ponytail: made on every render; store a widget-size file if it is slow.
     private func resolvedImage(id: String) -> Image? {
         guard let store = AssetStore(appGroup: Bundle.main.appGroupID),
-              let data = PhotoEncoding.downsampledJPEG(fromURL: store.assetURL(id: id), maxSide: 800),
+              let data = PhotoEncoding.downsampledJPEG(fromURL: store.assetURL(id: id), maxSide: size == .extraLarge ? 1200 : 800),
               let image = UIImage(data: data)
         else { return nil }
         return Image(uiImage: image)

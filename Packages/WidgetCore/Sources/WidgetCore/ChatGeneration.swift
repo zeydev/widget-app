@@ -541,13 +541,15 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         )
     }
 
-    static let needsNewerIOS = "Extra Large widgets need iOS 27 or later. Update your iPhone, then ask again."
+    static let extraLargeUnavailable = "Extra Large needs iOS 27 and the newest version of Sill."
 
     /// The reply to a size request, or nil for any other change.
     static func sizeReply(existing: WidgetDesign, design: WidgetDesign, prompt: String) -> String? {
         let added = WidgetSize.allCases.filter { existing.layouts[$0] == nil && design.layouts[$0] != nil }
         if !added.isEmpty {
+            let skipped = (SampleWidgetGeneration.requestedSizes(prompt) ?? []).contains { design.layouts[$0] == nil && !$0.isAvailable }
             return "I added \(added.map(\.title).joined(separator: " and ")). Open the preview to switch sizes."
+                + (skipped ? " " + extraLargeUnavailable : "")
         }
         // Lock Screen choices never leave the phone, so the design comes back
         // without them. That alone is not a change.
@@ -555,7 +557,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         sent.lockScreen = design.lockScreen
         guard sent == design, let requested = SampleWidgetGeneration.requestedSizes(prompt),
               requested.allSatisfy({ existing.layouts[$0] != nil || !$0.isAvailable }) else { return nil }
-        if requested.contains(where: { existing.layouts[$0] == nil }) { return needsNewerIOS }
+        if requested.contains(where: { existing.layouts[$0] == nil }) { return extraLargeUnavailable }
         return "Those sizes are already in the preview."
     }
 
@@ -679,7 +681,7 @@ public struct SampleGenerationService: WidgetGenerating {
                 let absent = requested.filter { existing.layout(for: $0) == nil }
                 let missing = absent.filter(\.isAvailable)
                 if missing.isEmpty, !absent.isEmpty {
-                    return .init(design: existing, reply: LocalBridgeGenerationService.needsNewerIOS)
+                    return .init(design: existing, reply: LocalBridgeGenerationService.extraLargeUnavailable)
                 }
                 guard !missing.isEmpty else {
                     return .init(design: existing, reply: "Those sizes are already in the preview.")
@@ -691,7 +693,8 @@ public struct SampleGenerationService: WidgetGenerating {
                           missing.allSatisfy({ sample.layouts[$0] != nil }) else { continue }
                     var design = existing
                     for size in missing { design.layouts[size] = sample.layouts[size] }
-                    return .init(design: design, reply: "I added \(missing.map(\.title).joined(separator: " and ")). Open the preview to switch sizes.")
+                    return .init(design: design, reply: "I added \(missing.map(\.title).joined(separator: " and ")). Open the preview to switch sizes."
+                        + (missing == absent ? "" : " " + LocalBridgeGenerationService.extraLargeUnavailable))
                 }
                 return .init(design: existing, reply: "This widget needs the live generator to add a size.")
             }

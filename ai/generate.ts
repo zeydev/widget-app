@@ -284,7 +284,7 @@ const SIZE_ORDER: readonly Size[] = WIDGET_SIZES;
 /** "All sizes" means these. Extra Large fills a page and needs iOS 27, so it is only made when named. */
 const STANDARD_SIZES: readonly Size[] = ["small", "medium", "large"];
 /** "Extra large", "XL" and "full page" as one word, so "large" inside it never matches on its own. */
-const EXTRA_LARGE = /\b(?:(?:extra|x) ?large|xl|full (?:page|screen))(?: (?:portrait|rectangle|rectangular|square))?\b/g;
+const EXTRA_LARGE = /\b(?:(?:extra|x) ?large|xl|full (?:page|screen))(?: (?:portrait|rectangle|rectangular|square|wide))?\b/g;
 
 /** Only layout requests expand the canvas set. "Add a small icon" and
  * "make the text large" remain ordinary edits. */
@@ -307,7 +307,8 @@ export function sizeEdit(input: { mode: Mode; prompt: string; current?: unknown;
     .replace(/^(?:(?:ok(?:ay)?,?|also|please|can (?:i|you|we)|could (?:i|you|we)|would you|i(?:d)? (?:like|want|need)) +)+/, "")
     .replace(/^(?:add|make|create|generate|give|build|support|include|do|get|have|show|also)\b */, "")
     .replace(/^(?:(?:me|also|it|this|that is|that|widget|available|another|one|thats|in|for|as|a|an|the|same|both|version|layout|size) +)+/, "");
-  const all = /^(?:all|every|remaining|missing|other)(?: (?:the|three|3|missing|remaining|home screen))* sizes?$|^all (?:three|3)$/.test(target);
+  const all = /^(?:all|every|remaining|missing|other)(?: (?:the|three|3|missing|remaining|home screen))* sizes?$|^all (?:three|3)$/.test(
+    target.replace(/ (?:and|plus|including|with) (?:(?:an|the) )?extralarge$/, ""));
   const wanted: string[] = target.match(/\b(?:small|medium|large|extralarge)\b/g) ?? [];
   if (!all && (!wanted.length || !/^(?:small|medium|large|extralarge)\b/.test(target) ||
       target.replace(/\b(?:small|medium|large|extralarge|and|or|a|one|versions?|variants?|layouts?|sizes?|widgets?|too|also|as well|please|format|option|home screen)\b|[ ,&/]/g, ""))) return;

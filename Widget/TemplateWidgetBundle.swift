@@ -1,8 +1,21 @@
+import AppIntents
+import SharedStore
 import SwiftUI
 import WidgetKit
 
 @main
 struct SillWidgetBundle: WidgetBundle {
+    init() {
+        WidgetBridge.placedWidgets = {
+            await withCheckedContinuation { (done: CheckedContinuation<[WidgetBridge.Placed], Never>) in
+                WidgetCenter.shared.getCurrentConfigurations { result in
+                    let widgets = (try? result.get()) ?? []
+                    done.resume(returning: widgets.map { WidgetBridge.Placed(kind: $0.kind, designID: $0.sillDesignID) })
+                }
+            }
+        }
+    }
+
     var body: some Widget {
         SillSmallWidget()
         SillMediumWidget()
@@ -14,5 +27,18 @@ struct SillWidgetBundle: WidgetBundle {
         #endif
         SillRectangularWidget()
         SillCircularWidget()
+    }
+}
+
+private extension WidgetInfo {
+    var sillDesignID: String? {
+        switch family {
+        case .systemSmall: widgetConfigurationIntent(of: SelectSmallDesignIntent.self)?.designID
+        case .systemMedium: widgetConfigurationIntent(of: SelectMediumDesignIntent.self)?.designID
+        case .systemLarge: widgetConfigurationIntent(of: SelectLargeDesignIntent.self)?.designID
+        case .accessoryRectangular: widgetConfigurationIntent(of: SelectRectangularDesignIntent.self)?.designID
+        case .accessoryCircular: widgetConfigurationIntent(of: SelectCircularDesignIntent.self)?.designID
+        default: nil
+        }
     }
 }

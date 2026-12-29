@@ -74,13 +74,13 @@ public struct WidgetButtonIntent: AppIntent {
 
     // WidgetKit redraws only the tapped widget when perform returns (seen on
     // device), so ask for the rest: the same design can sit on the Home Screen
-    // in another size and on the Lock Screen. Taps are exempt from the budget.
+    // in another size and on the Lock Screen.
     public func perform() async throws -> some IntentResult {
         guard let store = WidgetStateStore(appGroup: Bundle.main.appGroupID) else {
             return .result()
         }
         perform(store: store, now: .now)
-        WidgetBridge.reload()
+        await WidgetBridge.reloadCopies(of: designID)
         await MainActor.run { NotificationCenter.default.post(name: .sillWidgetStateDidChange, object: designID) }
         return .result()
     }

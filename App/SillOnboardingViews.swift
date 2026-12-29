@@ -523,7 +523,7 @@ struct SillOnboardingPromptView: View {
 
 struct SillOnboardingPreviewView: View {
     let design: WidgetDesign
-    let size: WidgetSize
+    @Binding var size: WidgetSize
     let weather: WeatherData?
     let health: HealthData?
     let web: [String: JSONValue]?
@@ -540,6 +540,8 @@ struct SillOnboardingPreviewView: View {
             header
             GeometryReader { proxy in
                 ScrollView {
+                    SillPreviewSizePicker(design: design, size: $size)
+                        .padding(.horizontal, 20)
                     SillHomeScreenMock(
                         design: design,
                         size: size,
@@ -553,6 +555,7 @@ struct SillOnboardingPreviewView: View {
                     // As large as the space allows, so nothing is left empty below.
                     .frame(width: min(340, max(240, min(proxy.size.width - 40, (proxy.size.height - 24) * 0.489))))
                     .accessibilityIdentifier("first-run-preview-home")
+                    .accessibilityValue(size.title)
                     .padding(.horizontal, 20)
                     .padding(.top, 8)
                     .padding(.bottom, 16)

@@ -11,6 +11,69 @@ final class WidgetChatStateTests: XCTestCase {
         XCTAssertEqual(WidgetSizeChoice.small.sizes, [.small])
     }
 
+    func testSizePhrasesMatchLiveGenerator() throws {
+        let file = try XCTUnwrap(Bundle.module.url(forResource: "size-requests", withExtension: "json", subdirectory: "Fixtures"))
+        let cases = try JSONDecoder().decode([[String]].self, from: Data(contentsOf: file))
+        for row in cases {
+            let sizes = SampleWidgetGeneration.requestedSizes(row[0]) ?? []
+            XCTAssertEqual(sizes.map(\.rawValue).joined(separator: " "), row[1], row[0])
+        }
+    }
+
+    func testAddSizesInDraftAndSavedChat() throws {
+        let sample = try fixture("countdown")
+        let generator = SampleGenerationService { $0 == .countdown ? sample : nil }
+        var square = sample
+        square.layouts = [.small: try XCTUnwrap(sample.layouts[.small])]
+        square.name = "My trip"
+        for original in [nil, Optional(square)] {
+            var state = WidgetChatState(original: original, design: square)
+            let turn = try XCTUnwrap(state.send("can you generate another one that's rectangle"))
+            state.begin(turn)
+            let result = try XCTUnwrap(generator.generate(
+                prompt: turn.prompt, sizes: state.settledSizes, existing: state.design, now: .now, calendar: .current
+            ))
+            state.setPartialDesign(result.design)
+            XCTAssertEqual(state.settledSizes, [.small])
+            XCTAssertFalse(state.canSave)
+            state.complete(turn.id, result: result)
+            XCTAssertEqual(state.settledSizes, [.small, .medium])
+            XCTAssertEqual(state.previewSize(initial: .small), .medium)
+            state.selectPreviewSize(.large)
+            XCTAssertEqual(state.previewSize(initial: .small), .medium)
+            state.selectPreviewSize(.small)
+            XCTAssertEqual(state.previewSize(initial: .medium), .small)
+            XCTAssertTrue(state.canSave)
+            var expected = square
+            expected.layouts[.medium] = sample.layouts[.medium]
+            XCTAssertEqual(state.design, expected)
+
+            let saved = try JSONEncoder().encode(XCTUnwrap(state.design))
+            var reopened = WidgetChatState(original: try JSONDecoder().decode(WidgetDesign.self, from: saved))
+            XCTAssertEqual(reopened.settledSizes, [.small, .medium])
+            XCTAssertEqual(reopened.design, expected)
+            let all = try XCTUnwrap(reopened.send("add all missing Home Screen sizes"))
+            reopened.begin(all)
+            let expanded = try XCTUnwrap(generator.generate(
+                prompt: all.prompt, sizes: reopened.settledSizes, existing: reopened.design, now: .now, calendar: .current
+            ))
+            reopened.setPartialDesign(expanded.design)
+            reopened.fail("Connection lost")
+            XCTAssertEqual(reopened.design, expected)
+            XCTAssertEqual(reopened.settledSizes, [.small, .medium])
+            let duplicate = try XCTUnwrap(state.send("add medium"))
+            state.begin(duplicate)
+            state.complete(duplicate.id, result: try XCTUnwrap(generator.generate(
+                prompt: duplicate.prompt, sizes: state.settledSizes, existing: state.design, now: .now, calendar: .current
+            )))
+            XCTAssertTrue(state.undo("undo"))
+            XCTAssertEqual(state.settledSizes, [.small], "A duplicate request must not consume an undo step.")
+            XCTAssertTrue(state.design == square)
+            XCTAssertEqual(state.previewSize(initial: .small), .small)
+            XCTAssertEqual(expanded.design.layouts, sample.layouts)
+        }
+    }
+
     func testSampleKindMapping() {
         XCTAssertEqual(
             SampleWidgetGeneration.sampleKind(for: "A sunrise forecast for Mount Tam"),

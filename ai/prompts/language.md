@@ -195,7 +195,7 @@ Expressions appear in `{{ }}` (text and button labels), `if`, `items`, `progress
 | `daysUntil(isoDate)` | Calendar days to an ISO date, for "N days to go". |
 | `minutesUntil(when)` | Minutes from now to a date, a Unix time or a clock time today such as `"18:03"`, negative once over, null when unknown. For every "time left": `{{ floor(minutesUntil(calendar.next.start) / 60) }}h {{ minutesUntil(calendar.next.start) % 60 }}m`. All-day events too. Tomorrow: add 1440. |
 | `upcoming(array, field, skip?)` | The soonest item whose date `field` is not over, else null, for "next race" or "next holiday": `upcoming(web.s1, "date").name`. `skip` lists words of unwanted items in a mixed list: `"practice, qualifying, sprint"`. |
-| `plural(n, singular, plural)` | Picks the word for the number. |
+| `plural(n, singular, plural)` | Returns the word only. Print `n` too: `{{ n }} {{ plural(n, "day", "days") }}`. |
 
 `dateFormat` patterns join `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, `a` with spaces, commas, colons, slashes, or dashes (such as `"h:mm a"` or `"EEE, MMM d"`).
 
@@ -204,7 +204,6 @@ Examples:
 ```text
 {{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}
 {{ count(data.habits, "done") }} of {{ len(data.habits) }}
-{{ weather.high > weather.temp ? "Warm" : "Cool" }}
 ```
 
 Failure rule: unknown identifiers, member access on null, out-of-range indexes, and type errors evaluate to null (empty in text, falsy in `if`); the checker still reports them, so avoid them.

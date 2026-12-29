@@ -191,6 +191,51 @@ final class LockScreenTests: XCTestCase {
         XCTAssertEqual(state.lastRequest?.earlier, [])
     }
 
+    func testHomeSizeRequestsReachTheGeneratorAndKeepLockScreenChoices() throws {
+        var original = try weather()
+        original.layouts = [.small: try XCTUnwrap(original.layouts.values.first)]
+        var state = WidgetChatState(original: original)
+        for prompt in ["Generate a rectangular version", "add a rectangle layout", "make the rectangular version warmer",
+                       "can you generate another one that's rectangle", "add all sizes"] {
+            XCTAssertFalse(state.applyLockScreenEdit(prompt), prompt)
+        }
+        XCTAssertTrue(state.applyLockScreenEdit("For the rectangular accessory just show the temperature"))
+        XCTAssertEqual(state.design?.lockScreen, [.rectangular: .temperature])
+
+        let turn = try XCTUnwrap(state.send("Generate a rectangular version"))
+        state.begin(turn)
+        var expanded = original
+        expanded.layouts[.medium] = original.layouts[.small]
+        XCTAssertTrue(state.complete(turn.id, result: .init(design: expanded, reply: "Added")))
+        XCTAssertEqual(state.previewSize(initial: .small), .medium)
+        XCTAssertEqual(state.design?.lockScreen, [.rectangular: .temperature])
+        XCTAssertTrue(state.applyLockScreenEdit("On the circular Lock Screen just show temperature"))
+        XCTAssertEqual(state.settledSizes, [.small, .medium])
+        XCTAssertTrue(state.undo("undo"))
+        XCTAssertEqual(state.previewSize(initial: .small), .medium)
+        XCTAssertTrue(state.undo("undo"))
+        XCTAssertEqual(state.settledSizes, [.small])
+        XCTAssertEqual(state.design?.lockScreen, [.rectangular: .temperature])
+    }
+
+    func testExistingSizeReplyIgnoresLockScreenChoicesKeptOnThePhone() throws {
+        var returned = try weather()
+        returned.layouts = [.medium: try XCTUnwrap(returned.layouts.values.first)]
+        var existing = returned
+        existing.lockScreen = [.circular: .temperature]
+        func reply(_ design: WidgetDesign, _ prompt: String) -> String? {
+            LocalBridgeGenerationService.sizeReply(existing: existing, design: design, prompt: prompt)
+        }
+        XCTAssertEqual(reply(returned, "Make a rectangular version of this"), "Those sizes are already in the preview.")
+        XCTAssertNil(reply(returned, "make it warmer"))
+        var renamed = returned
+        renamed.name = "Something else"
+        XCTAssertNil(reply(renamed, "Make a rectangular version of this"))
+        var expanded = returned
+        expanded.layouts[.large] = returned.layouts[.medium]
+        XCTAssertEqual(reply(expanded, "add a large version"), "I added Large. Open the preview to switch sizes.")
+    }
+
     func testMissingWeatherDoesNotProduceFakeReadingsOrAnUnusableOverride() throws {
         var design = try weather()
         design.bindings = nil

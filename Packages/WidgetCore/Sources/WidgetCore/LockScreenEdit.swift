@@ -16,11 +16,13 @@ extension WidgetDesign {
             ["version", "layout", "accessory"].contains { mentions("\(shape) \($0)") }
         }
         let circleNamed = namesSurface("circular") || namesSurface("round") || namesSurface("circle")
-        let rectangleNamed = namesSurface("rectangular") || namesSurface("rectangle")
+        // A bare "rectangular version" is the medium Home Screen size. Home
+        // Screen widgets are never circular, so a circular version stays here.
+        let rectangleNamed = mentions("rectangular accessory") || mentions("rectangle accessory")
         guard lockScreenNamed || (!homeNamed && (circleNamed || rectangleNamed)) else { return nil }
         let circle = circleNamed || (lockScreenNamed && (words.contains("circular") ||
             words.contains("circle") || mentions("round widget") || mentions("round lock screen")))
-        let rectangle = rectangleNamed || (lockScreenNamed && (words.contains("rectangular") || words.contains("rectangle")))
+        let rectangle = words.contains("rectangular") || words.contains("rectangle")
 
         let unclear = SampleWidgetGeneration.Result(
             design: self,

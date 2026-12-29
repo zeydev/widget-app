@@ -6,7 +6,7 @@
 // fix after that. The design model never sees the SVG, only the plan.
 
 import { checkArt } from "../lang/art.ts";
-import { extractJsonObject, generateWidget, normalizeSizes } from "./generate.ts";
+import { extractJsonObject, generateWidget, normalizeSizes, sizeEdit } from "./generate.ts";
 import type { ContentPart, GenerateOptions, GenerateResult, Provider, ReviewImage, Size } from "./generate.ts";
 import { ART_DRAWINGS, ART_PLAN_MD, ART_STYLE_MD } from "./prompts.gen.ts";
 
@@ -108,22 +108,25 @@ async function draw(options: ArtOptions, plan: Plan, size: Size, old: string | u
 
 /** generateWidget, with a picture behind the design when one suits it. A picture that fails never costs the user the widget. */
 export async function generateWithArt(options: ArtOptions): Promise<GenerateResult> {
-  const sizes = normalizeSizes(options.sizes);
+  const edit = sizeEdit(options);
+  const sizes = edit?.added ?? normalizeSizes(options.sizes);
   const before = isObject(options.current) ? options.current["art"] : undefined;
   const old: Art = isObject(before) ? before as Art : {};
   const hasArt = Object.keys(old).length > 0;
+  if (edit && (!hasArt || !options.art || !sizes.length)) return generateWidget(options);
   const current = withoutArt(options.current);
   const plain = { ...options, current };
   if (!options.art) return generateWidget(plain);
 
-  let art: Art = {};
+  let art: Art = edit ? old : {};
   const dress = (design: unknown, with_ = art): unknown => isObject(design) && Object.keys(with_).length > 0 ? { ...design, art: with_ } : design;
   let planned: Plan | undefined;
   const photo = HAS_PHOTO.test(`${options.prompt}\n${options.context ?? ""}`);
   const wanted = !REFUSES_DRAWING.test(options.prompt) && (options.mode === "create" || ASKS_FOR_DRAWING.test(options.prompt));
   if (!photo && (hasArt || wanted)) {
     options.onEvent?.({ type: "step", id: "art-plan", label: "Choosing a look", state: "running" });
-    planned = await plan(options, sizes, current, hasArt).catch(() => undefined);
+    const brief = edit ? { ...options, prompt: options.prompt + " Draw the same scene in the same style for the new sizes." } : options;
+    planned = await plan(brief, sizes, current, hasArt).catch(() => undefined);
     options.onEvent?.({ type: "step", id: "art-plan", label: "Choosing a look", state: "done" });
   }
   const change = planned?.["change"];
@@ -140,7 +143,8 @@ export async function generateWithArt(options: ArtOptions): Promise<GenerateResu
     const found = await Promise.all(sizes.map(async (size) => [size, await one(size).catch(() => undefined)] as const));
     return Object.fromEntries(found.filter(([, svg]) => svg !== undefined));
   };
-  const first = drawing ? all((size) => draw(options, drawing, size, old[size])).then((found) => { art = found; }) : Promise.resolve();
+  const first = drawing ? all((size) => draw(options, drawing, size, old[size] ?? (edit ? Object.values(old)[0] : undefined)))
+    .then((found) => { art = edit ? { ...old, ...found } : found; }) : Promise.resolve();
   if (drawing) options.onEvent?.({ type: "step", id: "art", label: "Drawing the picture", state: "running" });
   void first.then(() => { if (drawing) options.onEvent?.({ type: "step", id: "art", label: "Drawing the picture", state: "done" }); });
 
@@ -152,6 +156,10 @@ export async function generateWithArt(options: ArtOptions): Promise<GenerateResu
     context,
     onEvent: (event) => {
       if (event.type === "done") return;
+      if (edit && event.type === "partial") {
+        options.onEvent?.({ ...event, design: dress(event.design, old) });
+        return;
+      }
       // ponytail: drafts go out without the picture, or every one would repeat all of it.
       options.onEvent?.(event);
     },

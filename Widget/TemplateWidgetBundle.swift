@@ -32,7 +32,12 @@ struct SillWidgetBundle: WidgetBundle {
 
 private extension WidgetInfo {
     var sillDesignID: String? {
-        switch family {
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *), family == .systemExtraLargePortrait {
+            return widgetConfigurationIntent(of: SelectExtraLargeDesignIntent.self)?.designID
+        }
+        #endif
+        return switch family {
         case .systemSmall: widgetConfigurationIntent(of: SelectSmallDesignIntent.self)?.designID
         case .systemMedium: widgetConfigurationIntent(of: SelectMediumDesignIntent.self)?.designID
         case .systemLarge: widgetConfigurationIntent(of: SelectLargeDesignIntent.self)?.designID

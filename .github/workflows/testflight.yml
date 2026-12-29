@@ -6,8 +6,10 @@ on:
       runner:
         description: Mac image. Use the other one when this one has no free machines.
         type: choice
-        options: [macos-26, macos-15, macos-26-intel, macos-15-intel]
-        default: macos-26
+        # Only xcode-27 has the iOS 27 SDK. Builds from the others work, but
+        # leave out the Extra Large widget.
+        options: [xcode-27, macos-26, macos-15, macos-26-intel, macos-15-intel]
+        default: xcode-27
 
 # One group per kind of Mac, so a build can wait for several at once. Whoever
 # starts them cancels the rest when the first one gets a machine.
@@ -30,11 +32,27 @@ jobs:
 
       # Uploads now require an iOS 26 SDK build. The default Xcode on the
       # macos-15 image ships the iOS 18.5 SDK, which validation rejects.
-      - name: Select Xcode 26
+      - name: Select Xcode
         id: toolchain
         run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
+          major=26
+          if [ "${{ inputs.runner }}" = "xcode-27" ]; then major=27; fi
+          # Some version names link to a beta or release candidate, which App
+          # Store Connect may refuse. Follow each link and skip those.
+          chosen=""
+          for app in $(ls -d /Applications/Xcode_${major}*.app | sort -V); do
+            case "$(realpath "$app")" in
+              *[Bb]eta*|*[Cc]andidate*) ;;
+              *) chosen="$app" ;;
+            esac
+          done
+          if [ -z "$chosen" ]; then echo "::error::No released Xcode $major on this Mac."; exit 1; fi
+          sudo xcode-select -s "$chosen"
+          if [ "$major" -lt 27 ]; then
+            echo "::warning::Built with Xcode $major, so this build has no Extra Large widget. Use the xcode-27 runner for that."
+          fi
           xcodebuild -version
+          swift --version
           xcrun --sdk iphoneos --show-sdk-version
           echo "toolchain=$(xcodebuild -version | head -n 1 | tr ' ' '-')" >> "$GITHUB_OUTPUT"
 
@@ -232,6 +250,15 @@ jobs:
             echo "$bid $ver"
           done
           grep -A1 CFBundleVersion App/Info.generated.plist Widget/Info.generated.plist || true
+
+      # The widget sits behind a compiler version check, so a wrong check
+      # would drop it from the build without an error.
+      - name: Check the Extra Large widget is in the build
+        if: inputs.runner == 'xcode-27'
+        run: |
+          appex=$(find "$RUNNER_TEMP/Sill.xcarchive/Products" -name '*.appex' -print0 | xargs -0 grep -rl SillExtraLargeWidget || true)
+          if [ -z "$appex" ]; then echo "::error::SillExtraLargeWidget is missing from the widget extension."; exit 1; fi
+          echo "$appex"
 
       - name: Prune DerivedData before cache save
         if: success() && github.ref == 'refs/heads/main' && steps.tf-cache.outputs.cache-hit != 'true'

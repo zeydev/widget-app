@@ -48,6 +48,19 @@ test("the layout solver reports the canvas and boxes for a rendered widget", () 
   assert.ok(parsed.root.w > 0 && parsed.root.h > 0);
 });
 
+test("Extra Large is 364 by 594, and content past the bottom is reported", () => {
+  const block = (height: number) => ({
+    ...designFor({}),
+    layouts: { extraLarge: { type: "vstack", background: "ground", frame: STACK, children: [{ type: "shape", shape: "rect", fill: "ink", frame: { width: 100, height } }] } },
+  });
+  const design = block(560);
+  assert.deepEqual(validate(design).errors, []);
+  const parsed = layoutWidgetHtml(renderWidget(design, "extraLarge", { ctx: buildContext(design, { now: NOW }), paths: true }), "extraLarge");
+  assert.deepEqual([parsed.width, parsed.height], [364, 594]);
+  assert.deepEqual(geometry(design, "extraLarge"), []);
+  assert.ok(geometry(block(700), "extraLarge").length > 0);
+});
+
 test("a long single line reports text-ellipsis at its node path", () => {
   const design = designFor({
     type: "vstack",

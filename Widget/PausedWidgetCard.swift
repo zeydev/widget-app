@@ -40,7 +40,7 @@ struct PausedWidgetCard: View {
     private var nameLimit: Int {
         switch size {
         case .small: 26
-        case .medium, .large: 60
+        case .medium, .large, .extraLarge: 60
         }
     }
 
@@ -49,7 +49,7 @@ struct PausedWidgetCard: View {
         switch size {
         case .small: .xxxLarge
         case .medium: .accessibility1
-        case .large: .accessibility3
+        case .large, .extraLarge: .accessibility3
         }
     }
 

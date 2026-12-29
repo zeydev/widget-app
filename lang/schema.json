@@ -234,7 +234,8 @@
       "properties": {
         "small": { "type": "string", "maxLength": 16000 },
         "medium": { "type": "string", "maxLength": 16000 },
-        "large": { "type": "string", "maxLength": 16000 }
+        "large": { "type": "string", "maxLength": 16000 },
+        "extraLarge": { "type": "string", "maxLength": 16000 }
       }
     },
     "lockScreen": {
@@ -258,6 +259,9 @@
           "$ref": "#/$defs/node"
         },
         "large": {
+          "$ref": "#/$defs/node"
+        },
+        "extraLarge": {
           "$ref": "#/$defs/node"
         }
       }

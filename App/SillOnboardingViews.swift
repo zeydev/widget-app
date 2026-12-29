@@ -296,6 +296,7 @@ private struct SillOnboardingSizeDiagram: View {
         case .small: (2, 2)
         case .medium, .all: (4, 2)
         case .large: (4, 4)
+        case .extraLarge: (4, 6)
         }
     }
 
@@ -877,7 +878,7 @@ struct SillLiveValues {
             design: design, size: size, weather: weather, health: health,
             web: web, phone: phone, state: state
         )
-        .frame(maxWidth: size == .small ? 170 : size == .medium ? 327 : 240)
+        .frame(maxWidth: size == .small ? 170 : size == .medium ? 327 : size == .large ? 240 : 200)
         .shadow(color: .black.opacity(0.18), radius: 16, x: 0, y: 10)
     }
 }

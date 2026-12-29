@@ -3,9 +3,14 @@ import Foundation
 // MARK: - Size choice
 
 /// What the size picker hands to a new chat. `.all` builds one design with
-/// every size layout so the preview can switch between them.
+/// the three standard layouts so the preview can switch between them.
 public enum WidgetSizeChoice: String, CaseIterable, Identifiable, Sendable {
-    case small, medium, large, all
+    case small, medium, large, extraLarge, all
+
+    /// The choices this iPhone can place.
+    public static var available: [WidgetSizeChoice] {
+        allCases.filter { $0.initialSize.isAvailable }
+    }
 
     public var id: Self { self }
 
@@ -14,13 +19,14 @@ public enum WidgetSizeChoice: String, CaseIterable, Identifiable, Sendable {
     }
 
     public var sizes: [WidgetSize] {
-        self == .all ? WidgetSize.allCases : [initialSize]
+        self == .all ? WidgetSize.standard : [initialSize]
     }
 
     public var initialSize: WidgetSize {
         switch self {
         case .small: .small
         case .large: .large
+        case .extraLarge: .extraLarge
         case .medium, .all: .medium
         }
     }
@@ -535,6 +541,8 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         )
     }
 
+    static let needsNewerIOS = "Extra Large widgets need iOS 27 or later. Update your iPhone, then ask again."
+
     /// The reply to a size request, or nil for any other change.
     static func sizeReply(existing: WidgetDesign, design: WidgetDesign, prompt: String) -> String? {
         let added = WidgetSize.allCases.filter { existing.layouts[$0] == nil && design.layouts[$0] != nil }
@@ -546,7 +554,8 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         var sent = existing
         sent.lockScreen = design.lockScreen
         guard sent == design, let requested = SampleWidgetGeneration.requestedSizes(prompt),
-              requested.allSatisfy({ existing.layouts[$0] != nil }) else { return nil }
+              requested.allSatisfy({ existing.layouts[$0] != nil || !$0.isAvailable }) else { return nil }
+        if requested.contains(where: { existing.layouts[$0] == nil }) { return needsNewerIOS }
         return "Those sizes are already in the preview."
     }
 
@@ -559,7 +568,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
             "answers": chat.answers.map { ["question": $0.question, "answer": $0.answer] },
             "canAsk": true,
             // What this build understands, so an older one never gets it.
-            "supports": ["fonts", "pictures", "art", "renders"],
+            "supports": ["fonts", "pictures", "art", "renders"] + (WidgetSize.extraLarge.isAvailable ? ["extraLarge"] : []),
             "sizes": sizes.map(\.rawValue),
             // "Today" in a request means the user's day, not the server's.
             "timeZone": TimeZone.current.identifier,
@@ -667,7 +676,11 @@ public struct SampleGenerationService: WidgetGenerating {
     ) -> SampleWidgetGeneration.Result? {
         if let existing {
             if let requested = SampleWidgetGeneration.requestedSizes(prompt) {
-                let missing = requested.filter { existing.layout(for: $0) == nil }
+                let absent = requested.filter { existing.layout(for: $0) == nil }
+                let missing = absent.filter(\.isAvailable)
+                if missing.isEmpty, !absent.isEmpty {
+                    return .init(design: existing, reply: LocalBridgeGenerationService.needsNewerIOS)
+                }
                 guard !missing.isEmpty else {
                     return .init(design: existing, reply: "Those sizes are already in the preview.")
                 }

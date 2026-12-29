@@ -26,6 +26,7 @@ import { MAX_RENDER_BODY_BYTES, parseRenderImages } from "../ai/render-images.ts
 import type { createConnectorBridge } from "./connectors.ts";
 import { validate as checkDesign } from "../lang/validator.ts";
 import type { ValidationResult } from "../lang/validator.ts";
+import { WIDGET_SIZES, isWidgetSize } from "../lang/types.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(here, "..");
@@ -35,7 +36,7 @@ const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_PROMPT = 2000;
 const MAX_MODEL = 200;
 
-const SIZE_ORDER: Size[] = ["small", "medium", "large"];
+const SIZE_ORDER: readonly Size[] = WIDGET_SIZES;
 
 // Personal bridge limits. The app posts rendered PNGs back for vision
 // revision and judging, so the body cap is larger than the studio's.
@@ -127,7 +128,7 @@ type ParsedRequest = {
   model: string;
   timeZone?: string;
   canAsk?: boolean;
-  supports: { fonts: boolean; pictures: boolean; art: boolean };
+  supports: { fonts: boolean; pictures: boolean; art: boolean; extraLarge: boolean };
 };
 
 function messageOf(error: unknown): string {
@@ -220,7 +221,7 @@ function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
   }
   const picked = new Set<Size>();
   for (const raw of rawSizes) {
-    if (raw !== "small" && raw !== "medium" && raw !== "large") {
+    if (!isWidgetSize(raw)) {
       throw new Error(`Unknown size "${String(raw)}".`);
     }
     picked.add(raw);
@@ -522,7 +523,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       // Connector data only for requests carrying the bridge token: the
       // bridge listens on the network and connector data is private.
       const connectors = bridge?.connectors;
-      const data = connectors !== undefined && connectors.authorized(req) && !sizeEdit(parsed)
+      const data = connectors !== undefined && connectors.authorized(req) && !sizeEdit({ ...parsed, extraLarge: parsed.supports.extraLarge })
         ? await connectors.dataStep({
           prompt: parsed.prompt,
           current: withoutArt(parsed.current),
@@ -550,6 +551,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         context: data?.context,
         extraCheck: data?.check,
         fonts: parsed.supports.fonts,
+        extraLarge: parsed.supports.extraLarge,
         liveValues: data?.values,
         signal: controller.signal,
         now: startedAt,

@@ -10,7 +10,7 @@ import XCTest
 /// this target only drives the app through it:
 ///
 /// Buttons: `create-widget`, `create-widget-top-empty`, `size-small`,
-/// `size-medium`, `size-large`, `size-all`, `close-size-picker`,
+/// `size-medium`, `size-large`, `size-extraLarge`, `size-all`, `close-size-picker`,
 /// `continue-size`, `send-prompt`, `open-preview`, `save-widget`,
 /// `add-to-home-screen`, `finish-guide`, `edit-widget`,
 /// `delete-widget`, `confirm-delete-widget`, `retry-generation`,
@@ -61,6 +61,8 @@ enum SillID {
     static let sizeSmall = "size-small"
     static let sizeMedium = "size-medium"
     static let sizeLarge = "size-large"
+    /// Only on iOS 27 and later.
+    static let sizeExtraLarge = "size-extraLarge"
     static let continueSize = "continue-size"
     static let widgetPrompt = "widget-prompt"
     static let sendPrompt = "send-prompt"

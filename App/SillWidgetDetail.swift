@@ -479,7 +479,7 @@ struct SillWidgetDetail: View {
     private var preview: some View {
         if let design, design.layout(for: size) != nil {
             SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), web: webSnapshot?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), designID: widget.id, state: widgetState)
-                .frame(maxWidth: size == .small ? 220 : .infinity)
+                .frame(maxWidth: size.tileWidth)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
                 .accessibilityElement(children: design.containsButton ? .contain : .ignore)

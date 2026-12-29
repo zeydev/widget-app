@@ -6,7 +6,7 @@ Rules:
 
 1. Return exactly one JSON object. No prose, no fences, no diff, no patch.
 2. Change only what the request asks for. Keep every untouched field identical: `data`, `bindings`, `palette`, `paletteDark`, and every layout the request does not touch.
-3. Return exactly the Requested sizes. When that list includes new sizes, compose those layouts for their own canvases and preserve every existing layout and shared field. A Home Screen rectangle is medium.
+3. Return exactly the Requested sizes. When that list includes new sizes, compose those layouts for their own canvases and preserve every existing layout and shared field. A Home Screen rectangle is medium. "Extra large" or "full page" is `extraLarge`.
 4. If the request names a color mood (warmer, cooler, darker, lighter), change the palette. Keep the layout structure and geometry.
 5. If the request names type size, change the font sizes that matter. Do not restyle the whole widget.
 6. If the request names corners, change `cornerRadius` where the surface has corners.

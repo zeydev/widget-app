@@ -238,7 +238,7 @@ No glow. No colored shadows. No shadows on text.
 ### Widget studies
 
 - Ten studies: weather, countdown, habits, quote, week, light, moon, focus, now playing, and steps.
-- Sizes: 2x2 (small), 4x2 (medium), 4x4 (large). The preview shapes are square, 2.14:1, and 0.955:1.
+- Sizes: 2x2 (small), 4x2 (medium), 4x4 (large), 4x6 (extra large, iOS 27). The preview shapes are square, 2.14:1, 0.955:1 and 0.613:1.
 - Each widget is a live HTML and CSS render from a spec. The same renderer powers the studies and the chat. Nothing in the studies is a screenshot.
 - Example content is illustrative product content. The page does not present it as a user's Home Screen, an App Store screenshot, or a real usage claim.
 - Each example uses one theme: cool, warm, dark, sage, cobalt, night, mist, paper, or white. The chat can switch a widget between the themes that fit its type.

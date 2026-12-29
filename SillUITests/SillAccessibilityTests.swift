@@ -92,7 +92,7 @@ final class SillAccessibilityTests: XCTestCase {
     /// The size picker defaults to Medium (`@State selection` in
     /// `SillSizePicker`) and adds the `.isSelected` accessibility trait to
     /// the chosen card only. Tapping Small must move that exposure.
-    /// Card identifiers are `size-<rawValue>` for small/medium/large/all.
+    /// Card identifiers are `size-<rawValue>` for small/medium/large/extraLarge/all.
     /// Labels are `"<title>. <subtitle>"` from `SillSizePicker`.
     func testSizePickerExposesSelectedState() {
         let app = sillLaunchApp()

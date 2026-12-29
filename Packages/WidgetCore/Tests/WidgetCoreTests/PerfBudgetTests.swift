@@ -53,9 +53,9 @@ final class PerfBudgetTests: XCTestCase {
     }
 
     /// Largest canvas by reference area (.large, 364x382), derived from the
-    /// sizes instead of hardcoded so a future larger size is picked up.
+    /// sizes the bundled fixtures have. None has an Extra Large layout yet.
     func largestSize() -> WidgetSize {
-        WidgetSize.allCases.max { a, b in
+        WidgetSize.standard.max { a, b in
             a.referenceWidth * a.referenceHeight < b.referenceWidth * b.referenceHeight
         } ?? .large
     }

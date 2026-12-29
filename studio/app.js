@@ -8,10 +8,11 @@ import { buildContext } from "/lang/context.ts";
 import { findingFor } from "/lang/policy.ts";
 import { validate } from "/lang/validator.ts";
 
-const SIZE_ORDER = ["small", "medium", "large"];
-const SIZE_WORD = { small: "Small", medium: "Medium", large: "Large" };
-const CARD_SCALE = { small: 0.95, medium: 0.62, large: 0.62 };
-const CANVAS = { small: { w: 170, h: 170 }, medium: { w: 364, h: 170 }, large: { w: 364, h: 382 } };
+const SIZE_ORDER = ["small", "medium", "large", "extraLarge"];
+const SIZE_WORD = { small: "Small", medium: "Medium", large: "Large", extraLarge: "Extra large" };
+const SIZE_SHORT = { small: "S", medium: "M", large: "L", extraLarge: "XL" };
+const CARD_SCALE = { small: 0.95, medium: 0.62, large: 0.62, extraLarge: 0.62 };
+const CANVAS = { small: { w: 170, h: 170 }, medium: { w: 364, h: 170 }, large: { w: 364, h: 382 }, extraLarge: { w: 364, h: 594 } };
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const style = document.createElement("style");
@@ -174,7 +175,7 @@ sizesEl.addEventListener("click", (event) => {
   if (chip === null) return;
   const key = chip.dataset.size;
   if (key === "all") {
-    setSizes([...SIZE_ORDER]);
+    setSizes(SIZE_ORDER.filter((size) => size !== "extraLarge"));
     return;
   }
   const next = state.sizes.includes(key)
@@ -196,7 +197,7 @@ function renderStageControls(sizes, effectiveSize) {
   stageSizesEl.textContent = "";
   if (sizes.length <= 1) return;
   for (const size of sizes) {
-    const button = element("button", "", SIZE_WORD[size][0]);
+    const button = element("button", "", SIZE_SHORT[size]);
     button.type = "button";
     button.dataset.size = size;
     button.setAttribute("aria-label", SIZE_WORD[size]);
@@ -374,7 +375,7 @@ function createControls(card) {
     segmented.setAttribute("role", "group");
     segmented.setAttribute("aria-label", "Card size");
     for (const size of sizes) {
-      const button = element("button", "", SIZE_WORD[size][0]);
+      const button = element("button", "", SIZE_SHORT[size]);
       button.type = "button";
       button.dataset.size = size;
       button.setAttribute("aria-label", SIZE_WORD[size]);

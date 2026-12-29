@@ -7,6 +7,11 @@ struct SillWidgetBundle: WidgetBundle {
         SillSmallWidget()
         SillMediumWidget()
         SillLargeWidget()
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) {
+            SillExtraLargeWidget()
+        }
+        #endif
         SillRectangularWidget()
         SillCircularWidget()
     }

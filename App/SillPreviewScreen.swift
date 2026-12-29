@@ -64,7 +64,7 @@ struct SillPreviewSizePicker: View {
                 .buttonStyle(PressButtonStyle())
                 .accessibilityLabel("\(item.title) widget size")
                 .accessibilityAddTraits(size == item ? [.isSelected] : [])
-                .accessibilityIdentifier("preview-size-\(item.title.lowercased())")
+                .accessibilityIdentifier("preview-size-\(item.rawValue)")
             }
         }
     }
@@ -212,8 +212,11 @@ struct SillHomeScreenMock: View {
                         .accessibilityHidden(true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                SillHomeIcons(rows: size == .large ? 2 : 4, iconWidth: width * 0.158)
-                    .accessibilityHidden(true)
+                // Extra Large fills the page down to the dock.
+                if size != .extraLarge {
+                    SillHomeIcons(rows: size == .large ? 2 : 4, iconWidth: width * 0.158)
+                        .accessibilityHidden(true)
+                }
                 Spacer(minLength: 0)
                 // The reference frames show plain Search text on the
                 // wallpaper, with no pill behind it.

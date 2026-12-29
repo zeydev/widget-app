@@ -13,17 +13,13 @@
 // designs, plus tracking per character, wrapped greedily by words at the width
 // left by frames, padding, and stack siblings on the reference canvas.
 
-import { LOCK_SCREEN_FOCUS } from "./types.ts";
+import { CANVAS, LOCK_SCREEN_FOCUS, WIDGET_SIZES, isWidgetSize, type WidgetSize } from "./types.ts";
 import { checkArt } from "./art.ts";
 import { buildContext } from "./context.ts";
 import { evaluate, extractInterpolations, interpolate, isTruthy, staticCheckDetailed } from "./expr.ts";
 import type { Ctx, Scope, Value } from "./expr.ts";
 import { FONTS, fontWidth } from "./fonts.ts";
 
-/** Points. The widest estimate runs a little high, so this sits under MIN_TEXT_SIZE. */
-const ART_CANVAS: Record<string, [number, number]> = { small: [170, 170], medium: [364, 170], large: [364, 382] };
-
-const MIN_READABLE = 7.5;
 import { KNOWN_SYMBOL_NAMES } from "./symbols.ts";
 import {
   MAX_BLUR, MAX_CHILDREN, MAX_CORNER_RADIUS, MAX_DATA_ITEMS, MAX_DATA_KEYS,
@@ -73,12 +69,9 @@ function isValidFeedPath(path: string): boolean {
   return segments.every((segment) => /^[A-Za-z_][A-Za-z0-9_]*(?:\[\d*\])*$/.test(segment));
 }
 
-const SIZES = ["small", "medium", "large"] as const;
-const CANVAS: { [k: string]: { w: number; h: number } } = {
-  small: { w: 170, h: 170 },
-  medium: { w: 364, h: 170 },
-  large: { w: 364, h: 382 },
-};
+/** Points. The widest estimate runs a little high, so this sits under MIN_TEXT_SIZE. */
+const MIN_READABLE = 7.5;
+const SIZES = WIDGET_SIZES;
 
 const COMMON_FIELDS = ["padding", "frame", "offset", "rotation", "opacity", "blur", "cornerRadius", "clip", "background", "overlay", "if"];
 const NODE_FIELDS: { [k: string]: string[] } = {
@@ -428,10 +421,9 @@ class Checker {
   checkArt(v: unknown): void {
     if (!isObj(v)) { this.error("art", "schema-wrong-type", "art must be an object with a picture per size."); return; }
     for (const [size, svg] of Object.entries(v)) {
-      const canvas = ART_CANVAS[size];
-      if (canvas === undefined) this.error(`art.${size}`, "schema-unknown-field", `Unknown art size "${size}".`);
+      if (!isWidgetSize(size)) this.error(`art.${size}`, "schema-unknown-field", `Unknown art size "${size}".`);
       else {
-        const faults = checkArt(svg, canvas[0], canvas[1]);
+        const faults = checkArt(svg, CANVAS[size].w, CANVAS[size].h);
         if (faults.length > 0) this.error(`art.${size}`, "art-invalid", faults.slice(0, 5).join(" "));
       }
     }
@@ -888,10 +880,10 @@ class Checker {
       return;
     }
     const keys = Object.keys(v);
-    if (keys.length === 0) this.error("layouts", "schema-bad-value", "layouts needs at least one of small, medium, large.");
+    if (keys.length === 0) this.error("layouts", "schema-bad-value", "layouts needs at least one of small, medium, large, extraLarge.");
     for (const key of keys) {
       if (!(SIZES as readonly string[]).includes(key)) {
-        this.error(`layouts.${key}`, "schema-unknown-field", `Unknown layout size "${key}". Known: small, medium, large.`);
+        this.error(`layouts.${key}`, "schema-unknown-field", `Unknown layout size "${key}". Known: small, medium, large, extraLarge.`);
       }
     }
     for (const size of SIZES) {
@@ -2268,7 +2260,7 @@ class Checker {
     return Math.max(width + insets.l + insets.r, isNum(frame["minWidth"]) ? frame["minWidth"] : 0);
   }
 
-  checkWidth(node: unknown, path: string, size: string): void {
+  checkWidth(node: unknown, path: string, size: WidgetSize): void {
     const { w } = CANVAS[size];
     const needed = this.leastWidth(node);
     if (needed > w + 1) {
@@ -2292,7 +2284,7 @@ class Checker {
     walk(node, path);
   }
 
-  checkHeight(node: unknown, path: string, size: string): void {
+  checkHeight(node: unknown, path: string, size: WidgetSize): void {
     const { w, h } = CANVAS[size];
     const needed = Math.max(this.leastHeight(node, w, this.liveCtx) ?? 0, this.leastHeight(node, w, this.phoneCtx) ?? 0);
     if (needed > h + 1) {

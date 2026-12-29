@@ -103,11 +103,26 @@ public enum WidgetSize: String, Codable, Sendable, Equatable, CaseIterable {
     case small
     case medium
     case large
+    /// The whole Home Screen page, 4 by 6 apps. iOS 27 and later.
+    case extraLarge
+
+    /// What "all sizes" means. Extra Large is only made when asked for by name.
+    public static let standard: [WidgetSize] = [.small, .medium, .large]
+
+    /// Whether this iPhone can place the size and this build has a widget for it.
+    public var isAvailable: Bool {
+        guard self == .extraLarge else { return true }
+        // Xcode 26 has no such widget family. SillExtraLargeWidget uses the same check.
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) { return true }
+        #endif
+        return false
+    }
 
     public var referenceWidth: Double {
         switch self {
         case .small: 170
-        case .medium, .large: 364
+        case .medium, .large, .extraLarge: 364
         }
     }
 
@@ -115,10 +130,11 @@ public enum WidgetSize: String, Codable, Sendable, Equatable, CaseIterable {
         switch self {
         case .small, .medium: 170
         case .large: 382
+        case .extraLarge: 594
         }
     }
 
-    public var title: String { rawValue.capitalized }
+    public var title: String { self == .extraLarge ? "Extra Large" : rawValue.capitalized }
 }
 
 // MARK: - Alignments and small enums

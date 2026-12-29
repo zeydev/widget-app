@@ -81,6 +81,19 @@ final class DesignTests: XCTestCase {
         XCTAssertEqual(WidgetSize.medium.referenceHeight, 170)
         XCTAssertEqual(WidgetSize.large.referenceWidth, 364)
         XCTAssertEqual(WidgetSize.large.referenceHeight, 382)
+        XCTAssertEqual(WidgetSize.extraLarge.referenceWidth, 364)
+        XCTAssertEqual(WidgetSize.extraLarge.referenceHeight, 594)
+    }
+
+    func testExtraLargeLayoutRoundTrips() throws {
+        let json = """
+        {"version":1,"name":"X","layouts":{"extraLarge":{"type":"spacer"}}}
+        """
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8))
+        XCTAssertEqual(Set(design.layouts.keys), [.extraLarge])
+        let again = try JSONDecoder().decode(WidgetDesign.self, from: JSONEncoder().encode(design))
+        XCTAssertEqual(again, design)
+        XCTAssertEqual(WidgetSize.extraLarge.title, "Extra Large")
     }
 
     func designDataWithWeather(_ weather: String) -> Data {

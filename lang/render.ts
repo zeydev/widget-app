@@ -23,15 +23,11 @@ import type { Ctx } from "./expr.ts";
 import { MAX_LIST_ITEMS } from "./limits.ts";
 import { FONTS, fontFace, fontWidth } from "./fonts.ts";
 import { symbolSvg } from "./symbols.ts";
-import type { WidgetSize } from "./types.ts";
+import { CANVAS, type WidgetSize } from "./types.ts";
 
 const DEFAULT_FONT = FONTS["default"].css;
 
-export const CANVAS: Record<WidgetSize, { w: number; h: number }> = {
-  small: { w: 170, h: 170 },
-  medium: { w: 364, h: 170 },
-  large: { w: 364, h: 382 },
-};
+export { CANVAS };
 
 export type RenderOptions = {
   ctx?: Ctx;

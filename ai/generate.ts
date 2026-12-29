@@ -301,6 +301,19 @@ export function sizeEdit(input: { mode: Mode; prompt: string; current?: unknown 
   return { current, original, added, sizes };
 }
 
+/** What a new canvas is for: more room answers more, less room keeps the answer. */
+export function sizeInstruction(edit: NonNullable<ReturnType<typeof sizeEdit>>): string {
+  const had = SIZE_ORDER.filter((size) => size in edit.original).map((size) => SIZE_ORDER.indexOf(size));
+  const bigger = edit.added.filter((size) => SIZE_ORDER.indexOf(size) > Math.max(...had));
+  const smaller = edit.added.filter((size) => SIZE_ORDER.indexOf(size) < Math.min(...had));
+  return [
+    `Add only these new Home Screen layouts: ${edit.added.join(", ")}. Same widget, same visual style: reuse the exact palette, live expressions, image references, button actions and state keys. Existing layouts and shared fields are read-only.`,
+    "Compose each new layout for its own canvas, never an enlarged or shrunk copy of another one.",
+    bigger.length ? `${bigger.join(" and ")} has more room than the widget had, so it says more, not only bigger. Add one or two things this person would want next, from what the design already reads: the rows, days or hours the smaller layout left out, a chart of a list it has, or a figure worked out from its values (how many are left, the percent done, the date it ends). Write it as an expression in the layout. Label every chart mark with the day, hour or name that comes with its value. A plain list of numbers that nothing in the design names stays out: never guess what it measures. For more weather, use the live forecast hours or days, which carry their own times; item.hour is ready-made text, so print it as it is, without dateFormat. Never invent a number, name or time, and never add a line about the data itself, such as how many readings there are. Keep every line the smaller layout shows. Then check the height: lines of text alone leave an empty band. Let the picture of the data (its progress marks, ring, chart or rows) become a large shape that fills the middle, such as tall marks in two rows instead of one thin bar.` : "",
+    smaller.length ? `${smaller.join(" and ")} has less room, so keep the hero and every button, and drop the supporting lines first.` : "",
+  ].filter(Boolean).join(" ");
+}
+
 /** Only real expression identifiers count. Neither a label like "Trip
  * countdown." nor a quoted literal inside an expression reads a binding. */
 function layoutFeatures(root: unknown) {
@@ -879,8 +892,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   }
   const sizes = edit?.sizes ?? normalizeSizes(options.sizes);
   if (edit) {
-    const instruction = "Add only these new Home Screen layouts: " + edit.added.join(", ") +
-      ". Recompose for each canvas in the same visual style. Reuse the exact palette, live expressions, image references, button actions and state keys. Existing layouts and shared fields are read-only.";
+    const instruction = sizeInstruction(edit);
     options = { ...options, context: [options.context, instruction].filter(Boolean).join("\n\n") };
   }
   const now = options.now ?? new Date();

@@ -1,6 +1,6 @@
 // Generation core tests. No network.
 
-import { sizeEdit } from "./generate.ts";
+import { sizeEdit, sizeInstruction } from "./generate.ts";
 import { tableRows } from "./web/tools.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -82,6 +82,16 @@ test("size phrases target only missing Home Screen layouts", () => {
   for (const prompt of ["add a small icon", "make the font medium", "make the title large", "make the large version warmer", "rename it Large", "darken the background across all sizes", "add a rectangle behind the date", "change all three colors", "add a lock screen rectangle", "inline small", "add a medium control widget"]) {
     assert.equal(targets(prompt), undefined, prompt);
   }
+});
+
+test("a bigger layout is asked for more content, a smaller one for less", () => {
+  const ask = (prompt: string, ...had: string[]) =>
+    sizeInstruction(sizeEdit({ mode: "edit", prompt, current: { layouts: Object.fromEntries(had.map(size => [size, {}])) } })!);
+  assert.match(ask("Add a large version", "medium"), /large has more room/);
+  assert.doesNotMatch(ask("Add a large version", "medium"), /less room/);
+  assert.match(ask("Add a small version", "medium"), /small has less room/);
+  assert.doesNotMatch(ask("Add a small version", "medium"), /more room/);
+  assert.doesNotMatch(ask("Add a medium version", "small", "large"), /more room|less room/);
 });
 
 test("rectangle merges only medium, including streaming and review, with the saved fields untouched", async () => {

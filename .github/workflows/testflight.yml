@@ -10,6 +10,10 @@ on:
         # leave out the Extra Large widget.
         options: [xcode-27, macos-26, macos-15, macos-26-intel, macos-15-intel]
         default: xcode-27
+      upload:
+        description: Send the build to TestFlight. Turn off to only compile and sign.
+        type: boolean
+        default: true
 
 # One group per kind of Mac, so a build can wait for several at once. Whoever
 # starts them cancels the rest when the first one gets a machine.
@@ -390,6 +394,7 @@ jobs:
           exit "$fail"
 
       - name: Upload to App Store Connect
+        if: inputs.upload
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

@@ -5,16 +5,24 @@ import Foundation
 /// What the size picker hands to a new chat. `.all` builds one design with
 /// every size layout so the preview can switch between them.
 public enum WidgetSizeChoice: String, CaseIterable, Identifiable, Sendable {
-    case small, medium, large, all
+    case small, medium, large, all, lockScreen
 
     public var id: Self { self }
 
     public var title: String {
-        self == .all ? "All three" : initialSize.title
+        switch self {
+        case .all: "All three"
+        case .lockScreen: "Lock Screen"
+        case .small, .medium, .large: initialSize.title
+        }
     }
 
     public var sizes: [WidgetSize] {
-        self == .all ? WidgetSize.allCases : [initialSize]
+        switch self {
+        case .all: WidgetSize.home
+        case .lockScreen: WidgetSize.lockScreen
+        case .small, .medium, .large: [initialSize]
+        }
     }
 
     public var initialSize: WidgetSize {
@@ -22,6 +30,7 @@ public enum WidgetSizeChoice: String, CaseIterable, Identifiable, Sendable {
         case .small: .small
         case .large: .large
         case .medium, .all: .medium
+        case .lockScreen: .rectangular
         }
     }
 }
@@ -192,9 +201,11 @@ public struct WidgetChatState {
         return turn
     }
 
+    /// Answers a plain Lock Screen choice at once and for free. False sends the
+    /// message on. With `canDesign` everything but a plain choice goes to Sill.
     @discardableResult
-    public mutating func applyLockScreenEdit(_ prompt: String) -> Bool {
-        guard !isGenerating, let result = design?.lockScreenEdit(prompt),
+    public mutating func applyLockScreenEdit(_ prompt: String, canDesign: Bool = false) -> Bool {
+        guard !isGenerating, let result = design?.lockScreenEdit(prompt, canDesign: canDesign),
               let turn = send(prompt) else { return false }
         turns[turns.count - 1].isLockScreenEdit = true
         begin(turn)
@@ -538,6 +549,10 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
     /// The reply to a size request, or nil for any other change.
     static func sizeReply(existing: WidgetDesign, design: WidgetDesign, prompt: String) -> String? {
         let added = WidgetSize.allCases.filter { existing.layouts[$0] == nil && design.layouts[$0] != nil }
+        if !added.isEmpty, added.allSatisfy(\.isLockScreen) {
+            let shapes = added.count == 2 ? "both Lock Screen shapes" : "the \(added[0].rawValue) Lock Screen shape"
+            return "I designed \(shapes). Open the preview to see how it looks."
+        }
         if !added.isEmpty {
             return "I added \(added.map(\.title).joined(separator: " and ")). Open the preview to switch sizes."
         }
@@ -559,7 +574,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
             "answers": chat.answers.map { ["question": $0.question, "answer": $0.answer] },
             "canAsk": true,
             // What this build understands, so an older one never gets it.
-            "supports": ["fonts", "pictures", "art", "renders"],
+            "supports": ["fonts", "pictures", "art", "renders", "lockScreen"],
             "sizes": sizes.map(\.rawValue),
             // "Today" in a request means the user's day, not the server's.
             "timeZone": TimeZone.current.identifier,
@@ -687,8 +702,11 @@ public struct SampleGenerationService: WidgetGenerating {
         guard let sample = sampleProvider(SampleWidgetGeneration.sampleKind(for: prompt)) else {
             return nil
         }
+        // ponytail: the samples have no Lock Screen layouts, so the Lock Screen
+        // shows the main value of the Home Screen one. Live builds design it.
+        let home = sizes.filter { !$0.isLockScreen }
         return SampleWidgetGeneration.build(
-            prompt: prompt, sample: sample, sizes: sizes, now: now, calendar: calendar
+            prompt: prompt, sample: sample, sizes: home.isEmpty ? [.medium] : home, now: now, calendar: calendar
         )
     }
 }

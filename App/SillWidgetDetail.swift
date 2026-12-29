@@ -25,6 +25,8 @@ struct SillWidgetDetail: View {
     let onEdit: (WidgetSize) -> Void
     let onPreview: (WidgetSize) -> Void
     let onGuide: (WidgetSize) -> Void
+    /// Opens the chat, and asks for a Lock Screen version if there is none.
+    let onLockScreen: () -> Void
     let onDelete: () -> Void
     let onDuplicate: () -> Void
     let onRename: (String) -> Void
@@ -256,7 +258,10 @@ struct SillWidgetDetail: View {
 
     private var availableSizes: [WidgetSize] {
         guard let design else { return [] }
-        return SillWidgetSizes.available(in: design)
+        // The Lock Screen has its own section below.
+        let sizes = SillWidgetSizes.available(in: design)
+        let home = sizes.filter { !$0.isLockScreen }
+        return home.isEmpty ? sizes : home
     }
 
     private var size: WidgetSize {
@@ -528,14 +533,40 @@ struct SillWidgetDetail: View {
                 HStack(spacing: 20) {
                     ForEach(families, id: \.rawValue) { family in
                         view.lockScreen(family)
-                            .frame(width: family == .circular ? 62 : 158, height: 62)
+                            .frame(width: family.size.referenceWidth, height: family.size.referenceHeight)
                             .accessibilityElement(children: .contain)
                             .accessibilityLabel(Text("\(family.rawValue) Lock Screen preview"))
                     }
                 }
+                .foregroundStyle(.white)
+                .environment(\.colorScheme, .dark)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .background(theme.surface, in: RoundedRectangle(cornerRadius: 18))
+                .padding(.vertical, 24)
+                .background(LockScreenWallpaper(.dark))
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                if !design.hasLockScreenLayout {
+                    Text("This is the automatic version: the main value of your widget. Sill can design one for these shapes instead. It counts as one change.")
+                        .font(theme.body(size: 14))
+                        .foregroundStyle(theme.textMuted)
+                }
+            }
+            VStack(spacing: 0) {
+                actionRow(
+                    symbol: design.hasLockScreenLayout ? "bubble.left" : "wand.and.stars",
+                    title: design.hasLockScreenLayout ? "Change the Lock Screen version" : "Make a Lock Screen version",
+                    identifier: "make-lock-screen", action: onLockScreen
+                )
+                if let family = families.first {
+                    divider
+                    actionRow(
+                        symbol: "lock.iphone", title: "Add to Lock Screen", identifier: "add-to-lock-screen"
+                    ) { onGuide(family.size) }
+                }
+            }
+            .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(theme.rule, lineWidth: 1)
             }
         }
         .foregroundStyle(theme.text)
@@ -544,7 +575,7 @@ struct SillWidgetDetail: View {
     private var sizePicker: some View {
         Picker("Widget size", selection: sizeBinding) {
             ForEach(availableSizes, id: \.rawValue) { available in
-                Text(available.title).tag(available as WidgetSize?)
+                Text(SillWidgetSizes.pickerTitle(available)).tag(available as WidgetSize?)
             }
         }
         .pickerStyle(.segmented)
@@ -578,15 +609,17 @@ struct SillWidgetDetail: View {
             divider
             actionRow(
                 symbol: "iphone",
-                title: "Preview on Home Screen",
+                title: size.isLockScreen ? "Preview on Lock Screen" : "Preview on Home Screen",
                 identifier: "open-preview"
             ) { onPreview(size) }
-            divider
-            actionRow(
-                symbol: "plus.app",
-                title: "Add to Home Screen",
-                identifier: "add-to-home-screen"
-            ) { onGuide(size) }
+            if !size.isLockScreen {
+                divider
+                actionRow(
+                    symbol: "plus.app",
+                    title: "Add to Home Screen",
+                    identifier: "add-to-home-screen"
+                ) { onGuide(size) }
+            }
             if design?.containsButton == true {
                 divider
                 actionRow(

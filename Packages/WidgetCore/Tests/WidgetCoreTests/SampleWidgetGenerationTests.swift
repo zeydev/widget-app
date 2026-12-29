@@ -12,10 +12,10 @@ final class SampleWidgetGenerationTests: XCTestCase {
             prompt: prompt, sample: sample, sizes: [.large], now: now, calendar: calendar
         ))
         let all = try XCTUnwrap(SampleWidgetGeneration.build(
-            prompt: prompt, sample: sample, sizes: WidgetSize.allCases, now: now, calendar: calendar
+            prompt: prompt, sample: sample, sizes: WidgetSize.home, now: now, calendar: calendar
         ))
         XCTAssertEqual(Set(single.design.layouts.keys), [.large])
-        XCTAssertEqual(Set(all.design.layouts.keys), Set(WidgetSize.allCases))
+        XCTAssertEqual(Set(all.design.layouts.keys), Set(WidgetSize.home))
         XCTAssertEqual(single.design.layout(for: .large), all.design.layout(for: .large))
         XCTAssertEqual(single.design, try JSONDecoder().decode(
             WidgetDesign.self, from: JSONEncoder().encode(single.design)

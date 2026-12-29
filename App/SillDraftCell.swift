@@ -92,7 +92,10 @@ struct SillDraftCell: View {
                     RoundedRectangle(cornerRadius: 22, style: .continuous)
                         .strokeBorder(theme.rule, lineWidth: 1)
                 }
-                .aspectRatio(draft.size.referenceWidth / draft.size.referenceHeight, contentMode: .fit)
+                .aspectRatio(
+                    draft.size.isLockScreen ? 364.0 / 170 : draft.size.referenceWidth / draft.size.referenceHeight,
+                    contentMode: .fit
+                )
         }
     }
 

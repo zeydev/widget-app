@@ -104,7 +104,7 @@ struct WidgetDetailScreen: View {
             VStack(alignment: .leading, spacing: 20) {
                 status
                 if let design {
-                    ForEach(WidgetSize.allCases, id: \.rawValue) { size in
+                    ForEach(WidgetSize.home, id: \.rawValue) { size in
                         if design.layout(for: size) != nil {
                             sizePreview(design: design, size: size)
                         }

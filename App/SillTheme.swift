@@ -258,6 +258,37 @@ struct SillWidgetTile: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
+        if size.isLockScreen { lockScreen } else { homeScreen }
+    }
+
+    /// The Lock Screen shapes the design brings, on a wallpaper the size of a
+    /// medium widget, so they keep their real proportions.
+    private var lockScreen: some View {
+        GeometryReader { proxy in
+            let scale = proxy.size.width / CGFloat(WidgetSize.medium.referenceWidth)
+            let card = RoundedRectangle(cornerRadius: 22 * scale, style: .continuous)
+            let widget = WidgetView(design: design, size: size, weather: weather, health: health, web: web, phone: phone, colorScheme: .dark, designID: designID, state: state)
+            HStack(spacing: 20 * scale) {
+                ForEach(LockScreenFamily.allCases.filter { design.layout(for: $0.size) != nil }, id: \.rawValue) { family in
+                    widget.lockScreen(family)
+                        .frame(
+                            width: CGFloat(family.size.referenceWidth) * scale,
+                            height: CGFloat(family.size.referenceHeight) * scale
+                        )
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(LockScreenWallpaper((appearance ?? colorScheme) == .dark ? .dark : .light))
+            .clipShape(card)
+            .overlay { if showsChrome { card.stroke(theme.rule, lineWidth: 0.5) } }
+        }
+        .aspectRatio(
+            CGFloat(WidgetSize.medium.referenceWidth) / CGFloat(WidgetSize.medium.referenceHeight), contentMode: .fit
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    private var homeScreen: some View {
         GeometryReader { proxy in
             let radius = 22 * proxy.size.width / CGFloat(size.referenceWidth)
             WidgetView(design: design, size: size, weather: weather, health: health, web: web, phone: phone, colorScheme: appearance ?? colorScheme, imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID), designID: designID, state: state)

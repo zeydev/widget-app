@@ -10,26 +10,30 @@ struct SillPreviewSizePicker: View {
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var textSize
 
-    private var sizes: [WidgetSize] { WidgetSize.allCases.filter { design.layout(for: $0) != nil } }
+    private var sizes: [WidgetSize] { SillWidgetSizes.available(in: design) }
+    /// Either Lock Screen shape selects the one Lock Screen choice.
+    private var selection: Binding<WidgetSize> {
+        Binding(get: { size.isLockScreen ? sizes.last ?? size : size }, set: { size = $0 })
+    }
 
     var body: some View {
         if sizes.count > 1 {
             if textSize.isAccessibilitySize {
                 sizeOptionButtons
             } else if textSize >= .xxLarge {
-                Picker("Widget size", selection: $size) { sizeOptions }
+                Picker("Widget size", selection: selection) { sizeOptions }
                     .pickerStyle(.menu)
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("preview-size-menu")
             } else {
-                Picker("Widget size", selection: $size) { sizeOptions }
+                Picker("Widget size", selection: selection) { sizeOptions }
                     .pickerStyle(.segmented)
             }
         }
     }
 
     private var sizeOptions: some View {
-        ForEach(sizes, id: \.self) { item in Text(item.title).tag(item) }
+        ForEach(sizes, id: \.self) { item in Text(SillWidgetSizes.pickerTitle(item)).tag(item) }
     }
 
     /// Segmented and menu pickers crowd out or vanish at accessibility
@@ -39,9 +43,9 @@ struct SillPreviewSizePicker: View {
             ForEach(sizes, id: \.self) { item in
                 Button { size = item } label: {
                     HStack(spacing: 8) {
-                        Text(item.title)
+                        Text(SillWidgetSizes.pickerTitle(item))
                         Spacer(minLength: 8)
-                        if size == item {
+                        if selection.wrappedValue == item {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(theme.accent)
@@ -169,13 +173,16 @@ struct SillPreviewScreen: View {
     }
 
     private var saveButton: some View {
-        SillPrimaryButton(title: actionTitle) { action(size) }
+        SillPrimaryButton(
+            title: size.isLockScreen && actionTitle == "Add to Home Screen" ? "Add to Lock Screen" : actionTitle
+        ) { action(size) }
             .disabled(!actionEnabled)
             .accessibilityIdentifier(actionTitle == "Save widget" ? "save-widget" : "add-to-home-screen")
     }
 }
 
-/// An illustration of the Home Screen. The widget inside it uses the same
+/// An illustration of the Home Screen, or of the Lock Screen for its two
+/// shapes. The widget inside it uses the same
 /// renderer as the installed widget. Shared with onboarding's preview step.
 struct SillHomeScreenMock: View {
     let design: WidgetDesign
@@ -199,6 +206,7 @@ struct SillHomeScreenMock: View {
             let width = outerWidth * 0.8941
             let inset = width * 0.056
             ZStack(alignment: .topLeading) {
+            Group { if size.isLockScreen { lockScreen(width: width) } else {
             VStack(spacing: width * 0.035) {
                 statusBar(width: width)
                     .padding(.horizontal, -inset)
@@ -230,6 +238,7 @@ struct SillHomeScreenMock: View {
                     .sillGlass(in: RoundedRectangle(cornerRadius: width * 0.11, style: .continuous), clear: true)
                     .accessibilityHidden(true)
             }
+            } }
             .padding(.horizontal, inset)
             .padding(.top, width * 0.035)
             .padding(.bottom, width * 0.03)
@@ -261,6 +270,38 @@ struct SillHomeScreenMock: View {
         // system appearance.
         .environment(\.colorScheme, isDark ? .dark : .light)
         .accessibilityElement(children: .contain)
+    }
+
+    /// The clock with the widgets under it, at the size they have on an iPhone.
+    private func lockScreen(width: CGFloat) -> some View {
+        let point = width / 393
+        let widget = WidgetView(
+            design: design, size: size, weather: weather, health: health, web: web, phone: phone,
+            colorScheme: .dark, state: state
+        )
+        return VStack(spacing: 0) {
+            Text(Date.now, format: .dateTime.weekday(.wide).month(.wide).day())
+                .font(.system(size: 21 * point, weight: .semibold))
+                .padding(.top, 62 * point)
+                .accessibilityHidden(true)
+            Text("9:41")
+                .font(.system(size: 96 * point, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .accessibilityHidden(true)
+            HStack(spacing: 14 * point) {
+                ForEach(LockScreenFamily.allCases.filter { design.supports($0) }, id: \.rawValue) { family in
+                    widget.lockScreen(family)
+                        .frame(
+                            width: family.size.referenceWidth * point,
+                            height: family.size.referenceHeight * point
+                        )
+                }
+            }
+            .padding(.top, 6 * point)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity)
     }
 
     /// The Apple wallpaper artwork from the Doop kit, bundled in

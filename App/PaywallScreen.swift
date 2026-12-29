@@ -274,7 +274,7 @@ struct PaywallScreen: View {
     private func heroTile(_ hero: Hero, isLarge: Bool) -> some View {
         let width: CGFloat = switch hero.size {
         case .small: isLarge ? 190 : 156
-        case .medium: isLarge ? 345 : 364
+        case .medium, .rectangular, .circular: isLarge ? 345 : 364
         // The same height as small, so every size keeps room for three lines.
         case .large: isLarge ? 182 : 149
         }
@@ -290,7 +290,7 @@ struct PaywallScreen: View {
                 GeometryReader { proxy in
                     let width = proxy.size.width
                     let height = proxy.size.height
-                    let radius = 22 * width / CGFloat(hero.size.referenceWidth)
+                    let radius = 22 * width / CGFloat(hero.size.isLockScreen ? 364 : hero.size.referenceWidth)
                     ZStack {
                         RoundedRectangle(cornerRadius: radius + 2.5, style: .continuous)
                             .stroke(Color.white.opacity(0.035), lineWidth: 5)

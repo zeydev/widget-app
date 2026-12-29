@@ -31,8 +31,9 @@ extension WidgetDesign {
         let groundBackground: Fill? =
             (palette?["ground"] != nil || paletteDark?["ground"] != nil)
             ? .color("ground") : nil
-        copy.layouts = layouts.mapValues {
-            $0.featuringPhoto(assetID: assetID, groundBackground: groundBackground)
+        // iOS would draw a photo as a white block on the Lock Screen.
+        for (size, root) in layouts where !size.isLockScreen {
+            copy.layouts[size] = root.featuringPhoto(assetID: assetID, groundBackground: groundBackground)
         }
         return copy
     }

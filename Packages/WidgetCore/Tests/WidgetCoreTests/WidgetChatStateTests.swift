@@ -4,7 +4,10 @@ import XCTest
 
 final class WidgetChatStateTests: XCTestCase {
     func testSizeChoiceSizing() {
-        XCTAssertEqual(WidgetSizeChoice.all.sizes, WidgetSize.allCases)
+        XCTAssertEqual(WidgetSizeChoice.all.sizes, [.small, .medium, .large])
+        XCTAssertEqual(WidgetSizeChoice.lockScreen.sizes, [.rectangular, .circular])
+        XCTAssertEqual(WidgetSizeChoice.lockScreen.initialSize, .rectangular)
+        XCTAssertEqual(WidgetSizeChoice.lockScreen.title, "Lock Screen")
         XCTAssertEqual(WidgetSizeChoice.all.initialSize, .medium)
         XCTAssertEqual(WidgetSizeChoice.all.title, "All three")
         XCTAssertEqual(WidgetSizeChoice.medium.title, "Medium")

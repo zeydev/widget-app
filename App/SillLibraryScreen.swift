@@ -357,11 +357,19 @@ enum SillWidgetSizes {
     static func preferred(in design: WidgetDesign) -> WidgetSize {
         if design.layout(for: .medium) != nil { return .medium }
         if design.layout(for: .small) != nil { return .small }
-        return .large
+        return WidgetSize.allCases.last { design.layout(for: $0) != nil && !$0.isLockScreen }
+            ?? WidgetSize.lockScreen.first { design.layout(for: $0) != nil } ?? .large
     }
 
+    /// What a size picker offers. The two Lock Screen shapes are always shown
+    /// together, so they count as one.
     static func available(in design: WidgetDesign) -> [WidgetSize] {
-        WidgetSize.allCases.filter { design.layout(for: $0) != nil }
+        let shape = WidgetSize.lockScreen.first { design.layout(for: $0) != nil }
+        return WidgetSize.home.filter { design.layout(for: $0) != nil } + (shape.map { [$0] } ?? [])
+    }
+
+    static func pickerTitle(_ size: WidgetSize) -> String {
+        size.isLockScreen ? "Lock Screen" : size.title
     }
 }
 
@@ -460,7 +468,7 @@ private struct FlowLayout: Layout {
 }
 
 #Preview("Size picker") {
-    SillSizePicker(onContinue: { _ in })
+    SillSizePicker(onContinue: { _, _ in })
 }
 
 #Preview("Widget detail") {
@@ -472,6 +480,7 @@ private struct FlowLayout: Layout {
             onEdit: { _ in },
             onPreview: { _ in },
             onGuide: { _ in },
+            onLockScreen: {},
             onDelete: {},
             onDuplicate: {},
             onRename: { _ in },

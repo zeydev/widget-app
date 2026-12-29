@@ -155,7 +155,7 @@ struct SillSizePicker: View {
                     .frame(width: 42, height: 24)
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(fill)
-                    .frame(width: 28, height: 42)
+                    .frame(width: 42, height: 42)
             }
         }
         // ponytail: blue fill on the selected card's shape mirrors the mock.

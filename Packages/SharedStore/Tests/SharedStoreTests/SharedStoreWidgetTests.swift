@@ -34,6 +34,21 @@ final class SharedStoreWidgetTests: XCTestCase {
 
     private let now = Date(timeIntervalSince1970: 1_700_000_000)
 
+    func testATapReloadsOnlyKindsShowingTheSameDesign() {
+        let water = [
+            WidgetBridge.Placed(kind: "Small", designID: "water"),
+            WidgetBridge.Placed(kind: "Large", designID: "weather"),
+            WidgetBridge.Placed(kind: "Circular", designID: nil),
+        ]
+        XCTAssertEqual(WidgetBridge.kindsToReload("water", placed: water), [], "Placed once: iOS redraws it.")
+        let both = water + [
+            WidgetBridge.Placed(kind: "Medium", designID: "water"),
+            WidgetBridge.Placed(kind: "Medium", designID: "water"),
+        ]
+        XCTAssertEqual(WidgetBridge.kindsToReload("water", placed: both), ["Medium", "Small"])
+        XCTAssertEqual(WidgetBridge.kindsToReload("gone", placed: both), [])
+    }
+
     private func designJSON(name: String) -> Data {
         Data("""
         {"version":1,"name":"\(name)","layouts":{"small":{"type":"spacer"}}}

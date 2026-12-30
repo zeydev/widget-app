@@ -902,7 +902,7 @@ struct SillRootScreen: View {
     private func finishInstall() {
         guard returnToLibrary else { return }
         returnToLibrary = false
-        if let id = session?.widgetID {
+        if let id = session?.widgetID, widgets.contains(where: { $0.id == id }) {
             path = [.detail(id)]
         } else {
             path = []

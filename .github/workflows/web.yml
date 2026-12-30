@@ -97,4 +97,4 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - run: scripts/test-chat-logic-linux.sh
+      - run: bash scripts/test-chat-logic-linux.sh

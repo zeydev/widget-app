@@ -154,10 +154,15 @@ struct SillChatScreen: View {
             return []
         }
         if session.design != nil {
-            return (session.canUndo ? [Self.undoStarter] : []) + Self.editStarters
+            return (session.canUndo ? [Self.undoStarter] : []) + unlessTyped(Self.editStarters)
         }
-        if session.turns.isEmpty { return Self.createStarters }
+        if session.turns.isEmpty { return unlessTyped(Self.createStarters) }
         return []
+    }
+
+    /// A starter fills the message box, so it must not replace the person's own words.
+    private func unlessTyped(_ starters: [String]) -> [String] {
+        session.hasTyped && !starters.contains(session.prompt) ? [] : starters
     }
 
     private var buildingStatusText: String {
@@ -195,6 +200,7 @@ struct SillChatScreen: View {
             photoLoadGeneration += 1
             let generation = photoLoadGeneration
             photoLoadTask?.cancel()
+            session.isPhotoLoading = true
             // @MainActor keeps the generation checks and the state writes
             // below atomic against removeAttachment() on the main actor.
             // The downsample itself runs detached: it is the expensive
@@ -214,12 +220,17 @@ struct SillChatScreen: View {
                 // Clear the selection when the load completes so picking
                 // the same asset again fires this handler again.
                 photoItem = nil
-                photoLoadTask = nil
-                guard let data, !data.isEmpty else { return }
+                guard let data, !data.isEmpty else {
+                    photoLoadTask = nil
+                    session.isPhotoLoading = false
+                    return
+                }
                 let jpeg = await Task.detached(priority: .userInitiated) {
                     PhotoEncoding.downsampledJPEG(from: data)
                 }.value
                 guard generation == photoLoadGeneration, !Task.isCancelled else { return }
+                photoLoadTask = nil
+                session.isPhotoLoading = false
                 session.attach(name: "Photo", jpeg: jpeg)
             }
         }
@@ -246,6 +257,16 @@ struct SillChatScreen: View {
                     PhotoEncoding.downsampledJPEG(from: data)
                 }
             }
+        }
+        .alert("Replace what you typed?", isPresented: $session.isAskingToReplace) {
+            Button("Replace", role: .destructive) {
+                cancelPhotoLoad()
+                session.editFailedPrompt(replacing: true)
+                DispatchQueue.main.async { composerFocused = true }
+            }
+            Button("Keep what I typed", role: .cancel) {}
+        } message: {
+            Text("Editing the earlier sentence removes the message or photo you haven't sent.")
         }
         .alert("Camera is not available", isPresented: $cameraUnavailable) {
             Button("OK", role: .cancel) {}
@@ -547,8 +568,7 @@ struct SillChatScreen: View {
             ForEach(question.options, id: \.self) { option in
                 Button {
                     composerFocused = false
-                    session.prompt = option
-                    session.send()
+                    session.sendTapped(option)
                 } label: {
                     Text(option)
                         .font(theme.body(size: 17).weight(.medium))
@@ -827,7 +847,7 @@ struct SillChatScreen: View {
 
         Button {
             session.editFailedPrompt()
-            DispatchQueue.main.async { composerFocused = true }
+            if !session.isAskingToReplace { DispatchQueue.main.async { composerFocused = true } }
         } label: {
             Text("Edit sentence")
                 .font(theme.body(size: 15).weight(.medium))
@@ -904,10 +924,12 @@ struct SillChatScreen: View {
         photoLoadGeneration += 1
         let generation = photoLoadGeneration
         photoLoadTask?.cancel()
+        session.isPhotoLoading = true
         photoLoadTask = Task { @MainActor in
             let jpeg = await Task.detached(priority: .userInitiated) { downsample() }.value
             guard generation == photoLoadGeneration, !Task.isCancelled else { return }
             photoLoadTask = nil
+            session.isPhotoLoading = false
             session.attach(name: name, jpeg: jpeg)
         }
     }
@@ -919,6 +941,7 @@ struct SillChatScreen: View {
         photoLoadGeneration += 1
         photoLoadTask?.cancel()
         photoLoadTask = nil
+        session.isPhotoLoading = false
         photoItem = nil
     }
 
@@ -968,10 +991,10 @@ struct SillChatScreen: View {
             HStack(spacing: 8) {
                 ForEach(suggestions, id: \.self) { suggestion in
                     Button {
-                        session.prompt = suggestion
                         if suggestion == Self.undoStarter {
-                            session.send()
+                            session.sendTapped(suggestion)
                         } else {
+                            session.prompt = suggestion
                             composerFocused = true
                         }
                     } label: {

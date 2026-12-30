@@ -54,6 +54,7 @@ import XCTest
 ///   `UserDefaults` keys in `TemplateApp` so gate flows start fresh.
 /// - `-sill-ui-fail-once` makes the first generation fail; Retry succeeds.
 /// - `-sill-ui-slow-generation` holds the loading state for about 3 seconds.
+/// - `-sill-ui-hold-generation` keeps a build running until it is stopped.
 /// - `-sill-ui-fail-load` makes the library unreadable until Try again.
 /// - `-sill-ui-onboarding` shows first-run onboarding instead of the library
 ///   for that launch. Other UI tests keep landing straight on the library.

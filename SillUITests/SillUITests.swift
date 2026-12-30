@@ -265,6 +265,58 @@ final class SillUITests: XCTestCase {
         XCTAssertEqual(sent.count, 1, "The message must not appear twice")
     }
 
+    /// A follow-up typed during a build survives a force quit next to the
+    /// interrupted sentence, and Edit sentence asks before replacing it.
+    func testEditSentenceAfterRelaunchAsksBeforeReplacingAFollowUp() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-hold-generation"])
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "a quiet evening countdown")
+        sillWaitFor(app, SillID.generationLoading)
+        sillElement(app, SillID.widgetPrompt).tap()
+        sillElement(app, SillID.widgetPrompt).typeText("make it darker")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.terminate()
+
+        let relaunched = sillLaunchApp(keepLibrary: true)
+        sillTap(relaunched, SillID.resumeDraft)
+        sillWaitFor(relaunched, SillID.generationError)
+        let prompt = sillElement(relaunched, SillID.widgetPrompt)
+        XCTAssertEqual(prompt.value as? String, "make it darker")
+
+        sillWaitForButton(relaunched, "Edit sentence").tap()
+        sillWaitForButton(relaunched, "Keep what I typed").tap()
+        XCTAssertEqual(prompt.value as? String, "make it darker")
+        sillWaitFor(relaunched, SillID.generationError)
+
+        sillWaitForButton(relaunched, "Edit sentence").tap()
+        sillWaitForButton(relaunched, "Replace").tap()
+        sillWaitGone(relaunched, SillID.generationError)
+        XCTAssertEqual(prompt.value as? String, "a quiet evening countdown")
+    }
+
+    /// Stop works at once. A follow-up stays in the message box, and the
+    /// stopped sentence stays in the chat. With an empty box it goes back there.
+    func testStopKeepsAFollowUpAndTheStoppedSentence() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-hold-generation"])
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "a quiet evening countdown")
+        sillWaitFor(app, SillID.generationLoading)
+        let prompt = sillElement(app, SillID.widgetPrompt)
+        sillWaitForButton(app, "Stop generating").tap()
+        sillWaitGone(app, SillID.generationLoading)
+        XCTAssertEqual(prompt.value as? String, "a quiet evening countdown")
+
+        sillTap(app, SillID.sendPrompt)
+        sillWaitFor(app, SillID.generationLoading)
+        prompt.tap()
+        prompt.typeText("make it darker")
+        sillWaitForButton(app, "Stop generating").tap()
+        sillWaitFor(app, SillID.generationError)
+        XCTAssertEqual(prompt.value as? String, "make it darker")
+        XCTAssertTrue(app.staticTexts["a quiet evening countdown"].exists)
+    }
+
     /// Saving ends the chat, so a sentence that was not sent is never dropped
     /// without asking. The preview and the chat both ask.
     func testSaveAsksBeforeDroppingAnUnsentSentence() {

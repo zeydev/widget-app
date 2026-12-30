@@ -88,12 +88,14 @@ public struct TrialPeriod: Equatable, Sendable {
 /// Reminder timing for a trial whose end date came from the active entitlement.
 public enum TrialReminder {
     public static let leadDays = 2
+    /// Closer to expiry than this, no reminder can be set.
+    public static let minimumLead: TimeInterval = 60
 
     /// The suggested reminder instant. Prefers two days before expiry, then
     /// one day before for short trials, then a short lead before expiry. Nil
     /// when the trial has already expired or is about to.
     public static func date(before expiry: Date, now: Date, calendar: Calendar = .current) -> Date? {
-        guard expiry.timeIntervalSince(now) > 60 else { return nil }
+        guard expiry.timeIntervalSince(now) > minimumLead else { return nil }
         let candidates: [Date?] = [
             calendar.date(byAdding: .day, value: -leadDays, to: expiry),
             calendar.date(byAdding: .day, value: -1, to: expiry),
@@ -102,7 +104,7 @@ public enum TrialReminder {
         if let preferred = candidates.compactMap({ $0 }).first(where: { $0 > now }) {
             return preferred
         }
-        let fallback = now.addingTimeInterval(60)
+        let fallback = now.addingTimeInterval(minimumLead)
         return fallback < expiry ? fallback : nil
     }
 

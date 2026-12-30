@@ -57,7 +57,7 @@ public final class TrialReminderCoordinator {
     private static let choiceKey = "sill.trial-reminder.choice.v1"
     private static let recordKey = "sill.trial-reminder.record.v1"
     private static let removalKey = "sill.trial-reminder.removal-pending.v1"
-    private static let sentKey = "sill.trial-reminder.sent-trial-end.v1"
+    private static let sentKey = "sill.trial-reminder.sent-trial-ends.v1"
 
     public init(
         id: String, scheduler: any TrialReminderScheduling,
@@ -68,6 +68,14 @@ public final class TrialReminderCoordinator {
         self.defaults = defaults
         self.now = now
         choice = defaults.string(forKey: Self.choiceKey).flatMap(Choice.init(rawValue:)) ?? .undecided
+    }
+
+    /// Whether to show the choice. Turning it off stays possible while the plan
+    /// is unknown. Turning it on is offered only while a reminder can be set.
+    public func showsChoice(for state: PlanState) -> Bool {
+        if choice == .on { return state == .unknown || state.remindableTrialEnd != nil }
+        guard let end = state.remindableTrialEnd else { return false }
+        return TrialReminder.date(before: end, now: now()) != nil
     }
 
     /// Stores what the person chose, then applies it. Turning it on needs a
@@ -119,8 +127,9 @@ public final class TrialReminderCoordinator {
 
     private func schedule(for end: Date) async -> Outcome {
         if wasSent(end) {
-            if removalIsDue, await remove() == .cancelFailed { return .cancelFailed }
-            return .alreadySent
+            // One for another end date may be waiting, if the store has since
+            // gone back to this one.
+            return await remove() == .cancelFailed ? .cancelFailed : .alreadySent
         }
         guard await scheduler.isAllowed() else {
             // Anything still waiting could show an old date once notifications
@@ -165,14 +174,16 @@ public final class TrialReminderCoordinator {
     }
 
     private func wasSent(_ end: Date) -> Bool {
-        sentTrialEnd.map { PlanState.sameInstant($0, end) } ?? false
+        sentTrialEnds.contains { PlanState.sameInstant($0, end) }
     }
 
     /// Moves a reminder whose time has come into history that no cancellation
     /// or change of choice erases.
     private func noteDelivery() {
         guard let last = record, last.fireAt <= now() else { return }
-        sentTrialEnd = last.trialEnd
+        // The store can correct an end date and go back, so one is not enough.
+        // A trial that ended needs no history.
+        sentTrialEnds = sentTrialEnds.filter { $0 > now() } + [last.trialEnd]
         record = nil
     }
 
@@ -207,9 +218,9 @@ public final class TrialReminderCoordinator {
         }
     }
 
-    /// The end of the last trial whose reminder time passed.
-    private var sentTrialEnd: Date? {
-        get { defaults.object(forKey: Self.sentKey) as? Date }
+    /// The end dates whose reminder time passed.
+    private var sentTrialEnds: [Date] {
+        get { defaults.array(forKey: Self.sentKey) as? [Date] ?? [] }
         set { defaults.set(newValue, forKey: Self.sentKey) }
     }
 

@@ -235,6 +235,69 @@ final class TrialReminderCoordinatorTests: XCTestCase {
         XCTAssertEqual(date, try lead(nextEnd))
     }
 
+    /// The store moves the end date after delivery, then corrects it back.
+    func testGoingBackToASentTrialRemovesTheOtherReminder() async throws {
+        await scheduler.put("widget.countdown", at: end)
+        await make().setWanted(true, state: trial)
+        await scheduler.deliver(id)
+        clock = try lead(end).addingTimeInterval(60)
+        let sent = await make().reconcile(trial)
+        XCTAssertEqual(sent, .alreadySent)
+        let later = end.addingTimeInterval(7 * 86_400)
+        let moved = await make().reconcile(.trial(end: later, renewal: .renews))
+        XCTAssertEqual(moved, .scheduled(try lead(later)))
+
+        await scheduler.set(failsCancel: true)
+        let failed = await make().reconcile(trial)
+        XCTAssertEqual(failed, .cancelFailed)
+        let left = await pendingDate()
+        XCTAssertEqual(left, try lead(later))
+
+        await scheduler.set(failsCancel: false)
+        let recovered = await make().reconcile(trial)
+        XCTAssertEqual(recovered, .alreadySent)
+        let pending = await scheduler.pending
+        XCTAssertEqual(Array(pending.keys), ["widget.countdown"])
+        XCTAssertEqual(pending["widget.countdown"]?.date, end)
+        let count = await scheduler.scheduleCount
+        XCTAssertEqual(count, 2)
+    }
+
+    func testBothTrialsStaySentWhenTheEndDateMovesAndBack() async throws {
+        await make().setWanted(true, state: trial)
+        await scheduler.deliver(id)
+        clock = try lead(end).addingTimeInterval(60)
+        // One day later, so its reminder also fires before the first end.
+        let later = end.addingTimeInterval(86_400)
+        await make().reconcile(.trial(end: later, renewal: .renews))
+        await scheduler.deliver(id)
+        clock = try lead(later).addingTimeInterval(60)
+        for state in [trial, .trial(end: later, renewal: .renews), trial] {
+            let outcome = await make().reconcile(state)
+            XCTAssertEqual(outcome, .alreadySent)
+        }
+        let count = await scheduler.scheduleCount
+        XCTAssertEqual(count, 2)
+    }
+
+    func testTheChoiceIsOfferedOnlyWhileItCanWork() async {
+        let coordinator = make()
+        XCTAssertTrue(coordinator.showsChoice(for: trial))
+        XCTAssertFalse(coordinator.showsChoice(for: .unknown))
+        clock = end.addingTimeInterval(-60)
+        XCTAssertFalse(coordinator.showsChoice(for: trial))
+
+        clock = start
+        await coordinator.setWanted(true, state: trial)
+        clock = end.addingTimeInterval(-60)
+        // Turning it off is still possible.
+        XCTAssertTrue(coordinator.showsChoice(for: trial))
+        XCTAssertTrue(coordinator.showsChoice(for: .unknown))
+        XCTAssertFalse(coordinator.showsChoice(for: .lifetime))
+        await coordinator.setWanted(false, state: trial)
+        XCTAssertFalse(coordinator.showsChoice(for: trial))
+    }
+
     func testAReminderTurnedOffBeforeDeliveryCanBeSetAgain() async throws {
         await make().setWanted(true, state: trial)
         await make().setWanted(false, state: trial)

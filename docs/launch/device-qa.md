@@ -81,6 +81,7 @@ Use a sandbox account. Trial terms come from the store (#85), and sandbox period
 17. In onboarding, start a trial, place the widget from the Home Screen and return. Tap I placed it at once. Expect the reminder step. It may say Sill is checking your plan, then it shows the dates. In airplane mode, Remind me stays off and No thanks works.
 18. Leave the onboarding reminder step open, cancel in Apple settings and return. Expect no dates and a Continue button instead of Remind me.
 19. With a reminder set, turn on airplane mode, leave Sill and return. Settings shows no reminder date, but the toggle can still be turned off. Turn it off and expect no notification.
+20. With the reminder off, keep Settings open into the last minute of a trial. Expect the toggle to disappear. Repeat with it on. Expect that it can still be turned off.
 
 ## 6. Crash reports
 

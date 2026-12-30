@@ -47,8 +47,8 @@ final class SillPlanCenter {
 
     @ObservationIgnored private let billing: BillingService?
     @ObservationIgnored private var expiry: Task<Void, Never>?
-    /// Time passing changes the state without a new answer.
-    private var expiredPeriods = 0
+    /// Time passing changes the state and the offer without a new answer.
+    private var timeChanges = 0
 
     init(billing: BillingService? = nil) {
         self.billing = billing
@@ -66,7 +66,7 @@ final class SillPlanCenter {
     var state: PlanState { readState(isVerified: isVerified) }
 
     private func readState(isVerified: Bool) -> PlanState {
-        _ = expiredPeriods
+        _ = timeChanges
         return PlanState(status: billing?.entitlementStatus, now: .now, isVerified: isVerified)
     }
 
@@ -107,11 +107,7 @@ final class SillPlanCenter {
         return reminder.choice == .undecided && readState(isVerified: true).remindableTrialEnd != nil
     }
 
-    /// Settings shows the choice for a verified trial, and lets someone turn it
-    /// off while the plan can't be checked.
-    var showsReminderChoice: Bool {
-        state.remindableTrialEnd != nil || (state == .unknown && reminder.choice == .on)
-    }
+    var showsReminderChoice: Bool { reminder.showsChoice(for: state) }
 
     /// Call after every answer, change of verification and return to the app:
     /// notification permission or the date may have changed too.
@@ -123,15 +119,18 @@ final class SillPlanCenter {
         await reminder.reconcile(current)
     }
 
-    /// Withdraws a message or offer that is still on screen when the period ends.
+    /// Withdraws an offer that is still on screen when it is too late for a
+    /// reminder, and a message when the period ends.
     private func watchExpiry(_ end: Date?) {
         expiry?.cancel()
         expiry = nil
         guard let end else { return }
+        let offerCloses = end.addingTimeInterval(-TrialReminder.minimumLead)
+        let next = offerCloses > .now ? offerCloses : end
         expiry = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(max(1, end.timeIntervalSinceNow + 1))) } catch { return }
+            do { try await Task.sleep(for: .seconds(max(1, next.timeIntervalSinceNow + 1))) } catch { return }
             guard let self else { return }
-            self.expiredPeriods += 1
+            self.timeChanges += 1
             await self.update()
         }
     }

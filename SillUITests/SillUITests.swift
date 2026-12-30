@@ -369,6 +369,34 @@ final class SillUITests: XCTestCase {
         XCTAssertEqual(sillElement(app, SillID.widgetPrompt).value as? String, "make it darker")
     }
 
+    /// A photo that cannot be opened leaves the earlier one attached, also after
+    /// a force quit, and the earlier one is not sent without asking.
+    func testUnreadablePhotoKeepsTheEarlierOne() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-spoil-second-photo"])
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillTap(app, SillID.composerPlus)
+        sillWaitForButton(app, "Photos").tap()
+        sillWaitFor(app, SillID.removeAttachment)
+        XCTAssertFalse(sillIsPresent(app, "allowance-blocked"))
+
+        sillTap(app, SillID.composerPlus)
+        sillWaitForButton(app, "Photos").tap()
+        sillWaitFor(app, "allowance-blocked")
+        XCTAssertTrue(sillIsPresent(app, SillID.removeAttachment))
+
+        sillTap(app, SillID.sendPrompt)
+        sillWaitForButton(app, "Not yet").tap()
+        XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
+        XCTAssertTrue(sillIsPresent(app, SillID.removeAttachment))
+
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.terminate()
+        let relaunched = sillLaunchApp(keepLibrary: true)
+        sillTap(relaunched, SillID.resumeDraft)
+        sillWaitFor(relaunched, SillID.removeAttachment)
+    }
+
     /// The library could not be read at launch. Try again brings the
     /// unfinished chats back too.
     func testTryAgainAfterAFailedLoadRestoresChats() {

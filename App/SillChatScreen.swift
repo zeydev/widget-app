@@ -215,7 +215,7 @@ struct SillChatScreen: View {
                 // whole into memory: ImageIO opens it by URL.
                 let accessing = url.startAccessingSecurityScopedResource()
                 let name = url.lastPathComponent
-                adoptJPEG(name: name) {
+                adoptJPEG(name: name, allowsNameOnly: true) {
                     defer {
                         if accessing { url.stopAccessingSecurityScopedResource() }
                     }
@@ -239,6 +239,12 @@ struct SillChatScreen: View {
             Button("Keep what I typed", role: .cancel) {}
         } message: {
             Text("Editing the earlier sentence removes the message or photo you haven't sent.")
+        }
+        .alert("Send with your earlier photo?", isPresented: $session.isAskingToSendEarlierPhoto) {
+            Button("Send earlier photo") { session.sendComposer(withEarlierPhoto: true) }
+            Button("Not yet", role: .cancel) {}
+        } message: {
+            Text("The new photo couldn't be added, so the earlier one is still attached.")
         }
         .alert("Camera is not available", isPresented: $cameraUnavailable) {
             Button("OK", role: .cancel) {}
@@ -897,8 +903,10 @@ struct SillChatScreen: View {
 
     /// Runs a downsample off the main actor. It always runs, even after a newer
     /// pick, because the file importer's access ends inside it.
-    private func adoptJPEG(name: String, downsample: @escaping @Sendable () -> Data?) {
-        session.loadPhoto(name: name) {
+    private func adoptJPEG(
+        name: String, allowsNameOnly: Bool = false, downsample: @escaping @Sendable () -> Data?
+    ) {
+        session.loadPhoto(name: name, allowsNameOnly: allowsNameOnly) {
             await Task.detached(priority: .userInitiated) { downsample() }.value
         }
     }
@@ -1052,6 +1060,16 @@ struct SillChatScreen: View {
     }
 
     private func openPhotos() {
+        if session.spoilsSecondPhotoForTests {
+            let isFirst = session.attachment == nil
+            let bounds = CGRect(x: 0, y: 0, width: 40, height: 40)
+            let sample = UIGraphicsImageRenderer(bounds: bounds).jpegData(withCompressionQuality: 0.8) { context in
+                UIColor.orange.setFill()
+                context.fill(bounds)
+            }
+            session.loadPhoto(name: "Photo") { isFirst ? sample : nil }
+            return
+        }
         guard session.holdsPhotoForTests else {
             showPhotoPicker = true
             return

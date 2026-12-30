@@ -78,6 +78,10 @@ final class SillChatSession {
     @ObservationIgnored private(set) var isAttachmentStored = false
     /// Why the picked photo cannot be sent right now.
     private(set) var photoProblem: String?
+    /// The newest pick failed, so the photo on hand is the one before it. It is
+    /// not sent before the person says so.
+    @ObservationIgnored private var isEarlierPhoto = false
+    var isAskingToSendEarlierPhoto = false
     private var photoLoad: Task<Void, Never>?
     /// Only the newest pick may land in the composer.
     @ObservationIgnored private var photoLoadID = 0
@@ -136,6 +140,7 @@ final class SillChatSession {
     var isPhotoLoading: Bool { photoLoad != nil }
     /// UI tests cannot drive the system photo picker.
     var holdsPhotoForTests: Bool { testOptions.holdPhoto }
+    var spoilsSecondPhotoForTests: Bool { testOptions.spoilSecondPhoto }
     /// Editing the failed sentence would replace what is in the composer.
     var isAskingToReplace = false
     /// Saving now would leave this behind. Nil when everything is in the design.
@@ -418,8 +423,9 @@ final class SillChatSession {
 
     /// Brings a picked photo into the composer. The chat owns the load, not its
     /// screen, so going back does not lose it. `read` throws when the photo
-    /// could not be fetched; nil means a file Sill cannot open as a picture.
-    func loadPhoto(name: String, read: @escaping @Sendable () async throws -> Data?) {
+    /// could not be fetched; nil means it is no picture Sill can open. With
+    /// `allowsNameOnly` such a file is attached by its name.
+    func loadPhoto(name: String, allowsNameOnly: Bool = false, read: @escaping @Sendable () async throws -> Data?) {
         cancelPhotoLoad()
         photoProblem = nil
         let id = photoLoadID
@@ -430,8 +436,8 @@ final class SillChatSession {
             guard let self, photoLoadID == id else { return }
             photoLoad = nil
             switch result {
-            case .success(let jpeg): attach(name: name, jpeg: jpeg)
-            case .failure: photoProblem = "This photo couldn't be loaded. Try picking it again."
+            case .success(let jpeg): attach(name: name, jpeg: jpeg, allowsNameOnly: allowsNameOnly)
+            case .failure: refusePhoto("This photo couldn't be loaded. Try picking it again.")
             }
         }
     }
@@ -444,14 +450,34 @@ final class SillChatSession {
     }
 
     /// Holds a picked photo until it is sent. It is stored at once, so it
-    /// survives a relaunch. No data means a file Sill could not open.
-    private func attach(name: String, jpeg: Data?) {
-        attachmentJPEG = jpeg
-        attachmentThumbnail = jpeg.flatMap { Self.thumbnail($0) }
-        isAttachmentStored = false
-        attachment = .init(name: name, assetID: jpeg.map { _ in UUID().uuidString.lowercased() })
-        storeAttachment()
-        autosave?.flush()
+    /// survives a relaunch. An unusable one leaves the photo before it alone.
+    private func attach(name: String, jpeg: Data?, allowsNameOnly: Bool) {
+        let refusal = PhotoReplacement.replace(
+            attachment, name: name, jpeg: jpeg, allowsNameOnly: allowsNameOnly,
+            assets: AssetStore(appGroup: Bundle.main.appGroupID)
+        ) { picked in
+            clearAttachment()
+            attachment = picked.attachment
+            attachmentJPEG = picked.jpeg
+            attachmentThumbnail = picked.jpeg.flatMap { Self.thumbnail($0) }
+            isAttachmentStored = picked.isStored
+            // Tries once more, and says why when it does not work.
+            if !picked.isStored { storeAttachment() }
+            autosave?.flush()
+            // Never says the earlier file may go: iCloud can give two chats the
+            // same photo. The next publish removes it once nothing uses it.
+            return false
+        }
+        switch refusal {
+        case nil: break
+        case .unreadable?: refusePhoto("Sill couldn't open this photo. Try another one.")
+        case .notStored?: refusePhoto("This photo couldn't be stored on your iPhone. Free up some space and pick it again.")
+        }
+    }
+
+    private func refusePhoto(_ reason: String) {
+        isEarlierPhoto = attachment != nil
+        photoProblem = isEarlierPhoto ? "\(reason) Your earlier photo is still attached." : reason
     }
 
     func removeAttachment() {
@@ -466,7 +492,8 @@ final class SillChatSession {
     /// in the composer and `photoProblem` says why.
     @discardableResult
     func storeAttachment() -> Bool {
-        photoProblem = nil
+        // Why a newer pick failed stays until the person sends or picks again.
+        if !isEarlierPhoto { photoProblem = nil }
         guard let id = attachment?.assetID else {
             isAttachmentStored = attachment != nil
             return true
@@ -495,12 +522,19 @@ final class SillChatSession {
         attachmentThumbnail = nil
         isAttachmentStored = false
         photoProblem = nil
+        isEarlierPhoto = false
     }
 
-    /// Sends what is in the composer, with the photo if there is one.
-    func sendComposer() {
+    /// Sends what is in the composer, with the photo if there is one. After a
+    /// failed replacement it asks first; `withEarlierPhoto` is the answer.
+    func sendComposer(withEarlierPhoto: Bool = false) {
         // The photo on hand may be the one that is being replaced.
         guard !isPhotoLoading else { return }
+        guard withEarlierPhoto || !isEarlierPhoto else {
+            isAskingToSendEarlierPhoto = true
+            return
+        }
+        isEarlierPhoto = false
         photoProblem = nil
         // The photo of a sentence that failed belongs to that sentence, not to
         // the next one. An answer still goes with the photo asked about.
@@ -1077,6 +1111,8 @@ struct SillUITestOptions {
     let holdGeneration: Bool
     /// The Photos row starts a load that never ends, without the system picker.
     let holdPhoto: Bool
+    /// The Photos row attaches a sample photo first and an unreadable one after it.
+    let spoilSecondPhoto: Bool
     /// The library cannot be read until the person taps Try again.
     let failLoad: Bool
     /// Force Reduce Transparency on for UI tests. `simctl ui` has no
@@ -1100,6 +1136,7 @@ struct SillUITestOptions {
         slowGeneration = enabled && arguments.contains("-sill-ui-slow-generation")
         holdGeneration = enabled && arguments.contains("-sill-ui-hold-generation")
         holdPhoto = enabled && arguments.contains("-sill-ui-hold-photo")
+        spoilSecondPhoto = enabled && arguments.contains("-sill-ui-spoil-second-photo")
         failLoad = enabled && arguments.contains("-sill-ui-fail-load")
         reduceTransparency = enabled && arguments.contains("-sill-ui-reduce-transparency")
         reduceMotion = enabled && arguments.contains("-sill-ui-reduce-motion")

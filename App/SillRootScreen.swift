@@ -149,12 +149,6 @@ struct SillRootScreen: View {
             openPendingWidget()
             openPausedWidget()
         }
-        .task(id: onboardingActive) {
-            guard !onboardingActive, let cloud else { return }
-            cloud.flushChats = { openChats.forEach { $0.autosave?.flush() } }
-            cloud.closeChats = closeAllChats
-            cloud.start()
-        }
         .onChange(of: pausedWidgetID) { _, _ in openPausedWidget() }
         .onChange(of: billing.hasLoadedEntitlement) { _, _ in openPausedWidget() }
         .fullScreenCover(item: $planRequest) { request in
@@ -181,6 +175,12 @@ struct SillRootScreen: View {
             reload()
             syncDraftsWithStore()
             openChats.forEach { $0.reloadPictures() }
+        }
+        .task(id: onboardingActive) {
+            guard !onboardingActive, let cloud else { return }
+            cloud.flushChats = { openChats.forEach { $0.autosave?.flush() } }
+            cloud.closeChats = closeAllChats
+            cloud.start()
         }
         .onChange(of: scenePhase) { _, phase in
             // Closing Sill always passes through here first.

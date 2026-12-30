@@ -147,11 +147,12 @@ struct SillLibraryScreen: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(theme.accent)
                 .frame(minHeight: 44)
+                .accessibilityIdentifier("retry-library")
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: Empty state

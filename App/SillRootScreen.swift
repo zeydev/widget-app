@@ -65,6 +65,13 @@ struct SillRootScreen: View {
     @State private var failure: String?
     /// Said once, not after every letter typed on a full iPhone.
     @State private var toldAboutAutosave = false
+    /// Drafts could not be read together with the library. The next good load
+    /// brings them back.
+    @State private var draftsNeedLoading = false
+    /// UI tests only.
+    @State private var loadFails: Bool
+    /// A save that would leave something unsent behind waits for an answer.
+    @State private var saveToConfirm: PendingSave?
     @Environment(\.scenePhase) private var scenePhase
     @State private var didLoadLibrary = false
     /// Goes up when new live values are stored, so previews are drawn again.
@@ -85,6 +92,7 @@ struct SillRootScreen: View {
     ) {
         self.library = library
         self.testOptions = testOptions
+        _loadFails = State(initialValue: testOptions.failLoad)
         self._pendingWidgetID = pendingWidgetID
         self._pausedWidgetID = pausedWidgetID
         self.settingsEnvironment = settingsEnvironment
@@ -222,6 +230,20 @@ struct SillRootScreen: View {
                 planHero: widgets.compactMap(planHero).first
             )
         }
+        .alert("Save without finishing?", isPresented: Binding(
+            get: { saveToConfirm != nil },
+            set: { if !$0 { saveToConfirm = nil } }
+        ), presenting: saveToConfirm) { pending in
+            Button("Save anyway", role: .destructive) {
+                save(pending.session, size: pending.size, leavingRest: true)
+            }
+            Button("Keep editing", role: .cancel) {
+                // The composer is in the chat, not in the preview.
+                if path.last == .draftPreview { path.removeLast() }
+            }
+        } message: { pending in
+            Text(pending.session.leftOutOfSave ?? "")
+        }
         .alert("Something went wrong", isPresented: Binding(
             get: { failure != nil },
             set: { if !$0 { failure = nil } }
@@ -240,7 +262,10 @@ struct SillRootScreen: View {
                 problem: problem,
                 valuesVersion: valuesVersion,
                 isFirstRun: !hasEverHadWidget,
-                onReload: reload,
+                onReload: {
+                    loadFails = false
+                    reload()
+                },
                 onCreate: { text in
                     withPlan {
                         starter = text
@@ -396,6 +421,7 @@ struct SillRootScreen: View {
 
     private func reload() {
         do {
+            if loadFails { throw CocoaError(.fileReadUnknown) }
             widgets = try library.savedWidgets()
             if !widgets.isEmpty { hasEverHadWidget = true }
             problem = nil
@@ -403,6 +429,7 @@ struct SillRootScreen: View {
             problem = "Your widgets couldn't be loaded. Try again."
         }
         didLoadLibrary = true
+        if problem == nil, draftsNeedLoading { syncDraftsWithStore() }
     }
 
     private func keepOnboardingDraft(_ session: SillChatSession) {
@@ -578,6 +605,8 @@ struct SillRootScreen: View {
 
     private func autosave(_ chat: SillChatSession, stored: ChatDraft? = nil) {
         chat.autosave = SillDraftAutosave(session: chat, library: library, stored: stored) {
+            // No draft on disk names its photos, so the cleanup has to be told.
+            protectDraftPhotos()
             guard !toldAboutAutosave else { return }
             toldAboutAutosave = true
             failure = "This chat couldn't be stored on your iPhone, so closing Sill could lose it. Free up some space, or save your widget now."
@@ -592,14 +621,19 @@ struct SillRootScreen: View {
 
     /// Brings back chats left open when Sill was closed, and follows changes
     /// made to stored drafts from outside. A chat that is on screen or still
-    /// building is never replaced. Nothing here sends a request.
+    /// building is never replaced. Nothing here uses the network.
     private func syncDraftsWithStore() {
         // Without a readable library an edit would look like its widget is gone.
-        guard problem == nil else { return }
+        guard problem == nil else {
+            draftsNeedLoading = true
+            return
+        }
         let stored: [ChatDraft]
         do {
             stored = try library.chatDrafts()
+            draftsNeedLoading = false
         } catch {
+            draftsNeedLoading = true
             failure = "Your unfinished chats couldn't be loaded. They are still on your iPhone. Close Sill and open it again."
             return
         }
@@ -708,8 +742,19 @@ struct SillRootScreen: View {
         )
     }
 
-    private func save(_ session: SillChatSession, size: WidgetSize) {
+    private struct PendingSave {
+        let session: SillChatSession
+        let size: WidgetSize
+    }
+
+    /// Saving ends the chat, so it asks first when something is not in the
+    /// design yet. Both the chat and the preview save through here.
+    private func save(_ session: SillChatSession, size: WidgetSize, leavingRest: Bool = false) {
         guard install == nil, session.canSave, var design = session.design else { return }
+        guard leavingRest || session.leftOutOfSave == nil else {
+            saveToConfirm = PendingSave(session: session, size: size)
+            return
+        }
         do {
             if session.widgetID == nil { design.name = try library.freeName(design.name) }
             let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)

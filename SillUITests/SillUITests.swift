@@ -265,6 +265,47 @@ final class SillUITests: XCTestCase {
         XCTAssertEqual(sent.count, 1, "The message must not appear twice")
     }
 
+    /// Saving ends the chat, so a sentence that was not sent is never dropped
+    /// without asking. The preview and the chat both ask.
+    func testSaveAsksBeforeDroppingAnUnsentSentence() {
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "a quiet evening countdown")
+        sillWaitForPreviewReady(app)
+        let field = sillElement(app, SillID.widgetPrompt)
+        field.tap()
+        field.typeText("make it darker")
+
+        sillOpenPreview(app)
+        sillTap(app, SillID.saveWidget)
+        sillWaitForButton(app, "Keep editing").tap()
+        sillWaitFor(app, SillID.widgetPrompt)
+        XCTAssertEqual(sillElement(app, SillID.widgetPrompt).value as? String, "make it darker")
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))
+
+        sillTap(app, SillID.saveChatWidget)
+        sillWaitForButton(app, "Save anyway").tap()
+        sillWaitFor(app, SillID.widgetSaved)
+    }
+
+    /// The library could not be read at launch. Try again brings the
+    /// unfinished chats back too.
+    func testTryAgainAfterAFailedLoadRestoresChats() {
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillElement(app, SillID.widgetPrompt).tap()
+        sillElement(app, SillID.widgetPrompt).typeText("a quiet evening countdown")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.terminate()
+
+        let relaunched = sillLaunchApp(keepLibrary: true, extraArguments: ["-sill-ui-fail-load"])
+        sillWaitFor(relaunched, SillID.retryLibrary)
+        XCTAssertFalse(sillIsPresent(relaunched, SillID.resumeDraft))
+        sillTap(relaunched, SillID.retryLibrary)
+        sillWaitFor(relaunched, SillID.resumeDraft)
+    }
+
     /// Unsaved changes come back beside the saved widget, and discarding them
     /// leaves the widget alone, also after another relaunch.
     func testUnsavedEditSurvivesForceQuitAndDiscardKeepsTheWidget() {

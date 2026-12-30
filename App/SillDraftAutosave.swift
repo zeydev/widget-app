@@ -30,14 +30,17 @@ final class SillDraftAutosave {
         observe()
     }
 
-    /// Writes now whatever is not on disk yet.
-    func flush() {
+    /// Writes now whatever is not on disk yet. False when the draft on disk is
+    /// not up to date afterwards.
+    @discardableResult
+    func flush() -> Bool {
         typing?.cancel()
         typing = nil
-        guard !isClosed, let session else { return }
+        guard !isClosed, let session else { return false }
+        if session.attachment != nil, !session.isAttachmentStored { session.storeAttachment() }
         do {
             if var draft = session.unfinishedDraft {
-                if let stored, stored.hasSameContent(as: draft) { return }
+                if let stored, stored.hasSameContent(as: draft) { return true }
                 draft.updatedAt = .now
                 try library.saveDraft(draft)
                 stored = draft
@@ -45,9 +48,11 @@ final class SillDraftAutosave {
                 try library.removeDraft(id: id)
                 stored = nil
             }
+            return true
         } catch {
             // `stored` is unchanged, so the next change or flush tries again.
             onFailure()
+            return false
         }
     }
 

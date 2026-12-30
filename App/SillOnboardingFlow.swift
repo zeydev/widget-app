@@ -94,7 +94,7 @@ struct SillOnboardingFlow: View {
             // Once there is a widget, the paywall moves on by itself.
             if isPremium, simulation == nil, !isReplay, session == nil { onComplete() }
         }
-        .onDisappear { session?.stop() }
+        .onDisappear { session?.abandon() }
     }
 
     private var stepTransition: AnyTransition {
@@ -336,6 +336,7 @@ struct SillOnboardingFlow: View {
         case .library:
             onComplete()
         case .prompt:
+            session?.cancelPhotoLoad()
             session = nil
             go(.prompt)
         }

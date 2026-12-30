@@ -78,6 +78,9 @@ final class SillChatSession {
     @ObservationIgnored private(set) var isAttachmentStored = false
     /// Why the picked photo cannot be sent right now.
     private(set) var photoProblem: String?
+    private var photoLoad: Task<Void, Never>?
+    /// Only the newest pick may land in the composer.
+    @ObservationIgnored private var photoLoadID = 0
     @ObservationIgnored private var liveBindings: Bindings?
     @ObservationIgnored private var liveTask: Task<Void, Never>?
     /// Live values the server sent along for the review pictures. The design's
@@ -124,12 +127,15 @@ final class SillChatSession {
         !isSaved && (state.isUnfinished || state.turns.count > savedTurns || hasUnsent)
     }
     /// Typed or attached, but not sent.
-    var hasUnsent: Bool { attachment != nil || hasTyped }
+    var hasUnsent: Bool { attachment != nil || isPhotoLoading || hasTyped }
     var hasTyped: Bool {
         !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && prompt != starter
     }
-    /// A picked photo is on its way to the composer.
-    @ObservationIgnored var isPhotoLoading = false
+    /// A picked photo is on its way to the composer. Nothing is sent until it
+    /// is there, and leaving the chat keeps it coming.
+    var isPhotoLoading: Bool { photoLoad != nil }
+    /// UI tests cannot drive the system photo picker.
+    var holdsPhotoForTests: Bool { testOptions.holdPhoto }
     /// Editing the failed sentence would replace what is in the composer.
     var isAskingToReplace = false
     /// Saving now would leave this behind. Nil when everything is in the design.
@@ -165,7 +171,7 @@ final class SillChatSession {
     /// library saves it without asking. Edits to a saved one still ask, and so
     /// does a chat that has something unsent or was not seen since a relaunch.
     var isReadyToKeep: Bool {
-        !isSaved && !isEditing && !isRecovered && !hasUnsent && canSave && state.question == nil && !isLoadingLive
+        !isSaved && !isEditing && !isRecovered && !hasUnsent && photoProblem == nil && canSave && state.question == nil && !isLoadingLive
     }
     /// Photos only this chat uses. The asset sweep must leave them alone.
     var assetIDs: Set<String> {
@@ -283,7 +289,20 @@ final class SillChatSession {
     /// The library has it now. Nothing may write the draft again.
     func markSaved() {
         isSaved = true
+        cancelPhotoLoad()
         autosave?.close()
+    }
+
+    /// A photo that could not be loaded was reported in the chat. Once the
+    /// person has left it, that no longer holds the design back.
+    func forgetSeenPhotoProblem() {
+        if attachment == nil { photoProblem = nil }
+    }
+
+    /// The chat is over. Nothing of it may finish later.
+    func abandon() {
+        cancelPhotoLoad()
+        stop()
     }
 
     /// Picks an unpaid first widget up again after Sill was closed.
@@ -387,9 +406,36 @@ final class SillChatSession {
 
     // MARK: Composer attachment
 
+    /// Brings a picked photo into the composer. The chat owns the load, not its
+    /// screen, so going back does not lose it. `read` throws when the photo
+    /// could not be fetched; nil means a file Sill cannot open as a picture.
+    func loadPhoto(name: String, read: @escaping @Sendable () async throws -> Data?) {
+        cancelPhotoLoad()
+        photoProblem = nil
+        let id = photoLoadID
+        photoLoad = Task { [weak self] in
+            let result: Result<Data?, Error>
+            do { result = .success(try await read()) } catch { result = .failure(error) }
+            // A newer pick, a cancel or the end of the chat came first.
+            guard let self, photoLoadID == id else { return }
+            photoLoad = nil
+            switch result {
+            case .success(let jpeg): attach(name: name, jpeg: jpeg)
+            case .failure: photoProblem = "This photo couldn't be loaded. Try picking it again."
+            }
+        }
+    }
+
+    /// The number moves on, so a load that ignores cancellation cannot land.
+    func cancelPhotoLoad() {
+        photoLoadID += 1
+        photoLoad?.cancel()
+        photoLoad = nil
+    }
+
     /// Holds a picked photo until it is sent. It is stored at once, so it
     /// survives a relaunch. No data means a file Sill could not open.
-    func attach(name: String, jpeg: Data?) {
+    private func attach(name: String, jpeg: Data?) {
         let replaced = attachment?.assetID
         attachmentJPEG = jpeg
         attachmentThumbnail = jpeg.flatMap { Self.thumbnail($0) }
@@ -449,6 +495,9 @@ final class SillChatSession {
 
     /// Sends what is in the composer, with the photo if there is one.
     func sendComposer() {
+        // The photo on hand may be the one that is being replaced.
+        guard !isPhotoLoading else { return }
+        photoProblem = nil
         // The photo of a sentence that failed belongs to that sentence, not to
         // the next one. An answer still goes with the photo asked about.
         let earlier = (id: featuredAssetID, unreadable: attachedUnreadable)
@@ -559,16 +608,12 @@ final class SillChatSession {
             reservation = value
         }
         guard let turn = state.send(prompt) else {
-            if let reservation { held.start(reservation, turnID: UUID()) }
-            giveBack()
+            giveBack(unused: reservation)
             return false
         }
         prompt = ""
         starter = nil
-        if let reservation {
-            held.start(reservation, turnID: turn.id)
-        }
-        generate(turn)
+        generate(turn, holding: reservation)
         return true
     }
 
@@ -583,21 +628,17 @@ final class SillChatSession {
             reservation = value
         }
         guard let turn = state.retry() else {
-            if let reservation { held.start(reservation, turnID: UUID()) }
-            giveBack()
+            giveBack(unused: reservation)
             return
         }
-        if let reservation {
-            held.start(reservation, turnID: turn.id)
-        }
-        generate(turn)
+        generate(turn, holding: reservation)
     }
 
     /// Puts the failed sentence back in the composer. When something unsent is
     /// there already, it asks first. `replacing` is the answer to that.
     func editFailedPrompt(replacing: Bool = false) {
         guard state.errorMessage != nil else { return }
-        guard replacing || !(hasUnsent || isPhotoLoading) else {
+        guard replacing || !hasUnsent else {
             isAskingToReplace = true
             return
         }
@@ -607,6 +648,7 @@ final class SillChatSession {
         attachedUnreadable = false
         if let sentence = state.editFailedPrompt() { prompt = sentence }
         // A waiting photo was meant for the message that was replaced.
+        cancelPhotoLoad()
         removeAttachment()
     }
 
@@ -621,8 +663,9 @@ final class SillChatSession {
         generation?.cancel()
         generation = nil
         giveBack()
-        if hasUnsent || isPhotoLoading {
-            fail(ChatCompletion.stoppedMessage)
+        if hasUnsent {
+            state.stopKeepingTurn()
+            restoreLive(settledLive)
             return
         }
         featuredAssetID = nil
@@ -707,36 +750,49 @@ final class SillChatSession {
         }
     }
 
-    /// Gives the held build back, or only the one of `turnID`.
-    private func giveBack(turnID: UUID? = nil) {
+    /// Nothing was sent after all.
+    private func giveBack(unused reservation: BuildAllowanceReservation?) {
+        guard let reservation else { return }
+        held.start(reservation, attempt: UUID())
+        giveBack()
+    }
+
+    /// Gives the held build back, or only the one of `attempt`.
+    private func giveBack(attempt: UUID? = nil) {
         guard let allowance, let billing else { return }
-        held.giveBack(turnID: turnID) { allowance.refund($0, billing: billing) }
+        held.giveBack(attempt: attempt) { allowance.refund($0, billing: billing) }
         adoptAllowanceStatus()
     }
 
     /// Ends the build of a design that landed. Onboarding keeps its own draft.
-    private func settleLanded(for turnID: UUID) {
+    private func settleLanded(for attempt: UUID) {
         // First, while the draft still names the held build.
         let isStored = autosave?.flush() ?? true
         guard let allowance, let billing else { return }
         held.land(
-            turnID: turnID, isStored: isStored,
+            attempt: attempt, isStored: isStored,
             commit: { allowance.commit($0, billing: billing) },
             refund: { allowance.refund($0, billing: billing) }
         )
         adoptAllowanceStatus()
     }
 
-    private func settleRefund(for turnID: UUID) { giveBack(turnID: turnID) }
+    private func settleRefund(for attempt: UUID) { giveBack(attempt: attempt) }
 
-    private func generate(_ turn: WidgetChatTurn) {
+    /// Every callback of this build carries its attempt. The turn keeps its id
+    /// when it is tried again, so the turn alone cannot tell a late one apart.
+    private func generate(_ turn: WidgetChatTurn, holding reservation: BuildAllowanceReservation?) {
         settledLive = live
         if let attachedThumbnail {
             pictures[turn.id] = attachedThumbnail
             pictureAssets[turn.id.uuidString] = featuredAssetID
         }
         attachedThumbnail = nil
-        state.begin(turn)
+        guard let attempt = state.begin(turn) else {
+            giveBack(unused: reservation)
+            return
+        }
+        if let reservation { held.start(reservation, attempt: attempt) }
         // On disk before the request goes out, together with the build it holds.
         autosave?.flush()
         buildStarted = .now
@@ -752,12 +808,12 @@ final class SillChatSession {
                 try await Task.sleep(for: delay)
                 try Task.checkCancellation()
                 if let asyncGenerator {
-                    await deliverRemote(turn, using: asyncGenerator)
+                    await deliverRemote(turn, attempt: attempt, using: asyncGenerator)
                 } else {
-                    await deliver(turn)
+                    await deliver(turn, attempt: attempt)
                 }
             } catch {
-                settleRefund(for: turn.id)
+                settleRefund(for: attempt)
             }
         }
     }
@@ -765,12 +821,14 @@ final class SillChatSession {
     /// Live bridge path: stream the reply, show checker-passing partials,
     /// and land the design when `done` arrives. The failure switches from
     /// UI tests apply here too so retry and stop stay exercised.
-    private func deliverRemote(_ turn: WidgetChatTurn, using service: any AsyncWidgetGenerating) async {
-        guard state.inFlightTurnID == turn.id else { return }
+    private func deliverRemote(
+        _ turn: WidgetChatTurn, attempt: UUID, using service: any AsyncWidgetGenerating
+    ) async {
+        guard state.isCurrent(attempt) else { return }
         if shouldFailOnce {
             shouldFailOnce = false
             fail(ChatCompletion.interruptedMessage)
-            settleRefund(for: turn.id)
+            settleRefund(for: attempt)
             generation = nil
             return
         }
@@ -786,14 +844,14 @@ final class SillChatSession {
                 request: request, sizes: requestedSizes, existing: existing
             ) { [weak self] event in
                 if case .picture(let url, _) = event {
-                    await self?.keepWebPicture(url, for: turn.id)
+                    await self?.keepWebPicture(url, for: attempt)
                     return
                 }
                 // The bridge calls this from its URLSession task; state is
                 // main-actor isolated, so hop before touching it.
                 await MainActor.run { [weak self] in
                     guard let self else { return }
-                    guard self.state.inFlightTurnID == turn.id else { return }
+                    guard self.state.isCurrent(attempt) else { return }
                     self.state.note(event)
                     switch event {
                     case .partial(let data):
@@ -812,8 +870,8 @@ final class SillChatSession {
                     }
                 }
             }
-            guard state.inFlightTurnID == turn.id else {
-                settleRefund(for: turn.id)
+            guard state.isCurrent(attempt) else {
+                settleRefund(for: attempt)
                 return
             }
             var design = result.design
@@ -825,22 +883,23 @@ final class SillChatSession {
             webPictureID = nil
             refreshLive(for: design, force: true)
             if applied {
-                settleLanded(for: turn.id)
+                settleLanded(for: attempt)
             } else {
-                settleRefund(for: turn.id)
+                settleRefund(for: attempt)
             }
             generation = nil
         } catch let question as ChatQuestion {
-            settleRefund(for: turn.id)
+            settleRefund(for: attempt)
+            guard state.isCurrent(attempt) else { return }
             state.ask(turn.id, question)
             restoreLive(settledLive)
             generation = nil
         } catch is CancellationError {
-            settleRefund(for: turn.id)
+            settleRefund(for: attempt)
             return
         } catch {
-            settleRefund(for: turn.id)
-            guard state.inFlightTurnID == turn.id else { return }
+            settleRefund(for: attempt)
+            guard state.isCurrent(attempt) else { return }
             fail(error.localizedDescription)
             generation = nil
         }
@@ -851,7 +910,8 @@ final class SillChatSession {
 
     /// Downloads a picture once and keeps it like an attached photo, so the
     /// widget never needs the network to show it.
-    private func keepWebPicture(_ url: URL, for turnID: UUID) async {
+    private func keepWebPicture(_ url: URL, for attempt: UUID) async {
+        guard state.isCurrent(attempt) else { return }
         var request = URLRequest(url: url, timeoutInterval: 20)
         request.setValue("Mozilla/5.0 (compatible; widget-client/1.0)", forHTTPHeaderField: "User-Agent")
         guard let (file, response) = try? await URLSession.shared.download(for: request) else { return }
@@ -859,7 +919,7 @@ final class SillChatSession {
         let bytes = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? .max
         guard (response as? HTTPURLResponse)?.statusCode == 200, bytes <= 12_000_000,
               let jpeg = await Task.detached(operation: { PhotoEncoding.downsampledJPEG(fromURL: file, maxSide: 1200) }).value,
-              state.inFlightTurnID == turnID
+              state.isCurrent(attempt)
         else { return }
         let id = UUID().uuidString.lowercased()
         guard (try? AssetStore(appGroup: Bundle.main.appGroupID)?.writeAsset(id: id, jpeg: jpeg)) != nil else { return }
@@ -938,12 +998,12 @@ final class SillChatSession {
     /// Streams the reply word by word, then lands the design. Until the
     /// design lands the previous design stays on screen, and saving stays
     /// off because `isGenerating` is still true.
-    private func deliver(_ turn: WidgetChatTurn) async {
-        guard state.inFlightTurnID == turn.id else { return }
+    private func deliver(_ turn: WidgetChatTurn, attempt: UUID) async {
+        guard state.isCurrent(attempt) else { return }
         if shouldFailOnce {
             shouldFailOnce = false
             fail(ChatCompletion.interruptedMessage)
-            settleRefund(for: turn.id)
+            settleRefund(for: attempt)
             generation = nil
             return
         }
@@ -953,7 +1013,7 @@ final class SillChatSession {
             now: .now, calendar: .current
         ) else {
             fail(ChatCompletion.missingSampleMessage)
-            settleRefund(for: turn.id)
+            settleRefund(for: attempt)
             generation = nil
             return
         }
@@ -973,8 +1033,8 @@ final class SillChatSession {
         var streamed = ""
         for word in result.reply.split(separator: " ") {
             streamed = streamed.isEmpty ? String(word) : "\(streamed) \(word)"
-            guard state.inFlightTurnID == turn.id else {
-                settleRefund(for: turn.id)
+            guard state.isCurrent(attempt) else {
+                settleRefund(for: attempt)
                 return
             }
             state.setStreamingReply(streamed, to: turn.id)
@@ -982,20 +1042,20 @@ final class SillChatSession {
                 try await Task.sleep(for: .milliseconds(35))
                 try Task.checkCancellation()
             } catch {
-                settleRefund(for: turn.id)
+                settleRefund(for: attempt)
                 return
             }
         }
 
-        guard state.inFlightTurnID == turn.id else {
-            settleRefund(for: turn.id)
+        guard state.isCurrent(attempt) else {
+            settleRefund(for: attempt)
             return
         }
         let applied = state.complete(turn.id, result: result)
         if applied {
-            settleLanded(for: turn.id)
+            settleLanded(for: attempt)
         } else {
-            settleRefund(for: turn.id)
+            settleRefund(for: attempt)
         }
         if featuredAssetID == pendingAssetID {
             featuredAssetID = nil
@@ -1011,6 +1071,8 @@ struct SillUITestOptions {
     let slowGeneration: Bool
     /// A build never finishes by itself, so a test can stop or close it.
     let holdGeneration: Bool
+    /// The Photos row starts a load that never ends, without the system picker.
+    let holdPhoto: Bool
     /// The library cannot be read until the person taps Try again.
     let failLoad: Bool
     /// Force Reduce Transparency on for UI tests. `simctl ui` has no
@@ -1033,6 +1095,7 @@ struct SillUITestOptions {
         failOnce = enabled && arguments.contains("-sill-ui-fail-once")
         slowGeneration = enabled && arguments.contains("-sill-ui-slow-generation")
         holdGeneration = enabled && arguments.contains("-sill-ui-hold-generation")
+        holdPhoto = enabled && arguments.contains("-sill-ui-hold-photo")
         failLoad = enabled && arguments.contains("-sill-ui-fail-load")
         reduceTransparency = enabled && arguments.contains("-sill-ui-reduce-transparency")
         reduceMotion = enabled && arguments.contains("-sill-ui-reduce-motion")

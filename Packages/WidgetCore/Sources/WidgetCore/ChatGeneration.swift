@@ -137,6 +137,9 @@ public struct WidgetChatState {
     public private(set) var isGenerating = false
     public private(set) var errorMessage: String?
     public private(set) var inFlightTurnID: UUID?
+    /// The try at the unfinished turn that may still answer. Try again keeps
+    /// the turn and gets a new one; Stop leaves none.
+    private var attempt: UUID?
     /// The open question. It stays while its answer is being worked on, so
     /// a retry sends the same thing, and goes away once a design lands.
     public private(set) var question: ChatQuestion?
@@ -245,13 +248,24 @@ public struct WidgetChatState {
         return true
     }
 
-    public mutating func begin(_ turn: WidgetChatTurn) {
-        guard turns.last?.id == turn.id else { return }
+    /// Starts a new attempt at the turn. Whatever arrives for it has to pass
+    /// `isCurrent` first. Nil when the turn is not the newest one.
+    @discardableResult
+    public mutating func begin(_ turn: WidgetChatTurn) -> UUID? {
+        guard turns.last?.id == turn.id else { return nil }
+        let attempt = UUID()
+        self.attempt = attempt
         inFlightTurnID = turn.id
         lastRequest = request(for: turn)
         isGenerating = true
         errorMessage = nil
         progress = BuildProgress()
+        return attempt
+    }
+
+    /// False once the attempt was stopped, finished or replaced.
+    public func isCurrent(_ attempt: UUID) -> Bool {
+        self.attempt == attempt && inFlightTurnID != nil
     }
 
     public mutating func note(_ event: RemoteGenerationEvent) {
@@ -287,6 +301,7 @@ public struct WidgetChatState {
         design = settledDesign
         isGenerating = false
         inFlightTurnID = nil
+        attempt = nil
         errorMessage = nil
         progress = BuildProgress()
     }
@@ -314,6 +329,13 @@ public struct WidgetChatState {
         isGenerating = false
         design = settledDesign
         return removeUnfinishedTurn()
+    }
+
+    /// Stops the build but keeps its sentence in the chat, with Try again.
+    public mutating func stopKeepingTurn() {
+        guard isGenerating else { return }
+        attempt = nil
+        fail(ChatCompletion.stoppedMessage)
     }
 
     public mutating func setStreamingReply(_ reply: String, to turnID: UUID) {
@@ -357,6 +379,7 @@ public struct WidgetChatState {
         turns[turns.count - 1].source = result.design.bindings?.web?.url
         isGenerating = false
         inFlightTurnID = nil
+        attempt = nil
         errorMessage = nil
         return changed
     }
@@ -372,6 +395,7 @@ public struct WidgetChatState {
 
     @discardableResult
     private mutating func removeUnfinishedTurn() -> String? {
+        attempt = nil
         guard let last = turns.last, last.id == inFlightTurnID else { return nil }
         inFlightTurnID = nil
         return turns.removeLast().prompt

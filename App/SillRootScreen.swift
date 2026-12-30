@@ -183,6 +183,7 @@ struct SillRootScreen: View {
         .onChange(of: path) { _, newPath in
             guard !newPath.contains(.chat), let left = session else { return }
             session = nil
+            left.forgetSeenPhotoProblem()
             if left.isUnfinished {
                 drafts.removeAll { $0 === left }
                 drafts.insert(left, at: 0)
@@ -192,6 +193,10 @@ struct SillRootScreen: View {
             } else {
                 discard(left)
             }
+        }
+        // A chat kept only for a photo that then could not be loaded.
+        .onChange(of: drafts.filter { !$0.isUnfinished }.map(\.draftID)) { _, _ in
+            for draft in drafts where draft !== session && !draft.isUnfinished { discard(draft) }
         }
         // A build that ends after its chat was closed.
         .onChange(of: drafts.filter(\.isReadyToKeep).map(\.draftID)) { _, _ in
@@ -637,7 +642,7 @@ struct SillRootScreen: View {
             failure = "Your unfinished chats couldn't be loaded. They are still on your iPhone. Close Sill and open it again."
             return
         }
-        for chat in drafts where chat !== session && !chat.isGenerating {
+        for chat in drafts where chat !== session && !chat.isGenerating && !chat.isPhotoLoading {
             // Never written, or written and unchanged since: leave it.
             guard let mine = chat.autosave?.stored else { continue }
             let lostItsWidget = chat.widgetID.map { id in
@@ -645,7 +650,7 @@ struct SillRootScreen: View {
             } ?? false
             if !lostItsWidget, let theirs = stored.first(where: { $0.id == mine.id }), theirs.hasSameContent(as: mine) { continue }
             chat.autosave?.close()
-            chat.stop()
+            chat.abandon()
             drafts.removeAll { $0 === chat }
         }
         let known = Set(openChats.map(\.draftID))
@@ -703,7 +708,7 @@ struct SillRootScreen: View {
                 failure = "This chat couldn't be removed from your iPhone. It may come back the next time you open Sill."
             }
         }
-        draft.stop()
+        draft.abandon()
         drafts.removeAll { $0 === draft }
         protectDraftPhotos()
     }

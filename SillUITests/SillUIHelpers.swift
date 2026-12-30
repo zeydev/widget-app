@@ -14,14 +14,15 @@ import XCTest
 /// `continue-size`, `send-prompt`, `open-preview`, `save-widget`,
 /// `add-to-home-screen`, `finish-guide`, `edit-widget`,
 /// `delete-widget`, `confirm-delete-widget`, `retry-generation`,
-/// `dismiss-saved`, `composer-plus`, `remove-attachment`, `open-settings`,
+/// `dismiss-saved`, `composer-plus`, `remove-attachment`, `cancel-photo`, `open-settings`,
 /// `settings-connected-apps`, `settings-done`. The attach
 /// pop-up rows are matched by label (`Camera`, `Photos`, `Files`), not
 /// identifier.
 ///
 /// Field: `widget-prompt`. Row: `saved-widget`.
 ///
-/// Status: `generation-loading`, `generation-error`, `widget-saved`.
+/// Status: `generation-loading`, `generation-error`, `widget-saved`,
+/// `photo-loading`.
 ///
 /// Preview: `widget-preview`.
 ///
@@ -55,6 +56,7 @@ import XCTest
 /// - `-sill-ui-fail-once` makes the first generation fail; Retry succeeds.
 /// - `-sill-ui-slow-generation` holds the loading state for about 3 seconds.
 /// - `-sill-ui-hold-generation` keeps a build running until it is stopped.
+/// - `-sill-ui-hold-photo` makes the Photos row load a photo that never arrives.
 /// - `-sill-ui-fail-load` makes the library unreadable until Try again.
 /// - `-sill-ui-onboarding` shows first-run onboarding instead of the library
 ///   for that launch. Other UI tests keep landing straight on the library.
@@ -70,6 +72,8 @@ enum SillID {
     static let sendPrompt = "send-prompt"
     static let composerPlus = "composer-plus"
     static let removeAttachment = "remove-attachment"
+    static let photoLoading = "photo-loading"
+    static let cancelPhoto = "cancel-photo"
     static let openPreview = "open-preview"
     static let resumeDraft = "resume-draft"
     static let saveWidget = "save-widget"

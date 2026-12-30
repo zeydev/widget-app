@@ -25,6 +25,8 @@ struct SillDraftCell: View {
         }
         if draft.errorMessage != nil { return "Stopped. Tap to try again" }
         if draft.question != nil { return "Sill has a question for you" }
+        if draft.isPhotoLoading { return "Adding your photo" }
+        if draft.photoProblem != nil { return "Your photo couldn't be added" }
         if draft.hasUnsent { return "Message not sent yet" }
         if draft.isEditing { return draft.hasChanges ? "Changes not saved yet" : "Chat not finished" }
         return draft.isRecovered ? "Not saved yet" : "Almost ready"

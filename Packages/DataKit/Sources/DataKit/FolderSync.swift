@@ -20,6 +20,9 @@ public struct FolderReport: Equatable, Sendable {
   /// Records and photos that are still downloading.
   public internal(set) var waiting = 0
   public internal(set) var waitingPhotos = 0
+  /// Photos that are neither here nor in the folder. The device that has them
+  /// may not have sent them yet.
+  public internal(set) var missingPhotos: Set<String> = []
   /// Damaged, or written by a newer app. Left alone.
   public internal(set) var skipped: Set<String> = []
   /// Could not be read or written this time, such as with no space left.
@@ -137,14 +140,13 @@ public struct FolderSync: Sendable {
   ) throws {
     guard FolderFiles.isSafeName(id) else { return note(id, skipped: &pass) }
     // Keys this device has. They leave as stand-ins and come back whole.
-    let texts = ([row?.payload].compactMap { $0 } + related.values).map { String(decoding: $0, as: UTF8.self) }
-    let secrets = texts.reduce(into: Set<String>()) { $0.formUnion(LinkSecrets.values(in: $1)) }
+    let here = LocalText(payload: row.flatMap { Self.json($0.payload) }, related: related.compactMapValues(Self.json), kind)
 
     let live = row.flatMap { $0.deletedAt == nil ? $0.payload : nil }
     let localAssets = live.map { kind.assetIDs([$0] + related.values) } ?? []
     pass.usedAssets.formUnion(localAssets)
 
-    let found = try copies(kind, id, secrets: secrets)
+    let found = try copies(kind, id, here: here)
     if found.isWaiting {
       pass.report.waiting += 1
       pass.sawEverything = false
@@ -164,7 +166,9 @@ public struct FolderSync: Sendable {
     }
 
     let folder = FolderRules.resolve(found.copies, merge: kind.merge)
-    guard let result = try outcome(kind, id, row: row, related: related, assets: localAssets, folder: folder) else { return }
+    guard var result = try outcome(kind, id, row: row, related: related, assets: localAssets, folder: folder) else { return }
+    // Joining copies adds up their lists. Only what the result shows may travel.
+    if !result.isDeleted { result.assets = Self.photos(of: result, kind) }
 
     // Local first. If Sill stops before the file is written, the next pass sees
     // that the folder is behind and writes it.
@@ -213,7 +217,7 @@ public struct FolderSync: Sendable {
     }
 
     let isInFolder = folder.map { FolderRules.covers($0.edits, result.edits) } ?? false
-    if !isInFolder || found.ownIsDamaged { try writeOwnCopy(result, secrets: secrets) }
+    if !isInFolder || found.ownIsDamaged { try writeOwnCopy(result, here: here, kind) }
     if result.isDeleted { try removeCopies(found.copies, coveredBy: result) }
   }
 
@@ -317,7 +321,31 @@ public struct FolderSync: Sendable {
     var ownIsNewer = false
   }
 
-  private func copies(_ kind: FolderKind, _ id: String, secrets: Set<String>) throws -> Copies {
+  /// What this device has of a record, with the keys that never leave it.
+  private struct LocalText {
+    let payload: AnyJSON?
+    let related: [String: AnyJSON]
+    let secrets: LinkSecrets.Known
+
+    init(payload: AnyJSON?, related: [String: AnyJSON], _ kind: FolderKind) {
+      self.payload = payload
+      self.related = related
+      let newestFirst = related.sorted {
+        func order(_ row: AnyJSON) -> Double { kind.related.flatMap { row.field($0.orderKey)?.number } ?? 0 }
+        return (order($0.value), $0.key) > (order($1.value), $1.key)
+      }
+      secrets = LinkSecrets.Known(in: [payload].compactMap { $0 } + newestFirst.map(\.value))
+    }
+  }
+
+  /// Worked out from the content, never taken from a file: a damaged list could
+  /// name a photo that must stay on this device.
+  private static func photos(of record: FolderRecord, _ kind: FolderKind) -> [String] {
+    let rows = ([record.payload].compactMap { $0 } + record.related.values).compactMap { try? JSONEncoder().encode($0) }
+    return kind.assetIDs(rows).filter(FolderFiles.isSafeName).sorted()
+  }
+
+  private func copies(_ kind: FolderKind, _ id: String, here: LocalText) throws -> Copies {
     var found = Copies()
     for name in try files.names(in: files.recordDirectory(kind.kind, id)) where name.hasSuffix(".json") {
       let writer = String(name.dropLast(".json".count))
@@ -328,7 +356,7 @@ public struct FolderSync: Sendable {
         continue
       }
       let data = try files.read(url)
-      switch Self.decode(data, kind: kind, id: id, device: writer, secrets: secrets) {
+      switch Self.decode(data, kind: kind, id: id, device: writer, here: here) {
       case .readable(let copy): found.copies.append(copy)
       case .newer:
         found.hasUnreadable = true
@@ -348,41 +376,47 @@ public struct FolderSync: Sendable {
   }
 
   private static func decode(
-    _ data: Data, kind: FolderKind, id: String, device: String, secrets: Set<String>
+    _ data: Data, kind: FolderKind, id: String, device: String, here: LocalText
   ) -> Decoded {
     struct Header: Decodable { let format: Int }
-    let text = LinkSecrets.restore(String(decoding: data, as: UTF8.self), values: secrets)
     let decoder = JSONDecoder()
-    guard let header = try? decoder.decode(Header.self, from: Data(text.utf8)) else { return .damaged }
+    guard let header = try? decoder.decode(Header.self, from: data) else { return .damaged }
     guard header.format <= FolderRecord.currentFormat else { return .newer }
-    guard let copy = try? decoder.decode(FolderRecord.self, from: Data(text.utf8)),
+    guard let copy = try? decoder.decode(FolderRecord.self, from: data),
           copy.kind == kind.kind, copy.id == id, copy.device == device,
           !copy.edits.isEmpty, copy.edits.values.allSatisfy({ (1..<(1 << 52)).contains($0) }),
           (0..<(1 << 52)).contains(copy.updatedAt)
     else { return .damaged }
     if copy.isDeleted { return copy.payload == nil && copy.related.isEmpty ? .readable(copy) : .damaged }
     var clean = copy
-    clean.payload = copy.payload?.removing(kind.deviceFields)
+    clean.payload = copy.payload.map { LinkSecrets.restore($0, like: here.payload, here.secrets).removing(kind.deviceFields) }
+    clean.related = Dictionary(uniqueKeysWithValues: copy.related.map { relatedID, row in
+      (relatedID, LinkSecrets.restore(row, like: here.related[relatedID], here.secrets))
+    })
     guard let payload = clean.payload, payload.field("id")?.text == id,
-          copy.assets.allSatisfy(FolderFiles.isSafeName),
           copy.related.allSatisfy({ relatedID, row in
             FolderFiles.isSafeName(relatedID) && row.field("id")?.text == relatedID
               && kind.related.map { row.field($0.parentKey)?.text == id } ?? false
           }),
           let bytes = try? JSONEncoder().encode(payload)
     else { return .damaged }
-    return kind.isReadable(bytes) ? .readable(clean) : .newer
+    guard kind.isReadable(bytes) else { return .newer }
+    clean.assets = photos(of: clean, kind)
+    return .readable(clean)
   }
 
-  private func writeOwnCopy(_ record: FolderRecord, secrets: Set<String>) throws {
+  private func writeOwnCopy(_ record: FolderRecord, here: LocalText, _ kind: FolderKind) throws {
     var copy = record
     copy.format = FolderRecord.currentFormat
     copy.device = device
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]
-    let text = LinkSecrets.hide(String(decoding: try encoder.encode(copy), as: UTF8.self), values: secrets)
+    let secrets = LocalText(payload: record.payload, related: record.related, kind).secrets.joined(with: here.secrets)
+    copy.payload = record.payload.map { LinkSecrets.hide($0, secrets) }
+    copy.related = record.related.mapValues { LinkSecrets.hide($0, secrets) }
+    let data = try encoder.encode(copy)
     try check()
-    try files.write(Data(text.utf8), to: files.recordURL(record.kind, record.id, device))
+    try files.write(data, to: files.recordURL(record.kind, record.id, device))
   }
 
   /// A deleted chat must not stay readable in the copies other devices left.
@@ -421,6 +455,8 @@ public struct FolderSync: Sendable {
         try check()
         try assets.write(id, data)
         pass.report.newPhotos += 1
+      } else if here == nil {
+        pass.report.missingPhotos.insert(id)
       }
     }
   }

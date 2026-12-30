@@ -359,6 +359,15 @@ final class WidgetLibrary {
         publish()
     }
 
+    /// Takes every widget off the Home Screen before another iCloud account's
+    /// library shows. Needs nothing from the store, so it works when that fails.
+    func hidePublished() {
+        guard let designStore else { return }
+        try? designStore.writeIndex(PublishedDesignIndex(designs: []))
+        designStore.removeOrphans(keeping: [])
+        WidgetBridge.reload()
+    }
+
     func publish() {
         let fireHook = !suppressPublishHook
         suppressPublishHook = false

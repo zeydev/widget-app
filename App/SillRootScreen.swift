@@ -185,7 +185,7 @@ struct SillRootScreen: View {
         .onChange(of: scenePhase) { _, phase in
             // Closing Sill always passes through here first.
             guard phase != .active else {
-                cloud?.request()
+                cloud?.checkAccount()
                 return
             }
             openChats.forEach { $0.autosave?.flush() }
@@ -761,6 +761,8 @@ struct SillRootScreen: View {
         session = nil
         saveToConfirm = nil
         drafts = []
+        // Even when the next library cannot be read.
+        widgets = []
         closeSheets()
         path = []
         library.draftAssetIDs = []

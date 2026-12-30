@@ -199,6 +199,7 @@ struct SettingsScreen: View {
         case .syncing: "Syncing"
         case .waiting: "Downloading"
         case .upToDate: "On"
+        case .missingPhotos: "Photos missing"
         case .failed: "Not synced"
         }
     }
@@ -211,6 +212,8 @@ struct SettingsScreen: View {
             "Your widgets and chats are the same on every device that uses your iCloud account."
         case .waiting(let count):
             count == 1 ? "1 item is still downloading." : "\(count) items are still downloading."
+        case .missingPhotos(let count):
+            "\(count == 1 ? "1 photo isn't" : "\(count) photos aren't") in iCloud yet. Open Sill on the device where you added \(count == 1 ? "it" : "them")."
         case .failed:
             "Some changes couldn't be synced. They are saved on this device, and Sill will try again. Check that you have free iCloud storage."
         }

@@ -526,8 +526,12 @@ final class FolderSyncTests: XCTestCase {
     let linkID = String(repeating: "aB3_", count: 8)
     let address = "https://sill.example/widget-source/\(linkID)"
     let keyed = "https://api.example.com/v1?city=Oslo&api_key=s3cretvalue"
-    try phone.store.save(Widget(id: "w", design: address, chat: [Turn(id: "1", reply: keyed)]))
+    try phone.store.save(Widget(
+      id: "w", design: address, chat: [Turn(id: "1", reply: keyed), Turn(id: "2", reply: "The key \(linkID) works.")]
+    ))
+    let original = try phone.widget()
     try settle(phone, pad)
+    XCTAssertEqual(try phone.widget(), original)
     let folder = try folderText()
     XCTAssertFalse(folder.contains(linkID))
     XCTAssertFalse(folder.contains("s3cretvalue"))
@@ -539,7 +543,74 @@ final class FolderSyncTests: XCTestCase {
     try settle(pad, phone)
     XCTAssertEqual(try phone.widget()?.name, "Renamed")
     XCTAssertEqual(try phone.widget()?.design, address)
-    XCTAssertEqual(try phone.widget()?.chat?.first?.reply, keyed)
+    XCTAssertEqual(try phone.widget()?.chat, original?.chat)
+  }
+
+  /// Short keys, keys that look like something else in the record, and keys
+  /// with a slash, in an address of a design that is JSON kept as text.
+  func testAnyKeyInAnAddressIsHiddenWithoutHarmingTheRecord() throws {
+    let values = ["123456", "payload", "abc", "1", "ab/cd/ef", "ab%2Fcd+e=", "https://x.example/a"]
+    for (escapesSlashes, value) in values.flatMap({ [(false, $0), (true, $0)] }) {
+      root = root.appendingPathComponent(UUID().uuidString)
+      let (phone, pad) = try pair()
+      let address = "https://api.example.com/v1?token=\(value)&city=Oslo#key=\(value)"
+      let text = escapesSlashes ? address.replacingOccurrences(of: "/", with: "\\/") : address
+      let design = #"{ "id":"w", "url" : "\#(text)", "token":123456, "payload":[1.50, "payload"], "name":"caf\u00e9" }"#
+      try phone.store.save(Widget(id: "w", design: design))
+      try phone.store.save(Version(id: "v", widgetId: "w", createdAt: 1_123_456))
+      try settle(phone, pad)
+
+      let folder = try folderText().replacingOccurrences(of: "\\", with: "")
+      XCTAssertFalse(folder.contains("token=\(value)&"), value)
+      XCTAssertFalse(folder.contains("key=\(value)"), value)
+      XCTAssertEqual(try phone.widget()?.design, design, "Nothing changes on the device that has the key.")
+      let there = try XCTUnwrap(pad.widget()?.design)
+      XCTAssertTrue(LinkSecrets.needsReconnect(there))
+      XCTAssertTrue(there.contains(#""token":123456, "payload":[1.50, "payload"], "name":"caf\u00e9" }"#), "The rest stays the same to the byte.")
+      XCTAssertEqual(try pad.store.fetchAll(Version.self).first?.createdAt, 1_123_456)
+
+      // The other device changes the design. The key comes back into the new one.
+      try pad.store.save(Widget(id: "w", design: there.replacingOccurrences(of: "Oslo", with: "Rome")))
+      try settle(pad, phone)
+      XCTAssertEqual(try phone.widget()?.design, design.replacingOccurrences(of: "Oslo", with: "Rome"))
+    }
+  }
+
+  func testAPasswordInAnAddressIsHidden() throws {
+    let (phone, pad) = try pair()
+    let address = "https://me:pw1@api.example.com/v1?q=me:pw1"
+    try phone.store.save(Widget(id: "w", design: address))
+    try settle(phone, pad)
+    XCTAssertFalse(try folderText().contains("me:pw1@"))
+    XCTAssertEqual(try phone.widget()?.design, address)
+  }
+
+  /// The stand-in says where a key belongs, not what it is.
+  func testAShortKeyCannotBeGuessedAndEachDeviceKeepsItsOwn() throws {
+    let (phone, pad) = try pair()
+    func address(_ key: String) -> String { "https://api.example.com/v1?key=\(key)" }
+    try phone.store.save(Widget(id: "w", design: address("1111")))
+    try settle(phone, pad)
+    let hidden = try XCTUnwrap(pad.widget()?.design)
+    try pad.store.save(Widget(id: "w", design: address("2222")))
+    try settle(pad, phone)
+    XCTAssertEqual(try phone.widget()?.design, address("1111"))
+    XCTAssertEqual(try pad.widget()?.design, address("2222"))
+    XCTAssertTrue(try folderText().contains(hidden.suffix(24)), "Another key, the same stand-in.")
+  }
+
+  func testAnAddressThatHadTwoKeysKeepsBoth() throws {
+    let (phone, pad) = try pair()
+    func address(_ key: String) -> String { "https://api.example.com/v1?key=\(key)" }
+    let chat = [Turn(id: "1", reply: address("old")), Turn(id: "2", reply: address("new"))]
+    try phone.store.save(Widget(id: "w", design: address("new"), chat: chat))
+    try settle(phone, pad)
+    var there = try XCTUnwrap(pad.widget())
+    there.design = there.design.replacingOccurrences(of: "?", with: "?city=Rome&")
+    try pad.store.save(there)
+    try settle(pad, phone)
+    XCTAssertEqual(try phone.widget()?.chat, chat)
+    XCTAssertEqual(try phone.widget()?.design, "https://api.example.com/v1?city=Rome&key=new")
   }
 
   // MARK: Photos
@@ -589,6 +660,44 @@ final class FolderSyncTests: XCTestCase {
     XCTAssertEqual(pad.photos["pic"], Data([7]))
     try pad.sync(daysLater: 400)
     XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "The widget uses it.")
+  }
+
+  /// A list in a damaged or old file cannot make a device send or fetch a
+  /// photo that the record does not show.
+  func testOnlyPhotosTheRecordShowsTravel() throws {
+    let (phone, pad) = try pair()
+    phone.photos["pic"] = Data([1])
+    pad.photos["photo-album"] = Data([2])
+    try phone.store.save(Widget(id: "w", photo: "pic"))
+    try phone.sync()
+    let file = url(Widget.kind, "w", "phone")
+    let text = try String(contentsOf: file, encoding: .utf8)
+    let damaged = text.replacingOccurrences(of: #""assets":["pic"]"#, with: #""assets":["other","photo-album","..\/x"]"#)
+    XCTAssertNotEqual(text, damaged)
+    try Data(damaged.utf8).write(to: file)
+    let folder = root.appendingPathComponent("v1/assets")
+    try Data([3]).write(to: folder.appendingPathComponent("other.jpg"))
+    var report = try pad.sync()
+    XCTAssertEqual(pad.photos["pic"], Data([1]))
+    XCTAssertNil(pad.photos["other"])
+    XCTAssertTrue(report.missingPhotos.isEmpty)
+    // Also not when the other device edits it and writes its own file.
+    try pad.store.save(Widget(id: "w", name: "Renamed", photo: "pic"))
+    report = try pad.sync()
+    XCTAssertEqual(Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)), ["pic.jpg", "other.jpg"])
+    XCTAssertFalse(try String(contentsOf: url(Widget.kind, "w", "pad"), encoding: .utf8).contains("photo-album"))
+  }
+
+  func testAPhotoThatIsNowhereIsReported() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Widget(id: "w", photo: "pic"))
+    XCTAssertEqual(try phone.sync().missingPhotos, ["pic"])
+    XCTAssertEqual(try pad.sync().missingPhotos, ["pic"])
+    phone.photos["pic"] = Data([1])
+    XCTAssertTrue(try phone.sync().missingPhotos.isEmpty)
+    let report = try pad.sync()
+    XCTAssertTrue(report.missingPhotos.isEmpty)
+    XCTAssertEqual(report.newPhotos, 1)
   }
 
   func testWorkThatDoesNotFitIsKeptOnceEverywhere() throws {
@@ -705,6 +814,69 @@ final class FolderSyncTests: XCTestCase {
     XCTAssertEqual(try store.folderAccounts(), accounts)
     try store.db.write { try $0.execute(sql: "UPDATE folder_accounts SET payload = x'00'") }
     XCTAssertThrowsError(try store.folderAccounts())
+  }
+
+  // MARK: Switching while Sill runs
+
+  private func follow(
+    _ session: FolderAccountSession, _ account: String, marks: Set<String>? = nil, id: String = "x", willSwitch: () -> Void = {}
+  ) throws -> Bool {
+    let token = Data(account.utf8)
+    return try session.follow(
+      token: token, device: "phone", marks: marks, isSame: { $0 == token }, newID: { id }, willSwitch: willSwitch
+    )
+  }
+
+  func testAnotherAccountIsHiddenBeforeItsFolderCanBeRead() throws {
+    let store = try LocalStore(path: nil)
+    try store.save(Widget(id: "first"))
+    let session = try FolderAccountSession(store: store)
+    XCTAssertFalse(try follow(session, "a"), "Nothing is bound yet, and Sill works on this device.")
+    XCTAssertEqual(try store.fetchAll(Widget.self).count, 1)
+    XCTAssertTrue(try follow(session, "a", marks: []))
+    var ownerAtSwitch: String?
+    XCTAssertTrue(try follow(session, "b", id: "2") { ownerAtSwitch = store.ownerId })
+    XCTAssertEqual(ownerAtSwitch, LocalStore.localOwner, "Open chats are still written to their own part.")
+    XCTAssertTrue(try store.fetchAll(Widget.self).isEmpty)
+    // After a relaunch without any account, the last library is still there.
+    XCTAssertEqual(try FolderAccountSession(store: store).accounts?.activeOwner, "icloud-2")
+    XCTAssertEqual(store.ownerId, "icloud-2")
+  }
+
+  func testAnotherAccountIsHiddenEvenWhenThatCannotBeSaved() throws {
+    let store = try LocalStore(path: nil)
+    try store.save(Widget(id: "first"))
+    let session = try FolderAccountSession(store: store)
+    XCTAssertTrue(try follow(session, "a", marks: []))
+    try store.db.write {
+      try $0.execute(sql: "CREATE TRIGGER full BEFORE INSERT ON folder_accounts BEGIN SELECT RAISE(ABORT, 'full'); END")
+    }
+    for _ in 0..<2 {
+      XCTAssertThrowsError(try follow(session, "b", id: "2"), "Not remembered, so nothing may sync.")
+      XCTAssertEqual(store.ownerId, "icloud-2")
+      XCTAssertTrue(try store.fetchAll(Widget.self).isEmpty)
+    }
+    try store.db.write { try $0.execute(sql: "DROP TRIGGER full") }
+    XCTAssertTrue(try follow(session, "b"))
+    XCTAssertEqual(try store.folderAccounts().activeOwner, "icloud-2")
+    XCTAssertTrue(try follow(session, "a"))
+    XCTAssertEqual(try store.fetchAll(Widget.self).count, 1)
+  }
+
+  func testUnreadableAccountsShowNobodysLibrary() throws {
+    let store = try LocalStore(path: nil)
+    try store.save(Widget(id: "first"))
+    XCTAssertTrue(try follow(FolderAccountSession(store: store), "a", marks: []))
+    let good = try store.folderAccounts()
+    try store.db.write { try $0.execute(sql: "UPDATE folder_accounts SET payload = x'00'") }
+    let session = try FolderAccountSession(store: store)
+    XCTAssertNil(session.accounts)
+    XCTAssertTrue(try store.fetchAll(Widget.self).isEmpty)
+    XCTAssertThrowsError(try follow(session, "a"))
+    XCTAssertTrue(try store.fetchAll(Widget.self).isEmpty)
+    try store.saveFolderAccounts(good)
+    XCTAssertTrue(try follow(session, "a"))
+    XCTAssertEqual(try store.fetchAll(Widget.self).count, 1)
   }
 
   func testMarksAreReadBackFromTheFolder() throws {

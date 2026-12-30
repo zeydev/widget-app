@@ -63,10 +63,67 @@ public struct FolderAccounts: Codable, Equatable, Sendable {
   }
 }
 
+/// Keeps the local store on the part of whoever is signed in to iCloud.
+///
+/// Hiding comes first: the store moves to the right part in memory before
+/// anything is read from the folder or written to disk, so a failure can only
+/// stop syncing and never leaves another account's library on show.
+///
+/// Not thread safe. The app uses it on the main thread.
+public final class FolderAccountSession {
+  /// Shown when it cannot be read whose rows are whose. Always the same part,
+  /// never synced and never one that belongs to an account.
+  static let unknownOwner = "icloud-unknown"
+
+  /// Nil when it could not be read.
+  public private(set) var accounts: FolderAccounts?
+  private var saved: FolderAccounts?
+  private let store: LocalStore
+
+  /// Shows the part that was last in use, without asking iCloud.
+  public init(store: LocalStore) throws {
+    self.store = store
+    accounts = try? store.folderAccounts()
+    saved = accounts
+    try store.setOwner(accounts?.activeOwner ?? Self.unknownOwner)
+  }
+
+  /// Shows the part of whoever is signed in now. Only `true` allows syncing.
+  /// It throws when that could not be remembered, with the part already
+  /// switched. Calling it again tries to remember it again.
+  ///
+  /// Call it with `marks: nil` as soon as the account may have changed, and
+  /// again with the folder's marks before syncing. Without an account there is
+  /// nothing to call: the library stays as it is and works on this device.
+  ///
+  /// - Parameter willSwitch: runs while the store still shows the old part.
+  public func follow(
+    token: Data, device: String, marks: Set<String>?, isSame: (Data) -> Bool,
+    newID: () -> String = { UUID().uuidString.lowercased() }, willSwitch: () -> Void = {}
+  ) throws -> Bool {
+    if accounts == nil {
+      accounts = try store.folderAccounts()
+      saved = accounts
+    }
+    guard var next = accounts else { return false }
+    let isKnown = next.signIn(token: token, device: device, marks: marks, isSame: isSame, newID: newID)
+    accounts = next
+    if next.activeOwner != store.ownerId {
+      willSwitch()
+      try store.setOwner(next.activeOwner)
+    }
+    if next != saved {
+      try store.saveFolderAccounts(next)
+      saved = next
+    }
+    return isKnown
+  }
+}
+
 extension LocalStore {
   /// Kept in the same database as the rows it guards, so neither can be lost or
   /// restored without the other. Throws when it cannot be read: do not sync then.
-  public func folderAccounts() throws -> FolderAccounts {
+  func folderAccounts() throws -> FolderAccounts {
     try db.read { db in
       guard let data = try Data.fetchOne(db, sql: "SELECT payload FROM folder_accounts WHERE id = 1")
       else { return FolderAccounts() }
@@ -74,7 +131,7 @@ extension LocalStore {
     }
   }
 
-  public func saveFolderAccounts(_ accounts: FolderAccounts) throws {
+  func saveFolderAccounts(_ accounts: FolderAccounts) throws {
     let data = try JSONEncoder().encode(accounts)
     try db.write { db in
       try db.execute(sql: "INSERT OR REPLACE INTO folder_accounts (id, payload) VALUES (1, ?)", arguments: [data])

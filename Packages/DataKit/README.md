@@ -66,7 +66,7 @@ No local migration is needed, because all kinds share the `records` table.
 | `updatedAt`, `deletedAt` | Epoch ms. `deletedAt` marks a tombstone. |
 | `payload` | The record. Gone once deleted. |
 | `related` | Rows that belong to it, such as versions, by id. |
-| `assets` | Ids of the photos it needs, `v1/assets/<id>.jpg`. |
+| `assets` | Ids of the photos it needs, `v1/assets/<id>.jpg`. Only read for tombstones. For a live record each device works them out from the content. |
 
 Rules:
 
@@ -78,10 +78,11 @@ Rules:
 - A record that names a parent, such as an edit of a widget, waits until the parent is there or known to be deleted.
 - `deviceFields` never leave the device and are ignored when they arrive.
 - A photo is removed only after a complete pass finds no use for it, 30 days after it was last needed.
-- Keys in links leave as `sill-reconnect-<digest>` and are put back on a device that has them.
+- A photo moves only if the content of the record shows it and `FolderKind.assetIDs` allows it, in both directions. One that is neither here nor in the folder is reported as missing.
+- Credentials in web addresses leave as `sill-reconnect-<digest>` and are put back on a device that has them. `LinkSecrets` lists what it recognises: source links, query and fragment values named like a secret, and `user:password@`. A key written as plain text, or under a name that does not say so, travels as it is. Only text values are changed, also inside JSON kept as text. Field names, numbers and ids are not.
 - Local rows are written before files, and only if they did not change since they were read. A pass can be stopped or repeated at any point.
 
-`FolderAccounts` decides which owner's rows belong to the signed-in account. A part is proven by iCloud's identity token on the same device, or by a random mark it left in the account's folder, which also works after a restore. Anything else gets a new, empty part. It fails towards hiding data, never towards sharing it.
+`FolderAccounts` decides which owner's rows belong to the signed-in account. A part is proven by iCloud's identity token on the same device, or by a random mark it left in the account's folder, which also works after a restore. Anything else gets a new, empty part. It fails towards hiding data, never towards sharing it. `FolderAccountSession` applies this to the store: it switches in memory first, so a folder that cannot be read or a disk that is full stops syncing but never leaves the other account on show.
 
 Use `commit(reading:)` for writes that must not undo what sync just brought in.
 

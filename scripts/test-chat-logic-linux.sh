@@ -35,7 +35,8 @@ SWIFT
 mkdir -p "$work/SharedStore/Tests/SharedStoreTests" "$work/WidgetCore/Tests/WidgetCoreTests"
 echo 'import XCTest' > "$work/SharedStore/Tests/SharedStoreTests/Empty.swift"
 tests="$root/Packages/WidgetCore/Tests/WidgetCoreTests"
-cp -r "$tests/Fixtures" "$tests/ChatDraftTests.swift" "$tests/WidgetChatStateTests.swift" "$work/WidgetCore/Tests/WidgetCoreTests/"
+cp -r "$tests/Fixtures" "$tests/ChatDraftTests.swift" "$tests/PhotoReplacementTests.swift" "$tests/WidgetChatStateTests.swift" "$work/WidgetCore/Tests/WidgetCoreTests/"
 docker run --rm -v "$work:/w" -w /w/WidgetCore swift:6.2-noble swift test 2>&1 | tee "$work/test.log"
 # A run without tests also exits 0.
 grep -q "ChatDraftTests' passed" "$work/test.log"
+grep -q "PhotoReplacementTests' passed" "$work/test.log"

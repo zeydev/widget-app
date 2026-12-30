@@ -21,6 +21,9 @@ final class SillCloudSync {
         /// Records and photos still on their way.
         case waiting(Int)
         case upToDate
+        /// Everything else is in place, but these photos are neither here nor
+        /// in iCloud. The device that has them may not have sent them yet.
+        case missingPhotos(Int)
         /// Something could not be read or written. It is tried again.
         case failed
     }
@@ -36,8 +39,8 @@ final class SillCloudSync {
 
     @ObservationIgnored private let library: WidgetLibrary
     @ObservationIgnored private let device: String
-    /// Nil when it could not be read. Nothing is synced then.
-    @ObservationIgnored private var accounts: FolderAccounts?
+    /// Decides whose library is shown.
+    @ObservationIgnored private let accounts: FolderAccountSession
     /// Parts of this account from before a restore, already sent.
     @ObservationIgnored private var sentAside: Set<String> = []
     @ObservationIgnored private var query: NSMetadataQuery?
@@ -52,16 +55,17 @@ final class SillCloudSync {
 
     /// Nil when this build has no iCloud, or iOS cannot name this device yet.
     init?(library: WidgetLibrary) {
-        let accounts = try? library.store.folderAccounts()
         // Before anything reads the store, and even with sync off, so the first
         // screen shows the library that was last in use.
-        if let accounts { try? library.store.setOwner(Self.owner(accounts)) }
+        guard let accounts = try? FolderAccountSession(store: library.store) else { return nil }
+        // It is not known whose widgets the Home Screen still shows.
+        if accounts.accounts == nil { library.hidePublished() }
         guard Bundle.main.object(forInfoDictionaryKey: "SillCloudSync") as? Bool == true,
               let device = UIDevice.current.identifierForVendor?.uuidString.lowercased() else { return nil }
         self.library = library
         self.device = device
         self.accounts = accounts
-        if let token = Self.token { _ = try? signIn(token, marks: nil) }
+        followAccount()
     }
 
     /// Begins syncing. Called once the library is on screen, so a first run
@@ -75,7 +79,11 @@ final class SillCloudSync {
         for name in [Notification.Name.NSMetadataQueryDidFinishGathering, .NSMetadataQueryDidUpdate] {
             observe(name, object: query)
         }
-        observe(.NSUbiquityIdentityDidChange, object: nil)
+        observers.append(NotificationCenter.default.addObserver(
+            forName: .NSUbiquityIdentityDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkAccount() }
+        })
         // Also what tells iOS to fetch the folder's newest state.
         query.start()
         self.query = query
@@ -86,6 +94,14 @@ final class SillCloudSync {
         observers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.request() }
         })
+    }
+
+    /// The account may have changed. Hides the other one's library at once and
+    /// does not wait for the folder. Also called when Sill comes to the front.
+    func checkAccount() {
+        guard query != nil else { return }
+        followAccount()
+        request()
     }
 
     /// Runs a pass soon. Requests until then share it.
@@ -123,6 +139,8 @@ final class SillCloudSync {
     // MARK: One pass
 
     private func run() async {
+        // Before anything that can wait or fail, also while a pass is running.
+        guard followAccount() else { return }
         guard !isRunning else {
             runAgain = true
             return
@@ -147,8 +165,8 @@ final class SillCloudSync {
             let found = try await Task.detached { try files?.marks() }.value
             guard token.isCurrent else { throw CancellationError() }
             // Decides whose library this is before anything is read or sent.
-            guard try signIn(token, marks: found), let files, let marks = found,
-                  let accounts, let mark = accounts.activeMark else {
+            guard try follow(token, marks: found), let files, let marks = found,
+                  let accounts = self.accounts.accounts, let mark = accounts.activeMark else {
                 status = .off
                 return
             }
@@ -190,6 +208,8 @@ final class SillCloudSync {
             status = .failed
         } else if report.waiting + report.waitingPhotos > 0 {
             status = .waiting(report.waiting + report.waitingPhotos)
+        } else if !report.missingPhotos.isEmpty {
+            status = .missingPhotos(report.missingPhotos.count)
         } else {
             status = .upToDate
         }
@@ -213,33 +233,44 @@ final class SillCloudSync {
         (FileManager.default.ubiquityIdentityToken as? NSObject).map(Token.init)
     }
 
-    private static func owner(_ accounts: FolderAccounts) -> String? {
-        accounts.activeOwner == LocalStore.localOwner ? nil : accounts.activeOwner
+    /// Shows the library of whoever is signed in now, without waiting for the
+    /// folder. Signed out, or with iCloud Drive off, the library stays as it is.
+    /// False when the change could not be remembered. The other account is
+    /// hidden all the same, and the next pass tries again.
+    @discardableResult
+    private func followAccount() -> Bool {
+        guard let token = Self.token else { return true }
+        do {
+            _ = try follow(token, marks: nil)
+            return true
+        } catch {
+            status = .failed
+            return false
+        }
     }
 
-    /// Shows the library of whoever is signed in. False or an error means it is
-    /// not certain whose folder this is, so nothing may be synced.
-    private func signIn(_ token: Token, marks: Set<String>?) throws -> Bool {
-        var next = try accounts ?? library.store.folderAccounts()
+    /// Only true allows syncing. Otherwise it is not certain whose folder this is.
+    private func follow(_ token: Token, marks: Set<String>?) throws -> Bool {
         // An unreadable archive matches nobody. The mark then proves the account.
         let data = (try? NSKeyedArchiver.archivedData(withRootObject: token.value, requiringSecureCoding: false)) ?? Data()
-        guard next.signIn(
-            token: data, device: device, marks: marks,
-            isSame: { Self.unarchive($0)?.isEqual(token.value) == true }
-        ) else { return false }
-        // On disk first, so a part never reaches a folder it was not bound to.
-        if next != accounts { try library.store.saveFolderAccounts(next) }
-        accounts = next
-        guard next.activeOwner != library.store.ownerId else { return true }
+        let before = library.store.ownerId
         // Before `start` nothing is on screen yet, and the app publishes itself.
-        let isRunning = query != nil
-        if isRunning { closeChats() }
-        try library.store.setOwner(Self.owner(next))
-        if isRunning {
-            library.publish()
-            NotificationCenter.default.post(name: .sillChatDraftsDidChange, object: nil)
+        let isStarted = query != nil
+        defer {
+            if library.store.ownerId != before {
+                // First, so the Home Screen lets go even if the next part cannot be read.
+                library.hidePublished()
+                if isStarted {
+                    library.publish()
+                    NotificationCenter.default.post(name: .sillChatDraftsDidChange, object: nil)
+                }
+            }
         }
-        return true
+        return try accounts.follow(
+            token: data, device: device, marks: marks,
+            isSame: { Self.unarchive($0)?.isEqual(token.value) == true },
+            willSwitch: { if isStarted { closeChats() } }
+        )
     }
 
     private static func unarchive(_ data: Data) -> NSObject? {

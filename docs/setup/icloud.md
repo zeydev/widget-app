@@ -26,7 +26,7 @@ iPad needs nothing extra: XcodeGen builds the app for iPhone and iPad by default
 
 ### Privacy policy text for when it is on
 
-> **iCloud.** If you are signed in to iCloud and iCloud Drive is on for Sill, your widgets, chats and the photos in them are also saved in your own iCloud Drive, so your other devices can show them. We cannot see them. Keys in links, permissions, and what widgets read from Health, Calendar and other apps are not included. You can turn this off in iPhone Settings, under your name, iCloud.
+> **iCloud.** If you are signed in to iCloud and iCloud Drive is on for Sill, your widgets, chats and the photos in them are also saved in your own iCloud Drive, so your other devices can show them. We cannot see them. Permissions, keys that Sill recognises in web addresses, and what widgets read from Health, Calendar and other apps are not included. You can turn this off in iPhone Settings, under your name, iCloud.
 
 ## How it is stored
 
@@ -41,7 +41,7 @@ SillLibrary/v1/assets/<id>.jpg                    a photo someone picked
 
 A device writes only its own file per record, so iCloud never has two versions of one file to choose between. The record format and the rules are in the [DataKit README](../../Packages/DataKit/README.md#shared-folder).
 
-Not synced: permissions, live values and their caches, previews, button state, build counts, the plan, and keys in links. A widget with a key in its link asks for the link again on the other device.
+Not synced: permissions, live values and their caches, previews, button state, build counts, the plan, and credentials in web addresses. A widget with a key in its address asks for it again on the other device. Sill recognises connected-app links, address parameters named like a secret (such as `key`, `token` or `password`) and `user:password@`. A key typed into a chat as plain text is part of the chat and does sync.
 
 ## Check on real devices
 
@@ -55,5 +55,5 @@ None of this can be tested without the container and two devices.
 6. Add a large photo and open the chat on the other device right away. A placeholder shows until it arrives.
 7. Force quit during a build and during a sync. Nothing is doubled or lost.
 8. Turn off iCloud Drive for Sill. Everything still works on the device. Turn it on again and it catches up.
-9. Sign in to a second iCloud account. The first account's widgets are not shown and not in the second account's folder. Sign back in and they return.
+9. Sign in to a second iCloud account. The first account's widgets are not shown and not in the second account's folder. Sign back in and they return. Do it once more with Sill left open and no internet: the first account's widgets disappear from Sill and the Home Screen right away.
 10. Restore a backup to another device and open Sill, first offline and then online.

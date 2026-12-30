@@ -178,7 +178,7 @@ final class SillCloudSync {
                 try files.addMark(mark)
             }.value
             // Once per launch: changes from before this account was proven.
-            for aside in accounts.setAside(marks: marks) where !sentAside.contains(aside) {
+            for aside in self.accounts.setAside(marks: marks) where !sentAside.contains(aside) {
                 let report = try await pass(files, owner: aside, active: owner, token: token)
                 if report.failed + report.waiting == 0, !report.needsAnotherPass { sentAside.insert(aside) }
             }
@@ -267,7 +267,7 @@ final class SillCloudSync {
             }
         }
         return try accounts.follow(
-            token: data, device: device, marks: marks,
+            identity: AnyHashable(token.value), token: data, device: device, marks: marks,
             isSame: { Self.unarchive($0)?.isEqual(token.value) == true },
             willSwitch: { if isStarted { closeChats() } }
         )

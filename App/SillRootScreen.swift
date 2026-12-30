@@ -543,13 +543,24 @@ struct SillRootScreen: View {
         guard didLoadLibrary, !onboardingActive, simulatedOnboarding == nil, let id = pausedWidgetID,
               billing.hasLoadedEntitlement || !billing.isConfigured else { return }
         pausedWidgetID = nil
-        guard let widget = widgets.first(where: { $0.id == id }) else { return }
+        guard widgets.contains(where: { $0.id == id }) else { return }
         let sheetWasOpen = install != nil || showingSizes || showingSettings
         closeSheets()
-        // SwiftUI drops a screen that comes up while a sheet is still closing.
-        Task { @MainActor in
-            if sheetWasOpen { try? await Task.sleep(for: .milliseconds(600)) }
+        presentLater(waits: sheetWasOpen) {
+            // As it is now. It may have changed or gone in the meantime.
+            guard let widget = widgets.first(where: { $0.id == id }) else { return }
             withPlan(for: widget) { path = [.detail(id)] }
+        }
+    }
+
+    /// SwiftUI drops a screen that comes up while a sheet is still closing.
+    /// Nothing comes up when the library belongs to another iCloud account by then.
+    private func presentLater(waits: Bool = true, _ present: @escaping @MainActor () -> Void) {
+        let owner = library.store.ownerId
+        Task { @MainActor in
+            if waits { try? await Task.sleep(for: .milliseconds(600)) }
+            guard library.store.ownerId == owner else { return }
+            present()
         }
     }
 
@@ -569,17 +580,14 @@ struct SillRootScreen: View {
         case let .paywall(moment):
             let hero = widgets.first.flatMap(planHero)
                 ?? ExampleLibrary.design(kind: .countdown).map { PaywallScreen.Hero(design: $0, size: .medium) }
-            // The sheet has to be gone before the next screen can come up.
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(600))
+            presentLater {
                 planRequest = PlanRequest(
                     moment: moment, hero: hero, simulation: PaywallSimulation(trialUsed: moment == .ended)
                 )
             }
         case let .planSwitch(productId):
             let simulation = PaywallSimulation(activeProductId: productId)
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(600))
+            presentLater {
                 planRequest = PlanRequest(simulation: simulation)
             }
         }
@@ -764,6 +772,12 @@ struct SillRootScreen: View {
         // Even when the next library cannot be read.
         widgets = []
         closeSheets()
+        // The paywall shows a widget with its values and photos.
+        planRequest = nil
+        pendingWidgetID = nil
+        pausedWidgetID = nil
+        starter = nil
+        failure = nil
         path = []
         library.draftAssetIDs = []
     }
@@ -919,6 +933,8 @@ struct SillRootScreen: View {
     }
 
     private func saveWeather(_ binding: WeatherBinding, widget: SavedWidget) {
+        // The place was still being looked up when the library changed.
+        guard widgets.contains(where: { $0.id == widget.id }) else { return }
         guard var design = decoded(widget) else {
             failure = "This design couldn't be opened."
             return

@@ -33,20 +33,25 @@ public struct FolderAccounts: Codable, Equatable, Sendable {
   /// - Parameters:
   ///   - marks: marks in the account's folder. Nil while it cannot be read.
   ///   - isSame: compares a stored token with the current one.
+  ///   - isActive: the active part was picked for this same account since Sill
+  ///     was opened. It then stays, even if the stored token cannot be compared,
+  ///     unless a mark in the folder proves an earlier part.
   public mutating func signIn(
-    token: Data, device: String, marks: Set<String>?, isSame: (Data) -> Bool,
+    token: Data, device: String, marks: Set<String>?, isSame: (Data) -> Bool, isActive: Bool = false,
     newID: () -> String = { UUID().uuidString.lowercased() }
   ) -> Bool {
     if let known = libraries.first(where: { $0.device == device && isSame($0.token) }) {
       activeOwner = known.owner
       return true
     }
+    if isActive, let active, marks?.contains(active.mark) ?? true { return true }
     if let marks, let index = libraries.lastIndex(where: { marks.contains($0.mark) }) {
       libraries[index].token = token
       libraries[index].device = device
       activeOwner = libraries[index].owner
       return true
     }
+    if isActive, active != nil { return true }
     // Widgets from before the first sign-in join that account, but only once
     // its folder is really there.
     guard active != nil || marks != nil else { return false }
@@ -78,6 +83,10 @@ public final class FolderAccountSession {
   /// Nil when it could not be read.
   public private(set) var accounts: FolderAccounts?
   private var saved: FolderAccounts?
+  /// The live account the active part was picked for, and every part it had
+  /// since Sill was opened. Never stored: it needs no archive to compare.
+  private var identity: AnyHashable?
+  private var owners: Set<String> = []
   private let store: LocalStore
 
   /// Shows the part that was last in use, without asking iCloud.
@@ -96,9 +105,12 @@ public final class FolderAccountSession {
   /// again with the folder's marks before syncing. Without an account there is
   /// nothing to call: the library stays as it is and works on this device.
   ///
-  /// - Parameter willSwitch: runs while the store still shows the old part.
+  /// - Parameters:
+  ///   - identity: the live account, compared only while Sill is open.
+  ///   - token: the same, in a form that can be stored.
+  ///   - willSwitch: runs while the store still shows the old part.
   public func follow(
-    token: Data, device: String, marks: Set<String>?, isSame: (Data) -> Bool,
+    identity: AnyHashable, token: Data, device: String, marks: Set<String>?, isSame: (Data) -> Bool,
     newID: () -> String = { UUID().uuidString.lowercased() }, willSwitch: () -> Void = {}
   ) throws -> Bool {
     if accounts == nil {
@@ -106,8 +118,13 @@ public final class FolderAccountSession {
       saved = accounts
     }
     guard var next = accounts else { return false }
-    let isKnown = next.signIn(token: token, device: device, marks: marks, isSame: isSame, newID: newID)
+    let isKnown = next.signIn(
+      token: token, device: device, marks: marks, isSame: isSame, isActive: identity == self.identity, newID: newID
+    )
     accounts = next
+    if !isKnown || identity != self.identity { owners = [] }
+    self.identity = isKnown ? identity : nil
+    if isKnown { owners.insert(next.activeOwner) }
     if next.activeOwner != store.ownerId {
       willSwitch()
       try store.setOwner(next.activeOwner)
@@ -117,6 +134,13 @@ public final class FolderAccountSession {
       saved = next
     }
     return isKnown
+  }
+
+  /// Other parts of the active account that may hold unsent changes: proven by
+  /// the folder, or used for this same account since Sill was opened.
+  public func setAside(marks: Set<String>) -> [String] {
+    guard let accounts else { return [] }
+    return Set(accounts.setAside(marks: marks)).union(owners).subtracting([accounts.activeOwner]).sorted()
   }
 }
 

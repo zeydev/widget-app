@@ -55,5 +55,5 @@ None of this can be tested without the container and two devices.
 6. Add a large photo and open the chat on the other device right away. A placeholder shows until it arrives.
 7. Force quit during a build and during a sync. Nothing is doubled or lost.
 8. Turn off iCloud Drive for Sill. Everything still works on the device. Turn it on again and it catches up.
-9. Sign in to a second iCloud account. The first account's widgets are not shown and not in the second account's folder. Sign back in and they return. Do it once more with Sill left open and no internet: the first account's widgets disappear from Sill and the Home Screen right away.
+9. Sign in to a second iCloud account. The first account's widgets are not shown and not in the second account's folder. Sign back in and they return. Do it once more with Sill left open and no internet: the first account's widgets disappear from Sill and the Home Screen right away. Repeat it with the paywall open on a widget, with Settings open, and right after tapping a paused widget while a sheet is open: every screen that shows the first account's widget closes, and none comes back.
 10. Restore a backup to another device and open Sill, first offline and then online.

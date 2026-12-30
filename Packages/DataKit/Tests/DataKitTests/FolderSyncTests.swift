@@ -599,6 +599,68 @@ final class FolderSyncTests: XCTestCase {
     XCTAssertTrue(try folderText().contains(hidden.suffix(24)), "Another key, the same stand-in.")
   }
 
+  /// The other device moves a stand-in to where the key was never meant to go.
+  /// The device that has the key must not follow.
+  func testAKeyNeverComesBackIntoAnotherAddress() throws {
+    let linkID = String(repeating: "aB3_", count: 8)
+    let link = "https://sill.example/widget-source/\(linkID)"
+    let keyed = "https://api.example.com/v1?city=Oslo&key=k1/2"
+    let login = "https://me:pw1@api.example.com/v1"
+    let moves: [(String, String, String)] = [
+      (link, "sill.example", "evil.example"), (link, "https:", "http:"), (link, "/widget-source/", "/source/"),
+      (link, "sill.example", "sill.example/other"), (link, "sill.example", "sill.example@evil.example"),
+      (link, "https://", "https://evil.example/https://"), (link, "https://", "See https://"),
+      (keyed, "api.example.com", "evil.example"), (keyed, "/v1", "/v2"), (keyed, "https:", "http:"),
+      (keyed, "&key=", "&token="), (keyed, "&key=", "#key="), (keyed, "api.example.com", "api.example.com:81"),
+      (keyed, "https://", "https://evil.example/?u=https://"), (keyed, "https://", "https://evil.example/'https://"),
+      (keyed, "https://", #"https://evil.example\\@"#), (keyed, "https://", "Look at https://"),
+      (login, "api.example.com", "evil.example"), (login, "me:", "you:"), (login, "/v1", "/v2"),
+    ]
+    for (address, old, new) in moves {
+      for isNested in [false, true] {
+        root = root.appendingPathComponent(UUID().uuidString)
+        let (phone, pad) = try pair()
+        func design(_ address: String) -> String { isNested ? #"{"web":{"url":"\#(address)"},"text":"Hi"}"# : address }
+        try phone.store.save(Widget(id: "w", design: design(address)))
+        try settle(phone, pad)
+        let there = try XCTUnwrap(pad.widget()?.design)
+        let moved = there.replacingOccurrences(of: old, with: new)
+        XCTAssertNotEqual(there, moved)
+        try pad.store.save(Widget(id: "w", design: moved))
+        try settle(pad, phone)
+        XCTAssertEqual(try phone.widget()?.design, moved, "\(address), \(old) to \(new)")
+        XCTAssertTrue(LinkSecrets.needsReconnect(moved))
+        // Moved back to where it belongs, by the same other device.
+        try pad.store.save(Widget(id: "w", design: there))
+        try settle(pad, phone)
+        XCTAssertTrue(LinkSecrets.needsReconnect(try XCTUnwrap(phone.widget()?.design)), "The key is gone here too.")
+      }
+    }
+  }
+
+  func testAMovedStandInIsNotReadable() throws {
+    let (phone, pad) = try pair()
+    let key = String(repeating: "aB3_", count: 8)
+    let design = #"{"url":"https://api.example.com/v1?key=\#(key)","text":"Hi","note":"My key is \#(key)."}"#
+    try phone.store.save(Widget(id: "w", design: design))
+    try settle(phone, pad)
+    let there = try XCTUnwrap(pad.widget()?.design)
+    let start = try XCTUnwrap(there.range(of: LinkSecrets.marker)).lowerBound
+    let standIn = String(there[start...].prefix(LinkSecrets.marker.count + 24))
+    // Into free text, alone and as the whole address, next to an edit of the city.
+    for text in [standIn, "Key: \(standIn)", "https://api.example.com/v1?key=\(standIn)"] {
+      let edited = there
+        .replacingOccurrences(of: #""text":"Hi""#, with: #""text":"\#(text)""#)
+        .replacingOccurrences(of: "?key=", with: "?city=Rome&key=")
+      try pad.store.save(Widget(id: "w", design: edited))
+      try settle(pad, phone)
+      let here = try XCTUnwrap(phone.widget()?.design)
+      XCTAssertTrue(here.contains(#""url":"https://api.example.com/v1?city=Rome&key=\#(key)""#), "Same place, same key.")
+      XCTAssertTrue(here.contains(#""note":"My key is \#(key).""#), "Unchanged text stays.")
+      XCTAssertEqual(here.components(separatedBy: key).count, 3, "Nothing in the free text.")
+    }
+  }
+
   func testAnAddressThatHadTwoKeysKeepsBoth() throws {
     let (phone, pad) = try pair()
     func address(_ key: String) -> String { "https://api.example.com/v1?key=\(key)" }
@@ -819,11 +881,13 @@ final class FolderSyncTests: XCTestCase {
   // MARK: Switching while Sill runs
 
   private func follow(
-    _ session: FolderAccountSession, _ account: String, marks: Set<String>? = nil, id: String = "x", willSwitch: () -> Void = {}
+    _ session: FolderAccountSession, _ account: String, marks: Set<String>? = nil, id: String = "x",
+    isArchived: Bool = true, willSwitch: () -> Void = {}
   ) throws -> Bool {
     let token = Data(account.utf8)
     return try session.follow(
-      token: token, device: "phone", marks: marks, isSame: { $0 == token }, newID: { id }, willSwitch: willSwitch
+      identity: account, token: isArchived ? token : Data(), device: "phone", marks: marks,
+      isSame: { isArchived && $0 == token }, newID: { id }, willSwitch: willSwitch
     )
   }
 
@@ -861,6 +925,49 @@ final class FolderSyncTests: XCTestCase {
     XCTAssertEqual(try store.folderAccounts().activeOwner, "icloud-2")
     XCTAssertTrue(try follow(session, "a"))
     XCTAssertEqual(try store.fetchAll(Widget.self).count, 1)
+  }
+
+  /// iCloud's token cannot be stored or read back, so only the live one and
+  /// the marks in the folder tell who is signed in.
+  func testATokenThatCannotBeStoredDoesNotSwitchOnEveryPass() throws {
+    let store = try LocalStore(path: nil)
+    try store.save(Widget(id: "first"))
+    var switches = 0
+    var ids = 0
+    func pass(_ session: FolderAccountSession, _ account: String, marks: Set<String>?) throws -> String {
+      ids += 1
+      XCTAssertTrue(try follow(session, account, marks: marks, id: "\(ids)", isArchived: false) { switches += 1 })
+      return store.ownerId
+    }
+    var session = try FolderAccountSession(store: store)
+    XCTAssertFalse(try follow(session, "a", isArchived: false))
+    XCTAssertEqual(try pass(session, "a", marks: []), LocalStore.localOwner)
+    let mark = try XCTUnwrap(session.accounts?.activeMark)
+    for marks in [nil, [mark], nil, [], nil, [mark, "other"]] as [Set<String>?] {
+      XCTAssertEqual(try pass(session, "a", marks: marks), LocalStore.localOwner)
+    }
+    XCTAssertEqual(switches, 0)
+
+    // After a relaunch the folder has to prove it, once.
+    session = try FolderAccountSession(store: store)
+    let waiting = try pass(session, "a", marks: nil)
+    XCTAssertNotEqual(waiting, LocalStore.localOwner, "Not proven yet, so not shown.")
+    try store.save(Widget(id: "made while waiting"))
+    XCTAssertEqual(try pass(session, "a", marks: nil), waiting)
+    XCTAssertEqual(try pass(session, "a", marks: []), waiting)
+    for marks in [[mark], nil, [mark]] as [Set<String>?] {
+      XCTAssertEqual(try pass(session, "a", marks: marks), LocalStore.localOwner)
+    }
+    XCTAssertEqual(switches, 2)
+    XCTAssertEqual(session.setAside(marks: [mark]), [waiting], "What was made while waiting is still sent.")
+
+    // Another account never gets either part, also not when the first returns.
+    let other = try pass(session, "b", marks: nil)
+    XCTAssertFalse([LocalStore.localOwner, waiting].contains(other))
+    XCTAssertEqual(try pass(session, "b", marks: []), other)
+    XCTAssertEqual(session.setAside(marks: []), [])
+    XCTAssertNotEqual(try pass(session, "a", marks: nil), other)
+    XCTAssertEqual(try pass(session, "a", marks: [mark]), LocalStore.localOwner)
   }
 
   func testUnreadableAccountsShowNobodysLibrary() throws {

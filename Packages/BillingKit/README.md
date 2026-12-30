@@ -16,7 +16,9 @@ Rules:
 - `isPremium` comes only from the `premium` entitlement in RevenueCat `CustomerInfo`. Never store it or read it from a preference.
 - `activeProductId` is the store product id of the active `premium` entitlement, and nil unless `isPremium` is true.
 - `entitlementStatus` holds the dates behind `isPremium` for the paused state of placed widgets. Display only: never gate a feature on it.
-- `identify`, `loadOfferings`, `purchase` and `restore` run on one serial queue, so a sign-out cannot interleave with a purchase.
+- `entitlementStatus.renewal` says whether the store will charge again. A failed payment (`.billingIssue`) is not a cancellation, and `.unknown` must not be worded as one.
+- `refreshCustomerInfo()` asks RevenueCat for the current status. Call it on foreground, so a cancellation in Apple settings is seen. A failure keeps the last answer.
+- `identify`, `refreshCustomerInfo`, `loadOfferings`, `purchase` and `restore` run on one serial queue, so a sign-out cannot interleave with a purchase.
 - Trial eligibility has three states. Show "free trial" copy only for `.eligible`. `.unknown` means RevenueCat could not answer. Show neutral copy then, never "free trial" and never "charged today".
 - Release builds refuse keys that start with `test_`. `isConfigured` is then false and every call throws `.notConfigured`.
 - The backend's copy of entitlements comes from the `revenuecat-webhook` function writing `user_entitlements`. See `docs/setup/revenuecat.md`.
@@ -64,6 +66,14 @@ Behaviour:
 - An `eligibility` entry overrides `package.trial` for that package id.
 - `planSwitch(activeProductId:)` returns the current and next subscription rows when the active product id matches a loaded subscription row and another subscription plan exists. It returns nil otherwise, including lifetime access.
 - Row titles and period labels are English defaults. Replace them with your own copy if the offering has better names.
+
+## Plan messages and the trial reminder
+
+`PlanState(status:now:)` turns an `EntitlementStatus` into `.unknown`, `.trial`, `.paid`, `.lifetime` or `.ended`. An inactive answer with no end date, and an active answer whose end date has passed, are both `.unknown`: neither may produce a billing claim.
+
+- `PlanNoticeLedger.observe(_:)` publishes one `PlanNotice` per verified change: trial started, paid plan started, renewal cancelled with the access date, or access ended. Call `markShown()` when it is really on screen, so it is not repeated on the next launch.
+- `TrialReminderCoordinator` keeps at most one trial reminder. `setWanted(_:state:)` stores the choice. `reconcile(_:)` runs on every new state and foreground, in order. It schedules only for a trial that is not cancelled, never sends a second reminder for the same trial, and leaves things alone on `.unknown`. A failed schedule or an unconfirmed cancel is reported in `outcome` and retried by the next call.
+- The app supplies `TrialReminderScheduling`, backed by NotifyKit, so BillingKit does not depend on it.
 
 ## Build allowance
 

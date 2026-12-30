@@ -39,6 +39,7 @@ struct TemplateApp: App {
     @State private var pendingWidgetID: String?
     @State private var router = Router()
     @State private var network = NetworkMonitor()
+    @State private var plan = SillPlanCenter()
     private let loadedConfig: AppConfig?
 
     init() {
@@ -220,6 +221,7 @@ struct TemplateApp: App {
             if let library {
                 libraryRoot(library)
                     .environment(\.theme, SillTheme())
+                    .environment(plan)
                     .tint(SillTheme().accent)
                     .modifier(AccessibilityOverrides(
                         reduceTransparency: testOptions.reduceTransparency,
@@ -229,6 +231,12 @@ struct TemplateApp: App {
                     .onOpenURL { url in handleOpenURL(url) }
                     .onChange(of: scenePhase) { _, phase in
                         if phase == .active {
+                            Task { @MainActor in
+                                await billing?.refreshCustomerInfo()
+                                // Also without a new answer: notification
+                                // permission or the date may have changed.
+                                await plan.update(billing?.entitlementStatus)
+                            }
                             Task {
                                 // Location first: weather may follow it.
                                 await locationFetcher?.refreshAll()
@@ -251,7 +259,7 @@ struct TemplateApp: App {
                     }
                     .onChange(of: billing?.entitlementStatus, initial: true) { _, status in
                         shareAccess(status)
-                        dropTrialReminder(status)
+                        Task { @MainActor in await plan.update(billing?.entitlementStatus) }
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sillAccessGranted)) { _ in
                         Task { @MainActor in
@@ -389,13 +397,6 @@ struct TemplateApp: App {
         case .library, .paywall:
             break
         }
-    }
-
-    /// A trial that became a paid plan, or ended, needs no reminder. Without an
-    /// end date the answer only means "not signed in yet".
-    private func dropTrialReminder(_ status: EntitlementStatus?) {
-        guard let status, billing?.premiumPhase != .trial, status.expiresAt != nil || status.isActive else { return }
-        Task { _ = await Notify.cancel(ids: [SillTrialReminder.id]) }
     }
 
     /// Tells the placed widgets what RevenueCat said. Nil means unknown, and

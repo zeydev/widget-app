@@ -39,6 +39,7 @@ struct SillOnboardingFlow: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(SillPlanCenter.self) private var plan: SillPlanCenter?
 
     @State private var step: SillOnboardingStep = .welcome
     @State private var isGoingBack = false
@@ -184,6 +185,12 @@ struct SillOnboardingFlow: View {
                     trialEnd: trialExpiry,
                     onPlaced: placed
                 )
+                .onAppear {
+                    // This screen says the trial is on, so no second message.
+                    if simulation == nil, trialExpiry != nil {
+                        plan?.confirmTrialShown(billing.entitlementStatus)
+                    }
+                }
             }
 
         case .reminder:
@@ -389,7 +396,8 @@ struct SillOnboardingFlow: View {
     }
 
     private func placed() {
-        guard let expiry = trialExpiry,
+        guard simulation != nil || plan?.offersReminder == true,
+              let expiry = trialExpiry,
               let remindAt = TrialReminder.date(before: expiry, now: .now, calendar: .current)
         else {
             onComplete()

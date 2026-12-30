@@ -58,6 +58,21 @@ Also set the largest Dynamic Type size and repeat the pages. Nothing should clip
 5. Open the developer menu and tap Register now with permission granted. Expect a token, not an error. A simulator cannot produce one, so test this on a device.
 6. If your backend stores the token, confirm it is removed on sign-out.
 
+### Trial reminder and plan messages (#102)
+
+Use a sandbox account. Trial terms come from the store (#85), and sandbox periods are short. Write down the scheduled time and the time the notification really arrived as two separate results.
+
+1. Start a trial in onboarding and tap Remind me. Allow. Expect Settings to show the trial end and "Reminder set for" with a date. Quit and reopen Sill. Expect the same date and no repeated message.
+2. Lock the iPhone and wait. Expect exactly one notification. Open Sill again afterwards. Expect no second one.
+3. With a new tester, tap No thanks. Expect no reminder and no new offer after a relaunch. Turn it on in Settings.
+4. With a new tester, start a trial from the library paywall, then from Settings. Expect one message with the offer after the paywall or Settings closes.
+5. Deny notifications. Expect no second iOS prompt and a way to iPhone Settings. Allow them there and return. Expect the reminder to be set.
+6. Cancel the trial in Apple settings and return to Sill. Expect "Your trial won't renew" with the access date once, widgets still working, and no reminder. Turn renewal back on. Expect the reminder again.
+7. Let a trial convert. Expect "Your paid plan is active" once. Let a cancelled plan run out. Expect "Your plan has ended" once.
+8. Delete Sill, reinstall and restore during a trial. Expect the correct end date and no reminder until it is chosen again.
+9. Turn on airplane mode and relaunch. Expect no new plan message.
+10. Keep a countdown widget alert on during steps 1 to 6. Expect it to stay scheduled and to arrive.
+
 ## 6. Crash reports
 
 1. With analytics off, force a crash in a debug build. Relaunch. Expect no crash event in PostHog.

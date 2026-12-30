@@ -1,0 +1,77 @@
+import Foundation
+import XCTest
+@testable import BillingKit
+
+final class PlanStateTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+    private var end: Date { now.addingTimeInterval(5 * 86_400) }
+
+    private func state(
+        active: Bool, expiresAt: Date?, phase: PremiumPhase = .none, renewal: PlanRenewal = .unknown
+    ) -> PlanState {
+        PlanState(
+            status: EntitlementStatus(
+                isActive: active, expiresAt: expiresAt, checkedAt: now, phase: phase, renewal: renewal
+            ),
+            now: now
+        )
+    }
+
+    func testAnswersThatProveNothingStayUnknown() {
+        XCTAssertEqual(PlanState(status: nil, now: now), .unknown)
+        // What `identify(userId: nil)` reports before a device session exists.
+        XCTAssertEqual(state(active: false, expiresAt: nil), .unknown)
+        // A cached trial past its end may have converted while offline.
+        XCTAssertEqual(state(active: true, expiresAt: now, phase: .trial, renewal: .renews), .unknown)
+        XCTAssertNil(PlanState.unknown.summary { _ in "date" })
+    }
+
+    func testVerifiedStates() {
+        XCTAssertEqual(
+            state(active: true, expiresAt: end, phase: .trial, renewal: .renews), .trial(end: end, renewal: .renews)
+        )
+        XCTAssertEqual(
+            state(active: true, expiresAt: end, phase: .paid, renewal: .cancelled),
+            .paid(end: end, renewal: .cancelled)
+        )
+        XCTAssertEqual(state(active: true, expiresAt: nil, phase: .paid), .lifetime)
+        XCTAssertEqual(state(active: false, expiresAt: now), .ended(on: now))
+        // Access revoked before the recorded end: no past date to show.
+        XCTAssertEqual(state(active: false, expiresAt: end), .ended(on: nil))
+    }
+
+    func testRenewalNeverReadsABillingProblemAsACancellation() {
+        XCTAssertEqual(
+            PlanRenewal.resolve(willRenew: true, unsubscribeDetectedAt: nil, billingIssueDetectedAt: nil), .renews
+        )
+        XCTAssertEqual(
+            PlanRenewal.resolve(willRenew: false, unsubscribeDetectedAt: now, billingIssueDetectedAt: nil), .cancelled
+        )
+        XCTAssertEqual(
+            PlanRenewal.resolve(willRenew: false, unsubscribeDetectedAt: now, billingIssueDetectedAt: now),
+            .billingIssue
+        )
+        // Promotional access: not renewing, but nobody cancelled.
+        XCTAssertEqual(
+            PlanRenewal.resolve(willRenew: false, unsubscribeDetectedAt: nil, billingIssueDetectedAt: nil), .unknown
+        )
+    }
+
+    func testOnlyAnUncancelledTrialCanHaveAReminder() {
+        XCTAssertEqual(PlanState.trial(end: end, renewal: .renews).remindableTrialEnd, end)
+        XCTAssertNil(PlanState.trial(end: end, renewal: .cancelled).remindableTrialEnd)
+        XCTAssertNil(PlanState.paid(end: end, renewal: .renews).remindableTrialEnd)
+        XCTAssertNil(PlanState.lifetime.remindableTrialEnd)
+        XCTAssertNil(PlanState.ended(on: now).remindableTrialEnd)
+    }
+
+    func testSummaryClaimsAChargeOnlyWhenRenewalIsVerified() {
+        let text = { (state: PlanState) in state.summary { _ in "May 5" } ?? "" }
+        XCTAssertTrue(text(.trial(end: end, renewal: .renews)).contains("paid plan starts"))
+        XCTAssertEqual(text(.trial(end: end, renewal: .unknown)), "Free trial until May 5.")
+        XCTAssertEqual(
+            text(.trial(end: end, renewal: .cancelled)), "Renewal is off. You have access until May 5."
+        )
+        XCTAssertFalse(text(.lifetime).contains("May 5"))
+    }
+}

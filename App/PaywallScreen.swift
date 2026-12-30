@@ -723,7 +723,7 @@ struct PaywallScreen: View {
                     timelineStep(
                         symbol: "bell",
                         title: timelineDate(reminderDate),
-                        detail: "We remind you that the trial is ending, if you allow notifications.",
+                        detail: "We can remind you that the trial is ending, if you ask.",
                         showsLine: true
                     )
                 }

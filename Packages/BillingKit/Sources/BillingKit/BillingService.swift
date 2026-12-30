@@ -64,6 +64,19 @@ public struct EntitlementStatus: Equatable, Sendable {
     public let expiresAt: Date?
     /// When RevenueCat's server answered. A cached answer keeps its old date.
     public let checkedAt: Date
+    public let phase: PremiumPhase
+    public let renewal: PlanRenewal
+
+    public init(
+        isActive: Bool, expiresAt: Date?, checkedAt: Date,
+        phase: PremiumPhase = .none, renewal: PlanRenewal = .unknown
+    ) {
+        self.isActive = isActive
+        self.expiresAt = expiresAt
+        self.checkedAt = checkedAt
+        self.phase = phase
+        self.renewal = renewal
+    }
 }
 
 /// RevenueCat wrapper. The `premium` entitlement is the only source of
@@ -95,6 +108,7 @@ public final class BillingService {
     @ObservationIgnored private var expectedUserId: String?
     @ObservationIgnored private var tail: Task<Void, Never>?
     @ObservationIgnored private var streamTask: Task<Void, Never>?
+    @ObservationIgnored private var isRefreshing = false
 
     public init(apiKey: String) {
         let apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -157,6 +171,20 @@ public final class BillingService {
             return true
         } catch {
             return false
+        }
+    }
+
+    /// Asks RevenueCat for the current status, for changes made outside the app
+    /// such as a cancellation in Apple settings. A failure keeps the last
+    /// verified answer.
+    public func refreshCustomerInfo() async {
+        guard isConfigured, !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        try? await enqueue { [self] in
+            // The anonymous id has no plan, so its answer would say nothing.
+            guard let expectedUserId, Purchases.shared.appUserID == expectedUserId else { return }
+            apply(try await Purchases.shared.customerInfo(fetchPolicy: .fetchCurrent))
         }
     }
 
@@ -258,9 +286,6 @@ public final class BillingService {
             isPremium: isPremium,
             productIdentifier: entitlement?.productIdentifier
         )
-        entitlementStatus = EntitlementStatus(
-            isActive: isPremium, expiresAt: entitlement?.expirationDate, checkedAt: info.requestDate
-        )
         // VERIFY: purchases-ios v5 `EntitlementInfo.periodType` is `.trial`
         // for a free trial; intro, prepaid and normal are paid periods.
         if isPremium, let entitlement {
@@ -268,6 +293,16 @@ public final class BillingService {
         } else {
             premiumPhase = .none
         }
+        entitlementStatus = EntitlementStatus(
+            isActive: isPremium, expiresAt: entitlement?.expirationDate, checkedAt: info.requestDate,
+            phase: premiumPhase,
+            renewal: entitlement.map {
+                PlanRenewal.resolve(
+                    willRenew: $0.willRenew, unsubscribeDetectedAt: $0.unsubscribeDetectedAt,
+                    billingIssueDetectedAt: $0.billingIssueDetectedAt
+                )
+            } ?? .unknown
+        )
         hasLoadedEntitlement = true
         #if DEBUG
         if !warnedAboutEntitlement, info.entitlements[Self.entitlementId] == nil, !info.entitlements.all.isEmpty {

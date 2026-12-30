@@ -12,6 +12,14 @@ for package in SharedStore WidgetCore; do
   done
 done
 sed -i 's/^import Darwin$/import Glibc/' "$work"/SharedStore/Sources/SharedStore/*.swift
+# Stand-ins for what those files and iOS provide. The chat tests use neither.
+cat > "$work/SharedStore/Sources/SharedStore/Linux.swift" <<'SWIFT'
+import Foundation
+extension FileManager {
+    func containerURL(forSecurityApplicationGroupIdentifier: String) -> URL? { nil }
+}
+public enum PhotoEncoding { public static let maxBytes = 2 * 1024 * 1024 }
+SWIFT
 mkdir -p "$work/SharedStore/Tests/SharedStoreTests" "$work/WidgetCore/Tests/WidgetCoreTests"
 echo 'import XCTest' > "$work/SharedStore/Tests/SharedStoreTests/Empty.swift"
 tests="$root/Packages/WidgetCore/Tests/WidgetCoreTests"

@@ -64,6 +64,23 @@ struct LargeDesignEntity: AppEntity, Equatable, Sendable {
     }
 }
 
+struct ExtraLargeDesignEntity: AppEntity, Equatable, Sendable {
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Design")
+    static var defaultQuery = ExtraLargeDesignQuery()
+
+    let id: String
+    let name: String
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)")
+    }
+
+    init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
 /// Shared picker reads. The size is a type-level constant per conforming
 /// query (no stored property), so the framework can always reconstruct the
 /// query in the extension process.
@@ -150,6 +167,20 @@ struct LargeDesignQuery: EntityQuery {
     }
 }
 
+struct ExtraLargeDesignQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [ExtraLargeDesignEntity] {
+        resolveDesigns(ids: identifiers).map { ExtraLargeDesignEntity(id: $0.id, name: $0.name) }
+    }
+
+    func suggestedEntities() async throws -> [ExtraLargeDesignEntity] {
+        suggestedDesigns(size: .extraLarge).map { ExtraLargeDesignEntity(id: $0.id, name: $0.name) }
+    }
+
+    func defaultResult() async -> ExtraLargeDesignEntity? {
+        try? await suggestedEntities().first
+    }
+}
+
 /// What one widget family needs from its configuration intent: the chosen
 /// design's id, whatever entity type the family uses.
 protocol DesignSelecting {
@@ -195,6 +226,20 @@ struct SelectLargeDesignIntent: WidgetConfigurationIntent, DesignSelecting {
 
     @Parameter(title: "Design")
     var design: LargeDesignEntity?
+
+    var designID: String? { design?.id }
+
+    init() {}
+}
+
+struct SelectExtraLargeDesignIntent: WidgetConfigurationIntent, DesignSelecting {
+    static var title: LocalizedStringResource { "Extra large widget design" }
+    static var description: IntentDescription {
+        IntentDescription("Choose the design this extra large Sill widget draws.")
+    }
+
+    @Parameter(title: "Design")
+    var design: ExtraLargeDesignEntity?
 
     var designID: String? { design?.id }
 

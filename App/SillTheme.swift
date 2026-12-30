@@ -232,6 +232,18 @@ extension View {
     }
 }
 
+extension WidgetSize {
+    /// The widest a tile gets inside a screen. An Extra Large one at full
+    /// width is taller than the space around it.
+    var tileWidth: CGFloat {
+        switch self {
+        case .small: 220
+        case .medium, .large: .infinity
+        case .extraLarge: 260
+        }
+    }
+}
+
 struct SillWidgetTile: View {
     let design: WidgetDesign
     let size: WidgetSize

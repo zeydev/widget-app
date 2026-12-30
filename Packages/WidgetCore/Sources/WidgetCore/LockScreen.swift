@@ -148,7 +148,7 @@ extension WidgetDesign {
         // Start from the same layout for both shapes. Different Home Screen
         // sizes can use different expressions for a countdown or total.
         var labelFallback: LockScreenContent?
-        for size in [WidgetSize.medium, .small, .large] {
+        for size in [WidgetSize.medium, .small, .large, .extraLarge] {
             guard let root = layout(for: size) else { continue }
             var highlights = Highlights(hasWeatherBinding: bindings?.weather != nil, context: context)
             highlights.collect(root)

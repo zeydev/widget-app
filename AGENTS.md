@@ -59,7 +59,7 @@ Rules: add tests when logic, data flow, persistence, or user-visible behavior ch
 
 ## CI speed
 
-- Test app behavior on the owner's iPhone, using a TestFlight build (`gh workflow run testflight.yml`). GitHub Macs are for builds.
+- Test app behavior on the owner's iPhone, using a TestFlight build (`gh workflow run testflight.yml`). GitHub Macs are for builds. The default `xcode-27` runner is the only one whose build includes the Extra Large widget.
 - Mac tests (`ci.yml`) never start on their own. Start them only when the owner asks: `gh workflow run ci.yml --ref <branch>`. No automatic check compiles Swift, so say a Swift change is uncompiled until a TestFlight build or Mac run passes.
 - The sync test against real Postgres runs on Linux in `web.yml`. Keep `Packages/DataKit` free of Apple-only imports, or guard them with `#if canImport`. On Windows with Docker: `docker run --rm -v "<repo>/Packages/DataKit:/w" -v dkbuild:/build -w /w swift:6.2-noble bash -c "apt-get update -qq && apt-get install -y -qq libsqlite3-dev && swift test --scratch-path /build"`.
 - App variants (main, dark, accessibility) run as parallel matrix jobs. Do not serialize them back into one job.

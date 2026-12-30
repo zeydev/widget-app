@@ -364,6 +364,29 @@ struct SillLargeWidget: Widget {
     }
 }
 
+// The family is new in the iOS 27 SDK, so Xcode 26 builds leave it out.
+// WidgetSize.isAvailable uses the same check.
+#if compiler(>=6.4)
+@available(iOS 27.0, *)
+struct SillExtraLargeWidget: Widget {
+    private let kind = "SillExtraLargeWidget"
+
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(
+            kind: kind,
+            intent: SelectExtraLargeDesignIntent.self,
+            provider: DesignTimelineProvider<SelectExtraLargeDesignIntent>(size: .extraLarge)
+        ) { entry in
+            SillWidgetView(entry: entry, size: .extraLarge)
+        }
+        .configurationDisplayName("Sill, extra large")
+        .description("Shows the design you pick. Your newest one comes first.")
+        .supportedFamilies([.systemExtraLargePortrait])
+        .contentMarginsDisabled()
+    }
+}
+#endif
+
 struct SillWidgetView: View {
     let entry: DesignEntry
     let size: WidgetSize
@@ -477,10 +500,11 @@ struct SillWidgetView: View {
 
     // WidgetKit drops a widget whose images hold too many pixels, and the
     // stored photos go up to 1600 px, so the Home Screen gets a smaller copy.
+    // Extra Large shows a photo at more than twice the height, so it gets more.
     // ponytail: made on every render; store a widget-size file if it is slow.
     private func resolvedImage(id: String) -> Image? {
         guard let store = AssetStore(appGroup: Bundle.main.appGroupID),
-              let data = PhotoEncoding.downsampledJPEG(fromURL: store.assetURL(id: id), maxSide: 800),
+              let data = PhotoEncoding.downsampledJPEG(fromURL: store.assetURL(id: id), maxSide: size == .extraLarge ? 1200 : 800),
               let image = UIImage(data: data)
         else { return nil }
         return Image(uiImage: image)

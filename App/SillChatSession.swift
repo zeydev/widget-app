@@ -88,7 +88,7 @@ final class SillChatSession {
 
     var isEditing: Bool { widgetID != nil }
     var title: String { design?.name ?? "New widget" }
-    var sizeLabel: String { sizes.count == WidgetSize.allCases.count ? "All three" : size.title }
+    var sizeLabel: String { sizes == WidgetSize.standard ? "All three" : size.title }
     var hasChanges: Bool { state.hasChanges }
     var changes: Int { state.changes }
     var canSave: Bool { state.canSave }

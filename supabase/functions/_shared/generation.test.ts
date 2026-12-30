@@ -337,6 +337,21 @@ Deno.test("edit adds a rectangle to a square and refunds a duplicate request", a
   assert.equal(store.refunds.length, 1);
 });
 
+Deno.test("an edit adds Extra Large only when the app says it can read it", async () => {
+  const current = fakeDesign(["small"]);
+  const sizesAfter = async (supports: string[]) => {
+    const handler = createGenerationHandler("edit", {
+      store: new FakeStore(), env: name => name === "SILL_PROVIDER" ? "fake" : undefined,
+    });
+    const response = await handler(makeRequest({ prompt: "add an extra large version", sizes: ["small"], current, supports }));
+    const done = parseSse(await response.text()).at(-1)?.data;
+    if (done?.type !== "done") throw new Error("No design");
+    return Object.keys((done.design as { layouts: object }).layouts).sort();
+  };
+  assert.deepEqual(await sizesAfter(["extraLarge"]), ["extraLarge", "small"]);
+  assert.deepEqual(await sizesAfter([]), ["small"]);
+});
+
 Deno.test("edit mode sends the current design to the provider", async () => {
   const current = fakeDesign(["small"]);
   const provider = recordingProvider(JSON.stringify(current));

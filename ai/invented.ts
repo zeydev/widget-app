@@ -7,6 +7,7 @@ import type { Issue } from "../lang/checker.ts";
 import { buildContext } from "../lang/context.ts";
 import { evaluate } from "../lang/expr.ts";
 import { renderWidget } from "../lang/render.ts";
+import { WIDGET_SIZES } from "../lang/types.ts";
 import type { ToolModel } from "./providers/muse.ts";
 
 const INSTRUCTIONS = `You check a finished iPhone widget for invented facts. You get the user's request, what the designer was given, every piece of text and data typed into the widget, and the finished text of each size as it reads right now with the real values filled in.
@@ -52,7 +53,7 @@ export function shownText(design: unknown): string[] {
 /** What each size reads right now, line by line, and which parts it is built from. */
 export function finishedText(design: unknown, options: { web?: Record<string, unknown>; now?: Date; timeZone?: string } = {}): string {
   const layouts = (design as { layouts?: Record<string, unknown> } | null)?.layouts ?? {};
-  return (["small", "medium", "large"] as const).filter((size) => layouts[size] !== undefined).map((size) => {
+  return WIDGET_SIZES.filter((size) => layouts[size] !== undefined).map((size) => {
     try {
       const ctx = buildContext(design, { now: options.now ?? new Date(), timeZone: options.timeZone, web: options.web as Parameters<typeof buildContext>[1]["web"] });
       const lines = renderWidget(design, size, { ctx }).replace(/<(style|script)\b[^>]*>[^<]*<\/\1>/g, "").split(/<[^<>]*>/)

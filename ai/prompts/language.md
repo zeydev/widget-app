@@ -11,11 +11,11 @@ Top level: `version` (must be `1`), `name` (1 to 400 characters), `data`, `bindi
 | `data` | No | Constants read as `data.*`. Objects at most 32 keys, arrays at most 50 items. |
 | `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`, `photos`, `motion`, `focus`, `music`, `home`, `feed`. All app-owned. |
 | `palette`, `paletteDark` | No | Light and dark colors. At most 16 entries each. |
-| `layouts` | Yes | Keys `small`, `medium`, `large`. At least one root node. |
+| `layouts` | Yes | `small`, `medium`, `large`, `extraLarge`. At least one. |
 
 Each layout root fills the widget. The root may set `background`, which becomes the widget background.
 
-Reference canvases: small 170 by 170, medium 364 by 170, large 364 by 382. Units are points. Renderers scale the whole design uniformly.
+Reference canvases: small 170 by 170, medium 364 by 170, large 364 by 382, extraLarge 364 by 594. Units are points. Designs scale uniformly.
 
 Colors accept `#RRGGBB`, `#RRGGBBAA`, or a palette name. A palette name must exist in `palette` or `paletteDark`. Palette names match `[A-Za-z][A-Za-z0-9_-]*`.
 

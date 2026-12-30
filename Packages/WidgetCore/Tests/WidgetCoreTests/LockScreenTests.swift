@@ -234,6 +234,13 @@ final class LockScreenTests: XCTestCase {
         var expanded = returned
         expanded.layouts[.large] = returned.layouts[.medium]
         XCTAssertEqual(reply(expanded, "add a large version"), "I added Large. Open the preview to switch sizes.")
+        let unavailable = LocalBridgeGenerationService.extraLargeUnavailable
+        if WidgetSize.extraLarge.isAvailable {
+            XCTAssertNil(reply(returned, "add extra large"))
+        } else {
+            XCTAssertEqual(reply(returned, "add extra large"), unavailable)
+            XCTAssertEqual(reply(expanded, "add large and extra large"), "I added Large. Open the preview to switch sizes. " + unavailable)
+        }
     }
 
     func testMissingWeatherDoesNotProduceFakeReadingsOrAnUnusableOverride() throws {

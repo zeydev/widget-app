@@ -43,6 +43,21 @@ test("a picture whose subject loses its head in the crop gives way to the next o
   assert.match((await find(["medium"])).url, /bt\.jpg/);
 });
 
+test("an Extra Large widget is a tall page, so tall pictures come first and the crop is explained", async () => {
+  const photo = (name: string, width: number, height: number) => ({ url: `https://x.org/${name}.jpg`, thumbnail: `https://x.org/${name}t.jpg`, title: name, creator: "Bo", license: "cc0", source: "x", width, height });
+  const results = [photo("wide", 1600, 900), photo("one", 800, 1200), photo("two", 800, 1200), photo("three", 900, 900)];
+  const some = async (url: string) => url.includes("openverse.org/v1") ? { url, contentType: "", bytes: new TextEncoder().encode(JSON.stringify({ results })) } : await get(url);
+  const asked = async (sizes: string[]) => {
+    const seen: string[] = [];
+    await findPicture({ args: { query: "tower" }, sizes, request: "tower", model: picker(1, seen), get: some });
+    return seen[0];
+  };
+  const tall = await asked(["extraLarge"]);
+  assert.ok(!tall.includes(": wide"));
+  assert.match(tall, /tall page/);
+  assert.match(await asked(["small", "extraLarge"]), /: wide/);
+});
+
 test("pictures come from ordinary web pages too, unless the site says no", async () => {
   const search = async () => "Try https://blog.example/post. Also https://closed.example/post";
   const guarded = async (url: string) => url === "https://closed.example/robots.txt" ? { url, contentType: "", bytes: new TextEncoder().encode("User-agent: *\nDisallow: /") } : await get(url);
@@ -79,8 +94,9 @@ test("an app that does not know the named typefaces gets a basic one", () => {
     assert.match((basicFonts(design(name)) as any).layouts.small.font.design, /^(default|rounded|serif|monospaced)$/);
   }
   assert.ok(check(design("comic")).errors.length > 0);
-  assert.deepEqual(parseSupports(["fonts"]), { fonts: true, pictures: false, art: false });
-  assert.deepEqual(parseSupports("fonts"), { fonts: false, pictures: false, art: false });
+  assert.deepEqual(parseSupports(["fonts"]), { fonts: true, pictures: false, art: false, extraLarge: false });
+  assert.equal(parseSupports(["fonts", "extraLarge"]).extraLarge, true);
+  assert.deepEqual(parseSupports("fonts"), { fonts: false, pictures: false, art: false, extraLarge: false });
 });
 
 test("an edit that silently loses the picture is asked once to put it back", () => {

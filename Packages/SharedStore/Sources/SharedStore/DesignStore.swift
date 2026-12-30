@@ -10,7 +10,7 @@ import Foundation
 public struct PublishedDesignSummary: Codable, Equatable, Sendable, Identifiable {
     public var id: String
     public var name: String
-    /// Layout keys the design has right now: `small`, `medium`, `large`.
+    /// Layout keys the design has right now: `small`, `medium`, `large`, `extraLarge`.
     public var sizes: [String]
     public var updatedAt: Date
 

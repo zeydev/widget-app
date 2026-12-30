@@ -4,7 +4,21 @@
 // Node kinds form a discriminated union on the `type` field.
 // Expression fields are strings. The walker never stores a parsed tree.
 
-export type WidgetSize = "small" | "medium" | "large";
+/** Every Home Screen size, smallest first. `extraLarge` needs iOS 27. */
+export const WIDGET_SIZES = ["small", "medium", "large", "extraLarge"] as const;
+export type WidgetSize = (typeof WIDGET_SIZES)[number];
+
+export function isWidgetSize(value: unknown): value is WidgetSize {
+  return (WIDGET_SIZES as readonly unknown[]).includes(value);
+}
+
+/** The reference canvas of each size, in points. Mirrors WidgetSize in WidgetCore. */
+export const CANVAS: Record<WidgetSize, { w: number; h: number }> = {
+  small: { w: 170, h: 170 },
+  medium: { w: 364, h: 170 },
+  large: { w: 364, h: 382 },
+  extraLarge: { w: 364, h: 594 },
+};
 
 export type ColorValue = string;
 
@@ -499,5 +513,5 @@ export type DesignDocument = {
   paletteDark?: Palette;
   layouts: Layouts;
   /** The picture drawn behind each size, as the SVG subset in lang/art.ts. */
-  art?: { small?: string; medium?: string; large?: string };
+  art?: { [size in WidgetSize]?: string };
 };

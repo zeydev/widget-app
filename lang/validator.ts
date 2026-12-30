@@ -12,12 +12,11 @@ import { layoutFindings } from "./layout.ts";
 import { findingFor } from "./policy.ts";
 import type { Finding } from "./policy.ts";
 import { renderHasErrorBox, renderWidget } from "./render.ts";
-import type { WidgetSize } from "./types.ts";
+import { WIDGET_SIZES } from "./types.ts";
 
 export type ValidateOptions = { now?: Date; web?: { [alias: string]: unknown } };
 export type ValidationResult = CheckResult & { findings: Finding[] };
 
-const SIZES: WidgetSize[] = ["small", "medium", "large"];
 const DEFAULT_NOW = new Date("2026-12-10T09:30:00Z");
 
 function isObject(value: unknown): value is { [key: string]: unknown } {
@@ -40,7 +39,7 @@ export function validate(design: unknown, opts?: ValidateOptions): ValidationRes
     } catch {
       ctx = buildContext({}, { now });
     }
-    for (const size of SIZES) {
+    for (const size of WIDGET_SIZES) {
       if (layouts[size] === undefined || layouts[size] === null) continue;
       let html = "";
       try {

@@ -17,8 +17,9 @@ import type { Finding } from "../lang/policy.ts";
 import { EDIT_MD, EXAMPLES, JUDGE_MD, LANGUAGE_MD, REPAIR_MD, REVISE_MD, SYSTEM_MD } from "./prompts.gen.ts";
 import type { PromptExample } from "./prompts.gen.ts";
 import { parsePartialJson } from "./partial-json.ts";
+import { WIDGET_SIZES, type WidgetSize } from "../lang/types.ts";
 
-export type Size = "small" | "medium" | "large";
+export type Size = WidgetSize;
 export type Mode = "create" | "edit";
 
 export type TextPart = { type: "text"; text: string };
@@ -52,6 +53,7 @@ export type StreamRequest = {
 
 export type Provider = {
   name: string;
+  /** An empty chunk means the model is thinking, so the wait for its first words starts over. */
   stream(req: StreamRequest): AsyncIterable<string>;
 };
 
@@ -88,6 +90,8 @@ export type GenerateOptions = {
   liveValues?: (design: unknown) => Record<string, unknown> | undefined;
   /** The app that asked knows the named typefaces. Without it they become the closest basic one. */
   fonts?: boolean;
+  /** The app that asked can read the iOS 27 Extra Large layout. */
+  extraLarge?: boolean;
   signal?: AbortSignal;
   now?: Date;
   /** Where the person is, so the times in later moments read as they will on the phone. Default UTC. */
@@ -277,16 +281,20 @@ export type GenerateResult = {
   error?: string;
 };
 
-const SIZE_ORDER: Size[] = ["small", "medium", "large"];
+const SIZE_ORDER: readonly Size[] = WIDGET_SIZES;
+/** "All sizes" means these. Extra Large fills a page and needs iOS 27, so it is only made when named. */
+const STANDARD_SIZES: readonly Size[] = ["small", "medium", "large"];
+/** "Extra large", "XL" and "full page" as one word, so "large" inside it never matches on its own. */
+const EXTRA_LARGE = /\b(?:(?:extra|x) ?large|xl|full (?:page|screen))(?: (?:portrait|rectangle|rectangular|square|wide))?\b/g;
 
 /** Only layout requests expand the canvas set. "Add a small icon" and
  * "make the text large" remain ordinary edits. */
-export function sizeEdit(input: { mode: Mode; prompt: string; current?: unknown }) {
+export function sizeEdit(input: { mode: Mode; prompt: string; current?: unknown; extraLarge?: boolean }) {
   const current = input.current;
   if (input.mode !== "edit" || !isObject(current) || !isObject(current.layouts)) return;
   const original = current.layouts;
   // Match a request for layouts, not every size adjective in a sentence.
-  const text = input.prompt.toLowerCase().replace(/[’']/g, "").replace(/[-\s]+/g, " ").trim();
+  const text = input.prompt.toLowerCase().replace(/[’']/g, "").replace(/[-\s]+/g, " ").replace(EXTRA_LARGE, "extralarge").trim();
   if (/\b(lock ?screen|inline|control widgets?|dont|never|remove|delete)\b/.test(text)) return;
   const positive = text.split(/\b(?:not|without|but keep|while keeping|and keep|keeping)\b/)[0];
   if (/\b(?:large|small) (?:rectangle|rectangular|wide)\b/.test(positive)) return;
@@ -300,11 +308,14 @@ export function sizeEdit(input: { mode: Mode; prompt: string; current?: unknown 
     .replace(/^(?:(?:ok(?:ay)?,?|also|please|can (?:i|you|we)|could (?:i|you|we)|would you|i(?:d)? (?:like|want|need)) +)+/, "")
     .replace(/^(?:add|make|create|generate|give|build|support|include|do|get|have|show|also)\b */, "")
     .replace(/^(?:(?:me|also|it|this|that is|that|widget|available|another|one|thats|in|for|as|a|an|the|same|both|version|layout|size) +)+/, "");
-  const all = /^(?:all|every|remaining|missing|other)(?: (?:the|three|3|missing|remaining|home screen))* sizes?$|^all (?:three|3)$/.test(target);
-  const wanted: string[] = target.match(/\b(?:small|medium|large)\b/g) ?? [];
-  if (!all && (!wanted.length || !/^(?:small|medium|large)\b/.test(target) ||
-      target.replace(/\b(?:small|medium|large|and|or|a|one|versions?|variants?|layouts?|sizes?|widgets?|too|also|as well|please|format|option|home screen)\b|[ ,&/]/g, ""))) return;
-  const added = SIZE_ORDER.filter(size => !(size in original) && (all || wanted.includes(size)));
+  const all = /^(?:all|every|remaining|missing|other)(?: (?:the|three|3|missing|remaining|home screen))* sizes?$|^all (?:three|3)$/.test(
+    target.replace(/ (?:and|plus|including|with) (?:(?:an|the) )?extralarge$/, ""));
+  const wanted: string[] = target.match(/\b(?:small|medium|large|extralarge)\b/g) ?? [];
+  if (!all && (!wanted.length || !/^(?:small|medium|large|extralarge)\b/.test(target) ||
+      target.replace(/\b(?:small|medium|large|extralarge|and|or|a|one|versions?|variants?|layouts?|sizes?|widgets?|too|also|as well|please|format|option|home screen)\b|[ ,&/]/g, ""))) return;
+  // An app that cannot read Extra Large would reject the whole design.
+  const added = SIZE_ORDER.filter(size => !(size in original) && (size !== "extraLarge" || input.extraLarge) &&
+    ((all && STANDARD_SIZES.includes(size)) || wanted.includes(size.toLowerCase())));
   const sizes = SIZE_ORDER.filter(size => size in original || added.includes(size));
   return { current, original, added, sizes };
 }
@@ -416,8 +427,10 @@ function pruneLayouts(design: unknown, sizes: Size[]): { [key: string]: unknown 
 
 function exampleMessages(sizes: Size[], now: Date): Message[] {
   const messages: Message[] = [];
+  // No example is a full page yet, so the large ones show the level of finish.
+  const shown: Size[] = sizes.includes("extraLarge") && !sizes.includes("large") ? [...sizes, "large"] : sizes;
   for (const example of EXAMPLES as PromptExample[]) {
-    const pruned = pruneLayouts(example.design, sizes);
+    const pruned = pruneLayouts(example.design, shown);
     if (pruned === undefined) continue;
     const kept = Object.keys(pruned["layouts"] as { [key: string]: unknown }) as Size[];
     messages.push({
@@ -802,7 +815,7 @@ async function streamOnce(
 ): Promise<string> {
   for (let attempt = 1;; attempt++) {
     const silent = new AbortController();
-    const timer = setTimeout(() => silent.abort(), silentMs);
+    let timer = setTimeout(() => silent.abort(), silentMs);
     let text = "";
     try {
       for await (const chunk of provider.stream({
@@ -810,8 +823,12 @@ async function streamOnce(
         messages: request.messages,
         signal: signal ? AbortSignal.any([signal, silent.signal]) : silent.signal,
       })) {
-        if (typeof chunk !== "string" || chunk.length === 0) continue;
+        if (typeof chunk !== "string") continue;
         clearTimeout(timer);
+        if (chunk.length === 0) {
+          if (text.length === 0) timer = setTimeout(() => silent.abort(), silentMs);
+          continue;
+        }
         text += chunk;
         onDelta(chunk);
       }

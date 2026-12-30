@@ -646,7 +646,7 @@ struct SillChatScreen: View {
             .padding(.bottom, 10)
 
             SillWidgetTile(design: design, size: session.size, appearance: widgetAppearance, weather: sessionWeather, health: sessionHealth, web: sessionWeb, phone: sessionPhone, state: sessionState)
-                .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
+                .frame(maxWidth: session.size.tileWidth, alignment: .center)
                 .opacity(building ? 0.55 : 1)
                 .saturation(building ? 0.6 : 1)
 
@@ -716,7 +716,7 @@ struct SillChatScreen: View {
                 ProgressView()
                     .tint(theme.accent)
             }
-            .frame(height: session.size == .large ? 240 : 170)
+            .frame(height: session.size == .large || session.size == .extraLarge ? 240 : 170)
         }
         .padding(12)
         // The loading identifier lives here during a first build, on the
@@ -743,7 +743,7 @@ struct SillChatScreen: View {
     private func pinnedDesignContent(_ design: WidgetDesign) -> some View {
         VStack(spacing: 0) {
             SillWidgetTile(design: design, size: session.size, appearance: widgetAppearance, weather: sessionWeather, health: sessionHealth, web: sessionWeb, phone: sessionPhone, state: sessionState)
-                .frame(maxWidth: session.size == .small ? 220 : .infinity, alignment: .center)
+                .frame(maxWidth: session.size.tileWidth, alignment: .center)
 
             HStack(spacing: 6) {
                 Text(designName(design))

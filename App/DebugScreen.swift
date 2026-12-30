@@ -178,7 +178,7 @@ struct WidgetDetailScreen: View {
         let width = min(CGFloat(size.referenceWidth), 330)
         let scale = width / CGFloat(size.referenceWidth)
         return VStack(alignment: .leading, spacing: 6) {
-            Text(size.rawValue.capitalized)
+            Text(size.title)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             WidgetView(

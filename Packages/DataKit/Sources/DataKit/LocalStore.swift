@@ -68,6 +68,10 @@ public final class LocalStore: Sendable {
         t.column("synced_clock", .integer).notNull()
         t.primaryKey(["kind", "owner_id", "id"])
       }
+      try db.create(table: "folder_accounts") { t in
+        t.column("id", .integer).primaryKey()
+        t.column("payload", .blob).notNull() // JSON FolderAccounts
+      }
     }
     // Append new migrations here. Never edit a shipped one.
     return m

@@ -17,15 +17,26 @@ final class SillDraftAutosave {
     private weak var session: SillChatSession?
     private let library: WidgetLibrary
     private let onFailure: () -> Void
-    /// What is on disk. Nil while nothing is.
+    /// This chat as it was last written. Nil while nothing is on disk.
     private(set) var stored: ChatDraft?
+    /// The row that write left. Anything else on disk came from another device.
+    private(set) var written: ChatDraft?
+    /// What another device added while this chat was open.
+    private var arrived: ChatDraft?
+    /// The row on disk holds more than the chat shows.
+    var hasArrivals: Bool { arrived != nil }
     private var typing: Task<Void, Never>?
-    private var isClosed = false
+    private(set) var isClosed = false
 
-    init(session: SillChatSession, library: WidgetLibrary, stored: ChatDraft? = nil, onFailure: @escaping () -> Void) {
+    /// `written` is the row `stored` came from, when that was changed on the way in.
+    init(
+        session: SillChatSession, library: WidgetLibrary, stored: ChatDraft? = nil, written: ChatDraft? = nil,
+        onFailure: @escaping () -> Void
+    ) {
         self.session = session
         self.library = library
         self.stored = stored
+        self.written = written ?? stored
         self.onFailure = onFailure
         observe()
     }
@@ -39,16 +50,28 @@ final class SillDraftAutosave {
             if var draft = session.unfinishedDraft {
                 if let stored, stored.hasSameContent(as: draft) { return }
                 draft.updatedAt = .now
-                try library.saveDraft(draft)
+                (written, arrived) = try library.saveDraft(draft, over: written, joining: arrived, keepsThisDesign: true)
                 stored = draft
             } else if let id = stored?.id {
-                try library.removeDraft(id: id)
+                // Emptied here says nothing about what another device added.
+                try library.removeDraft(id: id, ifStill: written)
                 stored = nil
+                written = nil
             }
         } catch {
             // `stored` is unchanged, so the next change or flush tries again.
             onFailure()
         }
+    }
+
+    /// Ends this chat with both sides joined on disk, ready to be opened again.
+    func takeArrivals() throws {
+        flush()
+        if arrived != nil, let session, var draft = session.unfinishedDraft {
+            draft.updatedAt = .now
+            _ = try library.saveDraft(draft, over: written, joining: arrived, keepsThisDesign: false)
+        }
+        close()
     }
 
     /// The chat was saved, discarded or replaced. Nothing may write it again.

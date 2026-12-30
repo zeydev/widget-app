@@ -43,9 +43,11 @@ public struct FolderSync: Sendable {
   let device: String
   /// False once the folder may belong to another account. Checked before each write.
   let isCurrent: @Sendable () -> Bool
+  var now: @Sendable () -> Date = { Date() }
 
-  /// Photos nothing uses any more, and that no delete here explains, wait this
-  /// long: another device may have sent the photo ahead of its record.
+  /// A photo nothing uses any more waits this long. A saved chat's deletion can
+  /// arrive before the widget that took over its photo, and another device can
+  /// send a photo ahead of its record.
   static let unusedPhotoAge: TimeInterval = 30 * 24 * 60 * 60
 
   public init(
@@ -65,7 +67,8 @@ public struct FolderSync: Sendable {
     var report = FolderReport()
     var folderAssets: Set<String> = []
     var usedAssets: Set<String> = []
-    var releasedAssets: Set<String> = []
+    /// When the last record that named a photo was deleted.
+    var releasedAssets: [String: Date] = [:]
     /// Ids known to be live here, or known to be deleted, by kind.
     var live: [String: Set<String>] = [:]
     var deleted: [String: Set<String>] = [:]
@@ -107,7 +110,7 @@ public struct FolderSync: Sendable {
     for id in ids.sorted() {
       try check()
       do {
-        try sync(kind, id, row: rows[id], related: related[id] ?? [:], &pass)
+        try sync(kind, id, row: rows[id], related: related[id] ?? [:], known: ids, &pass)
       } catch let error as CancellationError {
         throw error
       } catch {
@@ -130,7 +133,7 @@ public struct FolderSync: Sendable {
   // MARK: One record
 
   private func sync(
-    _ kind: FolderKind, _ id: String, row: FolderRow?, related: [String: Data], _ pass: inout Pass
+    _ kind: FolderKind, _ id: String, row: FolderRow?, related: [String: Data], known: Set<String>, _ pass: inout Pass
   ) throws {
     guard FolderFiles.isSafeName(id) else { return note(id, skipped: &pass) }
     // Keys this device has. They leave as stand-ins and come back whole.
@@ -174,12 +177,14 @@ public struct FolderSync: Sendable {
       return
     }
     if row != nil || !result.isDeleted {
-      let isStored = try store.settle(
+      let added = try store.settle(
         kind: kind.kind, owner: owner, id: id, expectedClock: row?.clock,
         content: content.map { withDeviceFields($0, from: live, kind) }, edits: result.edits,
-        relatedKind: kind.related?.kind
+        relatedKind: kind.related?.kind,
+        // One in the folder already, live or deleted, arrives by itself.
+        extras: result.extras.filter { !known.contains($0.key) && FolderFiles.isSafeName($0.key) }
       )
-      guard isStored else {
+      guard let added else {
         pass.report.needsAnotherPass = true
         pass.sawEverything = false
         return
@@ -187,13 +192,19 @@ public struct FolderSync: Sendable {
       if result.isDeleted, let relatedKind = kind.related?.kind, !related.isEmpty {
         try store.deleteRelated(kind: relatedKind, owner: owner, ids: Array(related.keys))
       }
+      if !added.isEmpty {
+        pass.report.changed[kind.kind, default: []].formUnion(added)
+        pass.report.needsAnotherPass = true
+        pass.sawEverything = false
+      }
       if content != nil { pass.report.changed[kind.kind, default: []].insert(id) }
     }
 
     if result.isDeleted {
       pass.deleted[kind.kind, default: []].insert(id)
       pass.live[kind.kind]?.remove(id)
-      pass.releasedAssets.formUnion(found.copies.flatMap(\.assets))
+      let deleted = Date(timeIntervalSince1970: Double(result.deletedAt ?? result.updatedAt) / 1000)
+      for photo in result.assets { pass.releasedAssets[photo] = max(deleted, pass.releasedAssets[photo] ?? deleted) }
     } else {
       pass.live[kind.kind, default: []].insert(id)
       pass.deleted[kind.kind]?.remove(id)
@@ -223,6 +234,9 @@ public struct FolderSync: Sendable {
       mine.payload = payload.removing(kind.deviceFields)
       mine.related = newest(related, kind)
       mine.assets = assets.sorted()
+    } else {
+      // Remembers which photos it had, so they can be cleaned up later.
+      mine.assets = folder?.assets ?? []
     }
 
     guard let folder else {
@@ -271,9 +285,9 @@ public struct FolderSync: Sendable {
 
   /// What only this device knows stays with its row when the rest is replaced.
   private func withDeviceFields(_ record: FolderRecord, from live: Data?, _ kind: FolderKind) -> FolderRecord {
-    guard !kind.deviceFields.isEmpty, case .object(var fields)? = record.payload,
-          let old = live.flatMap(Self.json) else { return record }
-    for name in kind.deviceFields { fields[name] = old.field(name) }
+    guard !kind.deviceFields.isEmpty, case .object(var fields)? = record.payload else { return record }
+    let old = live.flatMap(Self.json)
+    for name in kind.deviceFields { fields[name] = old?.field(name) }
     var copy = record
     copy.payload = .object(fields)
     return copy
@@ -347,7 +361,9 @@ public struct FolderSync: Sendable {
           (0..<(1 << 52)).contains(copy.updatedAt)
     else { return .damaged }
     if copy.isDeleted { return copy.payload == nil && copy.related.isEmpty ? .readable(copy) : .damaged }
-    guard let payload = copy.payload, payload.field("id")?.text == id,
+    var clean = copy
+    clean.payload = copy.payload?.removing(kind.deviceFields)
+    guard let payload = clean.payload, payload.field("id")?.text == id,
           copy.assets.allSatisfy(FolderFiles.isSafeName),
           copy.related.allSatisfy({ relatedID, row in
             FolderFiles.isSafeName(relatedID) && row.field("id")?.text == relatedID
@@ -355,7 +371,7 @@ public struct FolderSync: Sendable {
           }),
           let bytes = try? JSONEncoder().encode(payload)
     else { return .damaged }
-    return kind.isReadable(bytes) ? .readable(copy) : .newer
+    return kind.isReadable(bytes) ? .readable(clean) : .newer
   }
 
   private func writeOwnCopy(_ record: FolderRecord, secrets: Set<String>) throws {
@@ -413,8 +429,9 @@ public struct FolderSync: Sendable {
     guard pass.sawEverything else { return }
     for id in pass.folderAssets.subtracting(pass.usedAssets) {
       let url = files.assetURL(id)
-      let isOld = files.modified(url).map { Date().timeIntervalSince($0) > Self.unusedPhotoAge } ?? false
-      guard pass.releasedAssets.contains(id) || isOld else { continue }
+      guard let sent = files.modified(url) else { continue }
+      let since = max(sent, pass.releasedAssets[id] ?? sent)
+      guard now().timeIntervalSince(since) > Self.unusedPhotoAge else { continue }
       try check()
       // Trying again later is fine.
       try? files.remove(url)

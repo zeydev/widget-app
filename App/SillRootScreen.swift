@@ -17,6 +17,8 @@ struct SillRootScreen: View {
     var settingsEnvironment: AppEnvironment?
     /// Stable billing service even when Settings has no config environment.
     let billing: BillingService
+    /// Nil when this build does not use iCloud.
+    var cloud: SillCloudSync? = nil
 
     private enum Route: Hashable {
         case detail(String)
@@ -81,7 +83,8 @@ struct SillRootScreen: View {
         pendingWidgetID: Binding<String?>,
         pausedWidgetID: Binding<String?>,
         settingsEnvironment: AppEnvironment?,
-        billing: BillingService
+        billing: BillingService,
+        cloud: SillCloudSync? = nil
     ) {
         self.library = library
         self.testOptions = testOptions
@@ -89,6 +92,7 @@ struct SillRootScreen: View {
         self._pausedWidgetID = pausedWidgetID
         self.settingsEnvironment = settingsEnvironment
         self.billing = billing
+        self.cloud = cloud
         if testOptions.enabled {
             _onboardingActive = State(initialValue: testOptions.forceOnboarding)
         } else {
@@ -137,6 +141,12 @@ struct SillRootScreen: View {
             openPendingWidget()
             openPausedWidget()
         }
+        .task(id: onboardingActive) {
+            guard !onboardingActive, let cloud else { return }
+            cloud.flushChats = { openChats.forEach { $0.autosave?.flush() } }
+            cloud.closeChats = closeAllChats
+            cloud.start()
+        }
         .onChange(of: pausedWidgetID) { _, _ in openPausedWidget() }
         .onChange(of: billing.hasLoadedEntitlement) { _, _ in openPausedWidget() }
         .fullScreenCover(item: $planRequest) { request in
@@ -162,11 +172,16 @@ struct SillRootScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: .sillChatDraftsDidChange)) { _ in
             reload()
             syncDraftsWithStore()
+            openChats.forEach { $0.reloadPictures() }
         }
         .onChange(of: scenePhase) { _, phase in
             // Closing Sill always passes through here first.
-            guard phase != .active else { return }
+            guard phase != .active else {
+                cloud?.request()
+                return
+            }
             openChats.forEach { $0.autosave?.flush() }
+            if phase == .background { cloud?.finishBeforeClosing() }
         }
         .onReceive(Self.valuesDidChange) { _ in
             valuesVersion += 1
@@ -219,7 +234,8 @@ struct SillRootScreen: View {
             SettingsScreen(
                 environment: settingsEnvironment,
                 onSimulate: simulate,
-                planHero: widgets.compactMap(planHero).first
+                planHero: widgets.compactMap(planHero).first,
+                cloud: cloud
             )
         }
         .alert("Something went wrong", isPresented: Binding(
@@ -576,8 +592,8 @@ struct SillRootScreen: View {
         drafts + [session].compactMap { chat in drafts.contains { $0 === chat } ? nil : chat }
     }
 
-    private func autosave(_ chat: SillChatSession, stored: ChatDraft? = nil) {
-        chat.autosave = SillDraftAutosave(session: chat, library: library, stored: stored) {
+    private func autosave(_ chat: SillChatSession, stored: ChatDraft? = nil, written: ChatDraft? = nil) {
+        chat.autosave = SillDraftAutosave(session: chat, library: library, stored: stored, written: written) {
             guard !toldAboutAutosave else { return }
             toldAboutAutosave = true
             failure = "This chat couldn't be stored on your iPhone, so closing Sill could lose it. Free up some space, or save your widget now."
@@ -591,11 +607,16 @@ struct SillRootScreen: View {
     }
 
     /// Brings back chats left open when Sill was closed, and follows changes
-    /// made to stored drafts from outside. A chat that is on screen or still
-    /// building is never replaced. Nothing here sends a request.
+    /// made to stored drafts from outside. A chat that is still building is
+    /// never replaced. Nothing here sends a request.
     private func syncDraftsWithStore() {
         // Without a readable library an edit would look like its widget is gone.
         guard problem == nil else { return }
+        followOpenChat()
+        for chat in drafts where chat !== session && !chat.isGenerating {
+            chat.autosave?.flush()
+            if chat.autosave?.hasArrivals == true { try? chat.autosave?.takeArrivals() }
+        }
         let stored: [ChatDraft]
         do {
             stored = try library.chatDrafts()
@@ -605,11 +626,11 @@ struct SillRootScreen: View {
         }
         for chat in drafts where chat !== session && !chat.isGenerating {
             // Never written, or written and unchanged since: leave it.
-            guard let mine = chat.autosave?.stored else { continue }
+            guard let mine = chat.autosave?.written, let autosave = chat.autosave else { continue }
             let lostItsWidget = chat.widgetID.map { id in
                 !widgets.contains { $0.id == id } && !library.hasUnreadableWidgets
             } ?? false
-            if !lostItsWidget, let theirs = stored.first(where: { $0.id == mine.id }), theirs.hasSameContent(as: mine) { continue }
+            if !lostItsWidget, !autosave.isClosed, let theirs = stored.first(where: { $0.id == mine.id }), theirs.hasSameContent(as: mine) { continue }
             chat.autosave?.close()
             chat.stop()
             drafts.removeAll { $0 === chat }
@@ -622,15 +643,78 @@ struct SillRootScreen: View {
                 if library.hasUnreadableWidgets { continue }
                 current = draft.detachedFromWidget()
             }
-            let chat = SillChatSession(
-                recovering: current, testOptions: testOptions,
-                billing: settingsEnvironment?.billing,
-                allowance: settingsEnvironment?.allowance
-            )
-            autosave(chat, stored: current)
-            drafts.append(chat)
+            drafts.append(recover(current, from: draft))
         }
         protectDraftPhotos()
+    }
+
+    private func recover(_ draft: ChatDraft, from row: ChatDraft) -> SillChatSession {
+        let chat = SillChatSession(
+            recovering: draft, testOptions: testOptions,
+            billing: settingsEnvironment?.billing,
+            allowance: settingsEnvironment?.allowance
+        )
+        autosave(chat, stored: draft, written: row)
+        return chat
+    }
+
+    /// Another device changed the chat on screen: shows both sides joined.
+    /// What was typed stays, because it is joined with the stored copy first.
+    private func followOpenChat() {
+        guard let open = session, !open.isGenerating, !open.isSaved else { return }
+        open.autosave?.flush()
+        guard let autosave = open.autosave, let mine = autosave.written else {
+            // Opened to edit, and nothing changed here yet.
+            guard !open.isUnfinished, let id = open.widgetID, let widget = widgets.first(where: { $0.id == id }),
+                  let design = decoded(widget),
+                  design != open.design || (widget.chat ?? []) != open.turns else { return }
+            replaceOpenChat(with: editSession(widget, design: design, size: open.size))
+            return
+        }
+        let current: ChatDraft?
+        do {
+            current = try library.chatDraft(id: mine.id)
+            if let current, !autosave.hasArrivals, current.hasSameContent(as: mine) { return }
+            if current != nil { try autosave.takeArrivals() }
+        } catch {
+            // Still on screen and still on disk. The next change tries again.
+            return
+        }
+        guard current != nil, let row = try? library.chatDraft(id: mine.id) else {
+            autosave.close()
+            session = nil
+            path = []
+            failure = "This chat was saved or removed on another device."
+            return
+        }
+        // Without its widget the edit goes on as a new one, as for a closed chat.
+        let isOrphan = row.widgetID.map { id in !widgets.contains { $0.id == id } && !library.hasUnreadableWidgets } ?? false
+        let chat = recover(isOrphan ? row.detachedFromWidget() : row, from: row)
+        chat.reopen()
+        replaceOpenChat(with: chat)
+    }
+
+    private func replaceOpenChat(with chat: SillChatSession) {
+        let old = session
+        old?.autosave?.close()
+        if chat.autosave == nil { autosave(chat) }
+        drafts.removeAll { $0 === old }
+        session = chat
+        protectDraftPhotos()
+    }
+
+    /// The library is about to belong to another iCloud account.
+    private func closeAllChats() {
+        for chat in openChats {
+            chat.autosave?.flush()
+            chat.autosave?.close()
+            chat.stop()
+        }
+        session = nil
+        drafts = []
+        closeSheets()
+        path = []
+        library.draftAssetIDs = []
     }
 
     private func resume(_ draft: SillChatSession) {
@@ -643,16 +727,20 @@ struct SillRootScreen: View {
     /// any other: a tap opens them, ready for the Home Screen.
     private func keepFinishedDrafts() {
         for draft in drafts where draft !== session && draft.isReadyToKeep {
-            guard var design = draft.design else { continue }
+            guard var design = draft.design, draft.autosave?.hasArrivals != true else { continue }
             do {
                 design.name = try library.freeName(design.name)
                 try library.save(
                     design: try encode(design), name: design.name,
-                    chat: draft.completedTurns, live: draft.live, draftID: draft.draftID
+                    chat: draft.completedTurns, live: draft.live,
+                    draftID: draft.draftID, draft: draft.autosave?.written
                 )
                 draft.markSaved()
                 discard(draft)
                 reload()
+            } catch is WidgetLibrary.ChatChanged {
+                // Shown joined with the other copy, for the person to decide.
+                NotificationCenter.default.post(name: .sillChatDraftsDidChange, object: nil)
             } catch {
                 failure = "Your widget couldn't be saved. Open it and tap Save to try again."
             }
@@ -683,14 +771,18 @@ struct SillRootScreen: View {
             failure = "This design couldn't be opened for editing."
             return
         }
-        let created = SillChatSession(
+        let created = editSession(widget, design: design, size: size)
+        autosave(created)
+        session = created
+        path.append(.chat)
+    }
+
+    private func editSession(_ widget: SavedWidget, design: WidgetDesign, size: WidgetSize) -> SillChatSession {
+        SillChatSession(
             widget: widget, design: design, size: size, testOptions: testOptions,
             billing: settingsEnvironment?.billing,
             allowance: settingsEnvironment?.allowance
         )
-        autosave(created)
-        session = created
-        path.append(.chat)
     }
 
     private func openGuide(_ widget: SavedWidget, size: WidgetSize) {
@@ -710,19 +802,25 @@ struct SillRootScreen: View {
 
     private func save(_ session: SillChatSession, size: WidgetSize) {
         guard install == nil, session.canSave, var design = session.design else { return }
+        session.autosave?.flush()
         do {
-            if session.widgetID == nil { design.name = try library.freeName(design.name) }
+            if session.autosave?.hasArrivals == true { throw WidgetLibrary.ChatChanged() }
+            // Deleted on another device while this chat was open: a new widget.
+            let widgetID = try session.widgetID.flatMap { id in
+                try library.widget(id: id) != nil || library.hasUnreadableWidgets ? id : nil
+            }
+            if widgetID == nil { design.name = try library.freeName(design.name) }
             let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
-            if let id = session.widgetID {
+            if let id = widgetID {
                 try library.update(
                     id: id, design: json, note: "Edited in chat",
                     name: design.name, chat: session.completedTurns, live: session.live,
-                    draftID: session.draftID
+                    draftID: session.draftID, draft: session.autosave?.written
                 )
             } else {
                 try library.save(
                     design: json, name: design.name, chat: session.completedTurns, live: session.live,
-                    draftID: session.draftID
+                    draftID: session.draftID, draft: session.autosave?.written
                 )
             }
             session.markSaved()
@@ -736,6 +834,9 @@ struct SillRootScreen: View {
                 phone: session.phoneValues,
                 state: session.widgetID.map { snapshotState(id: $0) } ?? nil
             )
+        } catch is WidgetLibrary.ChatChanged {
+            syncDraftsWithStore()
+            failure = "This chat also changed on another device. Check the widget, then save it again."
         } catch {
             failure = "Your widget couldn't be saved. Your draft is still open."
         }

@@ -38,19 +38,21 @@ extension LocalStore {
   }
 
   /// Stores what a record and the folder agreed on, in one transaction. Returns
-  /// false, having written nothing, when the row was edited since it was read.
+  /// nil, having written nothing, when the row was edited since it was read.
   /// A nil `content` leaves the row as it is and only notes the agreement.
+  /// `extras` are added unless a row, even a deleted one, has the id. Returns
+  /// the ids that were added.
   func settle(
     kind: String, owner: String, id: String, expectedClock: Int64?,
-    content: FolderRecord?, edits: EditVector, relatedKind: String?
-  ) throws -> Bool {
+    content: FolderRecord?, edits: EditVector, relatedKind: String?, extras: [String: AnyJSON] = [:]
+  ) throws -> Set<String>? {
     let encoder = JSONEncoder()
     return try db.write { db in
       let clock = try Int64.fetchOne(
         db, sql: "SELECT client_updated_at FROM records WHERE kind = ? AND owner_id = ? AND id = ?",
         arguments: [kind, owner, id]
       )
-      guard clock == expectedClock else { return false }
+      guard clock == expectedClock else { return nil }
       var synced = clock ?? 0
       if let content {
         // Never move a row's clock back, or an edit could reuse an old value.
@@ -76,7 +78,19 @@ extension LocalStore {
       try db.execute(sql: """
         INSERT OR REPLACE INTO folder_state (kind, owner_id, id, edits, synced_clock) VALUES (?, ?, ?, ?, ?)
         """, arguments: [kind, owner, id, try encoder.encode(edits), synced])
-      return true
+      var added: Set<String> = []
+      for (extraID, payload) in extras {
+        let exists = try Bool.fetchOne(db, sql: """
+          SELECT EXISTS(SELECT 1 FROM records WHERE kind = ? AND owner_id = ? AND id = ?)
+          """, arguments: [kind, owner, extraID]) ?? false
+        if exists { continue }
+        try put(
+          in: db, kind: kind, owner: owner, id: extraID,
+          payload: try encoder.encode(payload), clock: SyncRules.nowMs(), deletedAt: nil
+        )
+        added.insert(extraID)
+      }
+      return added
     }
   }
 

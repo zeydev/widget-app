@@ -45,6 +45,19 @@ public struct FolderFiles: Sendable {
 
   // MARK: Layout
 
+  /// Marks of the libraries that sync here. See `FolderAccounts`.
+  public func marks() throws -> Set<String> {
+    Set(try names(in: marksDirectory).compactMap { $0.hasSuffix(".json") ? String($0.dropLast(5)) : nil })
+  }
+
+  public func addMark(_ mark: String) throws {
+    guard Self.isSafeName(mark) else { throw CocoaError(.fileWriteInvalidFileName) }
+    let url = marksDirectory.appending(path: "\(mark).json")
+    if try !marks().contains(mark) { try write(Data("{}".utf8), to: url) }
+  }
+
+  private var marksDirectory: URL { root.appending(path: "\(Self.version)/libraries") }
+
   static let version = "v1"
   /// Larger than any real record. Keeps one bad file from exhausting memory.
   static let maxBytes = 16_000_000

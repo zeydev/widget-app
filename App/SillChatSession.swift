@@ -250,6 +250,15 @@ final class SillChatSession {
         reloadLive()
     }
 
+    /// Photos that finished downloading from another device.
+    func reloadPictures() {
+        for (turn, asset) in pictureAssets {
+            guard let turnID = UUID(uuidString: turn), pictures[turnID] == nil else { continue }
+            pictures[turnID] = Self.storedThumbnail(asset)
+        }
+        if attachmentThumbnail == nil { attachmentThumbnail = Self.storedThumbnail(attachment?.assetID) }
+    }
+
     /// The person looks at this chat again.
     func reopen() { isRecovered = false }
 

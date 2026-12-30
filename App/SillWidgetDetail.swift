@@ -1,3 +1,4 @@
+import DataKit
 import DesignKit
 import Foundation
 import SharedStore
@@ -988,6 +989,12 @@ struct SillWidgetDetail: View {
     private var webSummary: String {
         let kept = "If a refresh fails, the last values stay on the widget."
         guard let url = webBinding.flatMap({ URL(string: $0.url) }), let host = url.host else { return kept }
+        // Keys never go through iCloud, so this device needs its own.
+        if LinkSecrets.needsReconnect(url.absoluteString) {
+            return url.path.contains("source/")
+                ? "To see live values on this device, open Settings, then Connected apps, and connect the app here too. Then edit this widget in chat and ask for the data again."
+                : "To see live values on this device, open Advanced and enter the address again. Its key stayed on the device where you added it."
+        }
         // A /source/ link is Sill's own server reading the real sources.
         return url.path.contains("/source/")
             ? "Sill keeps the live values up to date for you. \(kept)"

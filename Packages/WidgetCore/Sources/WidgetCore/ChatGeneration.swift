@@ -165,6 +165,9 @@ public struct WidgetChatState {
         self.turns = turns
     }
 
+    /// Longer messages are cut when they are sent.
+    static let promptLimit = 500
+
     public var hasChanges: Bool { design != nil && design != original }
     /// A partial must never change the next request or the selected canvas.
     public var settledSizes: [WidgetSize] {
@@ -196,7 +199,7 @@ public struct WidgetChatState {
         let sentence = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !isGenerating, !sentence.isEmpty else { return nil }
         if errorMessage != nil { _ = removeUnfinishedTurn() }
-        let turn = WidgetChatTurn(prompt: String(sentence.prefix(500)))
+        let turn = WidgetChatTurn(prompt: String(sentence.prefix(Self.promptLimit)))
         turns.append(turn)
         return turn
     }

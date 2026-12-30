@@ -5,6 +5,19 @@ import Supabase
 /// It tells "newer" apart from "edited at the same time", which a wall clock cannot.
 public typealias EditVector = [String: Int64]
 
+/// A record's JSON while it is being merged.
+public typealias FolderPayload = AnyJSON
+
+extension FolderPayload {
+  public init<T: Encodable>(encoding value: T) throws {
+    self = try JSONDecoder().decode(AnyJSON.self, from: JSONEncoder().encode(value))
+  }
+
+  public func decoded<T: Decodable>(_ type: T.Type) throws -> T {
+    try JSONDecoder().decode(type, from: JSONEncoder().encode(self))
+  }
+}
+
 /// One device's copy of one record, as it sits in the shared folder at
 /// `v1/<kind>/<id>/<device>.json`. Only that device ever writes the file, so the
 /// file provider never has two writers to reconcile. See the DataKit README.
@@ -23,8 +36,15 @@ struct FolderRecord: Codable, Equatable, Sendable {
   var payload: AnyJSON?
   /// Append-only rows that belong to this record, by id.
   var related: [String: AnyJSON] = [:]
-  /// Files in `v1/assets/` this record needs.
+  /// Files in `v1/assets/` this record needs, or needed before it was deleted.
   var assets: [String] = []
+  /// New records a merge made for work that did not fit into this one. They
+  /// are stored on their own and are not part of this file.
+  var extras: [String: AnyJSON] = [:]
+
+  private enum CodingKeys: String, CodingKey {
+    case format, kind, id, device, edits, updatedAt, deletedAt, payload, related, assets
+  }
 
   var isDeleted: Bool { deletedAt != nil }
 }
@@ -59,11 +79,15 @@ enum FolderRules {
     var result = older.isDeleted || !newer.isDeleted ? newer : older
     result.edits = joined(older.edits, newer.edits)
     result.updatedAt = max(older.updatedAt, newer.updatedAt)
+    result.extras = older.extras.merging(newer.extras) { _, new in new }
+    result.assets = Array(Set(older.assets).union(newer.assets)).sorted()
     guard let oldPayload = older.payload, let newPayload = newer.payload else { return result }
     // Equal vectors are the same edit seen twice.
-    if older.edits != newer.edits { result.payload = merge(oldPayload, newPayload) ?? newPayload }
+    if older.edits != newer.edits, let merged = merge(oldPayload, newPayload) {
+      result.payload = merged.payload
+      result.extras.merge(merged.extras) { _, new in new }
+    }
     result.related = older.related.merging(newer.related) { _, new in new }
-    result.assets = Array(Set(older.assets).union(newer.assets)).sorted()
     return result
   }
 
@@ -92,7 +116,28 @@ enum FolderRules {
 /// How one synced type travels. The app supplies what only it knows.
 public struct FolderKind: Sendable {
   /// Combines two payloads edited at the same time. Nil keeps the newer one.
-  public typealias Merge = @Sendable (_ older: AnyJSON, _ newer: AnyJSON) -> AnyJSON?
+  public typealias Merge = @Sendable (_ older: FolderPayload, _ newer: FolderPayload) -> Merged?
+
+  public struct Merged: Sendable {
+    let payload: FolderPayload
+    let extras: [String: FolderPayload]
+
+    /// `extras` are new records, by id, for work the merged one has no room
+    /// for. The same two copies must always give the same ids, see `stableID`.
+    public init(_ payload: FolderPayload, extras: [String: FolderPayload] = [:]) {
+      self.payload = payload
+      self.extras = extras
+    }
+  }
+
+  /// A UUID that every device derives from the same text.
+  public static func stableID(_ seed: String) -> String {
+    func hash(_ start: UInt64) -> UInt64 {
+      seed.utf8.reduce(start) { ($0 ^ UInt64($1)) &* 0x100_0000_01b3 }
+    }
+    let hex = Array(String(format: "%016llx%016llx", hash(0xcbf2_9ce4_8422_2325), hash(0x9e37_79b9_7f4a_7c15)))
+    return [0..<8, 8..<12, 12..<16, 16..<20, 20..<32].map { String(hex[$0]) }.joined(separator: "-")
+  }
 
   /// Append-only rows of another kind that belong to a record of this one.
   public struct Related: Sendable {

@@ -15,6 +15,8 @@ struct SettingsScreen: View {
     var onSimulate: (SillSimulationRequest) -> Void = { _ in }
     /// The first library widget, so a lapsed plan's paywall can show it.
     var planHero: PaywallScreen.Hero? = nil
+    /// Nil when this build does not use iCloud.
+    var cloud: SillCloudSync? = nil
 
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
@@ -59,6 +61,7 @@ struct SettingsScreen: View {
                     sectionNote(Text("Choose what Sill can read, such as Calendar, Health or Photos. Opens iPhone Settings."))
                 }
 
+                if let cloud { cloudSection(cloud) }
                 planSection
                 usageSection
                 privacySection
@@ -174,6 +177,48 @@ struct SettingsScreen: View {
         environment.allowance.refresh(billing: environment.billing)
     }
 
+    // MARK: iCloud
+
+    private func cloudSection(_ cloud: SillCloudSync) -> some View {
+        Section {
+            HStack {
+                row("iCloud", symbol: "icloud")
+                Spacer()
+                Text(Self.title(cloud.status)).foregroundStyle(theme.textMuted)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("settings-icloud")
+        } footer: {
+            sectionNote(Text(Self.note(cloud.status, skipped: cloud.skipped)))
+        }
+    }
+
+    private static func title(_ status: SillCloudSync.Status) -> String {
+        switch status {
+        case .off: "Off"
+        case .syncing: "Syncing"
+        case .waiting: "Downloading"
+        case .upToDate: "On"
+        case .failed: "Not synced"
+        }
+    }
+
+    private static func note(_ status: SillCloudSync.Status, skipped: Int) -> String {
+        let note = switch status {
+        case .off:
+            "Your widgets and chats are saved on this device. To use them on your other devices, sign in to iCloud and turn on iCloud Drive for Sill."
+        case .syncing, .upToDate:
+            "Your widgets and chats are the same on every device that uses your iCloud account."
+        case .waiting(let count):
+            count == 1 ? "1 item is still downloading." : "\(count) items are still downloading."
+        case .failed:
+            "Some changes couldn't be synced. They are saved on this device, and Sill will try again. Check that you have free iCloud storage."
+        }
+        guard skipped > 0 else { return note }
+        let items = skipped == 1 ? "1 item from iCloud can't" : "\(skipped) items from iCloud can't"
+        return "\(note) \(items) be opened here. Updating Sill may help."
+    }
+
     // MARK: Privacy
 
     private var privacySection: some View {
@@ -211,7 +256,7 @@ struct SettingsScreen: View {
             if let deletionMessage {
                 sectionNote(Text(deletionMessage))
             } else {
-                sectionNote(Text("Your widgets and chats are saved on this iPhone."))
+                sectionNote(Text("Your widgets and chats are saved on this device\(cloud == nil ? "" : " and in your own iCloud, not on Sill's server")."))
             }
         }
     }

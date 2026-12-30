@@ -31,6 +31,7 @@ private struct Draft: SyncRecord, Equatable {
   var widgetID: String?
   var prompt = ""
   var turns: [Turn] = []
+  var photo: String?
   var isBuilding = false
   var reservation: String?
 }
@@ -73,13 +74,15 @@ private struct Device {
   }
 
   @discardableResult
-  func sync(owner: String? = nil, isCurrent: @escaping @Sendable () -> Bool = { true }) throws -> FolderReport {
+  func sync(owner: String? = nil, daysLater: Double = 0, isCurrent: @escaping @Sendable () -> Bool = { true }) throws -> FolderReport {
     let photos = photos
-    return try FolderSync(
+    var sync = FolderSync(
       store: store, files: files, kinds: Self.kinds,
       assets: FolderAssets(read: { photos[$0] }, write: { photos[$0] = $1 }),
       owner: owner ?? store.ownerId, device: name, isCurrent: isCurrent
-    ).run()
+    )
+    sync.now = { Date(timeIntervalSinceNow: daysLater * 86_400) }
+    return try sync.run()
   }
 
   static let kinds: [FolderKind] = [
@@ -91,12 +94,10 @@ private struct Device {
         combine(older, newer) { (older: Widget, newer: Widget) in
           var result = newer
           result.chat = FolderKind.mergeHistory(older: older.chat ?? [], newer: newer.chat ?? [])
-          return result
+          return (result, nil)
         }
       },
-      assetIDs: { payloads in
-        Set(payloads.compactMap { try? JSONDecoder().decode(Photo.self, from: $0) }.compactMap(\.photo))
-      }
+      assetIDs: photoIDs
     ),
     FolderKind(
       kind: Draft.kind, parent: .init(kind: Widget.kind, key: "widgetID"), deviceFields: ["reservation"],
@@ -106,19 +107,30 @@ private struct Device {
         combine(older, newer) { (older: Draft, newer: Draft) in
           var result = newer
           result.turns = FolderKind.mergeHistory(older: older.turns, newer: newer.turns)
-          return result
+          // Two photos picked at the same time: the other one gets its own chat.
+          guard let photo = older.photo, let mine = newer.photo, photo != mine else { return (result, nil) }
+          return (result, Draft(id: FolderKind.stableID(older.id + photo), prompt: older.prompt, photo: photo))
         }
       },
-      assetIDs: { _ in [] }
+      assetIDs: photoIDs
     ),
   ]
 
   private struct Photo: Decodable { let photo: String? }
 
-  private static func combine<T: Codable>(_ older: AnyJSON, _ newer: AnyJSON, _ merge: (T, T) -> T) -> AnyJSON? {
-    func decode(_ json: AnyJSON) throws -> T { try JSONDecoder().decode(T.self, from: JSONEncoder().encode(json)) }
-    guard let older = try? decode(older), let newer = try? decode(newer) else { return nil }
-    return try? JSONDecoder().decode(AnyJSON.self, from: JSONEncoder().encode(merge(older, newer)))
+  private static let photoIDs: @Sendable ([Data]) -> Set<String> = { payloads in
+    Set(payloads.compactMap { try? JSONDecoder().decode(Photo.self, from: $0) }.compactMap(\.photo))
+  }
+
+  private static func combine<T: SyncRecord>(
+    _ older: AnyJSON, _ newer: AnyJSON, _ merge: (T, T) -> (T, extra: T?)
+  ) -> FolderKind.Merged? {
+    guard let older = try? older.decoded(T.self), let newer = try? newer.decoded(T.self) else { return nil }
+    let (result, extra) = merge(older, newer)
+    guard let payload = try? AnyJSON(encoding: result) else { return nil }
+    var extras: [String: AnyJSON] = [:]
+    if let extra { extras[extra.id] = try? AnyJSON(encoding: extra) }
+    return .init(payload, extras: extras)
   }
 
   func widget(_ id: String = "w") throws -> Widget? { try store.fetchAll(Widget.self).first { $0.id == id } }
@@ -434,11 +446,46 @@ final class FolderSyncTests: XCTestCase {
       kind: Widget.kind, id: "w", device: "pad", edits: ["pad": 1], updatedAt: 9,
       payload: .object(["id": .string("w")])
     )
-    XCTAssertFalse(try phone.store.settle(
+    XCTAssertNil(try phone.store.settle(
       kind: Widget.kind, owner: phone.store.ownerId, id: "w", expectedClock: 1,
       content: remote, edits: remote.edits, relatedKind: nil
     ))
     XCTAssertEqual(try phone.widget()?.design, "typed since")
+  }
+
+  /// The other way round: sync wrote after the app read, before the app wrote.
+  func testAnAppWriteSeesWhatSyncJustStored() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Draft(id: "d", turns: [Turn(id: "1", reply: "a")]))
+    try settle(phone, pad)
+    let onScreen = try XCTUnwrap(phone.draft())
+    try pad.store.save(Draft(id: "d", turns: onScreen.turns + [Turn(id: "2", reply: "b")]))
+    try settle(pad, phone)
+    try phone.store.commit { stored in
+      var next = onScreen
+      next.turns.append(Turn(id: "3", reply: "c"))
+      let now = try stored.record(Draft.self, id: "d")
+      next.turns = FolderKind.mergeHistory(older: now?.turns ?? [], newer: next.turns)
+      var batch = RecordBatch()
+      try batch.save(next)
+      return batch
+    }
+    try settle(phone, pad)
+    XCTAssertEqual(try pad.draft()?.turns.map(\.id), ["1", "2", "3"])
+  }
+
+  func testWhatOnlyMattersOnOneDeviceIsDroppedOnArrivalToo() throws {
+    let (_, pad) = try pair()
+    let copy = FolderRecord(
+      kind: Draft.kind, id: "d", device: "phone", edits: ["phone": 1], updatedAt: 9,
+      payload: try AnyJSON(encoding: Draft(id: "d", reservation: "theirs"))
+    )
+    let file = url(Draft.kind, "d", "phone")
+    try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try JSONEncoder().encode(copy).write(to: file)
+    try pad.sync()
+    XCTAssertNotNil(try pad.draft())
+    XCTAssertNil(try pad.draft()?.reservation)
   }
 
   func testAReinstalledDeviceWithTheSameNameGetsEverythingBack() throws {
@@ -509,7 +556,73 @@ final class FolderSyncTests: XCTestCase {
     XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
     try phone.store.delete(Widget.self, id: "b")
     try settle(phone, pad)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "Something on its way may still need it.")
+    try pad.sync(daysLater: 29)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+    try pad.sync(daysLater: 31)
     XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+  }
+
+  /// Saving a chat deletes it and stores a widget. The deletion can arrive first.
+  func testPhotoSurvivesWhenOnlyTheChatsDeletionArrived() throws {
+    let (phone, pad) = try pair()
+    phone.photos["pic"] = Data([7])
+    try phone.store.save(Draft(id: "w", photo: "pic"))
+    try settle(phone, pad)
+    // An old photo, so its own age does not protect it.
+    let file = root.appendingPathComponent("v1/assets/pic.jpg")
+    try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -90 * 86_400)], ofItemAtPath: file.path)
+    var batch = RecordBatch()
+    try batch.save(Widget(id: "w", photo: "pic"))
+    batch.delete(Draft.self, id: "w")
+    try phone.store.commit(batch)
+    try phone.sync()
+    let widget = url(Widget.kind, "w", "phone").deletingLastPathComponent()
+    let aside = root.appendingPathComponent("aside")
+    try FileManager.default.moveItem(at: widget, to: aside)
+    pad.photos["pic"] = nil
+    try pad.sync()
+    XCTAssertNil(try pad.draft("w"))
+    XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+    try FileManager.default.moveItem(at: aside, to: widget)
+    try pad.sync()
+    XCTAssertEqual(pad.photos["pic"], Data([7]))
+    try pad.sync(daysLater: 400)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "The widget uses it.")
+  }
+
+  func testWorkThatDoesNotFitIsKeptOnceEverywhere() throws {
+    let (phone, pad) = try pair()
+    phone.photos["p1"] = Data([1])
+    pad.photos["p2"] = Data([2])
+    try phone.store.save(Draft(id: "d"))
+    try settle(phone, pad)
+    try phone.store.save(Draft(id: "d", prompt: "phone", photo: "p1"))
+    tick()
+    try pad.store.save(Draft(id: "d", prompt: "pad", photo: "p2"))
+    try settle(phone, pad)
+    for device in [phone, pad] {
+      XCTAssertEqual(try device.store.fetchAll(Draft.self).map(\.prompt).sorted(), ["pad", "phone"])
+      XCTAssertEqual(device.photos["p1"], Data([1]))
+      XCTAssertEqual(device.photos["p2"], Data([2]))
+    }
+    // Discarding the original leaves the other one and its photo.
+    try pad.store.delete(Draft.self, id: "d")
+    try settle(pad, phone)
+    try phone.sync(daysLater: 60)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent("v1/assets/p1.jpg").path))
+    // And once discarded, the same old copies do not make it again.
+    let extra = try XCTUnwrap(phone.store.fetchAll(Draft.self).first)
+    try phone.store.delete(Draft.self, id: extra.id)
+    try settle(phone, pad)
+    XCTAssertTrue(try pad.store.fetchAll(Draft.self).isEmpty)
+    XCTAssertTrue(try phone.store.fetchAll(Draft.self).isEmpty)
+  }
+
+  func testStableIDsAreUUIDs() {
+    XCTAssertNotNil(UUID(uuidString: FolderKind.stableID("a")))
+    XCTAssertEqual(FolderKind.stableID("a"), FolderKind.stableID("a"))
+    XCTAssertNotEqual(FolderKind.stableID("a"), FolderKind.stableID("b"))
   }
 
   func testAPhotoWithoutARecordYetIsLeftAlone() throws {
@@ -545,20 +658,63 @@ final class FolderSyncTests: XCTestCase {
     XCTAssertNil(try pad.widget())
   }
 
-  func testAccountRules() {
+  private func signIn(
+    _ accounts: inout FolderAccounts, _ account: String, on device: String = "phone", marks: Set<String>? = [], id: String = "x"
+  ) -> Bool {
+    let token = Data(account.utf8)
+    return accounts.signIn(token: token, device: device, marks: marks, isSame: { $0 == token }, newID: { id })
+  }
+
+  func testEachAccountKeepsItsOwnPart() {
     var accounts = FolderAccounts()
-    accounts.use(device: "phone")
-    XCTAssertFalse(accounts.update(account: nil))
+    XCTAssertFalse(signIn(&accounts, "a", marks: nil), "Nothing is bound until the folder is there.")
+    XCTAssertTrue(signIn(&accounts, "a", id: "1"))
+    XCTAssertEqual(accounts.activeOwner, LocalStore.localOwner, "Earlier widgets join the first account.")
+    XCTAssertTrue(signIn(&accounts, "b", id: "2"))
+    XCTAssertEqual(accounts.activeOwner, "icloud-2")
+    XCTAssertTrue(signIn(&accounts, "a", marks: nil))
     XCTAssertEqual(accounts.activeOwner, LocalStore.localOwner)
-    XCTAssertFalse(accounts.update(account: "a"), "Widgets made before signing in join the first account.")
-    XCTAssertTrue(accounts.update(account: "b", newOwner: { "second" }))
-    XCTAssertEqual(accounts.activeOwner, "second")
-    XCTAssertFalse(accounts.update(account: nil), "Signing out keeps what is on screen.")
-    XCTAssertTrue(accounts.update(account: "a"))
-    XCTAssertEqual(accounts.activeOwner, LocalStore.localOwner)
-    accounts.use(device: "new phone")
-    XCTAssertFalse(accounts.isBound)
-    XCTAssertFalse(accounts.update(account: "c"))
+    // Another account while its folder cannot be reached still hides this one.
+    XCTAssertTrue(signIn(&accounts, "c", marks: nil, id: "3"))
+    XCTAssertEqual(accounts.activeOwner, "icloud-3")
+  }
+
+  func testARestoredBackupNeedsProofOfTheAccount() {
+    var accounts = FolderAccounts()
+    XCTAssertTrue(signIn(&accounts, "a", id: "mark-a"))
+    var stranger = accounts
+    // The same token bytes mean nothing on another device.
+    XCTAssertTrue(signIn(&stranger, "a", on: "new", marks: ["mark-z"], id: "9"))
+    XCTAssertEqual(stranger.activeOwner, "icloud-9", "The restored library is not shown or sent.")
+    var same = accounts
+    XCTAssertTrue(signIn(&same, "new token", on: "new", marks: ["mark-a"]))
+    XCTAssertEqual(same.activeOwner, LocalStore.localOwner)
+    // The folder's list came later than the first launch.
+    var late = accounts
+    XCTAssertTrue(signIn(&late, "new token", on: "new", marks: [], id: "9"))
+    XCTAssertEqual(late.setAside(marks: ["mark-a"]), [LocalStore.localOwner])
+    XCTAssertEqual(late.setAside(marks: ["mark-z"]), [])
+  }
+
+  func testAccountsAreStoredWithTheRowsAndDamageStopsSync() throws {
+    let store = try LocalStore(path: nil)
+    XCTAssertEqual(try store.folderAccounts(), FolderAccounts())
+    var accounts = FolderAccounts()
+    XCTAssertTrue(signIn(&accounts, "a"))
+    try store.saveFolderAccounts(accounts)
+    XCTAssertEqual(try store.folderAccounts(), accounts)
+    try store.db.write { try $0.execute(sql: "UPDATE folder_accounts SET payload = x'00'") }
+    XCTAssertThrowsError(try store.folderAccounts())
+  }
+
+  func testMarksAreReadBackFromTheFolder() throws {
+    let files = FolderFiles(root: root)
+    XCTAssertEqual(try files.marks(), [])
+    try files.addMark("one")
+    try files.addMark("two")
+    try files.addMark("one")
+    XCTAssertEqual(try files.marks(), ["one", "two"])
+    XCTAssertThrowsError(try files.addMark("../out"))
   }
 
   // MARK: Seeded model

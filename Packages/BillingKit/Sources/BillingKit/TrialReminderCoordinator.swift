@@ -109,9 +109,10 @@ public final class TrialReminderCoordinator {
         let body = Self.body(end: end)
 
         guard await scheduler.isAllowed() else {
-            // iOS will not deliver it, so it must not count as sent later.
-            if let last, last.fireAt > now() { record = nil }
-            return .blocked
+            // Keep the record of one that was already sent. Anything still waiting
+            // could show an old date once notifications are allowed again.
+            if let last, isSameTrial, last.fireAt <= now() { return .blocked }
+            return await remove() == .cancelFailed ? .cancelFailed : .blocked
         }
         if let last, isSameTrial {
             // Already sent for this trial. One reminder is enough.

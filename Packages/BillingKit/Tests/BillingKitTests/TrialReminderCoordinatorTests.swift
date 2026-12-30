@@ -212,6 +212,21 @@ final class TrialReminderCoordinatorTests: XCTestCase {
         XCTAssertEqual(allowed, .scheduled(try lead(end)))
     }
 
+    func testTurningNotificationsOffRemovesAWaitingReminderThatCouldGoStale() async throws {
+        let coordinator = make()
+        await coordinator.setWanted(true, state: trial)
+        await scheduler.set(allowed: false)
+        let later = end.addingTimeInterval(7 * 86_400)
+        let blocked = await coordinator.reconcile(.trial(end: later, renewal: .renews))
+        XCTAssertEqual(blocked, .blocked)
+        let date = await pendingDate()
+        XCTAssertNil(date)
+
+        await scheduler.set(allowed: true)
+        let allowed = await coordinator.reconcile(.trial(end: later, renewal: .renews))
+        XCTAssertEqual(allowed, .scheduled(try lead(later)))
+    }
+
     func testReminderFromAnOlderVersionIsAdoptedAndCorrected() async throws {
         await scheduler.put(id, at: end)
         let coordinator = make()

@@ -55,6 +55,10 @@ final class SillDraftAutosave {
                 draft.updatedAt = .now
                 (written, arrived) = try library.saveDraft(draft, over: written, joining: arrived, keepsThisDesign: true)
                 stored = draft
+                if arrived != nil {
+                    // Shows both sides once this chat is free, such as after a build.
+                    Task { @MainActor in NotificationCenter.default.post(name: .sillChatDraftsDidChange, object: nil) }
+                }
             } else if let id = stored?.id {
                 // Emptied here says nothing about what another device added.
                 try library.removeDraft(id: id, ifStill: written)

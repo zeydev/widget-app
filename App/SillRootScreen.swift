@@ -709,7 +709,7 @@ struct SillRootScreen: View {
     /// Another device changed the chat on screen: shows both sides joined.
     /// What was typed stays, because it is joined with the stored copy first.
     private func followOpenChat() {
-        guard let open = session, !open.isGenerating, !open.isSaved else { return }
+        guard let open = session, !open.isGenerating, !open.isPhotoLoading, !open.isSaved else { return }
         // When it cannot tell, the chat stays. The next change tries again.
         guard let copy = try? storedCopy(of: open) else { return }
         switch copy {

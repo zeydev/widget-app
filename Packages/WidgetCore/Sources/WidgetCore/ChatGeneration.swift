@@ -120,6 +120,9 @@ public enum ChatCompletion {
     /// Shown for a build that was running when Sill was closed.
     public static let closedMessage =
         "Sill was closed before this was finished. Your sentence is kept, so you can try again."
+    /// Shown when the person stopped a build while another message was waiting.
+    public static let stoppedMessage =
+        "You stopped this one. Your sentence is kept, so you can try again."
     public static let missingSampleMessage =
         "Sill couldn't load this sample. Your sentence is kept."
 }

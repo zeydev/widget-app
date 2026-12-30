@@ -92,6 +92,25 @@ final class ChatDraftTests: XCTestCase {
         XCTAssertEqual(restored.changes, state.changes + 1)
     }
 
+    /// A follow-up typed while the first request ran is not that request.
+    func testInterruptedTurnAndTypedFollowUpStayApart() throws {
+        var state = WidgetChatState()
+        state.begin(try XCTUnwrap(state.send("a tide clock")))
+        for isStopped in [false, true] {
+            if isStopped { state.fail(ChatCompletion.stoppedMessage) }
+            var kept = draft(state, prompt: "make it blue")
+            kept.attachment = .init(name: "Photo", assetID: "follow-up")
+            kept.turnPhoto = .init(name: "Photo", assetID: "first")
+            let read = try reread(kept)
+            XCTAssertEqual(read.prompt, "make it blue")
+            XCTAssertEqual(read.attachment?.assetID, "follow-up")
+            XCTAssertEqual(read.turnPhoto?.assetID, "first")
+            var restored = WidgetChatState(restoring: read.chat)
+            XCTAssertEqual(restored.errorMessage, isStopped ? ChatCompletion.stoppedMessage : ChatCompletion.closedMessage)
+            XCTAssertEqual(restored.retry()?.prompt, "a tide clock")
+        }
+    }
+
     func testFailedBuildKeepsItsReasonAndCanBeReworded() throws {
         var state = WidgetChatState()
         state.begin(try XCTUnwrap(state.send("a tide clock")))

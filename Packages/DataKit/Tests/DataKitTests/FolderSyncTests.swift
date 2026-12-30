@@ -1,0 +1,620 @@
+import Foundation
+import XCTest
+import Supabase
+@testable import DataKit
+
+private struct Turn: Codable, Equatable, Identifiable {
+  let id: String
+  var reply: String?
+}
+
+private struct Widget: SyncRecord, Equatable {
+  static let kind = "savedWidgets"
+  let id: String
+  var name = "Moon"
+  var design = "d1"
+  var photo: String?
+  var chat: [Turn]?
+}
+
+private struct Version: SyncRecord, Equatable {
+  static let kind = "widgetVersions"
+  let id: String
+  var widgetId: String
+  var createdAt: Double
+  var photo: String?
+}
+
+private struct Draft: SyncRecord, Equatable {
+  static let kind = "chatDrafts"
+  let id: String
+  var widgetID: String?
+  var prompt = ""
+  var turns: [Turn] = []
+  var isBuilding = false
+  var reservation: String?
+}
+
+/// A photo folder, and a switch for what has been downloaded.
+private final class Files: @unchecked Sendable {
+  private let lock = NSLock()
+  private var stored: [String: Data] = [:]
+  private var hidden: Set<String> = []
+  private var requested: Set<String> = []
+
+  subscript(id: String) -> Data? {
+    get { lock.withLock { stored[id] } }
+    set { lock.withLock { stored[id] = newValue } }
+  }
+  func hide(_ name: String) { lock.withLock { _ = hidden.insert(name) } }
+  func showAll() { lock.withLock { hidden = [] } }
+  func isHidden(_ url: URL) -> Bool { lock.withLock { hidden.contains { url.path.contains($0) } } }
+  func request(_ url: URL) { lock.withLock { _ = requested.insert(url.lastPathComponent) } }
+  var requests: Set<String> { lock.withLock { requested } }
+}
+
+/// One phone or tablet: its own database and photos, and its view of the folder.
+private struct Device {
+  let name: String
+  let store: LocalStore
+  let photos = Files()
+  let remote = Files()
+  let root: URL
+
+  init(_ name: String, _ root: URL, store: LocalStore? = nil) throws {
+    self.name = name
+    self.root = root
+    self.store = try store ?? LocalStore(path: nil)
+  }
+
+  var files: FolderFiles {
+    let remote = remote
+    return FolderFiles(root: root, state: { remote.isHidden($0) ? .remote : .current }, requestDownload: { remote.request($0) })
+  }
+
+  @discardableResult
+  func sync(owner: String? = nil, isCurrent: @escaping @Sendable () -> Bool = { true }) throws -> FolderReport {
+    let photos = photos
+    return try FolderSync(
+      store: store, files: files, kinds: Self.kinds,
+      assets: FolderAssets(read: { photos[$0] }, write: { photos[$0] = $1 }),
+      owner: owner ?? store.ownerId, device: name, isCurrent: isCurrent
+    ).run()
+  }
+
+  static let kinds: [FolderKind] = [
+    FolderKind(
+      kind: Widget.kind,
+      related: .init(kind: Version.kind, parentKey: "widgetId", orderKey: "createdAt", limit: 3),
+      isReadable: { (try? JSONDecoder().decode(Widget.self, from: $0)) != nil },
+      merge: { older, newer in
+        combine(older, newer) { (older: Widget, newer: Widget) in
+          var result = newer
+          result.chat = FolderKind.mergeHistory(older: older.chat ?? [], newer: newer.chat ?? [])
+          return result
+        }
+      },
+      assetIDs: { payloads in
+        Set(payloads.compactMap { try? JSONDecoder().decode(Photo.self, from: $0) }.compactMap(\.photo))
+      }
+    ),
+    FolderKind(
+      kind: Draft.kind, parent: .init(kind: Widget.kind, key: "widgetID"), deviceFields: ["reservation"],
+      isReadable: { (try? JSONDecoder().decode(Draft.self, from: $0)) != nil },
+      isSettled: { (try? JSONDecoder().decode(Draft.self, from: $0))?.isBuilding != true },
+      merge: { older, newer in
+        combine(older, newer) { (older: Draft, newer: Draft) in
+          var result = newer
+          result.turns = FolderKind.mergeHistory(older: older.turns, newer: newer.turns)
+          return result
+        }
+      },
+      assetIDs: { _ in [] }
+    ),
+  ]
+
+  private struct Photo: Decodable { let photo: String? }
+
+  private static func combine<T: Codable>(_ older: AnyJSON, _ newer: AnyJSON, _ merge: (T, T) -> T) -> AnyJSON? {
+    func decode(_ json: AnyJSON) throws -> T { try JSONDecoder().decode(T.self, from: JSONEncoder().encode(json)) }
+    guard let older = try? decode(older), let newer = try? decode(newer) else { return nil }
+    return try? JSONDecoder().decode(AnyJSON.self, from: JSONEncoder().encode(merge(older, newer)))
+  }
+
+  func widget(_ id: String = "w") throws -> Widget? { try store.fetchAll(Widget.self).first { $0.id == id } }
+  func draft(_ id: String = "d") throws -> Draft? { try store.fetchAll(Draft.self).first { $0.id == id } }
+}
+
+final class FolderSyncTests: XCTestCase {
+  private var root = URL(fileURLWithPath: "/")
+
+  override func setUpWithError() throws {
+    root = FileManager.default.temporaryDirectory.appendingPathComponent("folder-\(UUID().uuidString)")
+  }
+
+  override func tearDownWithError() throws { try? FileManager.default.removeItem(at: root) }
+
+  private func pair() throws -> (Device, Device) { (try Device("phone", root), try Device("pad", root)) }
+
+  /// Makes the next edit on the other device later on the wall clock.
+  private func tick() { Thread.sleep(forTimeInterval: 0.005) }
+
+  private func settle(_ devices: Device...) throws {
+    for _ in 0..<3 { for device in devices { try device.sync() } }
+    for device in devices {
+      XCTAssertFalse(try device.sync().changedAnything, "\(device.name) did not settle")
+    }
+  }
+
+  private func url(_ kind: String, _ id: String, _ device: String) -> URL {
+    root.appendingPathComponent("v1/\(kind)/\(id)/\(device).json")
+  }
+
+  private func folderText() throws -> String {
+    let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []
+    return try files.filter { $0.pathExtension == "json" }.map { try String(contentsOf: $0, encoding: .utf8) }.joined()
+  }
+
+  // MARK: Everyday use
+
+  func testUnsavedChatReachesTheOtherDeviceAndContinuesThere() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Draft(id: "d", prompt: "a moon", turns: [Turn(id: "1", reply: "ok")]))
+    try settle(phone, pad)
+    var chat = try XCTUnwrap(pad.draft())
+    XCTAssertEqual(chat.turns.map(\.id), ["1"])
+    chat.turns.append(Turn(id: "2", reply: "bigger"))
+    try pad.store.save(chat)
+    try settle(pad, phone)
+    XCTAssertEqual(try phone.draft()?.turns.map(\.id), ["1", "2"])
+    XCTAssertEqual(try phone.store.fetchAll(Draft.self).count, 1)
+  }
+
+  func testWidgetArrivesWithItsVersionsAndSavingDropsTheDraftEverywhere() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Draft(id: "w", prompt: "x"))
+    try settle(phone, pad)
+    var batch = RecordBatch()
+    try batch.save(Widget(id: "w", chat: [Turn(id: "1", reply: "ok")]))
+    try batch.save(Version(id: "v1", widgetId: "w", createdAt: 1))
+    batch.delete(Draft.self, id: "w")
+    try pad.store.commit(batch)
+    try settle(pad, phone)
+    XCTAssertEqual(try phone.widget("w")?.chat?.count, 1)
+    XCTAssertEqual(try phone.store.fetchAll(Version.self).map(\.id), ["v1"])
+    XCTAssertNil(try phone.draft("w"))
+  }
+
+  func testOnlyTheNewestVersionsTravelAndNoneAreRemoved() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Widget(id: "w"))
+    for number in 1...5 { try phone.store.save(Version(id: "v\(number)", widgetId: "w", createdAt: Double(number))) }
+    try settle(phone, pad)
+    XCTAssertEqual(try pad.store.fetchAll(Version.self).map(\.id).sorted(), ["v3", "v4", "v5"])
+    XCTAssertEqual(try phone.store.fetchAll(Version.self).count, 5)
+  }
+
+  func testWidgetWithoutAChatStaysReadable() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Widget(id: "w", chat: nil))
+    try settle(phone, pad)
+    XCTAssertEqual(try pad.widget(), Widget(id: "w", chat: nil))
+  }
+
+  func testNothingChangedWritesNothing() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Widget(id: "w"))
+    try settle(phone, pad)
+    let before = try FileManager.default.attributesOfItem(atPath: url(Widget.kind, "w", "phone").path)[.modificationDate] as? Date
+    tick()
+    try settle(phone, pad)
+    let after = try FileManager.default.attributesOfItem(atPath: url(Widget.kind, "w", "phone").path)[.modificationDate] as? Date
+    XCTAssertEqual(before, after)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: url(Widget.kind, "w", "pad").path))
+  }
+
+  // MARK: Offline and conflicts
+
+  func testBothDevicesEditOfflineAndNoTurnIsLost() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Widget(id: "w", chat: [Turn(id: "1", reply: "a")]))
+    try settle(phone, pad)
+    try phone.store.save(Widget(id: "w", design: "phone", chat: [Turn(id: "1", reply: "a"), Turn(id: "p", reply: "b")]))
+    try phone.store.save(Version(id: "vp", widgetId: "w", createdAt: 1))
+    tick()
+    try pad.store.save(Widget(id: "w", design: "pad", chat: [Turn(id: "1", reply: "a"), Turn(id: "i", reply: "c")]))
+    try pad.store.save(Version(id: "vi", widgetId: "w", createdAt: 2))
+    try settle(phone, pad)
+    XCTAssertEqual(try phone.widget(), try pad.widget())
+    XCTAssertEqual(try phone.widget()?.design, "pad")
+    XCTAssertEqual(try phone.widget()?.chat?.map(\.id), ["1", "p", "i"])
+    XCTAssertEqual(try pad.store.fetchAll(Version.self).map(\.id).sorted(), ["vi", "vp"])
+  }
+
+  func testThreeDevicesAgreeWhateverTheOrder() throws {
+    for order in [[0, 1, 2], [2, 1, 0], [1, 2, 0]] {
+      try? FileManager.default.removeItem(at: root)
+      let devices = try ["a", "b", "c"].map { try Device($0, root) }
+      try devices[0].store.save(Widget(id: "w", chat: []))
+      for device in devices { try device.sync() }
+      for (index, device) in devices.enumerated() {
+        try device.store.save(Widget(id: "w", design: "\(index)", chat: [Turn(id: "\(index)", reply: "r")]))
+        tick()
+      }
+      for _ in 0..<4 { for index in order { try devices[index].sync() } }
+      let results = try devices.map { try $0.widget() }
+      XCTAssertEqual(results[0], results[1])
+      XCTAssertEqual(results[1], results[2])
+      XCTAssertEqual(results[0]?.design, "2")
+      XCTAssertEqual(Set(results[0]?.chat?.map(\.id) ?? []), ["0", "1", "2"])
+    }
+  }
+
+  /// A phone whose clock runs slow must still be able to change something.
+  func testALaterEditWinsEvenWithASlowClock() throws {
+    let (phone, pad) = try pair()
+    try pad.store.save(Widget(id: "w", design: "old"))
+    try pad.store.db.write { try $0.execute(sql: "UPDATE records SET client_updated_at = client_updated_at + 86400000") }
+    try settle(pad, phone)
+    try phone.store.save(Widget(id: "w", design: "new"))
+    try settle(phone, pad)
+    XCTAssertEqual(try pad.widget()?.design, "new")
+  }
+
+  // MARK: Deletion
+
+  func testDeletedWidgetDoesNotComeBackAndLeavesNoContent() throws {
+    let (phone, pad) = try pair()
+    let old = try Device("old", root)
+    try phone.store.save(Widget(id: "w", name: "private name", chat: [Turn(id: "1", reply: "private reply")]))
+    try phone.store.save(Version(id: "v", widgetId: "w", createdAt: 1))
+    try settle(phone, pad, old)
+    try phone.store.delete(Widget.self, id: "w", alongside: Version.self, ids: ["v"])
+    try settle(phone, pad)
+    XCTAssertNil(try pad.widget())
+    XCTAssertTrue(try pad.store.fetchAll(Version.self).isEmpty)
+    XCTAssertFalse(try folderText().contains("private"))
+    // Was switched off for a year.
+    try settle(old, phone, pad)
+    XCTAssertNil(try old.widget())
+    XCTAssertNil(try phone.widget())
+  }
+
+  func testDeletionWinsOverACopyThatMissedIt() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Widget(id: "w"))
+    try settle(phone, pad)
+    let stale = try Data(contentsOf: url(Widget.kind, "w", "phone"))
+    try pad.store.delete(Widget.self, id: "w")
+    try settle(pad, phone)
+    try stale.write(to: url(Widget.kind, "w", "phone"))
+    try settle(phone, pad)
+    XCTAssertNil(try phone.widget())
+    XCTAssertNil(try pad.widget())
+  }
+
+  func testEditMadeWhileTheOtherDeviceDeletedIsKept() throws {
+    for deletesFirst in [true, false] {
+      try? FileManager.default.removeItem(at: root)
+      let (phone, pad) = try pair()
+      try phone.store.save(Draft(id: "d", prompt: "one"))
+      try settle(phone, pad)
+      if deletesFirst { try phone.store.delete(Draft.self, id: "d") }
+      tick()
+      try pad.store.save(Draft(id: "d", prompt: "one and more"))
+      tick()
+      if !deletesFirst { try phone.store.delete(Draft.self, id: "d") }
+      try settle(phone, pad)
+      XCTAssertEqual(try phone.draft()?.prompt, "one and more")
+      XCTAssertEqual(try pad.draft()?.prompt, "one and more")
+    }
+  }
+
+  func testDraftDiscardedBeforeItEverLeftIsNotAnnounced() throws {
+    let (phone, _) = try pair()
+    try phone.store.save(Draft(id: "d"))
+    try phone.store.delete(Draft.self, id: "d")
+    try phone.sync()
+    XCTAssertFalse(FileManager.default.fileExists(atPath: url(Draft.kind, "d", "phone").path))
+  }
+
+  // MARK: A folder that is not all there
+
+  func testAnEmptiedFolderIsFilledAgainAndDeletesNothing() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Widget(id: "w"))
+    try settle(phone, pad)
+    try FileManager.default.removeItem(at: root)
+    try settle(pad, phone)
+    XCTAssertNotNil(try phone.widget())
+    XCTAssertNotNil(try pad.widget())
+    let new = try Device("new", root)
+    try new.sync()
+    XCTAssertNotNil(try new.widget())
+  }
+
+  func testRecordStillDownloadingWaitsAndIsAskedFor() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Widget(id: "w"))
+    try phone.sync()
+    pad.remote.hide("phone.json")
+    let report = try pad.sync()
+    XCTAssertEqual(report.waiting, 1)
+    XCTAssertNil(try pad.widget())
+    XCTAssertEqual(pad.remote.requests, ["phone.json"])
+    pad.remote.showAll()
+    try pad.sync()
+    XCTAssertNotNil(try pad.widget())
+  }
+
+  func testPhotoStillDownloadingDoesNotHoldUpTheWidget() throws {
+    let (phone, pad) = try pair()
+    phone.photos["pic"] = Data([1, 2, 3])
+    try phone.store.save(Widget(id: "w", photo: "pic"))
+    try phone.sync()
+    pad.remote.hide("pic.jpg")
+    XCTAssertEqual(try pad.sync().waitingPhotos, 1)
+    XCTAssertNotNil(try pad.widget())
+    XCTAssertNil(pad.photos["pic"])
+    pad.remote.showAll()
+    XCTAssertEqual(try pad.sync().newPhotos, 1)
+    XCTAssertEqual(pad.photos["pic"], Data([1, 2, 3]))
+  }
+
+  func testChangesToAWidgetWaitForTheWidget() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Widget(id: "w"))
+    try phone.store.save(Draft(id: "d", widgetID: "w"))
+    try phone.sync()
+    pad.remote.hide("/savedWidgets/")
+    try pad.sync()
+    XCTAssertNil(try pad.draft(), "Without its widget it would turn into a new one.")
+    pad.remote.showAll()
+    try pad.sync()
+    XCTAssertEqual(try pad.draft()?.widgetID, "w")
+  }
+
+  func testChangesToADeletedWidgetStillArrive() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Widget(id: "w"))
+    try phone.sync()
+    try phone.store.delete(Widget.self, id: "w")
+    try phone.store.save(Draft(id: "d", widgetID: "w"))
+    try phone.sync()
+    try pad.sync()
+    XCTAssertNotNil(try pad.draft())
+  }
+
+  func testDamagedAndNewerFilesAreSkippedAndKept() throws {
+    let (phone, pad) = try pair()
+    for id in ["good", "torn", "newer", "other"] { try phone.store.save(Widget(id: id)) }
+    try phone.sync()
+    try Data("{\"format\":1".utf8).write(to: url(Widget.kind, "torn", "phone"))
+    try Data("{\"format\":99}".utf8).write(to: url(Widget.kind, "newer", "phone"))
+    // A valid file under the wrong name must not become another widget.
+    try Data(contentsOf: url(Widget.kind, "good", "phone")).write(to: url(Widget.kind, "other", "phone"))
+    let report = try pad.sync()
+    XCTAssertEqual(report.skipped, ["torn", "newer", "other"])
+    XCTAssertEqual(try pad.store.fetchAll(Widget.self).map(\.id), ["good"])
+    XCTAssertEqual(try String(contentsOf: url(Widget.kind, "newer", "phone"), encoding: .utf8), "{\"format\":99}")
+    // The device that wrote the damaged file repairs it.
+    try phone.sync()
+    try pad.sync()
+    XCTAssertNotNil(try pad.widget("torn"))
+  }
+
+  func testAFileFromANewerSillIsNeverWrittenOver() throws {
+    let (phone, _) = try pair()
+    try phone.store.save(Widget(id: "w"))
+    try phone.sync()
+    let newer = Data("{\"format\":99}".utf8)
+    try newer.write(to: url(Widget.kind, "w", "phone"))
+    try phone.store.save(Widget(id: "w", design: "edit"))
+    try phone.sync()
+    XCTAssertEqual(try Data(contentsOf: url(Widget.kind, "w", "phone")), newer)
+  }
+
+  // MARK: Interruptions
+
+  func testStoppingBetweenTheStoreAndTheFileIsRepaired() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Widget(id: "w", design: "kept"))
+    try phone.sync()
+    // As if Sill stopped right before writing the file.
+    try FileManager.default.removeItem(at: url(Widget.kind, "w", "phone"))
+    try phone.sync()
+    try pad.sync()
+    XCTAssertEqual(try pad.widget()?.design, "kept")
+  }
+
+  func testAnEditDuringAPassIsNotOverwritten() throws {
+    let (phone, _) = try pair()
+    try phone.store.save(Widget(id: "w", design: "typed since"))
+    let remote = FolderRecord(
+      kind: Widget.kind, id: "w", device: "pad", edits: ["pad": 1], updatedAt: 9,
+      payload: .object(["id": .string("w")])
+    )
+    XCTAssertFalse(try phone.store.settle(
+      kind: Widget.kind, owner: phone.store.ownerId, id: "w", expectedClock: 1,
+      content: remote, edits: remote.edits, relatedKind: nil
+    ))
+    XCTAssertEqual(try phone.widget()?.design, "typed since")
+  }
+
+  func testAReinstalledDeviceWithTheSameNameGetsEverythingBack() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Widget(id: "w", design: "1"))
+    try phone.store.save(Widget(id: "w", design: "2"))
+    try settle(phone, pad)
+    let again = try Device("phone", root)
+    try again.sync()
+    XCTAssertEqual(try again.widget()?.design, "2")
+    try again.store.save(Widget(id: "w", design: "3"))
+    try settle(again, pad)
+    XCTAssertEqual(try pad.widget()?.design, "3")
+  }
+
+  // MARK: What stays on the device
+
+  func testABuildInProgressStaysHereUntilItEnds() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Draft(id: "d", isBuilding: true, reservation: "held"))
+    try phone.sync()
+    try pad.sync()
+    XCTAssertNil(try pad.draft())
+    try phone.store.save(Draft(id: "d", turns: [Turn(id: "1", reply: "done")], reservation: "held"))
+    try settle(phone, pad)
+    XCTAssertEqual(try pad.draft()?.turns.count, 1)
+    XCTAssertNil(try pad.draft()?.reservation)
+    XCTAssertFalse(try folderText().contains("held"))
+    // The other device's reply must not take this device's reservation away.
+    try pad.store.save(Draft(id: "d", prompt: "next", turns: [Turn(id: "1", reply: "done")]))
+    try settle(pad, phone)
+    XCTAssertEqual(try phone.draft()?.prompt, "next")
+    XCTAssertEqual(try phone.draft()?.reservation, "held")
+  }
+
+  func testKeysInAddressesNeverLeaveAndSurviveEditsElsewhere() throws {
+    let (phone, pad) = try pair()
+    let linkID = String(repeating: "aB3_", count: 8)
+    let address = "https://sill.example/widget-source/\(linkID)"
+    let keyed = "https://api.example.com/v1?city=Oslo&api_key=s3cretvalue"
+    try phone.store.save(Widget(id: "w", design: address, chat: [Turn(id: "1", reply: keyed)]))
+    try settle(phone, pad)
+    let folder = try folderText()
+    XCTAssertFalse(folder.contains(linkID))
+    XCTAssertFalse(folder.contains("s3cretvalue"))
+    XCTAssertTrue(folder.contains("city=Oslo"))
+    var there = try XCTUnwrap(pad.widget())
+    XCTAssertTrue(LinkSecrets.needsReconnect(there.design))
+    there.name = "Renamed"
+    try pad.store.save(there)
+    try settle(pad, phone)
+    XCTAssertEqual(try phone.widget()?.name, "Renamed")
+    XCTAssertEqual(try phone.widget()?.design, address)
+    XCTAssertEqual(try phone.widget()?.chat?.first?.reply, keyed)
+  }
+
+  // MARK: Photos
+
+  func testPhotoIsRemovedWithItsLastWidgetOnly() throws {
+    let (phone, pad) = try pair()
+    phone.photos["pic"] = Data([1])
+    try phone.store.save(Widget(id: "a", photo: "pic"))
+    try phone.store.save(Widget(id: "b", photo: "pic"))
+    try settle(phone, pad)
+    let file = root.appendingPathComponent("v1/assets/pic.jpg")
+    try phone.store.delete(Widget.self, id: "a")
+    try settle(phone, pad)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+    try phone.store.delete(Widget.self, id: "b")
+    try settle(phone, pad)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+  }
+
+  func testAPhotoWithoutARecordYetIsLeftAlone() throws {
+    let (phone, _) = try pair()
+    let file = root.appendingPathComponent("v1/assets/early.jpg")
+    try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data([1]).write(to: file)
+    try phone.sync()
+    XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+  }
+
+  // MARK: Accounts
+
+  func testAnotherAccountNeverSeesOrSendsTheFirstOnes() throws {
+    let (phone, _) = try pair()
+    try phone.store.save(Widget(id: "first"))
+    try phone.sync()
+    try phone.store.setOwner("icloud-2")
+    let second = try Device("phone", root.appendingPathComponent("second"), store: phone.store)
+    try second.sync()
+    XCTAssertTrue(try second.store.fetchAll(Widget.self).isEmpty)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("second/v1/savedWidgets/first").path))
+    XCTAssertTrue(try second.store.hasRowsOfOtherOwners())
+    try phone.store.setOwner(nil)
+    XCTAssertNotNil(try phone.widget("first"))
+  }
+
+  func testAPassStopsWhenTheAccountChanges() throws {
+    let (phone, pad) = try pair()
+    try phone.store.save(Widget(id: "w"))
+    try phone.sync()
+    XCTAssertThrowsError(try pad.sync(isCurrent: { false })) { XCTAssertTrue($0 is CancellationError) }
+    XCTAssertNil(try pad.widget())
+  }
+
+  func testAccountRules() {
+    var accounts = FolderAccounts()
+    accounts.use(device: "phone")
+    XCTAssertFalse(accounts.update(account: nil))
+    XCTAssertEqual(accounts.activeOwner, LocalStore.localOwner)
+    XCTAssertFalse(accounts.update(account: "a"), "Widgets made before signing in join the first account.")
+    XCTAssertTrue(accounts.update(account: "b", newOwner: { "second" }))
+    XCTAssertEqual(accounts.activeOwner, "second")
+    XCTAssertFalse(accounts.update(account: nil), "Signing out keeps what is on screen.")
+    XCTAssertTrue(accounts.update(account: "a"))
+    XCTAssertEqual(accounts.activeOwner, LocalStore.localOwner)
+    accounts.use(device: "new phone")
+    XCTAssertFalse(accounts.isBound)
+    XCTAssertFalse(accounts.update(account: "c"))
+  }
+
+  // MARK: Seeded model
+
+  /// Random edits, deletes and passes on three devices. Afterwards all agree,
+  /// every turn of a live chat is there once, and nothing deleted returns.
+  func testRandomUseAlwaysConverges() throws {
+    for seed in 1...25 {
+      try? FileManager.default.removeItem(at: root)
+      var random = Seeded(state: UInt64(seed))
+      let devices = try ["a", "b", "c"].map { try Device($0, root) }
+      var sent: [String: Set<String>] = [:]
+      var deletes: Set<String> = []
+      for step in 0..<40 {
+        let device = devices[Int.random(in: 0..<3, using: &random)]
+        let id = "w\(Int.random(in: 0..<3, using: &random))"
+        switch Int.random(in: 0..<10, using: &random) {
+        case 0..<5:
+          // A deleted id is never used again, like a UUID.
+          var widget = try device.widget(id)
+          if widget == nil {
+            guard !deletes.contains(id) else { continue }
+            widget = Widget(id: id, chat: [])
+          }
+          widget?.design = "\(step)"
+          widget?.chat?.append(Turn(id: "\(step)", reply: "r"))
+          try device.store.save(XCTUnwrap(widget))
+          sent[id, default: []].insert("\(step)")
+        case 5:
+          guard try device.widget(id) != nil else { continue }
+          try device.store.delete(Widget.self, id: id)
+          deletes.insert(id)
+        default:
+          try device.sync()
+        }
+      }
+      for _ in 0..<4 { for device in devices { try device.sync() } }
+      let states = try devices.map { try $0.store.fetchAll(Widget.self) }
+      XCTAssertEqual(states[0], states[1], "seed \(seed)")
+      XCTAssertEqual(states[1], states[2], "seed \(seed)")
+      for id in ["w0", "w1", "w2"] where !deletes.contains(id) {
+        let turns = states[0].first { $0.id == id }?.chat?.map(\.id) ?? []
+        XCTAssertEqual(Set(turns), sent[id] ?? [], "seed \(seed)")
+        XCTAssertEqual(turns.count, Set(turns).count, "seed \(seed)")
+      }
+    }
+  }
+}
+
+private struct Seeded: RandomNumberGenerator {
+  var state: UInt64
+  mutating func next() -> UInt64 {
+    state &+= 0x9E37_79B9_7F4A_7C15
+    var z = state
+    z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+    z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+    return z ^ (z >> 31)
+  }
+}

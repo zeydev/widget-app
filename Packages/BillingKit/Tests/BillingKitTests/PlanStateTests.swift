@@ -65,10 +65,23 @@ final class PlanStateTests: XCTestCase {
         XCTAssertNil(PlanState.ended(on: now).remindableTrialEnd)
     }
 
+    func testOnlyATimedPlanStopsBeingTrueByItself() {
+        XCTAssertEqual(PlanState.trial(end: end, renewal: .unknown).end, end)
+        XCTAssertEqual(PlanState.paid(end: end, renewal: .renews).end, end)
+        XCTAssertNil(PlanState.lifetime.end)
+        XCTAssertNil(PlanState.ended(on: end).end)
+        XCTAssertNil(PlanState.unknown.end)
+    }
+
     func testSummaryClaimsAChargeOnlyWhenRenewalIsVerified() {
         let text = { (state: PlanState) in state.summary { _ in "May 5" } ?? "" }
         XCTAssertTrue(text(.trial(end: end, renewal: .renews)).contains("paid plan starts"))
         XCTAssertEqual(text(.trial(end: end, renewal: .unknown)), "Free trial until May 5.")
+        XCTAssertEqual(text(.paid(end: end, renewal: .unknown)), "Active until May 5.")
+        for state in [PlanState.trial(end: end, renewal: .billingIssue), .paid(end: end, renewal: .billingIssue)] {
+            XCTAssertFalse(text(state).contains("starts"))
+            XCTAssertFalse(text(state).contains("Renews"))
+        }
         XCTAssertEqual(
             text(.trial(end: end, renewal: .cancelled)), "Renewal is off. You have access until May 5."
         )

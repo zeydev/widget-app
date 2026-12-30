@@ -60,7 +60,16 @@ public enum PlanState: Codable, Equatable, Sendable {
             : .paid(end: end, renewal: status.renewal)
     }
 
-    /// The end of a trial that has not been cancelled, so a reminder is useful.
+    /// When this answer stops being true without a new one.
+    public var end: Date? {
+        switch self {
+        case let .trial(end, _), let .paid(end, _): return end
+        case .unknown, .lifetime, .ended: return nil
+        }
+    }
+
+    /// The end of a trial that is not known to be cancelled. Renewal may still
+    /// be unverified, so a reminder may state this date and nothing about a charge.
     public var remindableTrialEnd: Date? {
         guard case let .trial(end, renewal) = self, renewal != .cancelled else { return nil }
         return end

@@ -794,10 +794,10 @@ struct SillOnboardingReminderView: View {
         case .scheduled:
             onDone()
         case .blocked:
-            note = "Notifications are off for Sill. Turn them on in iPhone Settings, or continue without a reminder."
+            note = "Notifications are off for Sill. Turn them on in iPhone Settings and tap Remind me again, or tap No thanks to go without a reminder."
         case .scheduleFailed, .cancelFailed:
-            note = "Could not schedule the reminder. Try again, or continue without one."
-        case .idle:
+            note = "Could not schedule the reminder. Try again, or tap No thanks to go without one."
+        case .idle, .alreadySent:
             note = "There is no reminder to set right now. You can check it later in Sill's Settings."
         }
     }

@@ -45,23 +45,16 @@ final class TrialReminderCoordinatorTests: XCTestCase {
     private let id = "trial"
     private let start = Date(timeIntervalSince1970: 1_800_000_000)
     private var clock = Date(timeIntervalSince1970: 1_800_000_000)
-    private var scheduler = FakeScheduler()
-    private var defaults = UserDefaults.standard
-    private var suite = ""
+    // XCTest makes a new instance for every test, so these are never shared.
+    private let scheduler = FakeScheduler()
+    private lazy var defaults: UserDefaults = {
+        let name = "TrialReminderCoordinatorTests.\(UUID().uuidString)"
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+        return UserDefaults(suiteName: name)!
+    }()
 
     private var end: Date { start.addingTimeInterval(7 * 86_400) }
     private var trial: PlanState { .trial(end: end, renewal: .renews) }
-
-    override func setUp() async throws {
-        suite = "TrialReminderCoordinatorTests.\(UUID().uuidString)"
-        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        scheduler = FakeScheduler()
-        clock = start
-    }
-
-    override func tearDown() async throws {
-        defaults.removePersistentDomain(forName: suite)
-    }
 
     /// A second call on the same defaults stands for a relaunch.
     private func make() -> TrialReminderCoordinator {
@@ -108,9 +101,70 @@ final class TrialReminderCoordinatorTests: XCTestCase {
         // One day before the end would be a valid new date, but it was sent.
         clock = try lead(end).addingTimeInterval(60)
         let outcome = await make().reconcile(trial)
-        XCTAssertEqual(outcome, .idle)
+        XCTAssertEqual(outcome, .alreadySent)
         let count = await scheduler.scheduleCount
         XCTAssertEqual(count, 1)
+    }
+
+    func testNoSecondReminderAfterDeliveryWhenTheChoiceOrRenewalIsToggled() async throws {
+        await make().setWanted(true, state: trial)
+        await scheduler.deliver(id)
+        // Half a day later, so a day before the end is still ahead.
+        clock = try lead(end).addingTimeInterval(43_200)
+        XCTAssertNotNil(TrialReminder.date(before: end, now: clock))
+
+        await make().setWanted(false, state: trial)
+        let toggled = await make().setWanted(true, state: trial)
+        XCTAssertEqual(toggled, .alreadySent)
+
+        await make().reconcile(.trial(end: end, renewal: .cancelled))
+        let resumed = await make().reconcile(trial)
+        XCTAssertEqual(resumed, .alreadySent)
+        let count = await scheduler.scheduleCount
+        XCTAssertEqual(count, 1)
+    }
+
+    func testADifferentTrialGetsItsOwnReminderAfterDelivery() async throws {
+        await make().setWanted(true, state: trial)
+        await scheduler.deliver(id)
+        clock = end.addingTimeInterval(60)
+        let nextEnd = end.addingTimeInterval(30 * 86_400)
+        let outcome = await make().reconcile(.trial(end: nextEnd, renewal: .renews))
+        XCTAssertEqual(outcome, .scheduled(try lead(nextEnd)))
+        let date = await pendingDate()
+        XCTAssertEqual(date, try lead(nextEnd))
+    }
+
+    func testAReminderTurnedOffBeforeDeliveryCanBeSetAgain() async throws {
+        await make().setWanted(true, state: trial)
+        await make().setWanted(false, state: trial)
+        let removed = await pendingDate()
+        XCTAssertNil(removed)
+        clock = start.addingTimeInterval(86_400)
+        let outcome = await make().setWanted(true, state: trial)
+        XCTAssertEqual(outcome, .scheduled(try lead(end)))
+    }
+
+    func testAPassedReminderIsNotCalledSetWhileThePlanIsUnknown() async throws {
+        let coordinator = make()
+        await coordinator.setWanted(true, state: trial)
+        await scheduler.deliver(id)
+        clock = end
+        let outcome = await coordinator.reconcile(.unknown)
+        XCTAssertEqual(outcome, .alreadySent)
+    }
+
+    func testTheReminderNeverClaimsACharge() async throws {
+        for renewal in [PlanRenewal.renews, .unknown, .billingIssue] {
+            let coordinator = make()
+            await coordinator.setWanted(true, state: .trial(end: end, renewal: renewal))
+            let pending = await scheduler.pending
+            let body = try XCTUnwrap(pending[id]?.body)
+            XCTAssertTrue(body.contains(end.formatted(date: .long, time: .omitted)))
+            for claim in ["paid", "charge", "renew", "cancel", "starts"] {
+                XCTAssertFalse(body.lowercased().contains(claim), claim)
+            }
+        }
     }
 
     func testChangedEndMovesTheOneReminder() async throws {
@@ -196,6 +250,64 @@ final class TrialReminderCoordinatorTests: XCTestCase {
         XCTAssertEqual(outcome, .scheduleFailed)
         let date = await pendingDate()
         XCTAssertNil(date)
+    }
+
+    /// An old request with the same id, seen as a reminder from an older build
+    /// (no record) and as this build's own one with outdated text.
+    private func seedOldRequest(recorded: Bool) async throws {
+        if recorded {
+            await make().setWanted(true, state: trial)
+            // What a time zone change does: same trial, other text.
+            let key = "sill.trial-reminder.record.v1"
+            let data = try XCTUnwrap(defaults.data(forKey: key))
+            var record = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            record["body"] = "old"
+            defaults.set(try JSONSerialization.data(withJSONObject: record), forKey: key)
+        }
+        await scheduler.put(id, at: end)
+    }
+
+    func testAnOldRequestNeverSurvivesAFailedOrDroppedReplacement() async throws {
+        for recorded in [false, true] {
+            for drops in [false, true] {
+                try await seedOldRequest(recorded: recorded)
+                if drops {
+                    await scheduler.set(dropsSchedule: true)
+                } else {
+                    await scheduler.set(failsSchedule: true)
+                }
+                let failed = await make().reconcile(trial)
+                XCTAssertEqual(failed, .scheduleFailed, "recorded \(recorded), drops \(drops)")
+                let left = await pendingDate()
+                XCTAssertNil(left, "recorded \(recorded), drops \(drops)")
+
+                await scheduler.set(dropsSchedule: false)
+                await scheduler.set(failsSchedule: false)
+                let recovered = await make().reconcile(trial)
+                XCTAssertEqual(recovered, .scheduled(try lead(end)))
+                // Clear the reminder so the next case starts clean.
+                await make().reconcile(.lifetime)
+            }
+        }
+    }
+
+    func testAnOldRequestThatCannotBeRemovedIsReportedAndRetried() async throws {
+        for recorded in [false, true] {
+            try await seedOldRequest(recorded: recorded)
+            let before = await scheduler.scheduleCount
+            await scheduler.set(failsCancel: true)
+            let failed = await make().reconcile(trial)
+            XCTAssertEqual(failed, .cancelFailed, "recorded \(recorded)")
+            let after = await scheduler.scheduleCount
+            XCTAssertEqual(after, before, "recorded \(recorded)")
+
+            await scheduler.set(failsCancel: false)
+            let recovered = await make().reconcile(trial)
+            XCTAssertEqual(recovered, .scheduled(try lead(end)))
+            let pending = await scheduler.pending
+            XCTAssertNotEqual(pending[id]?.body, "old")
+            await make().reconcile(.lifetime)
+        }
     }
 
     func testDeniedPermissionKeepsTheChoiceAndRecovers() async throws {

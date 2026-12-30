@@ -230,13 +230,9 @@ struct TemplateApp: App {
                     .task { network.start() }
                     .onOpenURL { url in handleOpenURL(url) }
                     .onChange(of: scenePhase) { _, phase in
+                        if phase == .background { plan.verification.invalidate() }
                         if phase == .active {
-                            Task { @MainActor in
-                                await billing?.refreshCustomerInfo()
-                                // Also without a new answer: notification
-                                // permission or the date may have changed.
-                                await plan.update(billing?.entitlementStatus)
-                            }
+                            Task { @MainActor in await plan.check(billing, userId: account?.userId) }
                             Task {
                                 // Location first: weather may follow it.
                                 await locationFetcher?.refreshAll()
@@ -255,7 +251,10 @@ struct TemplateApp: App {
                         }
                     }
                     .onChange(of: account?.userId, initial: true) { _, userId in
-                        Task { @MainActor in _ = await billing?.identify(userId: userId) }
+                        Task { @MainActor in
+                            _ = await billing?.identify(userId: userId)
+                            await plan.check(billing, userId: userId)
+                        }
                     }
                     .onChange(of: billing?.entitlementStatus, initial: true) { _, status in
                         shareAccess(status)

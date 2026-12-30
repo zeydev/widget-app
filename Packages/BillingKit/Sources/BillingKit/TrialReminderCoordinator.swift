@@ -26,6 +26,8 @@ public final class TrialReminderCoordinator {
         /// Nothing is pending, or nothing could be verified.
         case idle
         case scheduled(Date)
+        /// This trial's reminder time has passed. It gets no second one.
+        case alreadySent
         /// Wanted, but iOS does not allow notifications.
         case blocked
         case scheduleFailed
@@ -33,7 +35,7 @@ public final class TrialReminderCoordinator {
         case cancelFailed
     }
 
-    /// The reminder that was last handed to iOS.
+    /// The reminder that is waiting in iOS.
     private struct Record: Codable {
         let trialEnd: Date
         let fireAt: Date
@@ -52,6 +54,7 @@ public final class TrialReminderCoordinator {
     private static let choiceKey = "sill.trial-reminder.choice.v1"
     private static let recordKey = "sill.trial-reminder.record.v1"
     private static let removalKey = "sill.trial-reminder.removal-pending.v1"
+    private static let sentKey = "sill.trial-reminder.sent-trial-end.v1"
 
     public init(
         id: String, scheduler: any TrialReminderScheduling,
@@ -87,6 +90,7 @@ public final class TrialReminderCoordinator {
     // MARK: One run
 
     private func apply(_ state: PlanState) async -> Outcome {
+        noteDelivery()
         if choice == .undecided {
             // Versions before this one kept no choice. A pending reminder there
             // means the person asked for it.
@@ -97,42 +101,43 @@ public final class TrialReminderCoordinator {
         guard choice == .on else { return await remove() }
         if state == .unknown {
             // Not evidence of anything, except that an earlier removal is due.
-            return removalIsDue ? await remove() : outcome
+            if removalIsDue { return await remove() }
+            if case let .scheduled(date) = outcome, date <= now() { return .alreadySent }
+            return outcome
         }
         guard let end = state.remindableTrialEnd else { return await remove() }
         return await schedule(for: end)
     }
 
     private func schedule(for end: Date) async -> Outcome {
-        let last = record
-        let isSameTrial = last.map { PlanState.sameInstant($0.trialEnd, end) } ?? false
-        let body = Self.body(end: end)
-
+        if let sentTrialEnd, PlanState.sameInstant(sentTrialEnd, end) {
+            if removalIsDue, await remove() == .cancelFailed { return .cancelFailed }
+            return .alreadySent
+        }
         guard await scheduler.isAllowed() else {
-            // Keep the record of one that was already sent. Anything still waiting
-            // could show an old date once notifications are allowed again.
-            if let last, isSameTrial, last.fireAt <= now() { return .blocked }
+            // Anything still waiting could show an old date once notifications
+            // are allowed again.
             return await remove() == .cancelFailed ? .cancelFailed : .blocked
         }
-        if let last, isSameTrial {
-            // Already sent for this trial. One reminder is enough.
-            if last.fireAt <= now() { return .idle }
-            if last.body == body, await scheduler.isPending(id: id) {
-                removalIsDue = false
-                return .scheduled(last.fireAt)
-            }
+        let body = Self.body(end: end)
+        if let last = record, PlanState.sameInstant(last.trialEnd, end), last.body == body,
+           await scheduler.isPending(id: id) {
+            removalIsDue = false
+            return .scheduled(last.fireAt)
         }
-        guard let fireAt = TrialReminder.date(before: end, now: now()) else { return await remove() }
+        // Whatever is pending now is out of date. Confirm it is gone first, so
+        // a failed or dropped replacement can't leave it behind, and the check
+        // below can't mistake it for the new one.
+        guard await remove() != .cancelFailed else { return .cancelFailed }
+        guard let fireAt = TrialReminder.date(before: end, now: now()) else { return .idle }
         do {
             try await scheduler.schedule(id: id, title: Self.title, body: body, at: fireAt)
         } catch {
-            // A reminder with the wrong date is worse than none.
-            if last != nil, !isSameTrial, await remove() == .cancelFailed { return .cancelFailed }
             return .scheduleFailed
         }
-        guard await scheduler.isPending(id: id) else { return .scheduleFailed }
+        // One that is due already may have left the pending list by firing.
+        guard await scheduler.isPending(id: id) || fireAt <= now() else { return .scheduleFailed }
         record = Record(trialEnd: end, fireAt: fireAt, body: body)
-        removalIsDue = false
         return .scheduled(fireAt)
     }
 
@@ -141,20 +146,30 @@ public final class TrialReminderCoordinator {
             removalIsDue = true
             return .cancelFailed
         }
+        // It may have fired while the cancel ran.
+        noteDelivery()
         record = nil
         removalIsDue = false
         return .idle
+    }
+
+    /// Moves a reminder whose time has come into history that no cancellation
+    /// or change of choice erases.
+    private func noteDelivery() {
+        guard let last = record, last.fireAt <= now() else { return }
+        sentTrialEnd = last.trialEnd
+        record = nil
     }
 
     // MARK: Copy
 
     static let title = "Your Sill trial ends soon"
 
-    /// Still true if the person cancels after this was scheduled and never
-    /// opens Sill again.
+    /// The plan can change after this was scheduled without Sill being opened,
+    /// so it says nothing about renewal or a charge.
     static func body(end: Date) -> String {
         "Your free trial ends on \(end.formatted(date: .long, time: .omitted)). "
-            + "If you haven't cancelled, your paid plan starts then."
+            + "You can check your plan in Sill or in Apple's subscription settings."
     }
 
     // MARK: Storage
@@ -175,6 +190,12 @@ public final class TrialReminderCoordinator {
                 defaults.removeObject(forKey: Self.recordKey)
             }
         }
+    }
+
+    /// The end of the last trial whose reminder time passed.
+    private var sentTrialEnd: Date? {
+        get { defaults.object(forKey: Self.sentKey) as? Date }
+        set { defaults.set(newValue, forKey: Self.sentKey) }
     }
 
     private var removalIsDue: Bool {

@@ -36,9 +36,29 @@ final class SillPlanCenter {
 
     private(set) var state: PlanState = .unknown
     let notices = PlanNoticeLedger()
+    let verification = PlanVerification()
     let reminder = TrialReminderCoordinator(
         id: SillPlanCenter.reminderID, scheduler: SillTrialReminderScheduler()
     )
+
+    @ObservationIgnored private var status: EntitlementStatus?
+    @ObservationIgnored private var expiry: Task<Void, Never>?
+
+    /// Held back until the plan was checked in this visit, so a stored answer
+    /// can't show an old date.
+    var visibleNotice: PlanNotice? {
+        verification.phase == .confirmed ? notices.notice : nil
+    }
+
+    /// The plan line in Settings. Nil when nothing is known.
+    var summary: String? {
+        guard let summary = state.summary(date: Self.dateText) else { return nil }
+        switch verification.phase {
+        case .confirmed: return summary
+        case .checking: return "Checking your plan\u{2026}"
+        case .failed: return "Sill couldn't check your plan just now."
+        }
+    }
 
     /// A running trial that will end, and no answer yet.
     var offersReminder: Bool {
@@ -52,26 +72,69 @@ final class SillPlanCenter {
         state.remindableTrialEnd != nil || (state == .unknown && reminder.choice == .on)
     }
 
+    /// Asks the store again. RevenueCat must know the user first: at a cold
+    /// launch the app becomes active before that, and may never become active
+    /// again.
+    func check(_ billing: BillingService?, userId: String?) async {
+        await verification.check(
+            prepare: {
+                // Nil can also mean the session is still being made. Only the
+                // account change signs out.
+                if let userId { _ = await billing?.identify(userId: userId) }
+            },
+            refresh: {
+                let isFresh = await billing?.refreshCustomerInfo() ?? false
+                // Also without a new answer: notification permission or the
+                // date may have changed.
+                await self.update(billing?.entitlementStatus)
+                return isFresh
+            }
+        )
+    }
+
     func update(_ status: EntitlementStatus?) async {
+        self.status = status
+        let next = readState()
+        notices.observe(next)
+        if let status, next != .unknown { verification.answered(at: status.checkedAt) }
+        watchExpiry()
+        await reminder.reconcile(next)
+    }
+
+    /// The same answer means less once its end date has passed.
+    @discardableResult
+    private func readState() -> PlanState {
         let next = PlanState(status: status, now: .now)
         if state != next { state = next }
-        notices.observe(next)
-        await reminder.reconcile(next)
+        return next
+    }
+
+    /// Withdraws a message or offer that is still on screen when the period ends.
+    private func watchExpiry() {
+        expiry?.cancel()
+        expiry = nil
+        guard let end = state.end else { return }
+        expiry = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(max(1, end.timeIntervalSinceNow + 1))) } catch { return }
+            guard let self else { return }
+            await self.update(self.status)
+        }
     }
 
     /// Asks iOS for permission the first time only. The choice is kept even
     /// when iOS says no, so turning notifications on later is enough.
     func requestReminder() async -> TrialReminderCoordinator.Outcome {
         await Notify.requestPermission()
-        return await reminder.setWanted(true, state: state)
+        // The prompt can stay open past the end of the trial.
+        return await reminder.setWanted(true, state: readState())
     }
 
     func declineReminder() async {
-        await reminder.setWanted(false, state: state)
+        await reminder.setWanted(false, state: readState())
     }
 
     func retryReminder() async {
-        await reminder.reconcile(state)
+        await reminder.reconcile(readState())
     }
 
     func confirmTrialShown(_ status: EntitlementStatus?) {

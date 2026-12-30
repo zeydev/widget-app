@@ -108,7 +108,6 @@ public final class BillingService {
     @ObservationIgnored private var expectedUserId: String?
     @ObservationIgnored private var tail: Task<Void, Never>?
     @ObservationIgnored private var streamTask: Task<Void, Never>?
-    @ObservationIgnored private var isRefreshing = false
 
     public init(apiKey: String) {
         let apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -176,15 +175,19 @@ public final class BillingService {
 
     /// Asks RevenueCat for the current status, for changes made outside the app
     /// such as a cancellation in Apple settings. A failure keeps the last
-    /// verified answer.
-    public func refreshCustomerInfo() async {
-        guard isConfigured, !isRefreshing else { return }
-        isRefreshing = true
-        defer { isRefreshing = false }
-        try? await enqueue { [self] in
-            // The anonymous id has no plan, so its answer would say nothing.
-            guard let expectedUserId, Purchases.shared.appUserID == expectedUserId else { return }
-            apply(try await Purchases.shared.customerInfo(fetchPolicy: .fetchCurrent))
+    /// verified answer and returns false. So does a call before `identify`.
+    @discardableResult
+    public func refreshCustomerInfo() async -> Bool {
+        guard isConfigured else { return false }
+        do {
+            return try await enqueue { [self] () async throws -> Bool in
+                // The anonymous id has no plan, so its answer would say nothing.
+                guard let expectedUserId, Purchases.shared.appUserID == expectedUserId else { return false }
+                apply(try await Purchases.shared.customerInfo(fetchPolicy: .fetchCurrent))
+                return true
+            }
+        } catch {
+            return false
         }
     }
 

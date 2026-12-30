@@ -18,7 +18,7 @@ private struct SillPlanNoticeModifier: ViewModifier {
     @Environment(SillPlanCenter.self) private var plan: SillPlanCenter?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var notice: PlanNotice? { isCovered ? nil : plan?.notices.notice }
+    private var notice: PlanNotice? { isCovered ? nil : plan?.visibleNotice }
 
     private var transition: AnyTransition {
         reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)
@@ -126,6 +126,8 @@ private struct SillPlanNoticeCard: View {
             text = "We'll remind you on \(SillPlanCenter.dateText(date))."
         case .blocked:
             text = "Notifications are off for Sill. You can turn them on in iPhone Settings."
+        case .alreadySent:
+            text = "This trial's reminder time has already passed."
         case .idle, .scheduleFailed, .cancelFailed:
             text = "The reminder couldn't be set. Try again in Sill's Settings."
         }
@@ -150,7 +152,7 @@ struct SillPlanSettingsRows: View {
 
     var body: some View {
         if let plan {
-            if let summary = plan.state.summary(date: SillPlanCenter.dateText) {
+            if let summary = plan.summary {
                 note(summary)
                     .accessibilityIdentifier("settings-plan-status")
             }
@@ -169,9 +171,11 @@ struct SillPlanSettingsRows: View {
             EmptyView()
         case let .scheduled(date):
             if plan.showsReminderChoice { note("Reminder set for \(SillPlanCenter.dateText(date)).") }
+        case .alreadySent:
+            if plan.showsReminderChoice { note("This trial's reminder time has already passed.") }
         case .blocked:
             if plan.showsReminderChoice {
-                note("Notifications are off for Sill, so this reminder can't arrive.")
+                note("This reminder can't arrive while notifications are off for Sill.")
                 Button("Turn on in iPhone Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }

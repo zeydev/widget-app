@@ -103,12 +103,74 @@ final class PlanNoticeTests: XCTestCase {
         }
     }
 
-    func testBillingProblemIsNotAnnouncedAsACancellationOrRenewal() throws {
+    func testAmbiguousPaidPlanIsNotAConversionUntilRenewalIsVerified() throws {
+        for renewal in [PlanRenewal.billingIssue, .unknown] {
+            let ledger = PlanNoticeLedger(defaults: try makeDefaults())
+            ledger.observe(.trial(end: end, renewal: .renews))
+            ledger.dismiss()
+            ledger.observe(.paid(end: nextEnd, renewal: renewal))
+            XCTAssertNil(ledger.notice, "\(renewal)")
+            ledger.observe(.paid(end: nextEnd, renewal: .renews))
+            XCTAssertEqual(ledger.notice?.kind, .paidStarted(renewsOn: nextEnd), "\(renewal)")
+        }
+    }
+
+    func testUnknownWithdrawsAWaitingTrialNoticeAndTheSameTrialBringsItBack() throws {
         let ledger = PlanNoticeLedger(defaults: try makeDefaults())
-        ledger.observe(.trial(end: end, renewal: .renews))
-        ledger.dismiss()
-        ledger.observe(.paid(end: nextEnd, renewal: .billingIssue))
-        XCTAssertEqual(ledger.notice?.kind, .paidStarted(renewsOn: nil))
+        let trial = PlanState.trial(end: end, renewal: .renews)
+        // Covered by Settings, so it was never marked as shown.
+        ledger.observe(trial)
+        ledger.observe(.unknown)
+        XCTAssertNil(ledger.notice)
+        ledger.observe(trial)
+        XCTAssertEqual(ledger.notice?.kind, .trialStarted(end: end))
+    }
+
+    func testUnknownWithdrawsAnUnansweredCardForGood() throws {
+        let ledger = PlanNoticeLedger(defaults: try makeDefaults())
+        let trial = PlanState.trial(end: end, renewal: .renews)
+        ledger.observe(trial)
+        ledger.markShown()
+        ledger.observe(.unknown)
+        XCTAssertNil(ledger.notice)
+        // It was on screen once, which is all it gets.
+        ledger.observe(trial)
+        XCTAssertNil(ledger.notice)
+    }
+
+    func testTrialNobodySawStillCountsForWhatFollows() throws {
+        let trial = PlanState.trial(end: end, renewal: .renews)
+        let cases: [(PlanState, PlanNotice.Kind)] = [
+            (.paid(end: nextEnd, renewal: .renews), .paidStarted(renewsOn: nextEnd)),
+            (.lifetime, .lifetimeStarted),
+            (.ended(on: end), .ended(on: end)),
+        ]
+        for (state, kind) in cases {
+            let defaults = try makeDefaults()
+            let ledger = PlanNoticeLedger(defaults: defaults)
+            ledger.observe(trial)
+            ledger.observe(.unknown)
+            // The app was closed in between.
+            let relaunched = PlanNoticeLedger(defaults: defaults)
+            relaunched.observe(.unknown)
+            relaunched.observe(state)
+            XCTAssertEqual(relaunched.notice?.kind, kind)
+            relaunched.dismiss()
+            relaunched.observe(state)
+            XCTAssertNil(relaunched.notice)
+        }
+    }
+
+    func testAnAmbiguousAnswerDoesNotRepeatACancellation() throws {
+        for renewal in [PlanRenewal.billingIssue, .unknown] {
+            let ledger = PlanNoticeLedger(defaults: try makeDefaults())
+            ledger.observe(.trial(end: end, renewal: .cancelled))
+            ledger.markShown()
+            ledger.observe(.trial(end: end, renewal: renewal))
+            XCTAssertNil(ledger.notice, "\(renewal)")
+            ledger.observe(.trial(end: end, renewal: .cancelled))
+            XCTAssertNil(ledger.notice, "\(renewal)")
+        }
     }
 
     func testOnboardingConfirmationReplacesTheTrialNotice() throws {

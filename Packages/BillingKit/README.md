@@ -17,7 +17,7 @@ Rules:
 - `activeProductId` is the store product id of the active `premium` entitlement, and nil unless `isPremium` is true.
 - `entitlementStatus` holds the dates behind `isPremium` for the paused state of placed widgets. Display only: never gate a feature on it.
 - `entitlementStatus.renewal` says whether the store will charge again. A failed payment (`.billingIssue`) is not a cancellation, and `.unknown` must not be worded as one.
-- `refreshCustomerInfo()` asks RevenueCat for the current status. Call it on foreground, so a cancellation in Apple settings is seen. A failure keeps the last answer.
+- `refreshCustomerInfo()` asks RevenueCat for the current status. Call it on foreground, so a cancellation in Apple settings is seen. A failure, or a call before `identify`, keeps the last answer and returns false.
 - `identify`, `refreshCustomerInfo`, `loadOfferings`, `purchase` and `restore` run on one serial queue, so a sign-out cannot interleave with a purchase.
 - Trial eligibility has three states. Show "free trial" copy only for `.eligible`. `.unknown` means RevenueCat could not answer. Show neutral copy then, never "free trial" and never "charged today".
 - Release builds refuse keys that start with `test_`. `isConfigured` is then false and every call throws `.notConfigured`.
@@ -71,8 +71,9 @@ Behaviour:
 
 `PlanState(status:now:)` turns an `EntitlementStatus` into `.unknown`, `.trial`, `.paid`, `.lifetime` or `.ended`. An inactive answer with no end date, and an active answer whose end date has passed, are both `.unknown`: neither may produce a billing claim.
 
-- `PlanNoticeLedger.observe(_:)` publishes one `PlanNotice` per verified change: trial started, paid plan started, renewal cancelled with the access date, or access ended. Call `markShown()` when it is really on screen, so it is not repeated on the next launch.
-- `TrialReminderCoordinator` keeps at most one trial reminder. `setWanted(_:state:)` stores the choice. `reconcile(_:)` runs on every new state and foreground, in order. It schedules only for a trial that is not cancelled, never sends a second reminder for the same trial, and leaves things alone on `.unknown`. A failed schedule or an unconfirmed cancel is reported in `outcome` and retried by the next call.
+- `PlanVerification` says whether the plan was checked since the app came to the front. Hold back messages and dates until `phase` is `.confirmed`. `check(prepare:refresh:)` identifies first, so a cold launch can't skip the refresh.
+- `PlanNoticeLedger.observe(_:)` publishes one `PlanNotice` per verified change: trial started, paid plan started, renewal cancelled with the access date, or access ended. A paid plan counts as started only when renewal is `.renews`. `.unknown` withdraws the message and keeps the history. Call `markShown()` when it is really on screen, so it is not repeated on the next launch.
+- `TrialReminderCoordinator` keeps at most one trial reminder. `setWanted(_:state:)` stores the choice. `reconcile(_:)` runs on every new state and foreground, in order. It schedules only for a trial that is not known to be cancelled, and leaves things alone on `.unknown`. An outdated request is confirmed gone before its replacement is set. Once the reminder time has passed, that trial gets no second one (`.alreadySent`), even after a cancellation or a change of choice. The text gives the end date only, because the plan can change after it was scheduled. A failed schedule or an unconfirmed cancel is reported in `outcome` and retried by the next call.
 - The app supplies `TrialReminderScheduling`, backed by NotifyKit, so BillingKit does not depend on it.
 
 ## Build allowance

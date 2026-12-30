@@ -72,6 +72,11 @@ Use a sandbox account. Trial terms come from the store (#85), and sandbox period
 8. Delete Sill, reinstall and restore during a trial. Expect the correct end date and no reminder until it is chosen again.
 9. Turn on airplane mode and relaunch. Expect no new plan message.
 10. Keep a countdown widget alert on during steps 1 to 6. Expect it to stay scheduled and to arrive.
+11. After the reminder has arrived, turn the toggle off and on. Then cancel and turn renewal back on. Expect "This trial's reminder time has already passed." and no second notification.
+12. Start a trial from Settings and leave Settings open until the trial's end date, in airplane mode. Close Settings. Expect no trial message and no reminder offer.
+13. Leave the trial message unanswered. Go to the Home Screen, turn on airplane mode and return. Expect the message to be gone, and Settings to say Sill couldn't check your plan, without a date. Go online and return. Expect the current status.
+14. Quit Sill, cancel in Apple settings, then open Sill once. Expect the cancellation message without leaving the app and coming back.
+15. Read the notification. Expect the trial end date and no statement about a charge or a paid plan.
 
 ## 6. Crash reports
 

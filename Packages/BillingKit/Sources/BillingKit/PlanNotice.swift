@@ -5,7 +5,7 @@ import Observation
 public struct PlanNotice: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         case trialStarted(end: Date)
-        case paidStarted(renewsOn: Date?)
+        case paidStarted(renewsOn: Date)
         case lifetimeStarted
         /// Renewal is off, but access lasts until `accessEnd`.
         case renewalCancelled(accessEnd: Date, isTrial: Bool)
@@ -34,10 +34,12 @@ public struct PlanNotice: Equatable, Sendable {
         case let .trial(end, _):
             if case .trial? = previous { return nil }
             return .trialStarted(end: end)
-        case let .paid(end, renewal):
+        case let .paid(end, .renews):
             // On a first look a paid plan is old news, for example after an update.
-            guard wasTrialOrEnded(previous) else { return nil }
-            return .paidStarted(renewsOn: renewal == .renews ? end : nil)
+            return wasTrialOrEnded(previous) ? .paidStarted(renewsOn: end) : nil
+        case .paid(_, .billingIssue), .paid(_, .unknown):
+            // A failed payment or promotional access is not a conversion.
+            return nil
         case .lifetime:
             return wasTrialOrEnded(previous) ? .lifetimeStarted : nil
         case let .ended(on):
@@ -48,7 +50,7 @@ public struct PlanNotice: Equatable, Sendable {
         }
     }
 
-    private static func wasCancelled(_ previous: PlanState?, end: Date) -> Bool {
+    static func wasCancelled(_ previous: PlanState?, end: Date) -> Bool {
         switch previous {
         case let .trial(oldEnd, .cancelled)?, let .paid(oldEnd, .cancelled)?:
             return PlanState.sameInstant(oldEnd, end)
@@ -79,7 +81,7 @@ public struct PlanNotice: Equatable, Sendable {
     public func detail(date: (Date) -> String) -> String? {
         switch kind {
         case let .trialStarted(end): return "Free until \(date(end))."
-        case let .paidStarted(renewsOn): return renewsOn.map { "Renews on \(date($0))." }
+        case let .paidStarted(renewsOn): return "Renews on \(date(renewsOn))."
         case .lifetimeStarted: return "It does not renew."
         case let .renewalCancelled(accessEnd, _): return "You still have access until \(date(accessEnd))."
         case let .ended(on):
@@ -99,20 +101,37 @@ public final class PlanNoticeLedger {
 
     @ObservationIgnored private let defaults: UserDefaults
     private static let key = "sill.plan-notice.state.v1"
+    private static let unseenTrialKey = "sill.plan-notice.unseen-trial.v1"
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
     }
 
-    /// Takes the newest state. An unknown state changes nothing.
+    /// Takes the newest state. A state that proves nothing new withdraws the
+    /// message but keeps the history, so a later verified change still counts.
     public func observe(_ state: PlanState) {
-        guard state != .unknown else { return }
+        switch state {
+        case .unknown, .paid(_, .unknown), .paid(_, .billingIssue):
+            notice = nil
+            return
+        case .trial:
+            break
+        case .paid, .lifetime, .ended:
+            // The trial was real even if its message was never on screen, so
+            // what follows it is still a conversion or an end.
+            if let unseenTrial { store(unseenTrial) }
+        }
         if let next = PlanNotice(from: stored, to: state) {
+            if case .trial = state { unseenTrial = state }
             if notice != next { notice = next }
             return
         }
         // A message on screen stays only while it is still true.
         if notice?.state != state { notice = nil }
+        // Losing sight of a cancellation does not undo it, and must not make
+        // it news again.
+        if case let .trial(end, renewal) = state, renewal != .renews,
+           PlanNotice.wasCancelled(stored, end: end) { return }
         store(state)
     }
 
@@ -141,5 +160,20 @@ public final class PlanNoticeLedger {
     private func store(_ state: PlanState) {
         guard let data = try? JSONEncoder().encode(state) else { return }
         defaults.set(data, forKey: Self.key)
+        unseenTrial = nil
+    }
+
+    /// A trial whose message is waiting to be seen.
+    private var unseenTrial: PlanState? {
+        get {
+            defaults.data(forKey: Self.unseenTrialKey).flatMap { try? JSONDecoder().decode(PlanState.self, from: $0) }
+        }
+        set {
+            if let newValue, let data = try? JSONEncoder().encode(newValue) {
+                defaults.set(data, forKey: Self.unseenTrialKey)
+            } else {
+                defaults.removeObject(forKey: Self.unseenTrialKey)
+            }
+        }
     }
 }

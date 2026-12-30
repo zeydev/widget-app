@@ -340,6 +340,35 @@ final class SillUITests: XCTestCase {
         sillWaitFor(app, SillID.widgetSaved)
     }
 
+    /// A photo that is still loading counts as unsent: nothing is sent without
+    /// it, going back keeps it coming, and saving asks first.
+    func testPhotoStillLoadingBlocksSendAndSurvivesLeaving() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-hold-photo"])
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "a quiet evening countdown")
+        sillWaitForPreviewReady(app)
+        sillTap(app, SillID.composerPlus)
+        sillWaitForButton(app, "Photos").tap()
+        sillWaitFor(app, SillID.photoLoading)
+
+        let field = sillElement(app, SillID.widgetPrompt)
+        field.tap()
+        field.typeText("make it darker")
+        XCTAssertFalse(sillElement(app, SillID.sendPrompt).isEnabled)
+
+        sillWaitForButton(app, "Close").tap()
+        sillTap(app, SillID.resumeDraft)
+        sillWaitFor(app, SillID.photoLoading)
+        sillTap(app, SillID.saveChatWidget)
+        sillWaitForButton(app, "Keep editing").tap()
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))
+
+        sillTap(app, SillID.cancelPhoto)
+        sillWaitGone(app, SillID.photoLoading)
+        XCTAssertTrue(sillElement(app, SillID.sendPrompt).isEnabled)
+        XCTAssertEqual(sillElement(app, SillID.widgetPrompt).value as? String, "make it darker")
+    }
+
     /// The library could not be read at launch. Try again brings the
     /// unfinished chats back too.
     func testTryAgainAfterAFailedLoadRestoresChats() {

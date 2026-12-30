@@ -97,7 +97,7 @@ final class ChatDraftTests: XCTestCase {
         var state = WidgetChatState()
         state.begin(try XCTUnwrap(state.send("a tide clock")))
         for isStopped in [false, true] {
-            if isStopped { state.fail(ChatCompletion.stoppedMessage) }
+            if isStopped { state.stopKeepingTurn() }
             var kept = draft(state, prompt: "make it blue")
             kept.attachment = .init(name: "Photo", assetID: "follow-up")
             kept.turnPhoto = .init(name: "Photo", assetID: "first")
@@ -109,6 +109,38 @@ final class ChatDraftTests: XCTestCase {
             XCTAssertEqual(restored.errorMessage, isStopped ? ChatCompletion.stoppedMessage : ChatCompletion.closedMessage)
             XCTAssertEqual(restored.retry()?.prompt, "a tide clock")
         }
+    }
+
+    /// Try again keeps the turn, so only the attempt tells a late answer of the
+    /// stopped build from the one that runs now.
+    func testStoppedAttemptStaysOutOfItsRetry() throws {
+        var state = WidgetChatState()
+        let turn = try XCTUnwrap(state.send("a tide clock"))
+        let stopped = try XCTUnwrap(state.begin(turn))
+        XCTAssertTrue(state.isCurrent(stopped))
+        state.stopKeepingTurn()
+        XCTAssertFalse(state.isCurrent(stopped), "Nothing may land between Stop and Try again.")
+
+        let again = try XCTUnwrap(state.retry())
+        let retry = try XCTUnwrap(state.begin(again))
+        XCTAssertEqual(again.id, turn.id)
+        XCTAssertFalse(state.isCurrent(stopped))
+        XCTAssertTrue(state.isCurrent(retry))
+        XCTAssertTrue(state.isGenerating)
+
+        state.complete(again.id, result: .init(design: try fixture("note"), reply: "Ready."))
+        XCTAssertFalse(state.isCurrent(retry))
+        XCTAssertEqual(state.turns.count, 1)
+        XCTAssertEqual(state.changes, 0)
+    }
+
+    func testStopThatReturnsTheSentenceEndsItsAttempt() throws {
+        var state = WidgetChatState()
+        let stopped = try XCTUnwrap(state.begin(try XCTUnwrap(state.send("a tide clock"))))
+        XCTAssertEqual(state.stop(), "a tide clock")
+        let next = try XCTUnwrap(state.begin(try XCTUnwrap(state.send("a tide clock"))))
+        XCTAssertFalse(state.isCurrent(stopped))
+        XCTAssertTrue(state.isCurrent(next))
     }
 
     func testFailedBuildKeepsItsReasonAndCanBeReworded() throws {
@@ -309,6 +341,7 @@ final class ChatDraftTests: XCTestCase {
         let stopped = try failed(try built(), "add a moon")
         var finished = stopped
         let turn = try XCTUnwrap(finished.retry())
+        finished.begin(turn)
         finished.complete(turn.id, result: .init(design: try fixture("note"), reply: "Done."))
         let (both, copy) = join(draft(stopped), draft(finished))
         XCTAssertNil(copy)

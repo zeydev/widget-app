@@ -6,7 +6,9 @@ import Foundation
 public struct HeldBuild: Equatable, Sendable {
     /// Set aside for the build that is running.
     private var running: BuildAllowanceReservation?
-    private var turnID: UUID?
+    /// Trying again is a new attempt at the same sentence, so an answer that
+    /// arrives late for a stopped one cannot settle the build that runs now.
+    private var attempt: UUID?
     /// Could not be given back yet, because that could not be stored.
     private var owed: BuildAllowanceReservation?
 
@@ -21,35 +23,35 @@ public struct HeldBuild: Equatable, Sendable {
     public var isRunning: Bool { running != nil }
     public var owesRefund: Bool { owed != nil }
 
-    public mutating func start(_ reservation: BuildAllowanceReservation, turnID: UUID) {
+    public mutating func start(_ reservation: BuildAllowanceReservation, attempt: UUID) {
         running = reservation
-        self.turnID = turnID
+        self.attempt = attempt
     }
 
-    /// The design of `turnID` landed. It counts only when the chat is on disk
+    /// The design of this attempt landed. It counts only when the chat is on disk
     /// with it. Otherwise a relaunch brings the unfinished turn back, and trying
     /// again would count a second time.
     public mutating func land(
-        turnID: UUID, isStored: Bool,
+        attempt: UUID, isStored: Bool,
         commit: (BuildAllowanceReservation) -> Void, refund: (BuildAllowanceReservation) -> Bool
     ) {
-        guard let running, self.turnID == turnID else { return }
+        guard let running, self.attempt == attempt else { return }
         guard isStored else {
-            giveBack(turnID: turnID, refund: refund)
+            giveBack(attempt: attempt, refund: refund)
             return
         }
         self.running = nil
-        self.turnID = nil
+        self.attempt = nil
         commit(running)
     }
 
-    /// Gives back what is held, or only the build of `turnID`. `refund` returns
+    /// Gives back what is held, or only the build of one attempt. `refund` returns
     /// false when it could not be stored; the build then stays owed.
-    public mutating func giveBack(turnID: UUID? = nil, refund: (BuildAllowanceReservation) -> Bool) {
-        if let turnID, turnID != self.turnID { return }
+    public mutating func giveBack(attempt: UUID? = nil, refund: (BuildAllowanceReservation) -> Bool) {
+        if let attempt, attempt != self.attempt { return }
         if let running {
             self.running = nil
-            self.turnID = nil
+            self.attempt = nil
             owed = running
         }
         if let reservation = owed, refund(reservation) { owed = nil }

@@ -198,6 +198,7 @@ struct SillRootScreen: View {
         .onChange(of: path) { _, newPath in
             guard !newPath.contains(.chat), let left = session else { return }
             session = nil
+            left.forgetSeenPhotoProblem()
             if left.isUnfinished {
                 drafts.removeAll { $0 === left }
                 drafts.insert(left, at: 0)
@@ -207,6 +208,10 @@ struct SillRootScreen: View {
             } else {
                 discard(left)
             }
+        }
+        // A chat kept only for a photo that then could not be loaded.
+        .onChange(of: drafts.filter { !$0.isUnfinished }.map(\.draftID)) { _, _ in
+            for draft in drafts where draft !== session && !draft.isUnfinished { discard(draft) }
         }
         // A build that ends after its chat was closed.
         .onChange(of: drafts.filter(\.isReadyToKeep).map(\.draftID)) { _, _ in
@@ -645,12 +650,12 @@ struct SillRootScreen: View {
             return
         }
         followOpenChat()
-        for chat in drafts where chat !== session && !chat.isGenerating {
+        for chat in drafts where chat !== session && !chat.isGenerating && !chat.isPhotoLoading {
             // One that cannot be written stays as it is, or it would be lost.
             guard let copy = try? storedCopy(of: chat) else { continue }
             if case .same = copy, !hasLostItsWidget(chat.widgetID) { continue }
             chat.autosave?.close()
-            chat.stop()
+            chat.abandon()
             drafts.removeAll { $0 === chat }
         }
         let stored: [ChatDraft]
@@ -726,6 +731,7 @@ struct SillRootScreen: View {
             replaceOpenChat(with: chat)
         case .gone:
             open.autosave?.close()
+            open.abandon()
             drafts.removeAll { $0 === open }
             session = nil
             saveToConfirm = nil
@@ -737,6 +743,7 @@ struct SillRootScreen: View {
     private func replaceOpenChat(with chat: SillChatSession) {
         let old = session
         old?.autosave?.close()
+        old?.abandon()
         if chat.autosave == nil { autosave(chat) }
         drafts.removeAll { $0 === old }
         session = chat
@@ -749,7 +756,7 @@ struct SillRootScreen: View {
         for chat in openChats {
             chat.autosave?.flush()
             chat.autosave?.close()
-            chat.stop()
+            chat.abandon()
         }
         session = nil
         saveToConfirm = nil
@@ -800,7 +807,7 @@ struct SillRootScreen: View {
                 failure = "This chat couldn't be removed from your iPhone. It may come back the next time you open Sill."
             }
         }
-        draft.stop()
+        draft.abandon()
         drafts.removeAll { $0 === draft }
         protectDraftPhotos()
     }

@@ -57,6 +57,8 @@ import XCTest
 /// - `-sill-ui-slow-generation` holds the loading state for about 3 seconds.
 /// - `-sill-ui-hold-generation` keeps a build running until it is stopped.
 /// - `-sill-ui-hold-photo` makes the Photos row load a photo that never arrives.
+/// - `-sill-ui-spoil-second-photo` makes the Photos row attach a sample photo,
+///   and after it one that cannot be opened.
 /// - `-sill-ui-fail-load` makes the library unreadable until Try again.
 /// - `-sill-ui-onboarding` shows first-run onboarding instead of the library
 ///   for that launch. Other UI tests keep landing straight on the library.

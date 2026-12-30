@@ -159,7 +159,7 @@ public final class LocalStore: Sendable {
     }
   }
 
-  private func write(
+  func write(
     in db: Database, owner: String, kind: String, id: String, payload: Data?, deleted: Bool
   ) throws {
       let row = try Row.fetchOne(db, sql: "SELECT client_updated_at, payload FROM records WHERE kind = ? AND owner_id = ? AND id = ?", arguments: [kind, owner, id])

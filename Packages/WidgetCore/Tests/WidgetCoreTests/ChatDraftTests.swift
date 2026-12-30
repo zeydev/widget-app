@@ -1,0 +1,189 @@
+import Foundation
+import XCTest
+@testable import WidgetCore
+
+final class ChatDraftTests: XCTestCase {
+    /// What a force quit does: write, forget everything, read back.
+    private func relaunch(_ state: WidgetChatState) throws -> WidgetChatState {
+        WidgetChatState(restoring: try reread(draft(state)).chat)
+    }
+
+    private func reread(_ draft: ChatDraft) throws -> ChatDraft {
+        try JSONDecoder().decode(ChatDraft.self, from: JSONEncoder().encode(draft))
+    }
+
+    private func draft(_ state: WidgetChatState, prompt: String = "") -> ChatDraft {
+        ChatDraft(
+            id: "5f0c7a52-8a55-4f0f-9f0e-0a4d6f4b1a11", widgetID: nil,
+            updatedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            size: .medium, sizes: WidgetSize.standard, prompt: prompt, chat: state.snapshot
+        )
+    }
+
+    private func built(_ prompt: String = "a quiet note") throws -> WidgetChatState {
+        var state = WidgetChatState()
+        let turn = try XCTUnwrap(state.send(prompt))
+        state.begin(turn)
+        state.complete(turn.id, result: .init(design: try fixture("note"), reply: "Ready."))
+        return state
+    }
+
+    func testDraftReadsBackExactly() throws {
+        var full = draft(try built(), prompt: "make it")
+        full.widgetID = "widget"
+        full.savedTurns = 2
+        full.attachment = .init(name: "Photo", assetID: "waiting")
+        full.turnPhoto = .init(name: "Photo", assetID: "sent")
+        full.pictures = ["turn": "sent"]
+        full.reservation = .init(id: UUID(), createdAt: Date(timeIntervalSince1970: 1_800_000_000))
+        XCTAssertEqual(try reread(full), full)
+    }
+
+    func testFinishedChatContinuesWithUndoAndSize() throws {
+        var state = try built()
+        let first = try XCTUnwrap(state.design)
+        state.selectPreviewSize(.small)
+        var second = first
+        second.name = "Second"
+        let turn = try XCTUnwrap(state.send("rename it"))
+        state.begin(turn)
+        state.complete(turn.id, result: .init(design: second, reply: "Done."))
+
+        var restored = try relaunch(state)
+        XCTAssertEqual(restored.turns, state.turns)
+        XCTAssertEqual(restored.design, second)
+        XCTAssertEqual(restored.changes, state.changes)
+        XCTAssertEqual(restored.previewSize(initial: .medium), state.previewSize(initial: .medium))
+        XCTAssertTrue(restored.canSave)
+        XCTAssertNil(restored.errorMessage)
+        XCTAssertTrue(restored.undo("undo"))
+        XCTAssertEqual(restored.design, first)
+    }
+
+    func testInterruptedBuildWaitsForThePersonAndNeverRepeats() throws {
+        var state = try built()
+        let settled = try XCTUnwrap(state.design)
+        let turn = try XCTUnwrap(state.send("make it blue"))
+        state.begin(turn)
+        state.setStreamingReply("Half a rep", to: turn.id)
+        var partial = settled
+        partial.name = "Half built"
+        state.setPartialDesign(partial)
+
+        var restored = try relaunch(state)
+        XCTAssertFalse(restored.isGenerating, "Opening a chat must not look or act like a running build.")
+        XCTAssertEqual(restored.errorMessage, ChatCompletion.closedMessage)
+        XCTAssertEqual(restored.design, settled)
+        XCTAssertEqual(restored.turns.count, 2)
+        XCTAssertNil(restored.turns.last?.reply)
+        XCTAssertFalse(restored.canSave)
+
+        // Closing Sill again before deciding changes nothing.
+        restored = try relaunch(restored)
+        XCTAssertEqual(restored.turns.count, 2)
+
+        let again = try XCTUnwrap(restored.retry())
+        XCTAssertEqual(again.id, turn.id)
+        restored.begin(again)
+        XCTAssertEqual(restored.lastRequest?.prompt, "make it blue")
+        XCTAssertEqual(restored.lastRequest?.earlier, ["a quiet note"])
+        restored.complete(again.id, result: .init(design: partial, reply: "Blue now."))
+        XCTAssertEqual(restored.turns.map(\.prompt), ["a quiet note", "make it blue"])
+        XCTAssertEqual(restored.changes, state.changes + 1)
+    }
+
+    func testFailedBuildKeepsItsReasonAndCanBeReworded() throws {
+        var state = WidgetChatState()
+        state.begin(try XCTUnwrap(state.send("a tide clock")))
+        state.fail("Connection lost")
+        var restored = try relaunch(state)
+        XCTAssertEqual(restored.errorMessage, "Connection lost")
+        XCTAssertEqual(restored.editFailedPrompt(), "a tide clock")
+        XCTAssertTrue(restored.turns.isEmpty)
+        XCTAssertFalse(restored.isUnfinished)
+    }
+
+    func testQuestionIsStillAnsweredAfterRelaunch() throws {
+        var state = WidgetChatState()
+        let turn = try XCTUnwrap(state.send("the score"))
+        state.begin(turn)
+        state.ask(turn.id, ChatQuestion(text: "Which team?", options: ["Reds", "Blues"]))
+
+        var restored = try relaunch(state)
+        XCTAssertEqual(restored.question, ChatQuestion(text: "Which team?", options: ["Reds", "Blues"]))
+        XCTAssertNil(restored.errorMessage)
+
+        // Closed once more while the answer was being worked on.
+        restored.begin(try XCTUnwrap(restored.send("Reds")))
+        restored = try relaunch(restored)
+        restored.begin(try XCTUnwrap(restored.retry()))
+        XCTAssertEqual(restored.lastRequest?.prompt, "the score")
+        XCTAssertEqual(restored.lastRequest?.answers, [ChatAnswer(question: "Which team?", answer: "Reds")])
+    }
+
+    func testEditKeepsTheSavedDesignApart() throws {
+        let saved = try fixture("note")
+        var state = WidgetChatState(original: saved, turns: [WidgetChatTurn(id: UUID(), prompt: "a note", reply: "Ready.")])
+        var changed = saved
+        changed.name = "Changed"
+        let turn = try XCTUnwrap(state.send("rename it"))
+        state.begin(turn)
+        state.complete(turn.id, result: .init(design: changed, reply: "Done."))
+
+        let restored = try relaunch(state)
+        XCTAssertEqual(restored.original, saved)
+        XCTAssertEqual(restored.design, changed)
+        XCTAssertTrue(restored.hasChanges)
+
+        var orphan = draft(state)
+        orphan.widgetID = "deleted"
+        let detached = WidgetChatState(restoring: orphan.detachedFromWidget().chat)
+        XCTAssertNil(detached.original)
+        XCTAssertEqual(detached.design, changed)
+        XCTAssertTrue(detached.canSave)
+    }
+
+    func testAssetIDsCoverEveryPhotoIncludingUndo() throws {
+        var state = try built()
+        let plain = try XCTUnwrap(state.design)
+        for id in ["old-photo", "new-photo"] {
+            let turn = try XCTUnwrap(state.send("use \(id)"))
+            state.begin(turn)
+            state.complete(turn.id, result: .init(design: plain.featuringPhoto(assetID: id), reply: "Done."))
+        }
+        var kept = draft(state)
+        kept.attachment = .init(name: "Photo", assetID: "waiting")
+        kept.turnPhoto = .init(name: "Photo", assetID: "asked")
+        kept.pictures = ["turn": "shown"]
+        XCTAssertTrue(kept.assetIDs.isSuperset(of: ["old-photo", "new-photo", "waiting", "asked", "shown"]))
+    }
+
+    func testNewerFormatIsRefusedAndMissingOptionalsAreNot() throws {
+        let data = try JSONEncoder().encode(draft(WidgetChatState(), prompt: "hello"))
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(object["format"] as? Int, 1)
+        XCTAssertNil(object["attachment"])
+        object["somethingNew"] = true
+        XCTAssertNoThrow(try JSONDecoder().decode(ChatDraft.self, from: JSONSerialization.data(withJSONObject: object)))
+        object["format"] = 2
+        XCTAssertThrowsError(try JSONDecoder().decode(ChatDraft.self, from: JSONSerialization.data(withJSONObject: object)))
+    }
+
+    func testTypingIsToldApartFromOtherChanges() throws {
+        let one = draft(try built(), prompt: "ma")
+        var two = one
+        two.prompt = "make"
+        two.updatedAt = .now
+        XCTAssertTrue(two.differsOnlyInTyping(from: one))
+        XCTAssertFalse(two.hasSameContent(as: one))
+        two.attachment = .init(name: "Photo", assetID: nil)
+        XCTAssertFalse(two.differsOnlyInTyping(from: one))
+    }
+
+    private func fixture(_ name: String) throws -> WidgetDesign {
+        let url = try XCTUnwrap(Bundle.module.url(
+            forResource: name, withExtension: "json", subdirectory: "Fixtures/examples"
+        ))
+        return try JSONDecoder().decode(WidgetDesign.self, from: Data(contentsOf: url))
+    }
+}

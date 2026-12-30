@@ -56,7 +56,7 @@ public struct WidgetChatTurn: Identifiable, Codable, Equatable, Sendable {
 }
 
 /// What the user said to a question from Sill.
-public struct ChatAnswer: Equatable, Sendable {
+public struct ChatAnswer: Codable, Equatable, Sendable {
     public let question: String
     public let answer: String
 
@@ -68,7 +68,7 @@ public struct ChatAnswer: Equatable, Sendable {
 
 /// A question Sill asks when it is not sure what the user means. The service
 /// throws it, because the build ends without a design.
-public struct ChatQuestion: Error, Equatable, Sendable {
+public struct ChatQuestion: Error, Codable, Equatable, Sendable {
     public let text: String
     /// Likely answers to tap. Empty when only the user can know.
     public let options: [String]
@@ -82,7 +82,7 @@ public struct ChatQuestion: Error, Equatable, Sendable {
 /// An attached picture as the generator learns about it: its main colors
 /// and its shape. The picture itself stays on the phone. No colors means a
 /// file Sill could not open.
-public struct ChatPicture: Equatable, Sendable {
+public struct ChatPicture: Codable, Equatable, Sendable {
     public let colors: [String]
     public let shape: String
 
@@ -93,7 +93,7 @@ public struct ChatPicture: Equatable, Sendable {
 }
 
 /// One request to the generator: the sentence and what was answered since.
-public struct ChatRequest: Equatable, Sendable {
+public struct ChatRequest: Codable, Equatable, Sendable {
     public let prompt: String
     public let answers: [ChatAnswer]
     /// What was asked before in this chat, oldest first, so an edit
@@ -117,6 +117,9 @@ public struct ChatRequest: Equatable, Sendable {
 public enum ChatCompletion {
     public static let interruptedMessage =
         "The sample build was interrupted. Your sentence is kept, so you can try again."
+    /// Shown for a build that was running when Sill was closed.
+    public static let closedMessage =
+        "Sill was closed before this was finished. Your sentence is kept, so you can try again."
     public static let missingSampleMessage =
         "Sill couldn't load this sample. Your sentence is kept."
 }
@@ -369,6 +372,69 @@ public struct WidgetChatState {
         guard let last = turns.last, last.id == inFlightTurnID else { return nil }
         inFlightTurnID = nil
         return turns.removeLast().prompt
+    }
+}
+
+// MARK: - Keeping a chat for later
+
+extension WidgetChatState {
+    /// Everything needed to continue this chat after Sill was closed. A build
+    /// that is running is kept as its sentence only: neither the half-built
+    /// design nor the half-written reply is part of it.
+    public struct Snapshot: Codable, Equatable, Sendable {
+        /// A finished design an undo can go back to.
+        public struct Earlier: Codable, Equatable, Sendable {
+            public var design: WidgetDesign
+            public var selection: WidgetSize?
+        }
+
+        public var turns: [WidgetChatTurn]
+        /// The last finished design.
+        public var design: WidgetDesign?
+        /// The saved widget's design when an edit began. Nil for a new widget.
+        public var original: WidgetDesign?
+        public var changes: Int
+        public var selection: WidgetSize?
+        public var question: ChatQuestion?
+        var asked: ChatRequest?
+        var lastRequest: ChatRequest?
+        var earlier: [Earlier]
+        /// The newest turn when it has no result: still building, or failed.
+        public var unfinishedTurnID: UUID?
+        /// Nil while the build was still running.
+        public var errorMessage: String?
+    }
+
+    /// Undo steps worth keeping on disk.
+    private static let keptEarlier = 10
+
+    public var snapshot: Snapshot {
+        var turns = turns
+        if let last = turns.last, last.id == inFlightTurnID { turns[turns.count - 1].reply = nil }
+        return Snapshot(
+            turns: turns, design: settledDesign, original: original, changes: changes,
+            selection: selection, question: question, asked: asked, lastRequest: lastRequest,
+            earlier: earlier.suffix(Self.keptEarlier).map { .init(design: $0.design, selection: $0.selection) },
+            unfinishedTurnID: inFlightTurnID, errorMessage: errorMessage
+        )
+    }
+
+    /// Continues a kept chat. Nothing is sent: a build that was running comes
+    /// back as one that failed, and only the person can start it again.
+    public init(restoring snapshot: Snapshot) {
+        self.init(
+            original: snapshot.original, design: snapshot.design,
+            turns: snapshot.turns, changes: snapshot.changes
+        )
+        selection = snapshot.selection
+        question = snapshot.question
+        asked = snapshot.asked
+        lastRequest = snapshot.lastRequest
+        earlier = snapshot.earlier.map { ($0.design, $0.selection) }
+        if let unfinished = snapshot.unfinishedTurnID, unfinished == turns.last?.id {
+            inFlightTurnID = unfinished
+            errorMessage = snapshot.errorMessage ?? ChatCompletion.closedMessage
+        }
     }
 }
 

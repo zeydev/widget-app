@@ -2,6 +2,12 @@ import Foundation
 import XCTest
 @testable import BillingKit
 
+@MainActor
+private final class TestClock {
+    var now: Date
+    nonisolated init(_ now: Date) { self.now = now }
+}
+
 /// In-memory notifications, with the failures iOS can produce.
 private actor FakeScheduler: TrialReminderScheduling {
     struct Request: Equatable {
@@ -9,12 +15,27 @@ private actor FakeScheduler: TrialReminderScheduling {
         let date: Date
     }
 
+    enum Call { case isAllowed, isPending, cancel }
+
     private(set) var pending: [String: Request] = [:]
     private(set) var scheduleCount = 0
     private(set) var isAllowedNow = true
     private var failsSchedule = false
     private var dropsSchedule = false
     private var failsCancel = false
+    private var firing: (id: String, call: Call, clock: TestClock, date: Date)?
+
+    /// The clock reaches `date`, and iOS delivers `id`, during the next `call`.
+    func fire(_ id: String, during call: Call, clock: TestClock, at date: Date) {
+        firing = (id, call, clock, date)
+    }
+
+    private func passTime(in call: Call) async {
+        guard let firing, firing.call == call else { return }
+        self.firing = nil
+        await MainActor.run { firing.clock.now = firing.date }
+        pending[firing.id] = nil
+    }
 
     func set(allowed: Bool) { isAllowedNow = allowed }
     func set(failsSchedule: Bool) { self.failsSchedule = failsSchedule }
@@ -24,8 +45,15 @@ private actor FakeScheduler: TrialReminderScheduling {
     /// iOS removes a request from the pending list when it fires.
     func deliver(_ id: String) { pending[id] = nil }
 
-    func isAllowed() async -> Bool { isAllowedNow }
-    func isPending(id: String) async -> Bool { pending[id] != nil }
+    func isAllowed() async -> Bool {
+        await passTime(in: .isAllowed)
+        return isAllowedNow
+    }
+
+    func isPending(id: String) async -> Bool {
+        await passTime(in: .isPending)
+        return pending[id] != nil
+    }
 
     func schedule(id: String, title: String, body: String, at date: Date) async throws {
         scheduleCount += 1
@@ -34,6 +62,7 @@ private actor FakeScheduler: TrialReminderScheduling {
     }
 
     func cancel(id: String) async -> Bool {
+        await passTime(in: .cancel)
         if failsCancel { return pending[id] == nil }
         pending[id] = nil
         return true
@@ -44,21 +73,27 @@ private actor FakeScheduler: TrialReminderScheduling {
 final class TrialReminderCoordinatorTests: XCTestCase {
     private let id = "trial"
     private let start = Date(timeIntervalSince1970: 1_800_000_000)
-    private var clock = Date(timeIntervalSince1970: 1_800_000_000)
+    private let time = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
+    private var clock: Date {
+        get { time.now }
+        set { time.now = newValue }
+    }
     // XCTest makes a new instance for every test, so these are never shared.
     private let scheduler = FakeScheduler()
-    private lazy var defaults: UserDefaults = {
+    private lazy var defaults: UserDefaults = freshDefaults()
+
+    private func freshDefaults() -> UserDefaults {
         let name = "TrialReminderCoordinatorTests.\(UUID().uuidString)"
         addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
         return UserDefaults(suiteName: name)!
-    }()
+    }
 
     private var end: Date { start.addingTimeInterval(7 * 86_400) }
     private var trial: PlanState { .trial(end: end, renewal: .renews) }
 
     /// A second call on the same defaults stands for a relaunch.
     private func make() -> TrialReminderCoordinator {
-        TrialReminderCoordinator(id: id, scheduler: scheduler, defaults: defaults) { [unowned self] in clock }
+        TrialReminderCoordinator(id: id, scheduler: scheduler, defaults: defaults) { [time] in time.now }
     }
 
     private func lead(_ end: Date) throws -> Date {
@@ -120,6 +155,71 @@ final class TrialReminderCoordinatorTests: XCTestCase {
         await make().reconcile(.trial(end: end, renewal: .cancelled))
         let resumed = await make().reconcile(trial)
         XCTAssertEqual(resumed, .alreadySent)
+        let count = await scheduler.scheduleCount
+        XCTAssertEqual(count, 1)
+    }
+
+    func testAReminderThatFiresDuringARunIsNotFollowedByAnother() async throws {
+        for (call, allowed) in [
+            (FakeScheduler.Call.isAllowed, true), (.isAllowed, false), (.isPending, true), (.cancel, true),
+        ] {
+            clock = start
+            let defaults = freshDefaults()
+            let coordinator = TrialReminderCoordinator(
+                id: id, scheduler: scheduler, defaults: defaults
+            ) { [time] in time.now }
+            await scheduler.set(allowed: true)
+            await coordinator.setWanted(true, state: trial)
+            let fireAt = try lead(end)
+            // Just before the fire time. A day before the end is still ahead.
+            clock = fireAt.addingTimeInterval(-1)
+            await scheduler.fire(id, during: call, clock: time, at: fireAt.addingTimeInterval(1))
+            await scheduler.set(allowed: allowed)
+            // Only an outdated request gets as far as a cancel while it is pending.
+            if call == .cancel { try outdateRecord(in: defaults) }
+            let before = await scheduler.scheduleCount
+            let outcome = await coordinator.reconcile(trial)
+            XCTAssertEqual(outcome, .alreadySent, "\(call), allowed \(allowed)")
+            let after = await scheduler.scheduleCount
+            XCTAssertEqual(after, before, "\(call), allowed \(allowed)")
+            let date = await pendingDate()
+            XCTAssertNil(date)
+        }
+    }
+
+    func testTurningItOnNeedsAVerifiedTrialThatStillEnds() async {
+        let coordinator = make()
+        let unverified = await coordinator.setWanted(true, state: .unknown)
+        XCTAssertEqual(unverified, .unverified)
+        XCTAssertEqual(coordinator.choice, .undecided)
+        let cancelled = await coordinator.setWanted(true, state: .trial(end: end, renewal: .cancelled))
+        XCTAssertEqual(cancelled, .idle)
+        XCTAssertEqual(coordinator.choice, .undecided)
+        let count = await scheduler.scheduleCount
+        XCTAssertEqual(count, 0)
+    }
+
+    func testTurningItOffWorksWhileThePlanIsUnverified() async {
+        await make().setWanted(true, state: trial)
+        let coordinator = make()
+        let outcome = await coordinator.setWanted(false, state: .unknown)
+        XCTAssertEqual(outcome, .idle)
+        XCTAssertEqual(coordinator.choice, .off)
+        let date = await pendingDate()
+        XCTAssertNil(date)
+    }
+
+    func testAnUnverifiedPlanNeverCreatesOrReplacesAReminder() async throws {
+        await make().setWanted(true, state: trial)
+        // Lost by iOS, or outdated: either way the replacement has to wait.
+        await scheduler.deliver(id)
+        await make().reconcile(.unknown)
+        let lost = await pendingDate()
+        XCTAssertNil(lost)
+        await scheduler.put(id, at: end)
+        await make().reconcile(.unknown)
+        let kept = await pendingDate()
+        XCTAssertEqual(kept, end)
         let count = await scheduler.scheduleCount
         XCTAssertEqual(count, 1)
     }
@@ -252,17 +352,21 @@ final class TrialReminderCoordinatorTests: XCTestCase {
         XCTAssertNil(date)
     }
 
+    /// What a time zone change does: same trial, other text.
+    private func outdateRecord(in defaults: UserDefaults) throws {
+        let key = "sill.trial-reminder.record.v1"
+        let data = try XCTUnwrap(defaults.data(forKey: key))
+        var record = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        record["body"] = "old"
+        defaults.set(try JSONSerialization.data(withJSONObject: record), forKey: key)
+    }
+
     /// An old request with the same id, seen as a reminder from an older build
     /// (no record) and as this build's own one with outdated text.
     private func seedOldRequest(recorded: Bool) async throws {
         if recorded {
             await make().setWanted(true, state: trial)
-            // What a time zone change does: same trial, other text.
-            let key = "sill.trial-reminder.record.v1"
-            let data = try XCTUnwrap(defaults.data(forKey: key))
-            var record = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-            record["body"] = "old"
-            defaults.set(try JSONSerialization.data(withJSONObject: record), forKey: key)
+            try outdateRecord(in: defaults)
         }
         await scheduler.put(id, at: end)
     }

@@ -26,6 +26,14 @@ final class PlanStateTests: XCTestCase {
         XCTAssertNil(PlanState.unknown.summary { _ in "date" })
     }
 
+    func testAStoredAnswerProvesNothingUntilTheStoreRepeatsIt() {
+        let status = EntitlementStatus(
+            isActive: true, expiresAt: end, checkedAt: now, phase: .trial, renewal: .renews
+        )
+        XCTAssertEqual(PlanState(status: status, now: now, isVerified: false), .unknown)
+        XCTAssertEqual(PlanState(status: status, now: now, isVerified: true), .trial(end: end, renewal: .renews))
+    }
+
     func testVerifiedStates() {
         XCTAssertEqual(
             state(active: true, expiresAt: end, phase: .trial, renewal: .renews), .trial(end: end, renewal: .renews)

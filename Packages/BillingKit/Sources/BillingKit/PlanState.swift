@@ -32,8 +32,10 @@ public enum PlanState: Codable, Equatable, Sendable {
     /// Access is gone. Nil when the recorded end date is not in the past.
     case ended(on: Date?)
 
-    public init(status: EntitlementStatus?, now: Date) {
-        guard let status else {
+    /// - Parameter isVerified: False while the answer may be a stored one that
+    ///   the store has not repeated. It then proves nothing.
+    public init(status: EntitlementStatus?, now: Date, isVerified: Bool = true) {
+        guard isVerified, let status else {
             self = .unknown
             return
         }

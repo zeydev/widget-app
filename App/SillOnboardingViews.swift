@@ -695,8 +695,10 @@ struct SillOnboardingReminderView: View {
     let size: WidgetSize
     let name: String
     let live: SillLiveValues
-    let trialEnd: Date
-    let reminderDate: Date
+    /// Nil while the plan is being checked, and once the trial was cancelled or
+    /// ended. This screen can stay open across both.
+    let offer: SillPlanCenter.ReminderOffer?
+    let isVerified: Bool
     /// The Developer simulation asks for nothing and schedules nothing.
     var isSimulated = false
     let onDone: () -> Void
@@ -720,7 +722,7 @@ struct SillOnboardingReminderView: View {
                     .padding(.top, 40)
 
                 VStack(spacing: 10) {
-                    Text("Want a reminder before your trial ends?")
+                    Text(offersNothing ? "There is no trial reminder to set" : "Want a reminder before your trial ends?")
                         .font(theme.body(size: 20).weight(.semibold))
                         .foregroundStyle(theme.text)
                         .multilineTextAlignment(.center)
@@ -748,21 +750,26 @@ struct SillOnboardingReminderView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 10) {
-                SillPrimaryButton(title: "Remind me on \(reminderDate.formatted(.dateTime.month(.wide).day()))") {
-                    Task { await remind() }
-                }
-                .disabled(busy)
-                .accessibilityIdentifier("first-run-remind")
+                if offersNothing {
+                    SillPrimaryButton(title: "Continue", action: onDone)
+                        .accessibilityIdentifier("first-run-reminder-continue")
+                } else {
+                    SillPrimaryButton(title: remindTitle) {
+                        Task { await remind() }
+                    }
+                    .disabled(busy || offer == nil)
+                    .accessibilityIdentifier("first-run-remind")
 
-                Button("No thanks", action: decline)
-                    .font(theme.body(size: 17).weight(.semibold))
-                    .foregroundStyle(theme.accent)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(theme.text.opacity(0.08), in: Capsule())
-                    .contentShape(Capsule())
-                    .buttonStyle(PressButtonStyle())
-                    .disabled(busy)
-                    .accessibilityIdentifier("first-run-no-thanks")
+                    Button("No thanks", action: decline)
+                        .font(theme.body(size: 17).weight(.semibold))
+                        .foregroundStyle(theme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(theme.text.opacity(0.08), in: Capsule())
+                        .contentShape(Capsule())
+                        .buttonStyle(PressButtonStyle())
+                        .disabled(busy)
+                        .accessibilityIdentifier("first-run-no-thanks")
+                }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
@@ -770,11 +777,24 @@ struct SillOnboardingReminderView: View {
         .background(SillWidgetGlowBackground(design: design, size: size).ignoresSafeArea())
     }
 
+    /// The store answered, and there is no trial that will end.
+    private var offersNothing: Bool { isVerified && offer == nil && !busy }
+
+    private var remindTitle: String {
+        guard let offer else { return "Remind me before it ends" }
+        return "Remind me on \(offer.remindAt.formatted(.dateTime.month(.wide).day()))"
+    }
+
     private var detail: String {
-        let end = trialEnd.formatted(.dateTime.month(.wide).day())
+        guard let offer else {
+            return isVerified
+                ? "You can see your plan in Sill's Settings."
+                : "Sill is checking your plan. If you're offline, tap No thanks and turn the reminder on later in Sill's Settings."
+        }
+        let end = offer.trialEnd.formatted(.dateTime.month(.wide).day())
         let isLead = TrialReminder.isLeadDaysReminder(
-            reminderDate,
-            expiry: trialEnd,
+            offer.remindAt,
+            expiry: offer.trialEnd,
             calendar: .current
         )
         let timing = isLead ? "We can remind you two days before." : "We can remind you before it ends."
@@ -797,6 +817,8 @@ struct SillOnboardingReminderView: View {
             note = "Notifications are off for Sill. Turn them on in iPhone Settings and tap Remind me again, or tap No thanks to go without a reminder."
         case .scheduleFailed, .cancelFailed:
             note = "Could not schedule the reminder. Try again, or tap No thanks to go without one."
+        case .unverified:
+            note = "Sill couldn't check your plan just now. Try again, or tap No thanks to go without a reminder."
         case .idle, .alreadySent:
             note = "There is no reminder to set right now. You can check it later in Sill's Settings."
         }

@@ -31,6 +31,17 @@ final class PlanNoticeTests: XCTestCase {
         XCTAssertNil(relaunched.notice)
     }
 
+    func testANoticeIsOnlyAboutTheStateThatCausedIt() throws {
+        let ledger = PlanNoticeLedger(defaults: try makeDefaults())
+        let trial = PlanState.trial(end: end, renewal: .renews)
+        ledger.observe(trial)
+        let notice = try XCTUnwrap(ledger.notice)
+        XCTAssertTrue(notice.isAbout(trial))
+        for other in [PlanState.unknown, .trial(end: end, renewal: .cancelled), .paid(end: end, renewal: .renews)] {
+            XCTAssertFalse(notice.isAbout(other), "\(other)")
+        }
+    }
+
     func testNoticeThatWasNeverOnScreenComesBack() throws {
         let defaults = try makeDefaults()
         let trial = PlanState.trial(end: end, renewal: .renews)

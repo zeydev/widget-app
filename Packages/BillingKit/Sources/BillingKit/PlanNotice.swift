@@ -17,6 +17,9 @@ public struct PlanNotice: Equatable, Sendable {
     /// The verified state behind the message.
     let state: PlanState
 
+    /// False once the plan moved on and this message is out of date.
+    public func isAbout(_ state: PlanState) -> Bool { self.state == state }
+
     init?(from previous: PlanState?, to current: PlanState) {
         guard let kind = Self.kind(from: previous, to: current) else { return nil }
         self.kind = kind

@@ -128,6 +128,8 @@ private struct SillPlanNoticeCard: View {
             text = "Notifications are off for Sill. You can turn them on in iPhone Settings."
         case .alreadySent:
             text = "This trial's reminder time has already passed."
+        case .unverified:
+            text = "Sill couldn't check your plan just now. You can set the reminder later in Sill's Settings."
         case .idle, .scheduleFailed, .cancelFailed:
             text = "The reminder couldn't be set. Try again in Sill's Settings."
         }
@@ -167,14 +169,14 @@ struct SillPlanSettingsRows: View {
 
     @ViewBuilder private func reminderStatus(_ plan: SillPlanCenter) -> some View {
         switch plan.reminder.outcome {
-        case .idle:
+        case .idle, .unverified:
             EmptyView()
         case let .scheduled(date):
-            if plan.showsReminderChoice { note("Reminder set for \(SillPlanCenter.dateText(date)).") }
+            if showsStatus(plan) { note("Reminder set for \(SillPlanCenter.dateText(date)).") }
         case .alreadySent:
-            if plan.showsReminderChoice { note("This trial's reminder time has already passed.") }
+            if showsStatus(plan) { note("This trial's reminder time has already passed.") }
         case .blocked:
-            if plan.showsReminderChoice {
+            if showsStatus(plan) {
                 note("This reminder can't arrive while notifications are off for Sill.")
                 Button("Turn on in iPhone Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -182,7 +184,7 @@ struct SillPlanSettingsRows: View {
                 .foregroundStyle(theme.accent)
             }
         case .scheduleFailed:
-            if plan.showsReminderChoice {
+            if showsStatus(plan) {
                 note("The reminder couldn't be set.")
                 retry(plan)
             }
@@ -190,6 +192,11 @@ struct SillPlanSettingsRows: View {
             note("An old trial reminder couldn't be removed, so it may still arrive.")
             retry(plan)
         }
+    }
+
+    /// While the plan is unverified only a failed removal is worth showing.
+    private func showsStatus(_ plan: SillPlanCenter) -> Bool {
+        plan.isVerified && plan.showsReminderChoice
     }
 
     private func retry(_ plan: SillPlanCenter) -> some View {

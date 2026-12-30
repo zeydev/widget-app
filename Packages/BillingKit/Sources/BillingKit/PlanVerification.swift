@@ -1,9 +1,12 @@
 import Foundation
 import Observation
 
-/// Whether the plan was checked with the store since the app last came to the
-/// front. Until then a stored answer may be out of date, so messages and dates
-/// that depend on it are held back. Display only: it never decides access.
+/// Whether the store itself has answered since the app last came to the front.
+/// Until then a stored answer may be out of date, so messages, dates and new
+/// reminders that depend on it wait. Display only: it never decides access.
+///
+/// `BillingService` reports to it from the call that got the answer. An answer's
+/// date can't tell a fresh one from a stored one, so dates play no part.
 @MainActor @Observable
 public final class PlanVerification {
     public enum Phase: Equatable, Sendable {
@@ -13,48 +16,48 @@ public final class PlanVerification {
         case failed
     }
 
+    /// One period between trips to the background.
+    struct Visit: Equatable, Sendable {
+        fileprivate let number: Int
+    }
+
+    struct Check: Equatable, Sendable {
+        fileprivate let visit: Visit
+        fileprivate let number: Int
+    }
+
     public private(set) var phase: Phase = .checking
 
-    /// Counts trips to the background. An answer from before one proves nothing after it.
-    @ObservationIgnored private var visit = 0
+    /// Take this before asking the store, and pass it to `confirm`.
+    @ObservationIgnored private(set) var visit = Visit(number: 0)
     @ObservationIgnored private var newestCheck = 0
-    @ObservationIgnored private var lastAnswerAt: Date?
 
     public init() {}
 
-    /// Call when the app goes to the background.
+    /// Call when the app goes to the background. Answers asked for earlier
+    /// prove nothing about the time after it.
     public func invalidate() {
-        visit += 1
+        visit = Visit(number: visit.number + 1)
         phase = .checking
     }
 
-    /// Runs one check. `prepare` must finish before `refresh`, because the store
-    /// can't be asked before it knows whose plan to look up. Any success in this
-    /// visit confirms. Only the newest check may report a failure, so one that
-    /// started too early can't hide the result of the next.
-    /// - Parameter refresh: Returns true only for a fresh answer that has
-    ///   already been applied.
-    public func check(
-        prepare: @MainActor () async -> Void, refresh: @MainActor () async -> Bool
-    ) async {
-        newestCheck += 1
-        let number = newestCheck
-        let startedIn = visit
-        await prepare()
-        let isFresh = await refresh()
-        guard startedIn == visit else { return }
-        if isFresh {
-            phase = .confirmed
-        } else if number == newestCheck, phase == .checking {
-            phase = .failed
-        }
-    }
-
-    /// Takes the server date of any answer, for example after a purchase. A
-    /// newer one than before is fresh, so it recovers from a failed check.
-    public func answered(at date: Date) {
-        defer { lastAnswerAt = max(lastAnswerAt ?? date, date) }
-        guard phase == .failed, let lastAnswerAt, date > lastAnswerAt else { return }
+    /// A purchase, restore or check got an answer from the store.
+    func confirm(_ asked: Visit) {
+        guard asked == visit else { return }
         phase = .confirmed
     }
+
+    func beginCheck() -> Check {
+        newestCheck += 1
+        return Check(visit: visit, number: newestCheck)
+    }
+
+    /// Only the newest check may report a failure, and never over an answer
+    /// that arrived while it ran.
+    func fail(_ check: Check) {
+        guard check.visit == visit, check.number == newestCheck, phase == .checking else { return }
+        phase = .failed
+    }
+
+    func confirm(_ check: Check) { confirm(check.visit) }
 }

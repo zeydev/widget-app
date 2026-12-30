@@ -34,111 +34,128 @@ final class SillPlanCenter {
     /// a reminder that is already pending.
     static let reminderID = "sill.trial-reminder"
 
-    private(set) var state: PlanState = .unknown
+    /// A verified trial that will end, and when a reminder would arrive.
+    struct ReminderOffer: Equatable {
+        let trialEnd: Date
+        let remindAt: Date
+    }
+
     let notices = PlanNoticeLedger()
-    let verification = PlanVerification()
     let reminder = TrialReminderCoordinator(
         id: SillPlanCenter.reminderID, scheduler: SillTrialReminderScheduler()
     )
 
-    @ObservationIgnored private var status: EntitlementStatus?
+    @ObservationIgnored private let billing: BillingService?
     @ObservationIgnored private var expiry: Task<Void, Never>?
+    /// Time passing changes the state without a new answer.
+    private var expiredPeriods = 0
 
-    /// Held back until the plan was checked in this visit, so a stored answer
-    /// can't show an old date.
+    init(billing: BillingService? = nil) {
+        self.billing = billing
+    }
+
+    private var phase: PlanVerification.Phase { billing?.verification.phase ?? .failed }
+
+    /// False while the last answer may be a stored one, after a launch or a
+    /// return to the app.
+    var isVerified: Bool { phase == .confirmed }
+
+    /// Read at the moment of use, so nothing acts on an older copy. Unknown
+    /// while unverified: messages, dates and new reminders wait, a pending
+    /// reminder stays, and turning it off still works.
+    var state: PlanState { readState(isVerified: isVerified) }
+
+    private func readState(isVerified: Bool) -> PlanState {
+        _ = expiredPeriods
+        return PlanState(status: billing?.entitlementStatus, now: .now, isVerified: isVerified)
+    }
+
     var visibleNotice: PlanNotice? {
-        verification.phase == .confirmed ? notices.notice : nil
+        guard let notice = notices.notice, notice.isAbout(state) else { return nil }
+        return notice
     }
 
     /// The plan line in Settings. Nil when nothing is known.
     var summary: String? {
-        guard let summary = state.summary(date: Self.dateText) else { return nil }
-        switch verification.phase {
+        guard let summary = readState(isVerified: true).summary(date: Self.dateText) else { return nil }
+        switch phase {
         case .confirmed: return summary
         case .checking: return "Checking your plan\u{2026}"
         case .failed: return "Sill couldn't check your plan just now."
         }
     }
 
-    /// A running trial that will end, and no answer yet.
-    var offersReminder: Bool {
-        guard reminder.choice == .undecided, let end = state.remindableTrialEnd else { return false }
-        return TrialReminder.date(before: end, now: .now) != nil
+    /// The end of a verified trial, cancelled or not.
+    var trialEnd: Date? {
+        guard case let .trial(end, _) = state else { return nil }
+        return end
     }
 
-    /// Settings shows the choice for a running trial, and lets someone turn it
+    var reminderOffer: ReminderOffer? {
+        guard let end = state.remindableTrialEnd,
+              let date = TrialReminder.date(before: end, now: .now) else { return nil }
+        return ReminderOffer(trialEnd: end, remindAt: date)
+    }
+
+    /// A running trial that will end, and no answer yet.
+    var offersReminder: Bool { reminder.choice == .undecided && reminderOffer != nil }
+
+    /// For onboarding: people have just been to the Home Screen, so the plan is
+    /// often still being checked. The reminder step waits for the answer.
+    var mayOfferReminder: Bool {
+        guard !isVerified else { return offersReminder }
+        return reminder.choice == .undecided && readState(isVerified: true).remindableTrialEnd != nil
+    }
+
+    /// Settings shows the choice for a verified trial, and lets someone turn it
     /// off while the plan can't be checked.
     var showsReminderChoice: Bool {
         state.remindableTrialEnd != nil || (state == .unknown && reminder.choice == .on)
     }
 
-    /// Asks the store again. RevenueCat must know the user first: at a cold
-    /// launch the app becomes active before that, and may never become active
-    /// again.
-    func check(_ billing: BillingService?, userId: String?) async {
-        await verification.check(
-            prepare: {
-                // Nil can also mean the session is still being made. Only the
-                // account change signs out.
-                if let userId { _ = await billing?.identify(userId: userId) }
-            },
-            refresh: {
-                let isFresh = await billing?.refreshCustomerInfo() ?? false
-                // Also without a new answer: notification permission or the
-                // date may have changed.
-                await self.update(billing?.entitlementStatus)
-                return isFresh
-            }
-        )
-    }
-
-    func update(_ status: EntitlementStatus?) async {
-        self.status = status
-        let next = readState()
-        notices.observe(next)
-        if let status, next != .unknown { verification.answered(at: status.checkedAt) }
-        watchExpiry()
-        await reminder.reconcile(next)
-    }
-
-    /// The same answer means less once its end date has passed.
-    @discardableResult
-    private func readState() -> PlanState {
-        let next = PlanState(status: status, now: .now)
-        if state != next { state = next }
-        return next
+    /// Call after every answer, change of verification and return to the app:
+    /// notification permission or the date may have changed too.
+    func update() async {
+        let current = state
+        // While unverified a message is only hidden, so it can come back.
+        if isVerified { notices.observe(current) }
+        watchExpiry(current.end)
+        await reminder.reconcile(current)
     }
 
     /// Withdraws a message or offer that is still on screen when the period ends.
-    private func watchExpiry() {
+    private func watchExpiry(_ end: Date?) {
         expiry?.cancel()
         expiry = nil
-        guard let end = state.end else { return }
+        guard let end else { return }
         expiry = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(max(1, end.timeIntervalSinceNow + 1))) } catch { return }
             guard let self else { return }
-            await self.update(self.status)
+            self.expiredPeriods += 1
+            await self.update()
         }
     }
 
     /// Asks iOS for permission the first time only. The choice is kept even
     /// when iOS says no, so turning notifications on later is enough.
     func requestReminder() async -> TrialReminderCoordinator.Outcome {
+        // The button may have outlived its trial. Don't ask iOS for nothing.
+        guard reminderOffer != nil else { return isVerified ? .idle : .unverified }
         await Notify.requestPermission()
         // The prompt can stay open past the end of the trial.
-        return await reminder.setWanted(true, state: readState())
+        return await reminder.setWanted(true, state: state)
     }
 
     func declineReminder() async {
-        await reminder.setWanted(false, state: readState())
+        await reminder.setWanted(false, state: state)
     }
 
     func retryReminder() async {
-        await reminder.reconcile(readState())
+        await reminder.reconcile(state)
     }
 
-    func confirmTrialShown(_ status: EntitlementStatus?) {
-        notices.acknowledgeTrial(PlanState(status: status, now: .now))
+    func confirmTrialShown() {
+        notices.acknowledgeTrial(state)
     }
 
     nonisolated static func dateText(_ date: Date) -> String {

@@ -1,126 +1,77 @@
-import Foundation
 import XCTest
 @testable import BillingKit
 
 @MainActor
 final class PlanVerificationTests: XCTestCase {
-    /// Holds an async step until the test lets it finish.
-    @MainActor
-    private final class Gate {
-        private var isOpen = false
-        private var waiters: [CheckedContinuation<Void, Never>] = []
-
-        func wait() async {
-            if isOpen { return }
-            await withCheckedContinuation { waiters.append($0) }
-        }
-
-        func open() {
-            isOpen = true
-            waiters.forEach { $0.resume() }
-            waiters = []
-        }
+    private func confirmed() -> PlanVerification {
+        let verification = PlanVerification()
+        verification.confirm(verification.beginCheck())
+        return verification
     }
 
-    /// Stands for what the store client remembers between calls.
-    @MainActor
-    private final class Store {
-        var isIdentified = false
-        var newerCheck: Task<Void, Never>?
-    }
-
-    private let start = Date(timeIntervalSince1970: 1_800_000_000)
-
-    private func check(_ verification: PlanVerification, isFresh: Bool) async {
-        await verification.check(prepare: {}, refresh: { isFresh })
-    }
-
-    func testAColdLaunchAsksOnlyAfterTheUserIsKnown() async {
+    func testOnlyAnAnswerFromTheStoreConfirms() {
         let verification = PlanVerification()
         XCTAssertEqual(verification.phase, .checking)
-        let store = Store()
-        // Like the store: no answer before it knows the user.
-        await verification.check(prepare: { store.isIdentified = true }, refresh: { store.isIdentified })
-        XCTAssertEqual(verification.phase, .confirmed)
-    }
-
-    func testACheckThatStartedTooEarlyCannotHideTheNextOne() async {
-        let verification = PlanVerification()
-        let gate = Gate()
-        let started = Gate()
-        let early = Task { @MainActor in
-            await verification.check(
-                prepare: {
-                    started.open()
-                    await gate.wait()
-                },
-                refresh: { false }
-            )
-        }
-        await started.wait()
-        await check(verification, isFresh: true)
-        gate.open()
-        await early.value
-        XCTAssertEqual(verification.phase, .confirmed)
-    }
-
-    func testAnEarlyFailureWaitsForTheNewerCheck() async {
-        let verification = PlanVerification()
-        let gate = Gate()
-        let started = Gate()
-        let store = Store()
-        // The newer check starts while the early one is still running.
-        await verification.check(
-            prepare: {
-                store.newerCheck = Task { @MainActor in
-                    await verification.check(
-                        prepare: {
-                            started.open()
-                            await gate.wait()
-                        },
-                        refresh: { true }
-                    )
-                }
-                await started.wait()
-            },
-            refresh: { false }
-        )
+        let check = verification.beginCheck()
         XCTAssertEqual(verification.phase, .checking)
-        gate.open()
-        await store.newerCheck?.value
+        verification.confirm(check)
         XCTAssertEqual(verification.phase, .confirmed)
     }
 
-    func testReturningOfflineHoldsBackWhatWasConfirmed() async {
+    /// Offline at launch with no earlier plan, then a first purchase or restore.
+    func testTheFirstPurchaseAfterAFailedCheckConfirms() {
         let verification = PlanVerification()
-        await check(verification, isFresh: true)
+        verification.fail(verification.beginCheck())
+        XCTAssertEqual(verification.phase, .failed)
+        verification.confirm(verification.visit)
+        XCTAssertEqual(verification.phase, .confirmed)
+    }
+
+    func testAFailedCheckCannotHideAPurchaseThatFinishedWhileItRan() {
+        let verification = PlanVerification()
+        let check = verification.beginCheck()
+        verification.confirm(verification.visit)
+        verification.fail(check)
+        XCTAssertEqual(verification.phase, .confirmed)
+    }
+
+    func testNothingAskedForBeforeTheBackgroundCountsAfterIt() {
+        let verification = PlanVerification()
+        let oldPurchase = verification.visit
+        let oldCheck = verification.beginCheck()
+        verification.invalidate()
+        verification.confirm(oldPurchase)
+        verification.confirm(oldCheck)
+        verification.fail(oldCheck)
+        XCTAssertEqual(verification.phase, .checking)
+        verification.confirm(verification.beginCheck())
+        XCTAssertEqual(verification.phase, .confirmed)
+    }
+
+    func testReturningOfflineHoldsBackWhatWasConfirmed() {
+        let verification = confirmed()
         verification.invalidate()
         XCTAssertEqual(verification.phase, .checking)
-        await check(verification, isFresh: false)
+        verification.fail(verification.beginCheck())
         XCTAssertEqual(verification.phase, .failed)
     }
 
-    func testAnAnswerFromBeforeTheBackgroundConfirmsNothing() async {
+    /// A cold launch: the first check runs before the user is known.
+    func testACheckThatStartedTooEarlyLeavesTheResultToTheNextOne() {
         let verification = PlanVerification()
-        await verification.check(prepare: { verification.invalidate() }, refresh: { true })
+        let early = verification.beginCheck()
+        let next = verification.beginCheck()
+        verification.fail(early)
         XCTAssertEqual(verification.phase, .checking)
-    }
-
-    func testAFailedRecheckInTheSameVisitKeepsTheConfirmedAnswer() async {
-        let verification = PlanVerification()
-        await check(verification, isFresh: true)
-        await check(verification, isFresh: false)
+        verification.confirm(next)
+        XCTAssertEqual(verification.phase, .confirmed)
+        verification.fail(early)
         XCTAssertEqual(verification.phase, .confirmed)
     }
 
-    func testOnlyANewerAnswerRecoversFromAFailedCheck() async {
-        let verification = PlanVerification()
-        verification.answered(at: start)
-        await check(verification, isFresh: false)
-        // The stored answer again.
-        verification.answered(at: start)
-        XCTAssertEqual(verification.phase, .failed)
-        verification.answered(at: start.addingTimeInterval(1))
+    func testAFailedRecheckInTheSameVisitKeepsTheConfirmedAnswer() {
+        let verification = confirmed()
+        verification.fail(verification.beginCheck())
         XCTAssertEqual(verification.phase, .confirmed)
     }
 }

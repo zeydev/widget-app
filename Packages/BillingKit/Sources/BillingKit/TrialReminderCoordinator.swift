@@ -33,6 +33,9 @@ public final class TrialReminderCoordinator {
         case scheduleFailed
         /// A reminder that should be gone is still pending.
         case cancelFailed
+        /// Returned by `setWanted` only: the plan could not be verified, so the
+        /// choice was not taken.
+        case unverified
     }
 
     /// The reminder that is waiting in iOS.
@@ -67,9 +70,14 @@ public final class TrialReminderCoordinator {
         choice = defaults.string(forKey: Self.choiceKey).flatMap(Choice.init(rawValue:)) ?? .undecided
     }
 
-    /// Stores what the person chose, then applies it.
+    /// Stores what the person chose, then applies it. Turning it on needs a
+    /// verified trial that still ends. Turning it off always works.
     @discardableResult
     public func setWanted(_ wanted: Bool, state: PlanState) async -> Outcome {
+        if wanted {
+            if state == .unknown { return .unverified }
+            guard state.remindableTrialEnd != nil else { return await reconcile(state) }
+        }
         save(choice: wanted ? .on : .off)
         return await reconcile(state)
     }
@@ -110,14 +118,15 @@ public final class TrialReminderCoordinator {
     }
 
     private func schedule(for end: Date) async -> Outcome {
-        if let sentTrialEnd, PlanState.sameInstant(sentTrialEnd, end) {
+        if wasSent(end) {
             if removalIsDue, await remove() == .cancelFailed { return .cancelFailed }
             return .alreadySent
         }
         guard await scheduler.isAllowed() else {
             // Anything still waiting could show an old date once notifications
             // are allowed again.
-            return await remove() == .cancelFailed ? .cancelFailed : .blocked
+            if await remove() == .cancelFailed { return .cancelFailed }
+            return wasSent(end) ? .alreadySent : .blocked
         }
         let body = Self.body(end: end)
         if let last = record, PlanState.sameInstant(last.trialEnd, end), last.body == body,
@@ -129,6 +138,8 @@ public final class TrialReminderCoordinator {
         // a failed or dropped replacement can't leave it behind, and the check
         // below can't mistake it for the new one.
         guard await remove() != .cancelFailed else { return .cancelFailed }
+        // It may have fired during any of the calls above.
+        guard !wasSent(end) else { return .alreadySent }
         guard let fireAt = TrialReminder.date(before: end, now: now()) else { return .idle }
         do {
             try await scheduler.schedule(id: id, title: Self.title, body: body, at: fireAt)
@@ -151,6 +162,10 @@ public final class TrialReminderCoordinator {
         record = nil
         removalIsDue = false
         return .idle
+    }
+
+    private func wasSent(_ end: Date) -> Bool {
+        sentTrialEnd.map { PlanState.sameInstant($0, end) } ?? false
     }
 
     /// Moves a reminder whose time has come into history that no cancellation

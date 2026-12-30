@@ -208,7 +208,9 @@ struct TemplateApp: App {
             _account = State(initialValue: account)
             SillChatSession.account = account
             if !config.revenueCatAPIKey.isEmpty {
-                _billing = State(initialValue: BillingService(apiKey: config.revenueCatAPIKey))
+                let billing = BillingService(apiKey: config.revenueCatAPIKey)
+                _billing = State(initialValue: billing)
+                _plan = State(initialValue: SillPlanCenter(billing: billing))
             }
             if !config.postHogAPIKey.isEmpty {
                 Telemetry.configure(apiKey: config.postHogAPIKey, host: config.postHogHost)
@@ -230,9 +232,12 @@ struct TemplateApp: App {
                     .task { network.start() }
                     .onOpenURL { url in handleOpenURL(url) }
                     .onChange(of: scenePhase) { _, phase in
-                        if phase == .background { plan.verification.invalidate() }
+                        if phase == .background { billing?.verification.invalidate() }
                         if phase == .active {
-                            Task { @MainActor in await plan.check(billing, userId: account?.userId) }
+                            Task { @MainActor in
+                                await billing?.refreshCustomerInfo()
+                                await plan.update()
+                            }
                             Task {
                                 // Location first: weather may follow it.
                                 await locationFetcher?.refreshAll()
@@ -253,12 +258,19 @@ struct TemplateApp: App {
                     .onChange(of: account?.userId, initial: true) { _, userId in
                         Task { @MainActor in
                             _ = await billing?.identify(userId: userId)
-                            await plan.check(billing, userId: userId)
+                            // A cold launch became active before RevenueCat knew the
+                            // user, and may never become active again.
+                            await billing?.refreshCustomerInfo()
+                            await plan.update()
                         }
                     }
                     .onChange(of: billing?.entitlementStatus, initial: true) { _, status in
                         shareAccess(status)
-                        Task { @MainActor in await plan.update(billing?.entitlementStatus) }
+                        Task { @MainActor in await plan.update() }
+                    }
+                    .onChange(of: billing?.verification.phase) { _, _ in
+                        // The same answer can turn from stored to verified.
+                        Task { @MainActor in await plan.update() }
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sillAccessGranted)) { _ in
                         Task { @MainActor in

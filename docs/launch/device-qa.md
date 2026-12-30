@@ -77,6 +77,10 @@ Use a sandbox account. Trial terms come from the store (#85), and sandbox period
 13. Leave the trial message unanswered. Go to the Home Screen, turn on airplane mode and return. Expect the message to be gone, and Settings to say Sill couldn't check your plan, without a date. Go online and return. Expect the current status.
 14. Quit Sill, cancel in Apple settings, then open Sill once. Expect the cancellation message without leaving the app and coming back.
 15. Read the notification. Expect the trial end date and no statement about a charge or a paid plan.
+16. With a new tester, open Sill in airplane mode. Then go online without leaving Sill and start a trial or restore. Expect the trial message with the offer as soon as the paywall closes.
+17. In onboarding, start a trial, place the widget from the Home Screen and return. Tap I placed it at once. Expect the reminder step. It may say Sill is checking your plan, then it shows the dates. In airplane mode, Remind me stays off and No thanks works.
+18. Leave the onboarding reminder step open, cancel in Apple settings and return. Expect no dates and a Continue button instead of Remind me.
+19. With a reminder set, turn on airplane mode, leave Sill and return. Settings shows no reminder date, but the toggle can still be turned off. Turn it off and expect no notification.
 
 ## 6. Crash reports
 

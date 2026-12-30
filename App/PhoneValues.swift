@@ -11,7 +11,7 @@ extension WidgetView {
     init(
         design: WidgetDesign, size: WidgetSize,
         weather: WeatherData?, health: HealthData?, web: [String: JSONValue]?,
-        phone: PhoneValues, colorScheme: ColorScheme,
+        phone: PhoneValues, colorScheme: ColorScheme, feedData: [String: JSONValue]? = nil,
         imageResolver: @escaping ImageResolver = { _ in nil },
         designID: String? = nil, state: WidgetInteractionState? = nil
     ) {
@@ -21,7 +21,7 @@ extension WidgetView {
             weather: weather, health: health, web: web,
             calendarData: phone.calendar, location: phone.location, contactsData: phone.contacts,
             photosData: phone.photos, motionData: phone.motion, focusData: phone.focus,
-            musicData: phone.music, homeData: phone.home, battery: phone.battery,
+            musicData: phone.music, homeData: phone.home, feedData: feedData, battery: phone.battery,
             colorScheme: colorScheme, imageResolver: imageResolver, designID: designID, state: state
         )
     }

@@ -237,6 +237,15 @@
         "large": { "type": "string", "maxLength": 16000 }
       }
     },
+    "lockScreen": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "rectangular": { "$ref": "#/$defs/lockScreenFocus" },
+        "circular": { "$ref": "#/$defs/lockScreenFocus" }
+      }
+    },
     "layouts": {
       "type": "object",
       "additionalProperties": false,
@@ -255,6 +264,9 @@
     }
   },
   "$defs": {
+    "lockScreenFocus": {
+      "enum": ["value", "icon", "valueAndIcon", "gauge", "temperature", "temperatureAndIcon", "weatherIcon"]
+    },
     "palette": {
       "type": "object",
       "maxProperties": 16,

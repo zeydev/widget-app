@@ -20,6 +20,8 @@ struct SillWidgetBundle: WidgetBundle {
         SillSmallWidget()
         SillMediumWidget()
         SillLargeWidget()
+        SillRectangularWidget()
+        SillCircularWidget()
     }
 }
 
@@ -29,6 +31,8 @@ private extension WidgetInfo {
         case .systemSmall: widgetConfigurationIntent(of: SelectSmallDesignIntent.self)?.designID
         case .systemMedium: widgetConfigurationIntent(of: SelectMediumDesignIntent.self)?.designID
         case .systemLarge: widgetConfigurationIntent(of: SelectLargeDesignIntent.self)?.designID
+        case .accessoryRectangular: widgetConfigurationIntent(of: SelectRectangularDesignIntent.self)?.designID
+        case .accessoryCircular: widgetConfigurationIntent(of: SelectCircularDesignIntent.self)?.designID
         default: nil
         }
     }

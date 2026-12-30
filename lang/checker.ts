@@ -13,6 +13,7 @@
 // designs, plus tracking per character, wrapped greedily by words at the width
 // left by frames, padding, and stack siblings on the reference canvas.
 
+import { LOCK_SCREEN_FOCUS } from "./types.ts";
 import { checkArt } from "./art.ts";
 import { buildContext } from "./context.ts";
 import { evaluate, extractInterpolations, interpolate, isTruthy, staticCheckDetailed } from "./expr.ts";
@@ -385,7 +386,7 @@ class Checker {
 
   checkTop(): void {
     const d = this.design;
-    const allowed = ["version", "name", "data", "bindings", "palette", "paletteDark", "layouts", "art"];
+    const allowed = ["version", "name", "data", "bindings", "palette", "paletteDark", "layouts", "art", "lockScreen"];
     for (const key of Object.keys(d)) {
       if (!allowed.includes(key)) this.error(key, "schema-unknown-field", `Unknown top level field "${key}".`);
     }
@@ -407,6 +408,20 @@ class Checker {
     if ("palette" in d && d["palette"] !== undefined) this.checkPalette(d["palette"], "palette");
     if ("paletteDark" in d && d["paletteDark"] !== undefined) this.checkPalette(d["paletteDark"], "paletteDark");
     if ("layouts" in d && d["layouts"] !== undefined) this.checkLayouts(d["layouts"]);
+    if ("lockScreen" in d) {
+      const choices = d["lockScreen"];
+      if (!isObj(choices) || Object.keys(choices).length === 0) {
+        this.error("lockScreen", "schema-bad-value", "Choose a focus for at least one Lock Screen family.");
+      } else {
+        for (const [family, focus] of Object.entries(choices)) {
+          if (family !== "rectangular" && family !== "circular") {
+            this.error(`lockScreen.${family}`, "schema-unknown-field", "Use rectangular or circular.");
+          } else if (!LOCK_SCREEN_FOCUS.some((choice) => choice === focus)) {
+            this.error(`lockScreen.${family}`, "schema-bad-value", "Unknown Lock Screen focus.");
+          }
+        }
+      }
+    }
     if ("art" in d && d["art"] !== undefined) this.checkArt(d["art"]);
   }
 

@@ -44,6 +44,7 @@ struct SillWidgetDetail: View {
     let onSaveFeed: (FeedBinding?) -> Void
     let onResetState: () -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -278,6 +279,10 @@ struct SillWidgetDetail: View {
                     sizePicker
                         .padding(.top, 16)
                 }
+                if let design {
+                    lockScreenPreviews(design)
+                        .padding(.top, 20)
+                }
                 SillAccessCard(bindings: design?.bindings) {
                     reloadPermissionStatuses()
                     reloadDesign()
@@ -498,6 +503,42 @@ struct SillWidgetDetail: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
+    }
+
+    private func lockScreenPreviews(_ design: WidgetDesign) -> some View {
+        let families = LockScreenFamily.allCases.filter { design.supports($0) }
+        let view = WidgetView(
+            design: design, size: size, weather: weatherSnapshot?.values?.weatherData ?? .missing,
+            health: healthSnapshot?.healthData(at: .now, calendar: .current),
+            web: webSnapshot?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id),
+            colorScheme: colorScheme,
+            feedData: feedData?.widgetCoreFields(mappings: design.bindings?.feed?.mappings ?? [:]),
+            state: widgetState
+        )
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Lock Screen")
+                .font(theme.body(size: 16).weight(.semibold))
+            if families.isEmpty {
+                Text(showsWeatherSettings && weatherBinding == nil
+                    ? "Set a weather place below to use this widget on the Lock Screen."
+                    : "Add text, a symbol or a ring to use this widget on the Lock Screen.")
+                    .font(theme.body(size: 14))
+                    .foregroundStyle(theme.textMuted)
+            } else {
+                HStack(spacing: 20) {
+                    ForEach(families, id: \.rawValue) { family in
+                        view.lockScreen(family)
+                            .frame(width: family == .circular ? 62 : 158, height: 62)
+                            .accessibilityElement(children: .contain)
+                            .accessibilityLabel(Text("\(family.rawValue) Lock Screen preview"))
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(theme.surface, in: RoundedRectangle(cornerRadius: 18))
+            }
+        }
+        .foregroundStyle(theme.text)
     }
 
     private var sizePicker: some View {

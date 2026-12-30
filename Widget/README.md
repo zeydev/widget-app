@@ -1,17 +1,23 @@
 # Widget extension
 
-Three Home Screen widgets, one per family: `SillSmallWidget`, `SillMediumWidget` and `SillLargeWidget`. Each draws one saved Sill design that the user picks in Edit Widget. The live view is the same `WidgetView` the app previews; the widget never runs its own renderer.
+Three Home Screen widgets and two Lock Screen widgets, one per family. The Home Screen kinds are `SillSmallWidget`, `SillMediumWidget` and `SillLargeWidget`. Each draws one saved Sill design that the user picks in Edit Widget. The live view is the same `WidgetView` the app previews; the widget never runs its own renderer.
 
 Files:
 
-- `TemplateWidgetBundle.swift` is the extension entry point. It registers all three widgets.
-- `SillWidgets.swift` holds the timeline entry, the provider, the three widgets and the view.
+- `TemplateWidgetBundle.swift` is the extension entry point. It registers all five widgets.
+- `SillWidgets.swift` holds the timeline entry, the provider, the five widgets and the view.
 - `PausedWidgetCard.swift` is the card for a widget whose subscription ended. `App/WidgetPause.swift`, compiled into both targets, decides when to show it.
-- `DesignEntity.swift` holds the App Entity, the size-filtered EntityQuery, and the three configuration intents.
+- `DesignEntity.swift` holds the App Entity, the size-filtered EntityQuery, and the five configuration intents.
 - `WidgetExtension.entitlements` declares the App Group.
 - `PrivacyInfo.xcprivacy` declares nothing: the extension reads App Group files and collects nothing.
 
 `project.yml` wires the `WidgetExtension` target, generates `Widget/Info.generated.plist`, embeds the extension in the app, and links only `SharedStore` and `WidgetCore`.
+
+## Lock Screen
+
+Add Sill in the iPhone Lock Screen editor, then tap the rectangular or circular widget to pick a saved design. Each family checks published JSON, so old index entries work without opening the app. A library without a match shows guidance in the picker. The two stable kinds are `SillRectangularWidget` and `SillCircularWidget`.
+
+Widget detail and the extension both call `WidgetView.lockScreen`. They use current snapshot values and the [same content selection rules](../docs/widget-language.md#lock-screen). The extension uses a clear background, marks the result privacy sensitive, and reuses the existing access, deletion, refresh and deep link paths. Only Home Screen placeholders use saved PNGs.
 
 ## How data arrives
 
@@ -29,8 +35,8 @@ The provider reads the index, loads the chosen design, builds one `WidgetContext
 
 Each family uses `AppIntentConfiguration` with its own `WidgetConfigurationIntent`:
 
-- `SelectSmallDesignIntent`, `SelectMediumDesignIntent`, `SelectLargeDesignIntent`.
-- Each has one `@Parameter` named Design, of its family's entity type (`SmallDesignEntity`, `MediumDesignEntity`, `LargeDesignEntity`), whose `defaultQuery` offers only designs that have a layout for that size. (A shared entity with per-parameter `query:` instances failed on device.)
+- Home Screen uses `SelectSmallDesignIntent`, `SelectMediumDesignIntent` and `SelectLargeDesignIntent`. Lock Screen uses `SelectRectangularDesignIntent` and `SelectCircularDesignIntent`.
+- Each has one `@Parameter` named Design, of its family's entity type, whose `defaultQuery` offers only compatible designs. (A shared entity with per-parameter `query:` instances failed on device.)
 - Each query's `entities(for:)` also resolves tombstones, so a placed widget can tell a deleted design from an unchosen one. `defaultResult()` returns the first suggested design so a fresh widget draws something.
 - One intent per family exists because App Intents resolves an entity parameter through the query attached to that parameter. A shared intent cannot vary its query by widget family.
 - The choice is stored per placed widget.

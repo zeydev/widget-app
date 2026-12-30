@@ -34,6 +34,8 @@ public struct WidgetChatTurn: Identifiable, Codable, Equatable, Sendable {
     public var reply: String?
     /// The address the finished widget reads, so "the first source" can be found again.
     public var source: String?
+    /// Local focus edits stay in the transcript but never steer later generation.
+    var isLockScreenEdit: Bool?
 
     public init(prompt: String) {
         id = UUID()
@@ -190,6 +192,16 @@ public struct WidgetChatState {
         return turn
     }
 
+    @discardableResult
+    public mutating func applyLockScreenEdit(_ prompt: String) -> Bool {
+        guard !isGenerating, let result = design?.lockScreenEdit(prompt),
+              let turn = send(prompt) else { return false }
+        turns[turns.count - 1].isLockScreenEdit = true
+        begin(turn)
+        complete(turn.id, result: result)
+        return true
+    }
+
     public var canUndo: Bool { !earlier.isEmpty && !isGenerating }
 
     /// Whether a message only asks to go back. "Undo the green" is an edit.
@@ -240,7 +252,9 @@ public struct WidgetChatState {
         guard let question, let asked else {
             return ChatRequest(
                 prompt: turn.prompt, answers: [],
-                earlier: turns.filter { $0.id != turn.id && $0.reply != nil }.suffix(10).map { turn in
+                earlier: turns.filter {
+                    $0.id != turn.id && $0.reply != nil && $0.isLockScreenEdit != true
+                }.suffix(10).map { turn in
                     turn.source.map { "\(turn.prompt) (this read \($0))" } ?? turn.prompt
                 }
             )
@@ -302,21 +316,29 @@ public struct WidgetChatState {
         self.design = design
     }
 
-    public mutating func complete(_ turnID: UUID, result: SampleWidgetGeneration.Result) {
+    /// Charge only for changes that actually landed, after restoring local focus
+    /// choices and comparing with the last settled design (never a partial).
+    @discardableResult
+    public mutating func complete(_ turnID: UUID, result: SampleWidgetGeneration.Result) -> Bool {
         // `inFlightTurnID` must still name this turn: `fail` leaves it set,
         // so a success landing after a failure still completes the turn,
         // but once a completion (or stop/removal) has cleared it, a
         // duplicate or late callback is a no-op and cannot overwrite the
         // reply and design or clear a later error.
-        guard turns.last?.id == turnID, inFlightTurnID == turnID else { return }
-        if let settledDesign, settledDesign != result.design {
+        guard let turn = turns.last, turn.id == turnID, inFlightTurnID == turnID else { return false }
+        var finished = result.design
+        if turn.isLockScreenEdit != true, let previous = settledDesign {
+            finished.lockScreen = previous.lockScreen
+        }
+        let changed = settledDesign != finished
+        if changed, let settledDesign {
             earlier.append((settledDesign, selection))
-            let added = WidgetSize.allCases.filter { settledDesign.layouts[$0] == nil && result.design.layouts[$0] != nil }
+            let added = WidgetSize.allCases.filter { settledDesign.layouts[$0] == nil && finished.layouts[$0] != nil }
             if let first = added.first { selection = added.contains(.medium) ? .medium : first }
             changes += 1
         }
-        design = result.design
-        settledDesign = result.design
+        design = finished
+        settledDesign = finished
         question = nil
         asked = nil
         turns[turns.count - 1].reply = result.reply
@@ -324,6 +346,7 @@ public struct WidgetChatState {
         isGenerating = false
         inFlightTurnID = nil
         errorMessage = nil
+        return changed
     }
 
     public mutating func fail(_ message: String) {
@@ -503,20 +526,28 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         guard let design = finalDesign else {
             throw BridgeGenerationError.missingDesign
         }
-        if let existing {
-            let added = WidgetSize.allCases.filter { existing.layouts[$0] == nil && design.layouts[$0] != nil }
-            if !added.isEmpty {
-                return .init(design: design, reply: "I added \(added.map(\.title).joined(separator: " and ")). Open the preview to switch sizes.")
-            }
-            if existing == design, let requested = SampleWidgetGeneration.requestedSizes(chat.prompt),
-               requested.allSatisfy({ existing.layouts[$0] != nil }) {
-                return .init(design: design, reply: "Those sizes are already in the preview.")
-            }
+        if let existing, let reply = Self.sizeReply(existing: existing, design: design, prompt: chat.prompt) {
+            return .init(design: design, reply: reply)
         }
         return SampleWidgetGeneration.Result(
             design: design,
             reply: BuildReply.text(design: design, isEdit: existing != nil, missing: progress.missing, note: progress.note, pictureCredit: credit)
         )
+    }
+
+    /// The reply to a size request, or nil for any other change.
+    static func sizeReply(existing: WidgetDesign, design: WidgetDesign, prompt: String) -> String? {
+        let added = WidgetSize.allCases.filter { existing.layouts[$0] == nil && design.layouts[$0] != nil }
+        if !added.isEmpty {
+            return "I added \(added.map(\.title).joined(separator: " and ")). Open the preview to switch sizes."
+        }
+        // Lock Screen choices never leave the phone, so the design comes back
+        // without them. That alone is not a change.
+        var sent = existing
+        sent.lockScreen = design.lockScreen
+        guard sent == design, let requested = SampleWidgetGeneration.requestedSizes(prompt),
+              requested.allSatisfy({ existing.layouts[$0] != nil }) else { return nil }
+        return "Those sizes are already in the preview."
     }
 
     private func encodeBody(
@@ -537,7 +568,8 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         if let picture = chat.picture {
             object["picture"] = ["colors": picture.colors, "shape": picture.shape] as [String: Any]
         }
-        if let existing {
+        if var existing {
+            existing.lockScreen = nil
             let data = try JSONEncoder().encode(existing)
             object["earlier"] = chat.earlier
             object["current"] = try JSONSerialization.jsonObject(with: data)

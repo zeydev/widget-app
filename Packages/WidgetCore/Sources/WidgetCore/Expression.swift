@@ -1111,6 +1111,15 @@ public struct ExpressionEngine: Sendable {
         timeZone: TimeZone = TimeZone(secondsFromGMT: 0) ?? .current,
         now: Date? = nil
     ) -> String {
+        interpolate(template, context: context, timeZone: timeZone, now: now, requireAllValues: false)
+    }
+
+    /// Compact summaries drop the whole line if a reading is missing, so
+    /// units and punctuation cannot be mistaken for a measurement.
+    func interpolate(
+        _ template: String, context: [String: EvalValue], timeZone: TimeZone,
+        now: Date?, requireAllValues: Bool
+    ) -> String {
         let characters = Array(template)
         var output = ""
         var index = 0
@@ -1148,7 +1157,9 @@ public struct ExpressionEngine: Sendable {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             if !source.isEmpty {
                 let value = evaluate(source, context: context, timeZone: timeZone, now: now)
-                output += value.stringValue
+                let text = value.stringValue
+                if requireAllValues && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "" }
+                output += text
             }
             index = scan + 2
         }

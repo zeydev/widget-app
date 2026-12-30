@@ -52,17 +52,15 @@ final class SillCloudSync {
 
     /// Nil when this build has no iCloud, or iOS cannot name this device yet.
     init?(library: WidgetLibrary) {
+        let accounts = try? library.store.folderAccounts()
+        // Before anything reads the store, and even with sync off, so the first
+        // screen shows the library that was last in use.
+        if let accounts { try? library.store.setOwner(Self.owner(accounts)) }
         guard Bundle.main.object(forInfoDictionaryKey: "SillCloudSync") as? Bool == true,
               let device = UIDevice.current.identifierForVendor?.uuidString.lowercased() else { return nil }
         self.library = library
         self.device = device
-        accounts = try? library.store.folderAccounts()
-        // Before anything reads the store, so the first screen is the right library.
-        guard let accounts else {
-            status = .failed
-            return
-        }
-        try? library.store.setOwner(Self.owner(accounts))
+        self.accounts = accounts
         if let token = Self.token { _ = try? signIn(token, marks: nil) }
     }
 
@@ -146,12 +144,12 @@ final class SillCloudSync {
         let container = await Task.detached { FileManager.default.url(forUbiquityContainerIdentifier: nil) }.value
         let files = container.map { FolderFiles.iCloud(container: $0) }
         do {
-            let marks = try await Task.detached { try files?.marks() }.value
+            let found = try await Task.detached { try files?.marks() }.value
             guard token.isCurrent else { throw CancellationError() }
             // Decides whose library this is before anything is read or sent.
-            guard try signIn(token, marks: marks), let files, let marks,
+            guard try signIn(token, marks: found), let files, let marks = found,
                   let accounts, let mark = accounts.activeMark else {
-                status = accounts == nil ? .failed : .off
+                status = .off
                 return
             }
             flushChats()
@@ -222,24 +220,25 @@ final class SillCloudSync {
     /// Shows the library of whoever is signed in. False or an error means it is
     /// not certain whose folder this is, so nothing may be synced.
     private func signIn(_ token: Token, marks: Set<String>?) throws -> Bool {
-        guard var next = accounts else { return false }
+        var next = try accounts ?? library.store.folderAccounts()
         // An unreadable archive matches nobody. The mark then proves the account.
         let data = (try? NSKeyedArchiver.archivedData(withRootObject: token.value, requiringSecureCoding: false)) ?? Data()
         guard next.signIn(
             token: data, device: device, marks: marks,
             isSame: { Self.unarchive($0)?.isEqual(token.value) == true }
         ) else { return false }
-        guard next != accounts else { return true }
-        // Saved before it is used, so a part never reaches a folder it was not
-        // bound to on disk.
-        try library.store.saveFolderAccounts(next)
-        let changes = next.activeOwner != library.store.ownerId
+        // On disk first, so a part never reaches a folder it was not bound to.
+        if next != accounts { try library.store.saveFolderAccounts(next) }
         accounts = next
-        guard changes else { return true }
-        closeChats()
+        guard next.activeOwner != library.store.ownerId else { return true }
+        // Before `start` nothing is on screen yet, and the app publishes itself.
+        let isRunning = query != nil
+        if isRunning { closeChats() }
         try library.store.setOwner(Self.owner(next))
-        library.publish()
-        NotificationCenter.default.post(name: .sillChatDraftsDidChange, object: nil)
+        if isRunning {
+            library.publish()
+            NotificationCenter.default.post(name: .sillChatDraftsDidChange, object: nil)
+        }
         return true
     }
 

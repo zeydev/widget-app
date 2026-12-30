@@ -851,6 +851,9 @@ struct SillChatScreen: View {
                 attachmentChip(attachment.name)
                     .transition(.opacity)
             }
+            if let problem = session.photoProblem {
+                allowanceNotice(problem, blocked: true)
+            }
             if let blocked = session.allowanceBlockMessage {
                 allowanceNotice(blocked, blocked: true)
             } else if let warning = session.allowanceWarningText {

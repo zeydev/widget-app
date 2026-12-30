@@ -54,6 +54,7 @@ import XCTest
 ///   `UserDefaults` keys in `TemplateApp` so gate flows start fresh.
 /// - `-sill-ui-fail-once` makes the first generation fail; Retry succeeds.
 /// - `-sill-ui-slow-generation` holds the loading state for about 3 seconds.
+/// - `-sill-ui-fail-load` makes the library unreadable until Try again.
 /// - `-sill-ui-onboarding` shows first-run onboarding instead of the library
 ///   for that launch. Other UI tests keep landing straight on the library.
 enum SillID {
@@ -71,12 +72,14 @@ enum SillID {
     static let openPreview = "open-preview"
     static let resumeDraft = "resume-draft"
     static let saveWidget = "save-widget"
+    static let saveChatWidget = "save-chat-widget"
     static let addToHomeScreen = "add-to-home-screen"
     static let finishGuide = "finish-guide"
     static let editWidget = "edit-widget"
     static let deleteWidget = "delete-widget"
     static let confirmDeleteWidget = "confirm-delete-widget"
     static let retryGeneration = "retry-generation"
+    static let retryLibrary = "retry-library"
     static let dismissSaved = "dismiss-saved"
     static let savedWidget = "saved-widget"
     static let generationLoading = "generation-loading"

@@ -483,7 +483,6 @@ struct SillWidgetDetail: View {
                 .onReceive(NotificationCenter.default.publisher(for: .sillWidgetStateDidChange)) { note in
                     guard note.object as? String == widget.id else { return }
                     widgetState = WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
-                    WidgetBridge.reload()
                 }
         } else {
             VStack(alignment: .leading, spacing: 8) {

@@ -5,6 +5,7 @@
 
 import { onlyAdds } from "./invented.ts";
 import { basicFonts } from "../lang/fonts.ts";
+import { extractInterpolations, parseExpr } from "../lang/expr.ts";
 import { blankLogos, drawLogos, foldLogos } from "./logo.ts";
 import type { Issue } from "../lang/checker.ts";
 import { moments } from "../lang/states.ts";
@@ -277,6 +278,103 @@ export type GenerateResult = {
 };
 
 const SIZE_ORDER: Size[] = ["small", "medium", "large"];
+
+/** Only layout requests expand the canvas set. "Add a small icon" and
+ * "make the text large" remain ordinary edits. */
+export function sizeEdit(input: { mode: Mode; prompt: string; current?: unknown }) {
+  const current = input.current;
+  if (input.mode !== "edit" || !isObject(current) || !isObject(current.layouts)) return;
+  const original = current.layouts;
+  // Match a request for layouts, not every size adjective in a sentence.
+  const text = input.prompt.toLowerCase().replace(/[’']/g, "").replace(/[-\s]+/g, " ").trim();
+  if (/\b(lock ?screen|inline|control widgets?|dont|never|remove|delete)\b/.test(text)) return;
+  const positive = text.split(/\b(?:not|without|but keep|while keeping|and keep|keeping)\b/)[0];
+  if (/\b(?:large|small) (?:rectangle|rectangular|wide)\b/.test(positive)) return;
+  const layout = /\b(?:widget|layout|version|variant|another one)\b/.test(positive);
+  const request = (layout ? positive.replace(/\b(rectangle|rectangular|square) shape\b/g, "$1") : positive)
+    .replace(/[,.!? ]+$/, "").replace(/(?: (?:please|too|as well|also))+$/, "")
+    .replace(/ of (?:it|(?:this|that|the same)(?: widget)?)$/, "")
+    .replace(/\b(large|small) square\b/g, "$1")
+    .replace(/\b(?:wide|rectangular|rectangle)\b/g, "medium").replace(/\bsquare\b/g, "small");
+  const target = request
+    .replace(/^(?:(?:ok(?:ay)?,?|also|please|can (?:i|you|we)|could (?:i|you|we)|would you|i(?:d)? (?:like|want|need)) +)+/, "")
+    .replace(/^(?:add|make|create|generate|give|build|support|include|do|get|have|show|also)\b */, "")
+    .replace(/^(?:(?:me|also|it|this|that is|that|widget|available|another|one|thats|in|for|as|a|an|the|same|both|version|layout|size) +)+/, "");
+  const all = /^(?:all|every|remaining|missing|other)(?: (?:the|three|3|missing|remaining|home screen))* sizes?$|^all (?:three|3)$/.test(target);
+  const wanted: string[] = target.match(/\b(?:small|medium|large)\b/g) ?? [];
+  if (!all && (!wanted.length || !/^(?:small|medium|large)\b/.test(target) ||
+      target.replace(/\b(?:small|medium|large|and|or|a|one|versions?|variants?|layouts?|sizes?|widgets?|too|also|as well|please|format|option|home screen)\b|[ ,&/]/g, ""))) return;
+  const added = SIZE_ORDER.filter(size => !(size in original) && (all || wanted.includes(size)));
+  const sizes = SIZE_ORDER.filter(size => size in original || added.includes(size));
+  return { current, original, added, sizes };
+}
+
+/** What a new canvas is for: more room answers more, less room keeps the answer. */
+export function sizeInstruction(edit: NonNullable<ReturnType<typeof sizeEdit>>): string {
+  const had = SIZE_ORDER.filter((size) => size in edit.original).map((size) => SIZE_ORDER.indexOf(size));
+  const bigger = edit.added.filter((size) => SIZE_ORDER.indexOf(size) > Math.max(...had));
+  const smaller = edit.added.filter((size) => SIZE_ORDER.indexOf(size) < Math.min(...had));
+  return [
+    `Add only these new Home Screen layouts: ${edit.added.join(", ")}. Same widget, same visual style: reuse the exact palette, live expressions, image references, button actions and state keys. Existing layouts and shared fields are read-only.`,
+    "Compose each new layout for its own canvas, never an enlarged or shrunk copy of another one.",
+    bigger.length ? `${bigger.join(" and ")} has more room than the widget had, so it says more, not only bigger. Add one or two things this person would want next, from what the design already reads: the rows, days or hours the smaller layout left out, a chart of a list it has, or a figure worked out from its values (how many are left, the percent done, the date it ends). Write it as an expression in the layout. Label every chart mark with the day, hour or name that comes with its value. A plain list of numbers that nothing in the design names stays out: never guess what it measures. For more weather, use the live forecast hours or days, which carry their own times; item.hour is ready-made text, so print it as it is, without dateFormat. Never invent a number, name or time, and never add a line about the data itself, such as how many readings there are. Keep every line the smaller layout shows. Then check the height: lines of text alone leave an empty band. Let the picture of the data (its progress marks, ring, chart or rows) become a large shape that fills the middle, such as tall marks in two rows instead of one thin bar.` : "",
+    smaller.length ? `${smaller.join(" and ")} has less room, so keep the hero and every button, and drop the supporting lines first.` : "",
+  ].filter(Boolean).join(" ");
+}
+
+/** Only real expression identifiers count. Neither a label like "Trip
+ * countdown." nor a quoted literal inside an expression reads a binding. */
+function layoutFeatures(root: unknown) {
+  const actions = new Set<string>();
+  const sources = new Set<string>();
+  function identifiers(tree: unknown) {
+    if (Array.isArray(tree)) tree.forEach(identifiers);
+    if (!isObject(tree)) return;
+    if (tree.kind === "ident" && typeof tree.name === "string") sources.add(tree.name);
+    else Object.values(tree).forEach(identifiers);
+  }
+  function read(value: unknown) {
+    if (typeof value !== "string") return;
+    try { identifiers(parseExpr(value.trim())); } catch { /* Syntax errors belong to the checker. */ }
+  }
+  function walk(node: unknown) {
+    if (!isObject(node)) return;
+    if (node.type === "button") actions.add(JSON.stringify([node.action, node.stateKey, node.amount ?? 1, node.value]));
+    const template = node.type === "text" ? node.value : node.type === "symbol" ? node.name : node.label;
+    if (typeof template === "string") extractInterpolations(template).forEach(part => read(part.expr));
+    for (const field of ["if", "rotation", "items", "values", "highlightIndex", "progress"]) read(node[field]);
+    if (isObject(node.marker)) read(node.marker.at);
+    if (Array.isArray(node.children)) node.children.forEach(walk);
+    walk(node.child);
+  }
+  walk(root);
+  return { actions, sources };
+}
+
+/** The checker permits a static layout alongside an interactive one.
+ * Keep the controls and live sources shared by every original layout. */
+function missingFeatures(edit: NonNullable<ReturnType<typeof sizeEdit>>, design: unknown): Issue[] {
+  if (!isObject(design) || !isObject(design.layouts)) return [];
+  const layouts = design.layouts;
+  const originals = Object.values(edit.original).map(layoutFeatures);
+  const shared = [...(originals[0]?.actions ?? [])].filter(action => originals.every(layout => layout.actions.has(action)));
+  const bindings = isObject(edit.current.bindings) ? Object.keys(edit.current.bindings) : [];
+  const sources = bindings.filter(key => originals.every(layout => layout.sources.has(key)));
+  return edit.added.flatMap(size => {
+    const layout = layoutFeatures(layouts[size]);
+    const issues = shared.filter(action => !layout.actions.has(action)).map(action => ({
+      path: "layouts." + size, code: "missing-action",
+      message: "Keep the original button [action, stateKey, amount, value]: " + action,
+    }));
+    for (const key of sources) {
+      if (!layout.sources.has(key)) issues.push({
+        path: "layouts." + size, code: "missing-source",
+        message: "Keep reading the original live values from " + key + ".",
+      });
+    }
+    return issues;
+  });
+}
 
 function isObject(value: unknown): value is { [key: string]: unknown } {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -662,8 +760,9 @@ export function sizeIssues(design: unknown, sizes: Size[]): Issue[] {
   return issues;
 }
 
-function withSizeIssues(result: ValidationResult, sizes: Size[], design: unknown): ValidationResult {
+function withSizeIssues(result: ValidationResult, sizes: Size[], design: unknown, edit?: ReturnType<typeof sizeEdit>): ValidationResult {
   const extra = sizeIssues(design, sizes);
+  if (edit && result.ok && !extra.length) extra.push(...missingFeatures(edit, design));
   if (extra.length === 0) return result;
   const errors = [...result.errors, ...extra];
   const known = new Set(result.findings.map((finding) => `${finding.code}|${finding.path}|${finding.message}`));
@@ -818,7 +917,16 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   const emit = (event: GenerateEvent): void => {
     options.onEvent?.(event);
   };
-  const sizes = normalizeSizes(options.sizes);
+  const edit = sizeEdit(options);
+  if (edit && !edit.added.length) {
+    emit({ type: "done", design: edit.current, attempts: 0, ok: true });
+    return { design: edit.current, attempts: 0, ok: true };
+  }
+  const sizes = edit?.sizes ?? normalizeSizes(options.sizes);
+  if (edit) {
+    const instruction = sizeInstruction(edit);
+    options = { ...options, context: [options.context, instruction].filter(Boolean).join("\n\n") };
+  }
   const now = options.now ?? new Date();
 
   let request: BuiltRequest;
@@ -842,9 +950,18 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let checked: ValidationResult | undefined;
   // A photo or bigger text does not make it another widget, so it keeps its name.
   const oldName = options.mode === "edit" && onlyAdds(options.prompt) && /\b(photo|picture|bigger|larger)/i.test(options.prompt) ? (options.current as { name?: unknown } | undefined)?.name : undefined;
-  const known = <T>(design: T): T => {
-    const named = keepRefs(typeof oldName === "string" && isObject(design) ? { ...design, name: oldName } as T : design, options.current);
-    return options.fonts ? named : basicFonts(named);
+  const known = (design: unknown): unknown => {
+    const named = keepRefs(typeof oldName === "string" && isObject(design) ? { ...design, name: oldName } : design, options.current);
+    const candidate = options.fonts ? named : basicFonts(named);
+    if (!edit || candidate === undefined) return candidate;
+    // Apply the same boundary to streaming previews, repairs and vision revisions.
+    const layouts = { ...edit.original };
+    if (isObject(candidate) && isObject(candidate.layouts)) {
+      for (const size of edit.added) {
+        if (size in candidate.layouts) layouts[size] = candidate.layouts[size];
+      }
+    }
+    return { ...edit.current, layouts };
   };
   let lastText = "";
   let checkerRepairs = 0;
@@ -962,7 +1079,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       }
 
       design = parsed;
-      checked = withSizeIssues(validate(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed);
+      checked = withSizeIssues(validate(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed, edit);
       const warningFindings = checked.findings.filter((finding) => finding.severity === "warning");
       const fitIssues = [
         ...warningFindings.filter((finding) => finding.action === "repair" && isFitCode(finding.code)),

@@ -18,8 +18,16 @@ import WidgetCore
 final class SillChatSession {
     let draftID = UUID()
     let widgetID: String?
-    let size: WidgetSize
-    private let sizes: [WidgetSize]
+    private let initialSize: WidgetSize
+    private let initialSizes: [WidgetSize]
+    var size: WidgetSize {
+        get { state.previewSize(initial: initialSize) }
+        set { state.selectPreviewSize(newValue) }
+    }
+    private var sizes: [WidgetSize] {
+        let settled = state.settledSizes
+        return settled.isEmpty ? initialSizes : settled
+    }
     private let testOptions: SillUITestOptions
     private let generator: any WidgetGenerating
     private let asyncGenerator: (any AsyncWidgetGenerating)?
@@ -119,8 +127,8 @@ final class SillChatSession {
         allowance: BuildAllowanceController? = nil
     ) {
         widgetID = nil
-        size = choice.initialSize
-        sizes = choice.sizes
+        initialSize = choice.initialSize
+        initialSizes = choice.sizes
         state = WidgetChatState()
         self.prompt = prompt ?? ""
         self.testOptions = testOptions
@@ -141,8 +149,8 @@ final class SillChatSession {
     ) {
         widgetID = widget.id
         state = WidgetChatState(original: design, turns: widget.chat ?? [])
-        self.size = size
-        sizes = WidgetSize.allCases.filter { design.layout(for: $0) != nil }
+        initialSize = size
+        initialSizes = [size]
         prompt = ""
         self.testOptions = testOptions
         shouldFailOnce = testOptions.failOnce

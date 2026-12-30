@@ -83,3 +83,8 @@ test("prompt sources contain no em or en dashes", () => {
     assert.equal(text.includes("\u2013"), false, `${file.pathname} contains an en dash.`);
   }
 });
+
+test("the language guide says plural returns only the word", () => {
+  // A finished widget once read "glasses to go" with no number.
+  assert.match(LANGUAGE_MD, /plural\(n, singular, plural\)` \| Returns the word only\. Print `n` too/);
+});

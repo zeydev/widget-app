@@ -136,7 +136,8 @@ public struct WidgetChatState {
     /// stopped build goes back to it, so a half-built one is never kept.
     private var settledDesign: WidgetDesign?
     /// Finished designs before the current one, newest last.
-    private var earlier: [WidgetDesign] = []
+    private var earlier: [(design: WidgetDesign, selection: WidgetSize?)] = []
+    private var selection: WidgetSize?
     public let original: WidgetDesign?
     /// Finished changes to a design that was already there. An undo does not
     /// give one back, and a build that failed or was stopped does not count.
@@ -154,6 +155,22 @@ public struct WidgetChatState {
     }
 
     public var hasChanges: Bool { design != nil && design != original }
+    /// A partial must never change the next request or the selected canvas.
+    public var settledSizes: [WidgetSize] {
+        WidgetSize.allCases.filter { settledDesign?.layout(for: $0) != nil }
+    }
+
+    public func previewSize(initial: WidgetSize) -> WidgetSize {
+        let sizes = settledSizes
+        guard !sizes.isEmpty else { return initial }
+        if let selection, sizes.contains(selection) { return selection }
+        return sizes.contains(initial) ? initial : sizes[0]
+    }
+
+    public mutating func selectPreviewSize(_ size: WidgetSize) {
+        if settledSizes.contains(size) { selection = size }
+    }
+
     public var canSave: Bool { hasChanges && !isGenerating && errorMessage == nil }
     /// Leaving the chat now would lose something, so it has to stay reachable.
     public var isUnfinished: Bool {
@@ -193,7 +210,9 @@ public struct WidgetChatState {
         guard canUndo, Self.isUndo(prompt), var turn = send(prompt) else { return false }
         turn.reply = "Done. This is the version before your last change."
         turns[turns.count - 1] = turn
-        design = earlier.removeLast()
+        let previous = earlier.removeLast()
+        design = previous.design
+        selection = previous.selection
         settledDesign = design
         errorMessage = nil
         question = nil
@@ -290,9 +309,11 @@ public struct WidgetChatState {
         // duplicate or late callback is a no-op and cannot overwrite the
         // reply and design or clear a later error.
         guard turns.last?.id == turnID, inFlightTurnID == turnID else { return }
-        if let settledDesign {
-            earlier.append(settledDesign)
-            if settledDesign != result.design { changes += 1 }
+        if let settledDesign, settledDesign != result.design {
+            earlier.append((settledDesign, selection))
+            let added = WidgetSize.allCases.filter { settledDesign.layouts[$0] == nil && result.design.layouts[$0] != nil }
+            if let first = added.first { selection = added.contains(.medium) ? .medium : first }
+            changes += 1
         }
         design = result.design
         settledDesign = result.design
@@ -482,6 +503,16 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         guard let design = finalDesign else {
             throw BridgeGenerationError.missingDesign
         }
+        if let existing {
+            let added = WidgetSize.allCases.filter { existing.layouts[$0] == nil && design.layouts[$0] != nil }
+            if !added.isEmpty {
+                return .init(design: design, reply: "I added \(added.map(\.title).joined(separator: " and ")). Open the preview to switch sizes.")
+            }
+            if existing == design, let requested = SampleWidgetGeneration.requestedSizes(chat.prompt),
+               requested.allSatisfy({ existing.layouts[$0] != nil }) {
+                return .init(design: design, reply: "Those sizes are already in the preview.")
+            }
+        }
         return SampleWidgetGeneration.Result(
             design: design,
             reply: BuildReply.text(design: design, isEdit: existing != nil, missing: progress.missing, note: progress.note, pictureCredit: credit)
@@ -603,6 +634,22 @@ public struct SampleGenerationService: WidgetGenerating {
         now: Date, calendar: Calendar
     ) -> SampleWidgetGeneration.Result? {
         if let existing {
+            if let requested = SampleWidgetGeneration.requestedSizes(prompt) {
+                let missing = requested.filter { existing.layout(for: $0) == nil }
+                guard !missing.isEmpty else {
+                    return .init(design: existing, reply: "Those sizes are already in the preview.")
+                }
+                // Only borrow a bundled layout when its sibling layouts match.
+                for kind in SampleWidgetGeneration.SampleKind.allCases {
+                    guard let sample = sampleProvider(kind),
+                          existing.layouts.allSatisfy({ sample.layouts[$0.key] == $0.value }),
+                          missing.allSatisfy({ sample.layouts[$0] != nil }) else { continue }
+                    var design = existing
+                    for size in missing { design.layouts[size] = sample.layouts[size] }
+                    return .init(design: design, reply: "I added \(missing.map(\.title).joined(separator: " and ")). Open the preview to switch sizes.")
+                }
+                return .init(design: existing, reply: "This widget needs the live generator to add a size.")
+            }
             return SampleWidgetGeneration.refine(existing, prompt: prompt)
         }
         guard let sample = sampleProvider(SampleWidgetGeneration.sampleKind(for: prompt)) else {

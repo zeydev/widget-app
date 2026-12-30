@@ -54,10 +54,6 @@ struct SillChatScreen: View {
     // until real image input lands. There is no mic button: dictation
     // comes from the native iOS keyboard.
     @State private var showAttachMenu = false
-    @State private var attachmentName: String?
-    @State private var attachmentAssetID: String?
-    @State private var attachmentJPEG: Data?
-    @State private var attachmentThumbnail: UIImage?
     @State private var showPhotoPicker = false
     @State private var photoItem: PhotosPickerItem?
     @State private var photoLoadTask: Task<Void, Never>?
@@ -134,7 +130,7 @@ struct SillChatScreen: View {
     }
 
     private var canSend: Bool {
-        (!trimmedPrompt.isEmpty || attachmentName != nil) && !session.isGenerating
+        (!trimmedPrompt.isEmpty || session.attachment != nil) && !session.isGenerating
     }
 
     private var placeholderText: String {
@@ -224,11 +220,7 @@ struct SillChatScreen: View {
                     PhotoEncoding.downsampledJPEG(from: data)
                 }.value
                 guard generation == photoLoadGeneration, !Task.isCancelled else { return }
-                if let jpeg {
-                    applyAdoption(jpeg: jpeg, id: UUID().uuidString.lowercased(), name: "Photo")
-                } else {
-                    applyUnadopted(name: "Photo")
-                }
+                session.attach(name: "Photo", jpeg: jpeg)
             }
         }
         .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.data, .image]) { result in
@@ -855,8 +847,8 @@ struct SillChatScreen: View {
                 suggestionsRow
                     .transition(.opacity)
             }
-            if let attachmentName {
-                attachmentChip(attachmentName)
+            if let attachment = session.attachment {
+                attachmentChip(attachment.name)
                     .transition(.opacity)
             }
             if let blocked = session.allowanceBlockMessage {
@@ -876,7 +868,7 @@ struct SillChatScreen: View {
         )
         .animation(
             Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
-            value: attachmentName != nil
+            value: session.attachment != nil
         )
         .animation(
             Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
@@ -913,71 +905,29 @@ struct SillChatScreen: View {
             let jpeg = await Task.detached(priority: .userInitiated) { downsample() }.value
             guard generation == photoLoadGeneration, !Task.isCancelled else { return }
             photoLoadTask = nil
-            if let jpeg {
-                applyAdoption(jpeg: jpeg, id: UUID().uuidString.lowercased(), name: name)
-            } else {
-                applyUnadopted(name: name)
-            }
+            session.attach(name: name, jpeg: jpeg)
         }
     }
 
-    /// Stages a downsampled photo as the chip. No file is written here:
-    /// removing the chip or picking a different photo before send never
-    /// writes anything, so there is nothing to clean up. The file write
-    /// happens at send time (see `trailingButton`), and the JPEG bytes
-    /// plus id wait in state until then. The chip thumbnail is decoded
-    /// once here and stored, so rendering the chip never re-decodes.
-    private func applyAdoption(jpeg: Data, id: String, name: String) {
-        attachmentName = name
-        attachmentAssetID = id
-        attachmentJPEG = jpeg
-        attachmentThumbnail = thumbnailImage(fromJPEG: jpeg)
-    }
-
-    /// Fallback chip for bytes that could not be downsampled: the name
-    /// still shows and the send still prompts from it, but no photo is
-    /// featured. This is the text-only path, unchanged.
-    private func applyUnadopted(name: String) {
-        attachmentName = name
-        attachmentAssetID = nil
-        attachmentJPEG = nil
-        attachmentThumbnail = nil
-    }
-
-    /// One bounded decode for the chip thumbnail, shrunk to at most 112px
-    /// so the chip never holds a full-size decoded bitmap.
-    private func thumbnailImage(fromJPEG jpeg: Data) -> UIImage? {
-        guard let image = UIImage(data: jpeg) else { return nil }
-        let maxSide: CGFloat = 112
-        let longest = max(image.size.width, image.size.height)
-        guard longest > maxSide else { return image }
-        let scale = maxSide / longest
-        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        let renderer = UIGraphicsImageRenderer(size: size)
-        return renderer.image { _ in
-            image.draw(in: CGRect(origin: .zero, size: size))
-        }
-    }
-
-    /// Removes the chip and cancels any photo load still in flight, so it
-    /// cannot bring the chip back when it finishes. Bumping the generation
-    /// also makes the load's completion check fail even if the underlying
-    /// transfer ignores cancellation.
-    private func removeAttachment() {
+    /// Stops a photo load still in flight, so it cannot bring a chip back when
+    /// it finishes. Bumping the generation also makes the load's completion
+    /// check fail even if the underlying transfer ignores cancellation.
+    private func cancelPhotoLoad() {
         photoLoadGeneration += 1
         photoLoadTask?.cancel()
         photoLoadTask = nil
         photoItem = nil
-        attachmentName = nil
-        attachmentAssetID = nil
-        attachmentJPEG = nil
-        attachmentThumbnail = nil
+    }
+
+    private func removeAttachment() {
+        cancelPhotoLoad()
+        session.removeAttachment()
     }
 
     private func attachmentChip(_ name: String) -> some View {
         HStack(spacing: 8) {
-            if let attachmentThumbnail {
-                Image(uiImage: attachmentThumbnail)
+            if let thumbnail = session.attachmentThumbnail {
+                Image(uiImage: thumbnail)
                     .resizable()
                     .scaledToFill()
                     .frame(width: 28, height: 28)
@@ -1184,7 +1134,7 @@ struct SillChatScreen: View {
             }
             .buttonStyle(PressButtonStyle())
             .accessibilityLabel("Stop generating")
-        } else if trimmedPrompt.isEmpty && attachmentName == nil {
+        } else if trimmedPrompt.isEmpty && session.attachment == nil {
             // Typing only. No mic button: dictation comes from the native
             // iOS keyboard when it is up. The clear slot keeps the field
             // trailing padding stable.
@@ -1196,32 +1146,9 @@ struct SillChatScreen: View {
             Button {
                 composerFocused = false
                 showAttachMenu = false
-                if trimmedPrompt.isEmpty, let attachmentName {
-                    session.prompt = "Make a widget from \(attachmentName)"
-                }
-                // Write-at-send: adopting a photo only staged its bytes
-                // in memory, so removing the chip or re-picking before
-                // send never wrote a file. Write now, and feature the
-                // photo only when the write succeeds; on failure the
-                // retained featured id is left untouched and the send
-                // proceeds without featuring a photo that was never
-                // stored. A file written here whose generation is then
-                // stopped is swept as an orphan at next publish.
-                if let attachmentAssetID, let attachmentJPEG,
-                   let assetStore = AssetStore(appGroup: Bundle.main.appGroupID) {
-                    do {
-                        try assetStore.writeAsset(id: attachmentAssetID, jpeg: attachmentJPEG)
-                        session.featuredAssetID = attachmentAssetID
-                        session.attachedThumbnail = attachmentThumbnail
-                    } catch {
-                        // Text-only send: nothing was stored, nothing is featured.
-                    }
-                }
-                if attachmentName != nil { session.attachedUnreadable = attachmentAssetID == nil }
-                // Sending consumes the chip; cancel any load still in
-                // flight so it cannot bring the chip back afterwards.
-                removeAttachment()
-                session.send()
+                // Sending consumes the chip.
+                cancelPhotoLoad()
+                session.sendComposer()
             } label: {
                 Image(systemName: "arrow.up")
                     .font(.system(size: 17, weight: .bold))

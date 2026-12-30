@@ -16,8 +16,19 @@ import WidgetCore
 @MainActor
 @Observable
 final class SillChatSession {
-    let draftID = UUID()
+    /// The same for the life of the chat, also after a relaunch. A new widget
+    /// is saved under it.
+    let draftID: String
     let widgetID: String?
+    /// How many turns the saved widget had before this chat.
+    private let savedTurns: Int
+    /// An offered sentence that was filled in for the person. Leaving it
+    /// untouched is not work to keep.
+    @ObservationIgnored private var starter: String?
+    /// Writes this chat to disk. Nil in onboarding, which keeps its own draft.
+    @ObservationIgnored var autosave: SillDraftAutosave?
+    /// Came back after Sill was closed and was not opened since.
+    private(set) var isRecovered = false
     private let initialSize: WidgetSize
     private let initialSizes: [WidgetSize]
     var size: WidgetSize {
@@ -51,9 +62,16 @@ final class SillChatSession {
     /// The same picture for the review renders. A photo the user attached never goes there.
     @MainActor private static var webPicture: UIImage?
     /// Small copy of the attached photo, for the sent message.
-    @ObservationIgnored var attachedThumbnail: UIImage?
+    @ObservationIgnored private var attachedThumbnail: UIImage?
     /// What was attached to which message.
     private(set) var pictures: [UUID: UIImage] = [:]
+    /// The stored photo behind each of `pictures`.
+    @ObservationIgnored private var pictureAssets: [String: String] = [:]
+    /// Picked in the composer and not sent yet.
+    private(set) var attachment: ChatDraft.Attachment?
+    private(set) var attachmentThumbnail: UIImage?
+    /// The picked photo until it is sent, in case its file could not be written yet.
+    @ObservationIgnored private var attachmentJPEG: Data?
     @ObservationIgnored private var liveBindings: Bindings?
     @ObservationIgnored private var liveTask: Task<Void, Never>?
     /// Live values the server sent along for the review pictures. The design's
@@ -96,15 +114,43 @@ final class SillChatSession {
     /// Set once the design is in the library.
     @ObservationIgnored var isSaved = false
     /// True while leaving would lose work. The library then keeps this chat.
-    var isUnfinished: Bool { !isSaved && state.isUnfinished }
+    var isUnfinished: Bool {
+        !isSaved && (state.isUnfinished || state.turns.count > savedTurns || hasUnsent)
+    }
+    /// Typed or attached, but not sent.
+    var hasUnsent: Bool {
+        attachment != nil
+            || (!prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && prompt != starter)
+    }
+    /// What to keep of this chat for later. Nil when there is nothing to lose.
+    var unfinishedDraft: ChatDraft? {
+        guard isUnfinished else { return nil }
+        // Afterwards the photo is part of the design or was only borrowed from.
+        let belongsToTurn = state.inFlightTurnID != nil || state.question != nil
+        var turnPhoto: ChatDraft.Attachment?
+        if belongsToTurn, featuredAssetID != nil || attachedUnreadable {
+            turnPhoto = .init(name: "Photo", assetID: featuredAssetID)
+        }
+        let shown = Set(state.turns.map(\.id.uuidString))
+        return ChatDraft(
+            id: draftID, widgetID: widgetID, updatedAt: .now, size: initialSize, sizes: initialSizes,
+            savedTurns: savedTurns, prompt: prompt, attachment: attachment, turnPhoto: turnPhoto,
+            pictures: pictureAssets.filter { shown.contains($0.key) },
+            reservation: pendingReservation.map { .init(id: $0.reservation.id, createdAt: $0.reservation.createdAt) },
+            chat: state.snapshot
+        )
+    }
     /// A finished new widget whose values are in. Once its chat is closed the
-    /// library saves it without asking. Edits to a saved one still ask.
+    /// library saves it without asking. Edits to a saved one still ask, and so
+    /// does a chat that has something unsent or was not seen since a relaunch.
     var isReadyToKeep: Bool {
-        !isSaved && !isEditing && canSave && state.question == nil && !isLoadingLive
+        !isSaved && !isEditing && !isRecovered && !hasUnsent && canSave && state.question == nil && !isLoadingLive
     }
     /// Photos only this chat uses. The asset sweep must leave them alone.
     var assetIDs: Set<String> {
-        (design?.referencedAssetIDs ?? []).union([featuredAssetID, webPictureID].compactMap { $0 })
+        (design?.referencedAssetIDs ?? [])
+            .union([featuredAssetID, webPictureID, attachment?.assetID].compactMap { $0 })
+            .union(pictureAssets.values)
     }
     var allowanceWarningText: String? {
         guard let status = allowanceStatus, status.shouldWarn, !status.isAtLimit else {
@@ -125,7 +171,10 @@ final class SillChatSession {
         billing: BillingService? = nil,
         allowance: BuildAllowanceController? = nil
     ) {
+        draftID = UUID().uuidString.lowercased()
         widgetID = nil
+        savedTurns = 0
+        starter = prompt
         initialSize = choice.initialSize
         initialSizes = choice.sizes
         state = WidgetChatState()
@@ -146,7 +195,9 @@ final class SillChatSession {
         billing: BillingService? = nil,
         allowance: BuildAllowanceController? = nil
     ) {
+        draftID = UUID().uuidString.lowercased()
         widgetID = widget.id
+        savedTurns = widget.chat?.count ?? 0
         state = WidgetChatState(original: design, turns: widget.chat ?? [])
         initialSize = size
         initialSizes = [size]
@@ -157,6 +208,55 @@ final class SillChatSession {
         self.asyncGenerator = asyncGenerator ?? Self.liveGenerator(testOptions: testOptions)
         self.billing = billing
         self.allowance = allowance
+    }
+
+    /// Continues a chat that was left open when Sill was closed. It sends
+    /// nothing. A build that was running shows up as stopped, with Try again.
+    init(
+        recovering draft: ChatDraft, testOptions: SillUITestOptions,
+        billing: BillingService?, allowance: BuildAllowanceController?
+    ) {
+        draftID = draft.id
+        widgetID = draft.widgetID
+        savedTurns = draft.savedTurns
+        initialSize = draft.size
+        initialSizes = draft.sizes
+        state = WidgetChatState(restoring: draft.chat)
+        prompt = draft.prompt
+        self.testOptions = testOptions
+        shouldFailOnce = false
+        generator = Self.sampleGenerator()
+        asyncGenerator = Self.liveGenerator(testOptions: testOptions)
+        self.billing = billing
+        self.allowance = allowance
+
+        isRecovered = true
+        // Photo ids stay even when a file is missing now. It is looked up again
+        // when it is needed.
+        attachment = draft.attachment
+        attachmentThumbnail = Self.storedThumbnail(draft.attachment?.assetID)
+        featuredAssetID = draft.turnPhoto?.assetID
+        attachedUnreadable = draft.turnPhoto.map { $0.assetID == nil } ?? false
+        pictureAssets = draft.pictures
+        for (turn, asset) in draft.pictures {
+            guard let turnID = UUID(uuidString: turn) else { continue }
+            pictures[turnID] = Self.storedThumbnail(asset)
+        }
+        // The build that was running never arrived, so it is not used up.
+        // Giving the same one back twice, or after it was counted, does nothing.
+        if let held = draft.reservation {
+            refundOrphan(BuildAllowanceReservation(id: held.id, createdAt: held.createdAt))
+        }
+        reloadLive()
+    }
+
+    /// The person looks at this chat again.
+    func reopen() { isRecovered = false }
+
+    /// The library has it now. Nothing may write the draft again.
+    func markSaved() {
+        isSaved = true
+        autosave?.close()
     }
 
     /// Picks an unpaid first widget up again after Sill was closed.
@@ -258,6 +358,89 @@ final class SillChatSession {
 
     var canUndo: Bool { state.canUndo }
 
+    // MARK: Composer attachment
+
+    /// Holds a picked photo until it is sent. It is stored at once, so it
+    /// survives a relaunch. No data means a file Sill could not open.
+    func attach(name: String, jpeg: Data?) {
+        removeAttachment()
+        attachmentJPEG = jpeg
+        attachmentThumbnail = jpeg.flatMap { Self.thumbnail($0) }
+        let id = jpeg.map { _ in UUID().uuidString.lowercased() }
+        if let id, let jpeg {
+            // Written again when it is sent, should this fail.
+            try? AssetStore(appGroup: Bundle.main.appGroupID)?.writeAsset(id: id, jpeg: jpeg)
+        }
+        attachment = .init(name: name, assetID: id)
+        // Before anything can sweep a photo no draft names yet.
+        autosave?.flush()
+    }
+
+    func removeAttachment() {
+        guard let attachment else { return }
+        let removed = attachment.assetID
+        clearAttachment()
+        autosave?.flush()
+        if let removed { AssetStore(appGroup: Bundle.main.appGroupID)?.removeAsset(id: removed) }
+    }
+
+    private func clearAttachment() {
+        attachment = nil
+        attachmentJPEG = nil
+        attachmentThumbnail = nil
+    }
+
+    /// Sends what is in the composer, with the photo if there is one.
+    func sendComposer() {
+        let waiting = attachment
+        let waitingThumbnail = attachmentThumbnail
+        if let attachment {
+            if prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                prompt = "Make a widget from \(attachment.name)"
+            }
+            featuredAssetID = nil
+            if let id = attachment.assetID, let assets = AssetStore(appGroup: Bundle.main.appGroupID) {
+                if let attachmentJPEG { try? assets.writeAsset(id: id, jpeg: attachmentJPEG) }
+                // Feature only a photo that is really there.
+                if assets.readAsset(id: id) != nil {
+                    featuredAssetID = id
+                    attachedThumbnail = attachmentThumbnail
+                }
+            }
+            attachedUnreadable = featuredAssetID == nil
+            clearAttachment()
+        }
+        send()
+        // Not sent, for example with no builds left: the photo waits with the
+        // sentence. Onboarding sends again itself once there is a plan.
+        if let waiting, autosave != nil, !state.isGenerating, !prompt.isEmpty {
+            attachment = waiting
+            attachmentThumbnail = waitingThumbnail
+            featuredAssetID = nil
+            attachedThumbnail = nil
+            attachedUnreadable = false
+        }
+    }
+
+    private static func storedThumbnail(_ id: String?) -> UIImage? {
+        guard let id, let jpeg = AssetStore(appGroup: Bundle.main.appGroupID)?.readAsset(id: id) else { return nil }
+        return thumbnail(jpeg)
+    }
+
+    /// One bounded decode, shrunk to at most 112px, so a chat never holds a
+    /// full-size decoded bitmap.
+    private static func thumbnail(_ jpeg: Data) -> UIImage? {
+        guard let image = UIImage(data: jpeg) else { return nil }
+        let maxSide: CGFloat = 112
+        let longest = max(image.size.width, image.size.height)
+        guard longest > maxSide else { return image }
+        let scale = maxSide / longest
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
+    }
+
     func send() {
         if state.undo(prompt) {
             prompt = ""
@@ -297,6 +480,7 @@ final class SillChatSession {
             return
         }
         prompt = ""
+        starter = nil
         if let reservation {
             pendingReservation = PendingReservation(turnID: turn.id, reservation: reservation)
         }
@@ -450,9 +634,14 @@ final class SillChatSession {
 
     private func generate(_ turn: WidgetChatTurn) {
         settledLive = live
-        if let attachedThumbnail { pictures[turn.id] = attachedThumbnail }
+        if let attachedThumbnail {
+            pictures[turn.id] = attachedThumbnail
+            pictureAssets[turn.id.uuidString] = featuredAssetID
+        }
         attachedThumbnail = nil
         state.begin(turn)
+        // On disk before the request goes out, together with the build it holds.
+        autosave?.flush()
         buildStarted = .now
         buildSeconds = nil
         draftWeb = nil
@@ -537,6 +726,8 @@ final class SillChatSession {
             let applied = state.complete(turn.id, result: .init(design: design, reply: result.reply))
             webPictureID = nil
             refreshLive(for: design, force: true)
+            // The design is on disk before it counts as a build.
+            autosave?.flush()
             if applied {
                 settleCommit(for: turn.id)
             } else {
@@ -582,10 +773,13 @@ final class SillChatSession {
 
     /// Colors and shape only: the photo stays on the phone.
     private func attachedPicture() -> ChatPicture? {
-        if let featuredAssetID,
-           let jpeg = AssetStore(appGroup: Bundle.main.appGroupID)?.readAsset(id: featuredAssetID),
-           let found = PhotoColors.main(of: jpeg) {
-            return ChatPicture(colors: found.colors, shape: found.shape)
+        if let featuredAssetID {
+            guard let jpeg = AssetStore(appGroup: Bundle.main.appGroupID)?.readAsset(id: featuredAssetID) else {
+                return ChatPicture(colors: [], shape: "")
+            }
+            if let found = PhotoColors.main(of: jpeg) {
+                return ChatPicture(colors: found.colors, shape: found.shape)
+            }
         }
         return attachedUnreadable ? ChatPicture(colors: [], shape: "") : nil
     }
@@ -702,6 +896,7 @@ final class SillChatSession {
             return
         }
         let applied = state.complete(turn.id, result: result)
+        autosave?.flush()
         if applied {
             settleCommit(for: turn.id)
         } else {

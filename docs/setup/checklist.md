@@ -6,6 +6,8 @@ Do these in order. Each step links to the detailed guide.
 > No sign-in, no Supabase Auth, no cross-device sync, no server-side user data.
 > Widgets live in the on-device store and reach the widget extension through the
 > App Group. Account-related steps below are marked SKIP and do not apply.
+> The one exception is the person's own iCloud Drive, which is built but off until
+> the owner turns it on ([icloud.md](icloud.md)). It needs no account with us.
 > Supabase, if used at all, is only a host for the AI edge functions.
 
 ## Accounts and identifiers

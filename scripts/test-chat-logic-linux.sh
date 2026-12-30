@@ -20,6 +20,18 @@ extension FileManager {
 }
 public enum PhotoEncoding { public static let maxBytes = 2 * 1024 * 1024 }
 SWIFT
+cat > "$work/WidgetCore/Sources/WidgetCore/Linux.swift" <<'SWIFT'
+@_exported import FoundationNetworking
+import Foundation
+enum ListFormatter {
+    static func localizedString(byJoining items: [String]) -> String { items.joined(separator: ", ") }
+}
+extension URLSession {
+    func bytes(for request: URLRequest) async throws -> (AsyncThrowingStream<UInt8, Error>, URLResponse) {
+        throw URLError(.unsupportedURL)
+    }
+}
+SWIFT
 mkdir -p "$work/SharedStore/Tests/SharedStoreTests" "$work/WidgetCore/Tests/WidgetCoreTests"
 echo 'import XCTest' > "$work/SharedStore/Tests/SharedStoreTests/Empty.swift"
 tests="$root/Packages/WidgetCore/Tests/WidgetCoreTests"

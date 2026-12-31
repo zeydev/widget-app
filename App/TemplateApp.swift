@@ -14,6 +14,7 @@ import UXKit
 @MainActor
 struct TemplateApp: App {
     private let library: WidgetLibrary?
+    private let cloud: SillCloudSync?
     private let weatherFetcher: WeatherFetcher?
     private let healthFetcher: HealthFetcher?
     private let webFetcher: WebFetcher?
@@ -80,10 +81,11 @@ struct TemplateApp: App {
 
         let appGroup = testOptions.enabled ? nil : Bundle.main.appGroupID
         library = store.map { WidgetLibrary(store: $0, appGroup: appGroup) }
-        // Allowance usage follows the local store's owner id (docs/LESSONS.md:
-        // local data is tagged by owner). Sill currently keeps local data under
-        // LocalStore.localOwner until accounts are wired.
-        allowance = BuildAllowanceController(ownerId: store?.ownerId ?? LocalStore.localOwner)
+        // Picks the signed-in iCloud account's part of the store, before the
+        // fetchers and screens below read it.
+        cloud = testOptions.enabled ? nil : library.flatMap { SillCloudSync(library: $0) }
+        // One allowance per device. Switching iCloud accounts must not renew it.
+        allowance = BuildAllowanceController(ownerId: LocalStore.localOwner)
 
         if !testOptions.enabled {
             // Foreground presentation per NotifyKit README; the center holds
@@ -371,7 +373,8 @@ struct TemplateApp: App {
                 pendingWidgetID: $pendingWidgetID,
                 pausedWidgetID: $router.pausedWidgetID,
                 settingsEnvironment: settingsEnvironment,
-                billing: billing ?? fallbackBilling
+                billing: billing ?? fallbackBilling,
+                cloud: cloud
             )
         }
         #else
@@ -381,7 +384,8 @@ struct TemplateApp: App {
             pendingWidgetID: $pendingWidgetID,
             pausedWidgetID: $router.pausedWidgetID,
             settingsEnvironment: settingsEnvironment,
-            billing: billing ?? fallbackBilling
+            billing: billing ?? fallbackBilling,
+            cloud: cloud
         )
         #endif
     }

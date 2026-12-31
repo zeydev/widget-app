@@ -296,6 +296,175 @@ final class ChatDraftTests: XCTestCase {
         XCTAssertTrue(kept.assetIDs.isSuperset(of: ["old-photo", "new-photo", "waiting", "asked", "shown"]))
     }
 
+    // MARK: One chat on two devices
+
+    /// Stands in for DataKit's history merge, which has its own tests.
+    private func history(_ older: [WidgetChatTurn], _ newer: [WidgetChatTurn]) -> [WidgetChatTurn] {
+        let known = Set(newer.map(\.id))
+        let shared = zip(older, newer).prefix { $0.id == $1.id }.count
+        return newer[..<shared] + older[shared...].filter { !known.contains($0.id) } + newer[shared...]
+    }
+
+    private func join(
+        _ draft: ChatDraft, _ other: ChatDraft, keepsThisDesign: Bool = false
+    ) -> (draft: ChatDraft, copy: ChatDraft?) {
+        draft.joined(with: other, keepsThisDesign: keepsThisDesign, history: history) { "copy of \($0)" }
+    }
+
+    private func continued(_ start: WidgetChatState, _ prompt: String, name: String) throws -> WidgetChatState {
+        var state = start
+        var design = try XCTUnwrap(start.design)
+        design.name = name
+        let turn = try XCTUnwrap(state.send(prompt))
+        state.begin(turn)
+        state.complete(turn.id, result: .init(design: design, reply: "Done."))
+        return state
+    }
+
+    private func failed(_ start: WidgetChatState, _ prompt: String) throws -> WidgetChatState {
+        var state = start
+        state.begin(try XCTUnwrap(state.send(prompt)))
+        state.fail("No connection.")
+        return state
+    }
+
+    func testClearingTextDuringAPhotoLoadPreservesUnseenTurnsAndPhotos() throws {
+        let local = draft(WidgetChatState(), prompt: "unsent")
+        var arrived = draft(try built("from the tablet"), prompt: "next change")
+        arrived.attachment = .init(name: "Cloud", assetID: "photo")
+        let written = join(local, arrived, keepsThisDesign: true).draft
+        let disk = try reread(written)
+        let kept = try XCTUnwrap(written.afterClearingLocalEdits(onDisk: disk, arrived: arrived))
+        XCTAssertEqual(kept, arrived)
+        XCTAssertEqual(kept.chat.turns.first?.prompt, "from the tablet")
+        XCTAssertTrue(kept.assetIDs.contains("photo"))
+
+        var newer = arrived
+        newer.prompt = "later edit"
+        XCTAssertEqual(written.afterClearingLocalEdits(onDisk: newer, arrived: arrived), newer)
+        XCTAssertNil(written.afterClearingLocalEdits(onDisk: nil, arrived: arrived))
+        XCTAssertNil(local.afterClearingLocalEdits(onDisk: local, arrived: nil))
+    }
+
+    func testBothSidesOfAChatAreKept() throws {
+        let start = try built()
+        let phone = draft(try continued(start, "bluer", name: "Blue"), prompt: "and a moon")
+        let pad = draft(try continued(start, "greener", name: "Green"))
+        let (both, copy) = join(pad, phone)
+        XCTAssertNil(copy)
+        XCTAssertEqual(both.chat.turns.map(\.prompt), ["a quiet note", "bluer", "greener"])
+        XCTAssertEqual(both.chat.design?.name, "Green")
+        XCTAssertEqual(both.prompt, "and a moon")
+        XCTAssertEqual(join(both, phone).draft, both, "Joining again adds nothing.")
+        var restored = WidgetChatState(restoring: try reread(both).chat)
+        XCTAssertTrue(restored.undo("undo"))
+        XCTAssertEqual(restored.design?.name, "Blue")
+    }
+
+    /// Typing on a device that is behind must not bring the older design back.
+    func testTheCopyThatWentFurtherDecidesTheDesign() throws {
+        let start = try built()
+        let ahead = draft(try continued(start, "bluer", name: "Blue"))
+        let typing = draft(start, prompt: "add a clock")
+        for (both, copy) in [join(typing, ahead), join(ahead, typing)] {
+            XCTAssertNil(copy)
+            XCTAssertEqual(both.chat.design?.name, "Blue")
+            XCTAssertEqual(both.chat.turns.count, 2)
+            XCTAssertEqual(both.prompt, "add a clock")
+        }
+        XCTAssertNotEqual(join(typing, ahead, keepsThisDesign: true).draft.chat.design?.name, "Blue")
+    }
+
+    func testTwoUnsentTextsShareTheComposerWhenTheyFit() throws {
+        let start = try built()
+        let (both, copy) = join(draft(start, prompt: "with a clock"), draft(start, prompt: "make it blue"))
+        XCTAssertNil(copy)
+        XCTAssertEqual(both.prompt, "with a clock\nmake it blue")
+        XCTAssertEqual(join(both, draft(start, prompt: "make it blue")).draft.prompt, both.prompt)
+        // One side only typed on.
+        XCTAssertEqual(join(draft(start, prompt: "make it"), draft(start, prompt: "make it blue")).draft.prompt, "make it blue")
+    }
+
+    func testUnsentWorkThatDoesNotFitBecomesItsOwnChat() throws {
+        let start = try built()
+        var phone = draft(start, prompt: "use this")
+        phone.attachment = .init(name: "Photo", assetID: "phone-photo")
+        phone.reservation = .init(id: UUID(), createdAt: .now)
+        var pad = draft(start, prompt: "or this")
+        pad.attachment = .init(name: "Photo", assetID: "pad-photo")
+        let (both, copy) = join(pad, phone)
+        XCTAssertEqual(both, pad)
+        let kept = try XCTUnwrap(copy)
+        XCTAssertNotEqual(kept.id, pad.id)
+        XCTAssertEqual(kept.prompt, "use this")
+        XCTAssertEqual(kept.attachment, phone.attachment)
+        XCTAssertEqual(kept.chat, phone.chat)
+        XCTAssertNil(kept.reservation, "A copy must not give a build back a second time.")
+        XCTAssertEqual(join(pad, phone).copy, kept, "Every device makes the same copy.")
+
+        let long = String(repeating: "blue ", count: 60)
+        let longer = String(repeating: "green ", count: 60)
+        XCTAssertNotNil(join(draft(start, prompt: long), draft(start, prompt: longer)).copy, "Sending would cut it off.")
+    }
+
+    func testAnEqualOlderSentenceIsNoProofThatTextWasSent() throws {
+        let start = try built("make it blue")
+        let typed = draft(start, prompt: "make it blue")
+        let newer = draft(try continued(start, "rounder", name: "Round"))
+        XCTAssertEqual(join(newer, typed).draft.prompt, "make it blue")
+        // Sent since, by the other device.
+        let sent = draft(try continued(start, "make it blue", name: "Blue"))
+        XCTAssertEqual(join(sent, typed).draft.prompt, "")
+        // The same words, but the photo never went along.
+        var withPhoto = typed
+        withPhoto.attachment = .init(name: "Photo", assetID: "new")
+        XCTAssertEqual(join(sent, withPhoto).draft.attachment, withPhoto.attachment)
+    }
+
+    func testAFailedTurnCanStillBeSentAfterTheOtherSideWentOn() throws {
+        let start = try built()
+        var phone = draft(try failed(start, "add a moon"))
+        phone.turnPhoto = .init(name: "Photo", assetID: "moon")
+        let pad = draft(try continued(start, "greener", name: "Green"))
+        let (both, copy) = join(pad, phone)
+        XCTAssertNil(copy)
+        XCTAssertEqual(both.chat.turns.map(\.prompt), ["a quiet note", "greener"])
+        XCTAssertEqual(both.prompt, "add a moon")
+        XCTAssertEqual(both.attachment, phone.turnPhoto)
+    }
+
+    func testTheNewerFailedTurnKeepsItsRetry() throws {
+        let start = try built()
+        let phone = draft(try continued(start, "bluer", name: "Blue"))
+        let pad = draft(try failed(try continued(start, "greener", name: "Green"), "add a moon"))
+        var restored = WidgetChatState(restoring: join(pad, phone).draft.chat)
+        XCTAssertEqual(restored.errorMessage, "No connection.")
+        XCTAssertEqual(restored.retry()?.prompt, "add a moon")
+    }
+
+    func testATurnFinishedElsewhereNeedsNoRetry() throws {
+        let stopped = try failed(try built(), "add a moon")
+        var finished = stopped
+        let turn = try XCTUnwrap(finished.retry())
+        finished.begin(turn)
+        finished.complete(turn.id, result: .init(design: try fixture("note"), reply: "Done."))
+        let (both, copy) = join(draft(stopped), draft(finished))
+        XCTAssertNil(copy)
+        XCTAssertNil(both.chat.unfinishedTurnID)
+        XCTAssertEqual(both.chat.turns.map(\.reply), ["Ready.", "Done."])
+        XCTAssertEqual(both.prompt, "")
+    }
+
+    func testRunningBuildIsToldApartFromAStoppedOne() throws {
+        var state = WidgetChatState()
+        let turn = try XCTUnwrap(state.send("a clock"))
+        state.begin(turn)
+        XCTAssertTrue(draft(state).isBuilding)
+        XCTAssertFalse(draft(try relaunch(state)).isBuilding)
+        state.fail("No connection.")
+        XCTAssertFalse(draft(state).isBuilding)
+    }
+
     func testNewerFormatIsRefusedAndMissingOptionalsAreNot() throws {
         let data = try JSONEncoder().encode(draft(WidgetChatState(), prompt: "hello"))
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])

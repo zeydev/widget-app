@@ -12,7 +12,7 @@ The Sill app target for phase A4. It opens the local store, owns saved widgets a
 | `ExampleLibrary.swift` | Loads `App/Examples/*.json` from the bundle. |
 | `Examples/` | 18 example designs copied from `lang/examples/` by `scripts/sync-app-examples.mjs`. Wired as a folder resource in `project.yml`. |
 
-Storage is local. No `SyncEngine` pushes these records yet, because accounts are decided after the Doop gate. `SavedWidget` and `WidgetVersion` are still `SyncRecord`s so a later phase can sync them without changing the model.
+Storage is local. No `SyncEngine` pushes these records and there are no accounts. `SillCloudSync` can keep them in the person's own iCloud Drive; it is off until the owner turns it on, see `docs/setup/icloud.md`.
 
 The app publishes after every library change: one file per design at `designs/<id>.json`, the index at `designs/index.json`, previews at `previews/<id>-<size>.png`, removal of files for deleted designs, then `WidgetBridge.reload()`.
 

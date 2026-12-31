@@ -291,6 +291,16 @@ final class SillChatSession {
         }
     }
 
+    /// Photos that finished downloading from another device.
+    func reloadPictures() {
+        for (turn, asset) in pictureAssets {
+            guard let turnID = UUID(uuidString: turn), pictures[turnID] == nil else { continue }
+            pictures[turnID] = Self.storedThumbnail(asset)
+        }
+        if attachmentThumbnail == nil { attachmentThumbnail = Self.storedThumbnail(attachment?.assetID) }
+        if attachment != nil, photoProblem != nil { storeAttachment() }
+    }
+
     /// The person looks at this chat again. Its live values load now.
     func reopen() {
         guard isRecovered else { return }
@@ -460,7 +470,10 @@ final class SillChatSession {
             isAttachmentStored = picked.isStored
             // Tries once more, and says why when it does not work.
             if !picked.isStored { storeAttachment() }
-            return autosave?.flush() ?? true
+            autosave?.flush()
+            // Never says the earlier file may go: iCloud can give two chats the
+            // same photo. The next publish removes it once nothing uses it.
+            return false
         }
         switch refusal {
         case nil: break
@@ -475,9 +488,11 @@ final class SillChatSession {
     }
 
     func removeAttachment() {
-        guard let removed = attachment else { return }
+        guard attachment != nil else { return }
         clearAttachment()
-        release(removed.assetID)
+        // The file stays: another chat may use the same photo. The next publish
+        // removes it once nothing does.
+        autosave?.flush()
     }
 
     /// Makes sure the picked photo is on disk. When it is not, the photo stays
@@ -493,7 +508,7 @@ final class SillChatSession {
         let assets = AssetStore(appGroup: Bundle.main.appGroupID)
         if isAttachmentStored, assets?.readAsset(id: id) != nil { return true }
         guard let attachmentJPEG else {
-            photoProblem = "This photo is no longer on your iPhone. Remove it, or pick it again."
+            photoProblem = "This photo isn't on this device. If you added it on another one, try again in a moment. Or remove it, or pick it again."
             return false
         }
         do {
@@ -506,13 +521,6 @@ final class SillChatSession {
             photoProblem = "This photo couldn't be stored on your iPhone. Free up some space and send again, or remove the photo."
             return false
         }
-    }
-
-    /// Deletes a photo the composer let go of, but only once the draft on disk
-    /// stopped naming it. Otherwise the cleanup after a later save removes it.
-    private func release(_ id: String?) {
-        let isReleased = autosave?.flush() ?? true
-        if isReleased, let id { AssetStore(appGroup: Bundle.main.appGroupID)?.removeAsset(id: id) }
     }
 
     private func clearAttachment() {

@@ -52,9 +52,43 @@ No local migration is needed, because all kinds share the `records` table.
 - Signed-out data under `local` moves into an account at sign-in only if that account has no local rows yet. Otherwise it stays under `local`, is never pushed, and `localLeftoverCount()` reports it so the app can decide what to show.
 - Changing the owner bumps a revision. In-flight sync work checks it before every network call and inside the write transaction, then stops.
 
+## Shared folder
+
+`FolderSync` keeps the same store in step with a folder the person owns, such as iCloud Drive. It is separate from `SyncEngine` and needs no server. An app uses one or the other for a kind.
+
+`v1/<kind>/<id>/<device>.json` is one device's copy of one record:
+
+| Field | Meaning |
+|---|---|
+| `format` | 1. A higher number is left alone by older builds. |
+| `kind`, `id`, `device` | Must match the path. |
+| `edits` | Device id to that device's edit count. Tells "newer" from "at the same time". |
+| `updatedAt`, `deletedAt` | Epoch ms. `deletedAt` marks a tombstone. |
+| `payload` | The record. Gone once deleted. |
+| `related` | Rows that belong to it, such as versions, by id. |
+| `assets` | Ids of the photos it needs, `v1/assets/<id>.jpg`. Only read for tombstones. For a live record each device works them out from the content. |
+
+Rules:
+
+- A device writes only its own file. A copy that has seen every edit of another one replaces it, whatever the clocks say.
+- Edits made at the same time are combined by `FolderKind.Merge`. The later one is the base. Work with no room in the result becomes its own record, with an id every device works out the same way.
+- A deletion only covers edits it had seen, so an edit made at the same time stays. Tombstones are kept, without content.
+- A missing file is never a deletion. The device that has the record writes it again.
+- A file that is damaged, newer or still downloading is skipped and reported, never replaced.
+- A record that names a parent, such as an edit of a widget, waits until the parent is there or known to be deleted.
+- `deviceFields` never leave the device and are ignored when they arrive.
+- A photo is removed only after a complete pass finds no use for it, 30 days after it was last needed.
+- A photo moves only if the content of the record shows it and `FolderKind.assetIDs` allows it, in both directions. One that is neither here nor in the folder is reported as missing.
+- Credentials in web addresses leave as `sill-reconnect-<digest>` and are put back on a device that has them. In changed text that happens only if the whole field is still an address with the same scheme, host, path and parameter. Otherwise the widget asks to reconnect. `LinkSecrets` lists what it recognises: source links, query and fragment values named like a secret, and `user:password@`. A key written as plain text, or under a name that does not say so, travels as it is. Only text values are changed, also inside JSON kept as text. Field names, numbers and ids are not.
+- Local rows are written before files, and only if they did not change since they were read. A pass can be stopped or repeated at any point.
+
+`FolderAccounts` decides which owner's rows belong to the signed-in account. A part is proven by iCloud's identity token on the same device, or by a random mark it left in the account's folder, which also works after a restore. Anything else gets a new, empty part. It fails towards hiding data, never towards sharing it. `FolderAccountSession` applies this to the store: it switches in memory first, so a folder that cannot be read or a disk that is full stops syncing but never leaves the other account on show.
+
+Use `commit(reading:)` for writes that must not undo what sync just brought in.
+
 ## Not handled on purpose
 
-- Field-level merge. The whole record wins or loses.
+- Field-level merge in `SyncEngine`. The whole record wins or loses.
 - Incremental pull. Each sync pulls all rows, because the contract pages by `id`, not by `updated_at`. Add an `updated_at` cursor when row counts grow large.
 - Realtime subscriptions, retry with backoff, and background tasks. Call `scheduleSync()` on foreground and after writes.
 - Merging leftover `local` rows into an account that already has data.

@@ -17,15 +17,26 @@ final class SillDraftAutosave {
     private weak var session: SillChatSession?
     private let library: WidgetLibrary
     private let onFailure: () -> Void
-    /// What is on disk. Nil while nothing is.
+    /// This chat as it was last written. Nil while nothing is on disk.
     private(set) var stored: ChatDraft?
+    /// The row that write left. Anything else on disk came from another device.
+    private(set) var written: ChatDraft?
+    /// What another device added while this chat was open.
+    private var arrived: ChatDraft?
+    /// The row on disk holds more than the chat shows.
+    var hasArrivals: Bool { arrived != nil }
     private var typing: Task<Void, Never>?
-    private var isClosed = false
+    private(set) var isClosed = false
 
-    init(session: SillChatSession, library: WidgetLibrary, stored: ChatDraft? = nil, onFailure: @escaping () -> Void) {
+    /// `written` is the row `stored` came from, when that was changed on the way in.
+    init(
+        session: SillChatSession, library: WidgetLibrary, stored: ChatDraft? = nil, written: ChatDraft? = nil,
+        onFailure: @escaping () -> Void
+    ) {
         self.session = session
         self.library = library
         self.stored = stored
+        self.written = written ?? stored
         self.onFailure = onFailure
         observe()
     }
@@ -42,11 +53,14 @@ final class SillDraftAutosave {
             if var draft = session.unfinishedDraft {
                 if let stored, stored.hasSameContent(as: draft) { return true }
                 draft.updatedAt = .now
-                try library.saveDraft(draft)
+                (written, arrived) = try library.saveDraft(draft, over: written, joining: arrived, keepsThisDesign: true)
                 stored = draft
-            } else if let id = stored?.id {
-                try library.removeDraft(id: id)
-                stored = nil
+                if arrived != nil {
+                    // Shows both sides once this chat is free, such as after a build.
+                    Task { @MainActor in NotificationCenter.default.post(name: .sillChatDraftsDidChange, object: nil) }
+                }
+            } else if stored != nil {
+                try clearLocalEdits()
             }
             return true
         } catch {
@@ -54,6 +68,31 @@ final class SillDraftAutosave {
             onFailure()
             return false
         }
+    }
+
+    /// Also used when leaving an empty chat before the typing observer ran.
+    func clearLocalEdits() throws {
+        guard let written else { return }
+        let kept = try library.removeDraft(id: written.id, ifStill: written, preserving: arrived)
+        stored = nil
+        self.written = nil
+        arrived = nil
+        if kept {
+            Task { @MainActor in NotificationCenter.default.post(name: .sillChatDraftsDidChange, object: nil) }
+        }
+    }
+
+    /// Ends this chat with both sides joined on disk, and returns that row to
+    /// open again. When it throws, the chat goes on as it was.
+    func takeArrivals() throws -> ChatDraft? {
+        guard flush(), let session else { throw CocoaError(.fileWriteUnknown) }
+        var row = try library.chatDraft(id: session.draftID)
+        if arrived != nil, var draft = session.unfinishedDraft {
+            draft.updatedAt = .now
+            row = try library.saveDraft(draft, over: written, joining: arrived, keepsThisDesign: false).row
+        }
+        close()
+        return row
     }
 
     /// The chat was saved, discarded or replaced. Nothing may write it again.

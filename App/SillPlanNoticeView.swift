@@ -31,7 +31,9 @@ private struct SillPlanNoticeModifier: ViewModifier {
     @State private var childPresented = false
 
     private var notice: PlanNotice? {
-        guard phase == .active, !isCovered, !childPresented else { return nil }
+        // The permission prompt briefly makes the scene inactive. Keep the
+        // card mounted so it can display the result when the prompt closes.
+        guard phase != .background, !isCovered, !childPresented else { return nil }
         return plan?.visibleNotice
     }
 

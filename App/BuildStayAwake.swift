@@ -79,12 +79,8 @@ final class BuildStayAwake {
                 // slows down and never reaches the end before the build does.
                 let seconds = Date.now.timeIntervalSince(self.started)
                 task.progress.completedUnitCount = Int64(950 * (1 - exp(-seconds / 90)))
-                // New text makes iOS drop its banner over the chat's header, and
-                // the chat already shows the step, so update it only outside Sill.
                 let step = self.step()
-                if task.subtitle != step, UIApplication.shared.applicationState != .active {
-                    task.updateTitle(task.title, subtitle: step)
-                }
+                if task.subtitle != step { task.updateTitle(task.title, subtitle: step) }
                 try? await Task.sleep(for: .seconds(1))
             }
         }

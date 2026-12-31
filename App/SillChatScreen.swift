@@ -468,6 +468,7 @@ struct SillChatScreen: View {
             if let reply = turn.reply, !reply.isEmpty {
                 Text(reply)
                     .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, session.turns.count == 1 ? 14 : 4)
                     .font(theme.body(size: 17))
                     .foregroundStyle(theme.text)

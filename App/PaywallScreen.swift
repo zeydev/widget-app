@@ -526,6 +526,8 @@ struct PaywallScreen: View {
                     .foregroundStyle(theme.text)
                 if let badge {
                     Text(badge)
+                        .lineLimit(1)
+                        .fixedSize()
                         .font(theme.body(size: 11).weight(.semibold))
                         .foregroundStyle(SillTheme().pearlLabel)
                         .padding(.horizontal, 7)

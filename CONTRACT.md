@@ -88,6 +88,8 @@ Other tables: `profiles(id uuid pk references auth.users, display_name text, cre
 
 ## Accepted changes after the build
 
+- WidgetCore's WidgetSizeSelection carries an explicit set of layouts from the library to a new chat. Mixing never adds Extra Large automatically. WidgetSizeChoice.all and older saved drafts keep their original meaning.
+
 - Pearl chat uses WidgetCore's existing size parser via the now public SampleWidgetGeneration.requestedSizes(_:). This keeps standalone size requests intact when the app adds context to edits of multi-size widgets.
 
 - Pearl usage display: BillingKit exposes `BuildAllowanceStatus.committed` so the app can show completed usage and warn at 90 successful operations. `used` still includes reservations for the existing 100-operation cap. Prices, entitlement, rollover, storage and reservation accounting are unchanged.

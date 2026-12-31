@@ -1,6 +1,30 @@
 import XCTest
 
 final class SillPearlPreviewTests: XCTestCase {
+    func testMixOnlyBuildsTheChosenSizes() {
+        let app = sillLaunchApp()
+        sillTap(app, SillID.createWidget)
+        sillTap(app, SillID.sizeAll)
+        sillTap(app, SillID.sizeSmall)
+        XCTAssertTrue(sillElement(app, SillID.sizeSmall).isSelected)
+        XCTAssertTrue(sillElement(app, SillID.sizeMedium).isSelected)
+        XCTAssertFalse(sillElement(app, SillID.sizeLarge).isSelected)
+        if sillIsPresent(app, SillID.sizeExtraLarge) {
+            sillTap(app, SillID.sizeExtraLarge)
+            XCTAssertTrue(sillElement(app, SillID.sizeExtraLarge).isSelected)
+            sillTap(app, SillID.sizeExtraLarge)
+        }
+        sillAttachScreenshot("mixed-request")
+        sillTap(app, SillID.continueSize)
+        XCTAssertTrue(app.staticTexts["2 sizes"].waitForExistence(timeout: 5))
+        sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
+        sillOpenPreview(app)
+        XCTAssertEqual(sillWaitFor(app, "preview-size-large").label, "Add Large")
+        sillTap(app, "preview-size-small")
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Small")
+        XCTAssertFalse(sillIsPresent(app, "generate-preview-size"))
+    }
+
     func testStandardSizesSwitchWithoutGeneration() {
         let app = sillLaunchApp()
         sillDriveToPrompt(app, sizeID: SillID.sizeAll)

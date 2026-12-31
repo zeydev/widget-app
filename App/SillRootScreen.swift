@@ -270,10 +270,11 @@ struct SillRootScreen: View {
     private var content: some View {
         chatRoot
         .sheet(isPresented: $showingSizes) {
-            SillSizePicker { choice in
+            SillSizePicker { selection in
                 showingSizes = false
                 let created = SillChatSession(
-                    choice: choice, prompt: starter, testOptions: testOptions,
+                    choice: selection.primary, prompt: starter, testOptions: testOptions,
+                    selectedSizes: selection.sizes,
                     billing: billing,
                     allowance: settingsEnvironment?.allowance
                 )

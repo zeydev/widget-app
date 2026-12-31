@@ -105,7 +105,7 @@ final class SillAccessibilityTests: XCTestCase {
             screen: "size picker"
         )
         assertExactLabel(
-            app, SillID.sizeAll, expected: "All three. Decide later",
+            app, SillID.sizeAll, expected: "Mix sizes",
             screen: "size picker"
         )
         assertExactLabel(

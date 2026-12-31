@@ -32,6 +32,9 @@ final class SillChatSession {
     private(set) var isRecovered = false
     private let initialSize: WidgetSize
     private let initialSizes: [WidgetSize]
+    var requestedSizeLabel: String {
+        initialSizes.count > 1 ? "\(initialSizes.count) sizes" : size.title
+    }
     var size: WidgetSize {
         get { previewRevision?.size ?? state.previewSize(initial: initialSize) }
         set {
@@ -348,6 +351,7 @@ final class SillChatSession {
 
     init(
         choice: WidgetSizeChoice, prompt: String?, testOptions: SillUITestOptions,
+        selectedSizes: [WidgetSize]? = nil,
         generator: (any WidgetGenerating)? = nil,
         asyncGenerator: (any AsyncWidgetGenerating)? = nil,
         billing: BillingService? = nil,
@@ -358,7 +362,7 @@ final class SillChatSession {
         savedTurns = 0
         starter = prompt
         initialSize = choice.initialSize
-        initialSizes = choice.sizes
+        initialSizes = selectedSizes ?? choice.sizes
         state = WidgetChatState()
         self.prompt = prompt ?? ""
         self.testOptions = testOptions

@@ -77,14 +77,17 @@ struct SillLibraryScreen: View {
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
                 .background {
-                    theme.background.ignoresSafeArea(edges: .bottom)
-                        .overlay(alignment: .top) {
-                            LinearGradient(colors: [theme.background.opacity(0), theme.background],
-                                           startPoint: .top, endPoint: .bottom)
-                                .frame(height: 14)
-                                .offset(y: -14)
-                        }
-                        .allowsHitTesting(false)
+                    // Let the last tile show through the top of the footer.
+                    // Reach the canvas color only behind the button itself.
+                    LinearGradient(stops: [
+                        .init(color: theme.background.opacity(0), location: 0),
+                        .init(color: theme.background.opacity(0.12), location: 0.22),
+                        .init(color: theme.background.opacity(0.75), location: 0.47),
+                        .init(color: theme.background, location: 0.64)
+                    ], startPoint: .top, endPoint: .bottom)
+                    .padding(.top, -54)
+                    .ignoresSafeArea(edges: .bottom)
+                    .allowsHitTesting(false)
                 }
         }
         .background {

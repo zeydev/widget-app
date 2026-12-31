@@ -6,13 +6,14 @@ import WidgetCore
 // MARK: - Size picker
 
 struct SillSizePicker: View {
-    let onContinue: (WidgetSizeChoice) -> Void
+    let onContinue: (WidgetSizeSelection) -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
-    @State private var selection: WidgetSizeChoice = .medium
+    @State private var selection = WidgetSizeSelection()
+    private static let forecast = ExampleLibrary.design(kind: .mountTam)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,11 +27,12 @@ struct SillSizePicker: View {
                         .foregroundStyle(theme.text)
                         .accessibilityAddTraits(.isHeader)
                         .padding(.top, 12)
-                    Text("Choose a size for your Home Screen.")
+                    Text(selection.isMixing ? "Tap each size you want to build." : "Choose a size for your Home Screen.")
                         .font(theme.body(size: 16))
                         .foregroundStyle(theme.textMuted)
                         .padding(.top, 6)
 
+                    if textSize.isAccessibilitySize { mixButton.padding(.top, 12) }
                     LazyVGrid(
                         columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: textSize.isAccessibilitySize ? 1 : 2),
                         spacing: 12
@@ -43,7 +45,7 @@ struct SillSizePicker: View {
                     if usesFullRow(.large) {
                         sizeCard(.large).padding(.top, 12)
                     }
-                    sizeCard(.all).padding(.top, 12)
+                    if !textSize.isAccessibilitySize { mixButton.padding(.top, 12) }
                 }
                 .padding(20)
                 .padding(.bottom, 4)
@@ -65,7 +67,7 @@ struct SillSizePicker: View {
         // leaving see-through triangles where the presenting screen
         // shows below the sheet. The system default rounds only the
         // top corners and sits square at the bottom edge.
-        .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(660), .large])
+        .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(604), .large])
         .presentationDragIndicator(.visible)
     }
 
@@ -74,10 +76,10 @@ struct SillSizePicker: View {
     }
 
     private func sizeCard(_ choice: WidgetSizeChoice) -> some View {
-        let isSelected = selection == choice
+        let isSelected = selection.sizes.contains(choice.initialSize)
         return Button {
             withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
-                selection = choice
+                selection.pick(choice)
             }
         } label: {
             let horizontal = usesFullRow(choice) && !textSize.isAccessibilitySize
@@ -86,13 +88,13 @@ struct SillSizePicker: View {
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: 7))
             layout {
                 sizeDiagram(choice)
-                    .frame(height: choice == .all ? nil : 54, alignment: .bottomLeading)
+                    .frame(height: 54, alignment: .bottomLeading)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title(for: choice))
+                    Text(choice.title)
                         .font(theme.body(size: 17).weight(.semibold))
                         .foregroundStyle(theme.text)
                     Text(subtitle(for: choice))
-                        .font(theme.body(size: choice == .all ? 13 : 14))
+                        .font(theme.body(size: 14))
                         .foregroundStyle(theme.textMuted)
                 }
             }
@@ -134,13 +136,45 @@ struct SillSizePicker: View {
         switch choice {
         case .small: "Small. The space of four apps"
         case .medium: "Medium. The space of eight apps"
-        case .all: "All three. Decide later"
+        case .all: "Mix sizes"
         case .large, .extraLarge: "\(choice.title). \(subtitle(for: choice))"
         }
     }
 
-    private func title(for choice: WidgetSizeChoice) -> String {
-        choice == .all ? "Standard sizes" : choice.title
+    private var mixButton: some View {
+        Button {
+            withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
+                selection.toggleMixing()
+            }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "square.grid.2x2")
+                    .foregroundStyle(theme.accent)
+                    .accessibilityHidden(true)
+                Text("Mix sizes")
+                    .font(theme.body(size: 17).weight(.semibold))
+                    .foregroundStyle(theme.text)
+                Spacer(minLength: 0)
+                if selection.isMixing && !textSize.isAccessibilitySize {
+                    Text("\(selection.sizes.count) selected")
+                        .font(theme.body(size: 14))
+                        .foregroundStyle(theme.textMuted)
+                }
+                Image(systemName: selection.isMixing ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 24))
+                    .foregroundStyle(selection.isMixing ? theme.accent : theme.textMuted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 56)
+            .contentShape(Rectangle())
+            .background(SillTheme().chatFill, in: RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Mix sizes")
+        .accessibilityValue(selection.isMixing ? "\(selection.sizes.count) selected" : "Off")
+        .accessibilityAddTraits(selection.isMixing ? [.isSelected] : [])
+        .accessibilityIdentifier("size-all")
     }
 
     private func subtitle(for choice: WidgetSizeChoice) -> String {
@@ -149,50 +183,36 @@ struct SillSizePicker: View {
         case .medium: "4 × 2 apps"
         case .large: "Half the screen"
         case .extraLarge: "The whole page"
-        case .all: "Small, Medium and Large"
+        case .all: "Mix sizes"
         }
     }
 
-    @ViewBuilder
-    private func sizeDiagram(_ choice: WidgetSizeChoice) -> some View {
-        switch choice {
-        case .small: landscape(width: 32, height: 32)
-        case .medium: landscape(width: 72, height: 32)
-        case .large: landscape(width: 54, height: 54)
-        case .extraLarge: landscape(width: 33, height: 54)
-        case .all:
-            HStack(spacing: 4) {
-                landscape(width: 14, height: 14)
-                landscape(width: 30, height: 14)
-                landscape(width: 26, height: 26)
+    // Use the same forecast at each footprint, so the comparison is about
+    // layout. The bundled forecast has three sizes. The full-page example
+    // adds a short outlook in the remaining space.
+    @ViewBuilder private func sizeDiagram(_ choice: WidgetSizeChoice) -> some View {
+        let size = choice.initialSize
+        let height: CGFloat = size == .small || size == .medium ? 34 : 54
+        let width = height * CGFloat(size.referenceWidth / size.referenceHeight)
+        if let sample = Self.forecast {
+            VStack(spacing: 0) {
+                SillWidgetTile(design: sample, size: size == .extraLarge ? .large : size)
+                    .frame(width: width)
+                if size == .extraLarge {
+                    VStack(spacing: 1) {
+                        ForEach(["Fri   53\u{00B0}", "Sat   56\u{00B0}", "Sun  54\u{00B0}"], id: \.self) { day in
+                            Text(day).font(.system(size: 4, weight: .medium))
+                        }
+                    }
+                    .foregroundStyle(theme.text)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(SillTheme().pearlWash)
+                }
             }
+            .frame(width: width, height: height)
+            .clipShape(RoundedRectangle(cornerRadius: min(width, height) * 0.18))
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
         }
-    }
-
-    private func landscape(width: CGFloat, height: CGFloat) -> some View {
-        let unit = min(width, height)
-        return ZStack {
-            LinearGradient(
-                colors: [Color(hex: 0x9FC2FA), Color(hex: 0xEAF2FD)],
-                startPoint: .top, endPoint: .bottom
-            )
-            Circle()
-                .fill(Color(hex: 0xFFDC89))
-                .frame(width: unit * 0.3)
-                .offset(x: width * 0.24, y: -height * 0.24)
-            Ellipse()
-                .fill(Color(hex: 0x7699D8))
-                .frame(width: width * 1.7, height: height)
-                .rotationEffect(.degrees(13))
-                .offset(x: -width * 0.39, y: height * 0.46)
-            Ellipse()
-                .fill(Color(hex: 0x395DB3))
-                .frame(width: width * 1.6, height: height * 0.85)
-                .rotationEffect(.degrees(-15))
-                .offset(x: width * 0.32, y: height * 0.52)
-        }
-        .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: unit * 0.22, style: .continuous))
-        .accessibilityHidden(true)
     }
 }

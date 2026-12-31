@@ -293,7 +293,7 @@ struct SillChatScreen: View {
                 .accessibilityLabel(isOnboarding ? "Continue" : "Save widget")
                 .accessibilityIdentifier(isOnboarding ? "preview-chat-widget" : "save-chat-widget")
             } else if isEmptyState {
-                Text(session.size.title)
+                Text(session.requestedSizeLabel)
                     .font(theme.body(size: 15).weight(.medium))
                     .foregroundStyle(theme.textMuted)
                     .padding(.trailing, 6)
@@ -621,7 +621,7 @@ struct SillChatScreen: View {
         let title = session.isGenerating ? "Working" : "Build steps"
         return VStack(alignment: .leading, spacing: 10) {
             let label = HStack(spacing: 10) {
-                if session.isGenerating { SillWorkingMark() }
+                if session.isGenerating { SillWorkingMark(start: session.buildStarted ?? .now) }
                 Text(title).font(theme.body(size: session.isGenerating ? 16 : 14).weight(.medium))
                 if !session.steps.isEmpty {
                     Image(systemName: stepsExpanded ? "chevron.up" : "chevron.down")
@@ -676,7 +676,7 @@ struct SillChatScreen: View {
                     )
                     .allowsHitTesting(false)
                 } else {
-                    SillChatPlaceholder(size: session.size)
+                    SillChatPlaceholder(size: session.size, start: session.buildStarted ?? .now)
                 }
             }
                 .frame(maxWidth: tileWidth(session.size))

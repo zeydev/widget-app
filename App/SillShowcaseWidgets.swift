@@ -61,10 +61,18 @@ struct SillShowcaseColumns: View {
         let fade = Gradient(stops: [
             .init(color: color, location: 0.08), .init(color: color.opacity(0.84), location: 0.1),
             .init(color: color.opacity(0), location: 0.2), .init(color: color.opacity(0), location: 0.74),
-            .init(color: color.opacity(0.53), location: 0.86), .init(color: color, location: 0.99)
+            .init(color: color.opacity(0.53), location: 0.86), .init(color: color.opacity(0.92), location: 0.95),
+            .init(color: color, location: 0.98)
         ])
-        scene.opacity = Flick.ramp(t, 1.5733, 1.8933)
-        scene.fill(Path(area), with: .linearGradient(fade, startPoint: .zero, endPoint: CGPoint(x: 0, y: 551)))
+        // The scaled clip often lands between physical pixels. Reusing its
+        // antialiased edge for the veil leaves a line of the moving tiles.
+        // Cover both edges on the unclipped canvas, before drawing the title.
+        var veil = context
+        veil.opacity = Flick.ramp(t, 1.5733, 1.8933)
+        let bleed = area.insetBy(dx: -4, dy: -4)
+        veil.fill(Path(bleed), with: .linearGradient(
+            fade, startPoint: CGPoint(x: 0, y: bleed.minY), endPoint: CGPoint(x: 0, y: bleed.maxY)
+        ))
         if includeTitle {
             headline(in: context, time: t, ink: theme.text)
             if t < 1.25, let front = Flick.flights.last {

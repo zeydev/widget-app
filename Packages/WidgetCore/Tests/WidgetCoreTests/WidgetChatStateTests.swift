@@ -19,6 +19,30 @@ final class WidgetChatStateTests: XCTestCase {
         XCTAssertNil(try flag(bridge))
     }
 
+    func testMixedSelectionOnlyAddsExplicitSizesAndAlwaysKeepsAPreview() {
+        var selection = WidgetSizeSelection()
+        selection.pick(.small)
+        selection.toggleMixing()
+        XCTAssertEqual(selection.sizes, [.small])
+        selection.pick(.extraLarge)
+        XCTAssertEqual(selection.sizes, [.small, .extraLarge])
+        selection.pick(.large)
+        selection.pick(.medium)
+        XCTAssertEqual(selection.sizes, [.small, .medium, .large, .extraLarge])
+        selection.pick(.small)
+        XCTAssertEqual(selection.primary, .medium)
+        selection.pick(.medium)
+        selection.pick(.large)
+        selection.pick(.extraLarge)
+        XCTAssertEqual(selection.sizes, [.extraLarge])
+        XCTAssertEqual(selection.primary, .extraLarge)
+        selection.pick(.small)
+        selection.toggleMixing()
+        XCTAssertEqual(selection.sizes, [.extraLarge])
+        selection.pick(.large)
+        XCTAssertEqual(selection.sizes, [.large])
+    }
+
     func testSizeChoiceSizing() {
         XCTAssertEqual(WidgetSizeChoice.all.sizes, [.small, .medium, .large])
         XCTAssertEqual(WidgetSizeChoice.extraLarge.sizes, [.extraLarge])

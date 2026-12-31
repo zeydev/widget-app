@@ -32,6 +32,40 @@ public enum WidgetSizeChoice: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// A new chat starts with one size. Mixing is opt-in and never adds
+/// layouts on its own. Keep the first choice as the preview when possible.
+public struct WidgetSizeSelection: Equatable, Sendable {
+    public private(set) var primary: WidgetSizeChoice = .medium
+    public private(set) var sizes: [WidgetSize] = [.medium]
+    public private(set) var isMixing = false
+
+    public init() {}
+
+    public mutating func toggleMixing() {
+        isMixing.toggle()
+        if !isMixing { sizes = [primary.initialSize] }
+    }
+
+    public mutating func pick(_ choice: WidgetSizeChoice) {
+        guard choice != .all else { return }
+        let size = choice.initialSize
+        guard isMixing else {
+            primary = choice
+            sizes = [size]
+            return
+        }
+        if sizes.contains(size) {
+            guard sizes.count > 1 else { return }
+            sizes.removeAll { $0 == size }
+            if primary.initialSize == size, let first = sizes.first {
+                primary = WidgetSizeChoice(rawValue: first.rawValue) ?? .medium
+            }
+        } else {
+            sizes = WidgetSize.allCases.filter { $0 == size || sizes.contains($0) }
+        }
+    }
+}
+
 // MARK: - Chat turns and state
 
 public struct WidgetChatTurn: Identifiable, Codable, Equatable, Sendable {

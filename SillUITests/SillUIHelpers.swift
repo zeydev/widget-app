@@ -348,6 +348,12 @@ extension XCTestCase {
     ) {
         sillTap(app, SillID.createWidget)
         sillTap(app, sizeID)
+        if sizeID == SillID.sizeAll {
+            // Mix starts with Medium. Explicitly request the other two
+            // layouts in the local forecast fixture, even on an XL phone.
+            sillTap(app, SillID.sizeSmall)
+            sillTap(app, SillID.sizeLarge)
+        }
         sillTap(app, SillID.continueSize)
         sillWaitFor(app, SillID.widgetPrompt)
     }

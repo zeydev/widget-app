@@ -17,10 +17,26 @@ struct SillPearlGlow: View {
             GeometryReader { bounds in
                 switch placement {
                 case .library:
-                    wash(SillTheme().pearlWash)
-                        .frame(width: 570, height: 340)
+                    // Doop uses two separate ellipses above the top edge.
+                    let w = bounds.size.width
+                    let dark = scheme == .dark
+                    EllipticalGradient(
+                        colors: [Color(hex: dark ? 0x5EDCD9 : 0x70E7E4).opacity(dark ? 0.09 : 0.135), .clear],
+                        endRadiusFraction: 0.5
+                    )
+                    .frame(width: 336, height: 190)
+                    .position(x: w * 0.8, y: -10)
+                    EllipticalGradient(
+                        colors: [Color(hex: dark ? 0x1F2A4F : 0xCDD7FF), .clear],
+                        endRadiusFraction: 0.495
+                    )
+                    .frame(width: 594, height: 336)
+                    .position(x: w / 2, y: -7)
+                    Image("SillGrain").resizable(resizingMode: .tile)
+                        .opacity(dark ? 0.065 : 0.084)
+                        .frame(width: 610, height: 332)
                         .mask(falloff)
-                        .position(x: bounds.size.width * 0.91, y: 14)
+                        .position(x: w / 2, y: -7)
                 case .chat:
                     wash(SillTheme().pearlWash)
                         .frame(width: 480, height: 310)
@@ -52,32 +68,50 @@ struct SillPearlGlow: View {
 }
 
 struct SillWorkingMark: View {
+    let start: Date
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZStack {
+        Group {
             if reduceMotion {
                 Image("SillLogo").resizable().scaledToFit()
             } else {
-                ForEach(["Opal", "Periwinkle", "Cobalt"], id: \.self) { name in
-                    Image("SillLogo" + name).resizable().scaledToFit()
-                        .phaseAnimator([0, 1, 2, 3, 4]) { layer, phase in
-                            layer.offset(y: phase == peak(for: name) ? -3 : 0)
-                        } animation: { _ in
-                            Motion.out(Motion.Duration.standard, reduceMotion: reduceMotion)
-                        }
+                TimelineView(.animation) { tick in
+                    let elapsed = tick.date.timeIntervalSince(start)
+                    ZStack {
+                        layer("Opal", time: elapsed - 0.310)
+                        layer("Periwinkle", time: elapsed - 0.155)
+                        layer("Cobalt", time: elapsed)
+                    }
                 }
             }
         }
-        .frame(width: 40, height: 26)
+        .frame(width: 43, height: 24)
         .accessibilityHidden(true)
     }
 
-    private func peak(for name: String) -> Int {
-        switch name {
-        case "Cobalt": 1
-        case "Periwinkle": 2
-        default: 3
+    private func layer(_ name: String, time: Double) -> some View {
+        Image("SillLogo" + name).resizable().scaledToFit()
+            .offset(y: Self.rise(time) * 43 / 242)
+    }
+
+    // Doop sillRipple in the SVG's 242-unit viewBox. Each pane dips,
+    // lifts, then settles. A single clock keeps all three in phase.
+    private static func rise(_ time: Double) -> Double {
+        let t = max(0, time).truncatingRemainder(dividingBy: 1.46) / 1.46
+        func segment(_ from: Double, _ to: Double, _ a: Double, _ b: Double,
+                     _ x1: Double = 0.4, _ x2: Double = 0.25) -> Double {
+            let curve = UnitCurve.bezier(startControlPoint: UnitPoint(x: x1, y: 0),
+                                         endControlPoint: UnitPoint(x: x2, y: 1))
+            return a + (b - a) * curve.value(at: (t - from) / (to - from))
+        }
+        switch t {
+        case ..<0.09: return segment(0, 0.09, 0, 5)
+        case ..<0.32: return segment(0.09, 0.32, 5, -34, 0.32, 0.2)
+        case ..<0.58: return segment(0.32, 0.58, -34, 6, 0.47, 0.31)
+        case ..<0.73: return segment(0.58, 0.73, 6, -1)
+        case ..<0.78: return segment(0.73, 0.78, -1, 0)
+        default: return 0
         }
     }
 }

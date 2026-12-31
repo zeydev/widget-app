@@ -347,6 +347,9 @@ struct SillChatScreen: View {
             if isEmptyState {
                 emptyHero
                     .padding(.top, textSize.isAccessibilitySize ? 8 : max(0, proxyHeight * 0.34 - 62))
+                if textSize.isAccessibilitySize && !suggestions.isEmpty {
+                    suggestionsRow
+                }
             }
 
             if let initial = session.startingRevision {
@@ -415,8 +418,8 @@ struct SillChatScreen: View {
                 .scaledToFit()
                 .frame(width: 90, height: 52)
                 .accessibilityHidden(true)
-            Text("What do you want on\nyour Home Screen?")
-                .font(theme.display(size: 29))
+            Text(textSize.isAccessibilitySize ? "What do you want on your Home Screen?" : "What do you want on\nyour Home Screen?")
+                .font(textSize.isAccessibilitySize ? theme.body(size: 17).bold() : theme.display(size: 29))
                 .tracking(-1)
                 .foregroundStyle(theme.text)
                 .multilineTextAlignment(.center)
@@ -729,7 +732,7 @@ struct SillChatScreen: View {
 
     private var composerArea: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if !suggestions.isEmpty {
+            if !textSize.isAccessibilitySize && !suggestions.isEmpty {
                 suggestionsRow
                     .transition(.opacity)
             }
@@ -862,6 +865,8 @@ struct SillChatScreen: View {
                     .scaledToFill()
                     .frame(width: 28, height: 28)
                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .accessibilityLabel("Attached photo")
+                    .accessibilityIdentifier("attachment-thumbnail")
             } else {
                 Image(systemName: "paperclip")
                     .font(.system(size: 14, weight: .semibold))
@@ -1047,13 +1052,13 @@ struct SillChatScreen: View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField(
                 placeholderText, text: $session.prompt,
-                prompt: Text(placeholderText).foregroundStyle(placeholderColor),
+                prompt: Text(textSize.isAccessibilitySize ? "Message" : placeholderText).foregroundStyle(placeholderColor),
                 axis: .vertical
             )
                 .focused($composerFocused)
                 .font(theme.body(size: 17))
                 .foregroundStyle(theme.text)
-                .lineLimit(1...5)
+                .lineLimit(1...(textSize.isAccessibilitySize ? 2 : 5))
                 .padding(.leading, 16)
                 .padding(.vertical, 14)
                 .frame(minHeight: 50)

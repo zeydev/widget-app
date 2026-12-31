@@ -613,7 +613,7 @@ final class SillChatSession {
     private func attach(name: String, jpeg: Data?, allowsNameOnly: Bool) {
         let refusal = PhotoReplacement.replace(
             attachment, name: name, jpeg: jpeg, allowsNameOnly: allowsNameOnly,
-            assets: AssetStore(appGroup: Bundle.main.appGroupID)
+            assets: sillPhotoStore(appGroup: Bundle.main.appGroupID)
         ) { picked in
             clearAttachment()
             attachment = picked.attachment
@@ -657,7 +657,7 @@ final class SillChatSession {
             isAttachmentStored = attachment != nil
             return true
         }
-        let assets = AssetStore(appGroup: Bundle.main.appGroupID)
+        let assets = sillPhotoStore(appGroup: Bundle.main.appGroupID)
         if isAttachmentStored, assets?.readAsset(id: id) != nil { return true }
         guard let attachmentJPEG else {
             photoProblem = "This photo isn't on this device. If you added it on another one, try again in a moment. Or remove it, or pick it again."
@@ -757,7 +757,7 @@ final class SillChatSession {
     }
 
     private static func storedThumbnail(_ id: String?) -> UIImage? {
-        guard let id, let jpeg = AssetStore(appGroup: Bundle.main.appGroupID)?.readAsset(id: id) else { return nil }
+        guard let id, let jpeg = sillPhotoStore(appGroup: Bundle.main.appGroupID)?.readAsset(id: id) else { return nil }
         return thumbnail(jpeg)
     }
 
@@ -1152,7 +1152,7 @@ final class SillChatSession {
               state.isCurrent(attempt)
         else { return }
         let id = UUID().uuidString.lowercased()
-        guard (try? AssetStore(appGroup: Bundle.main.appGroupID)?.writeAsset(id: id, jpeg: jpeg)) != nil else { return }
+        guard (try? sillPhotoStore(appGroup: Bundle.main.appGroupID)?.writeAsset(id: id, jpeg: jpeg)) != nil else { return }
         pendingWebPicture = PendingChatPhoto(id: id)
         Self.webPicture = UIImage(data: jpeg)
     }
@@ -1160,7 +1160,7 @@ final class SillChatSession {
     /// Colors and shape only: the photo stays on the phone.
     private func attachedPicture() -> ChatPicture? {
         if let featuredAssetID {
-            guard let jpeg = AssetStore(appGroup: Bundle.main.appGroupID)?.readAsset(id: featuredAssetID) else {
+            guard let jpeg = sillPhotoStore(appGroup: Bundle.main.appGroupID)?.readAsset(id: featuredAssetID) else {
                 return ChatPicture(colors: [], shape: "")
             }
             if let found = PhotoColors.main(of: jpeg) {

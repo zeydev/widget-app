@@ -27,7 +27,7 @@ struct SillPreviewSizePicker: View {
     var body: some View {
         if sizes.count > 1 {
             Group {
-                if textSize >= .xxLarge && !textSize.isAccessibilitySize {
+                if textSize >= .xxLarge {
                     Menu(size.title) {
                         ForEach(sizes, id: \.self) { item in
                             Button(label(item)) { choose(item) }
@@ -174,6 +174,14 @@ struct SillPreviewScreen: View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: 20) {
+                    if textSize.isAccessibilitySize {
+                        Text(design.name)
+                            .font(theme.body(size: 17).bold())
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 16)
+                            .accessibilityAddTraits(.isHeader)
+                    }
                     SillHomeScreenMock(
                         design: design, size: size, isDark: isDark, weather: weather,
                         health: health, web: web, phone: phone, state: state,
@@ -207,25 +215,30 @@ struct SillPreviewScreen: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if textSize.isAccessibilitySize { saveButton.padding(.bottom, 4) }
+            if textSize.isAccessibilitySize {
+                saveButton
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity)
+                    .background(theme.background.ignoresSafeArea(edges: .bottom))
+            }
         }
         .background(theme.background)
         .onAppear {
             withAnimation(Motion.out(0.42, reduceMotion: reduceMotion)) { presented = true }
         }
-        .navigationTitle(design.name)
+        .navigationTitle(textSize.isAccessibilitySize ? "Preview" : design.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                VStack(spacing: 0) {
-                    Text(design.name).font(theme.body(size: 17).weight(.semibold))
-                    Text(size.title).font(theme.body(size: 13)).foregroundStyle(theme.textMuted)
-                }
-                .lineLimit(1)
-                .accessibilityElement(children: .combine)
-            }
             if !textSize.isAccessibilitySize {
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text(design.name).font(theme.body(size: 17).weight(.semibold))
+                        Text(size.title).font(theme.body(size: 13)).foregroundStyle(theme.textMuted)
+                    }
+                    .lineLimit(1)
+                    .accessibilityElement(children: .combine)
+                }
                 ToolbarItem(placement: .topBarTrailing) { saveButton }
             }
         }

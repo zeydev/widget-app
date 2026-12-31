@@ -433,6 +433,8 @@ final class SillUITests: XCTestCase {
         let relaunched = sillLaunchApp(keepLibrary: true)
         sillTap(relaunched, SillID.resumeDraft)
         sillWaitFor(relaunched, SillID.removeAttachment)
+        // The name can survive even if the stored JPEG is gone.
+        sillWaitFor(relaunched, "attachment-thumbnail")
     }
 
     /// The library could not be read at launch. Try again brings the

@@ -74,6 +74,7 @@ struct TemplateApp: App {
             let opened = try Self.openStore(name: testOptions.enabled ? "sill-ui-tests.sqlite" : "app.sqlite")
             if testOptions.enabled && !testOptions.keepLibrary {
                 try opened.deleteAll(owner: LocalStore.localOwner)
+                sillPhotoStore(appGroup: nil)?.removeOrphans(keeping: [])
             }
             store = opened
             setupProblem = nil

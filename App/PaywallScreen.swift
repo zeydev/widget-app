@@ -563,7 +563,7 @@ struct PaywallScreen: View {
     private func tileNote(_ row: PaywallPlan.Row) -> String {
         if let monthly = row.monthlyEquivalent {
             let equivalent = "\(monthly) a month"
-            return row.trialBadgeText.map { "\(equivalent) ? \($0)" } ?? equivalent
+            return row.trialBadgeText.map { "\(equivalent), \($0)" } ?? equivalent
         }
         if let trial = row.trialBadgeText { return trial }
         return row.period == .annual ? "Billed every year" : "Billed every month"

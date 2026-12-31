@@ -38,13 +38,13 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertFalse(saved.label.contains("Winter holiday"))
     }
 
-    func testMissingSizesAreHiddenWhenTheDraftHasNoRoomForARequest() {
+    func testSizeRequestNeverOverwritesOrCombinesWithAnUnsentEdit() {
         let app = sillLaunchApp()
         sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
         sillSendPrompt(app, "A countdown to Kyoto")
         sillWaitForPreviewReady(app)
         let field = sillWaitFor(app, SillID.widgetPrompt)
-        let draft = String(repeating: "a", count: 490)
+        let draft = "Make it blue"
         field.tap()
         field.typeText(draft)
         app.swipeDown()
@@ -59,7 +59,7 @@ final class SillChatRevisionTests: XCTestCase {
     func testAddingASizeReturnsAnEditableRequestWithoutStartingGeneration() {
         let app = sillLaunchApp()
         sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
-        sillSendPrompt(app, "A sunrise forecast for Mount Tam")
+        sillSendPrompt(app, "A countdown to Kyoto")
         sillOpenPreview(app)
         if sillIsPresent(app, "preview-size-menu") {
             sillTap(app, "preview-size-menu")
@@ -73,5 +73,16 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertTrue(sillWaitFor(app, SillID.sendPrompt).isEnabled)
         XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
         XCTAssertTrue(sillWaitFor(app, SillID.openPreview).label.contains("Medium"))
+        sillTap(app, SillID.sendPrompt)
+        XCTAssertTrue(app.staticTexts["I added Small. Open the preview to switch sizes."].waitForExistence(timeout: 15))
+        sillOpenPreview(app)
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Small")
+        if sillIsPresent(app, "preview-size-menu") {
+            sillTap(app, "preview-size-menu")
+            sillTap(app, "Medium")
+        } else {
+            sillTap(app, "preview-size-medium")
+        }
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
     }
 }

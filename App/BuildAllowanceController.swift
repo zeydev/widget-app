@@ -129,7 +129,7 @@ final class BuildAllowanceController {
 
 extension BuildAllowanceStatus {
     var resetDateText: String {
-        resetsAt.formatted(date: .abbreviated, time: .omitted)
+        resetsAt.formatted(date: .abbreviated, time: .shortened)
     }
 
     var usageText: String {

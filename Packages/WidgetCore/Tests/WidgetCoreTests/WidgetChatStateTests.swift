@@ -29,6 +29,14 @@ final class WidgetChatStateTests: XCTestCase {
         XCTAssertEqual(WidgetSizeChoice.small.sizes, [.small])
     }
 
+    func testPreviewRequestsStayDistinctFromOrdinaryEdits() {
+        XCTAssertEqual(SampleWidgetGeneration.requestedSizes("Make a small version too."), [.small])
+        XCTAssertEqual(SampleWidgetGeneration.requestedSizes("Make an extra large version too."), [.extraLarge])
+        XCTAssertEqual(SampleWidgetGeneration.requestedSizes("Add the missing size"), [.small, .medium, .large])
+        XCTAssertEqual(SampleWidgetGeneration.requestedSizes("Add a full page version"), [.extraLarge])
+        XCTAssertNil(SampleWidgetGeneration.requestedSizes("Make it blue"))
+    }
+
     func testSizePhrasesMatchLiveGenerator() throws {
         let file = try XCTUnwrap(Bundle.module.url(forResource: "size-requests", withExtension: "json", subdirectory: "Fixtures"))
         let cases = try JSONDecoder().decode([[String]].self, from: Data(contentsOf: file))

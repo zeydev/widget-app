@@ -127,32 +127,25 @@ final class SillChatSession {
     private(set) var latestDesignTurn: UUID?
     var focusSizeRequest = false
 
-    private func promptAdding(_ size: WidgetSize) -> String {
-        let article = size == .extraLarge ? "an" : "a"
-        let request = "Make \(article) \(size.title.lowercased()) version too."
-        let original = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        if original.hasSuffix(request) { return prompt }
-        return original.isEmpty ? request : prompt + "\n" + request
-    }
-
-    /// The picker offers any missing size. Leave room for its longest
-    /// request so WidgetChatState's 500-character cap never cuts it off.
+    /// The generator recognizes standalone size requests. Never join one
+    /// to an unsent edit or submit the user's pending photo with it.
     var canRequestSize: Bool {
-        guard !isGenerating, state.question == nil, previewRevision == nil else { return false }
-        let missing = WidgetSize.allCases.filter { $0.isAvailable && state.design?.layout(for: $0) == nil }
-        return !missing.isEmpty && missing.allSatisfy { promptAdding($0).count <= 500 }
+        guard !isGenerating, state.question == nil, previewRevision == nil, !hasUnsent else { return false }
+        return WidgetSize.allCases.contains { $0.isAvailable && state.design?.layout(for: $0) == nil }
     }
 
     func requestSize(_ size: WidgetSize) {
         guard canRequestSize, size.isAvailable, state.design?.layout(for: size) == nil else { return }
-        prompt = promptAdding(size)
+        let article = size == .extraLarge ? "an" : "a"
+        prompt = "Make \(article) \(size.title.lowercased()) version too."
         focusSizeRequest = true
     }
 
     /// Keep size-addition requests intact for the bridge's size parser.
     /// Only an unqualified edit defaults to the canvas shown in chat.
     private func editingSize(for request: ChatRequest) -> WidgetSize? {
-        guard availableSizes.count > 1 else { return nil }
+        guard availableSizes.count > 1,
+              SampleWidgetGeneration.requestedSizes(request.prompt) == nil else { return nil }
         let words = Set(request.sentence.lowercased().split { !$0.isLetter }.map(String.init))
         let explicitScope: Set<String> = [
             "small", "medium", "large", "extralarge", "xl", "square", "wide", "rectangle",

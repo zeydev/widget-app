@@ -89,6 +89,8 @@ final class SillOnboardingUITests: XCTestCase {
         sillTap(app, "paywall-restore")
         let message = sillWaitFor(app, "paywall-message")
         let yearly = sillWaitFor(app, SillID.paywallPlanAnnual)
+        let monthly = sillWaitFor(app, SillID.paywallPlanMonthly)
+        XCTAssertLessThanOrEqual(yearly.frame.maxY, monthly.frame.minY)
         XCTAssertEqual(message.label, "No previous purchase was found.")
         XCTAssertTrue(app.frame.contains(message.frame))
         XCTAssertLessThanOrEqual(message.frame.maxY, yearly.frame.minY)

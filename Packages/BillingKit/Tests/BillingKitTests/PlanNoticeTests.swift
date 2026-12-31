@@ -31,6 +31,22 @@ final class PlanNoticeTests: XCTestCase {
         XCTAssertNil(relaunched.notice)
     }
 
+    func testMissingEntitlementOnlyEndsAPreviouslyKnownPlan() throws {
+        let defaults = try makeDefaults()
+        let first = PlanNoticeLedger(defaults: defaults)
+        first.observe(.noPlan)
+        XCTAssertNil(first.notice)
+        first.observe(.trial(end: end, renewal: .renews))
+        first.dismiss()
+        let next = PlanNoticeLedger(defaults: defaults)
+        next.observe(.noPlan)
+        XCTAssertEqual(next.notice?.kind, .ended(on: nil))
+        next.markShown()
+        let reopened = PlanNoticeLedger(defaults: defaults)
+        reopened.observe(.noPlan)
+        XCTAssertNil(reopened.notice)
+    }
+
     func testANoticeIsOnlyAboutTheStateThatCausedIt() throws {
         let ledger = PlanNoticeLedger(defaults: try makeDefaults())
         let trial = PlanState.trial(end: end, renewal: .renews)

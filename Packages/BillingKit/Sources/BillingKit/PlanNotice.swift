@@ -45,10 +45,12 @@ public struct PlanNotice: Equatable, Sendable {
             return nil
         case .lifetime:
             return wasTrialOrEnded(previous) ? .lifetimeStarted : nil
-        case let .ended(on):
+        case .noPlan, .ended:
             switch previous {
-            case .trial?, .paid?, .lifetime?: return .ended(on: on)
-            case .ended?, .unknown?, nil: return nil
+            case .trial?, .paid?, .lifetime?:
+                if case let .ended(on) = current { return .ended(on: on) }
+                return .ended(on: nil)
+            case .noPlan?, .ended?, .unknown?, nil: return nil
             }
         }
     }
@@ -119,7 +121,7 @@ public final class PlanNoticeLedger {
             return
         case .trial:
             break
-        case .paid, .lifetime, .ended:
+        case .noPlan, .paid, .lifetime, .ended:
             // The trial was real even if its message was never on screen, so
             // what follows it is still a conversion or an end.
             if let unseenTrial { store(unseenTrial) }

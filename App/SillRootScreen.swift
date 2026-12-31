@@ -137,7 +137,7 @@ struct SillRootScreen: View {
             openPausedWidget()
         }
         .sillPlanNotice(isCovered: onboardingActive || simulatedOnboarding != nil || planRequest != nil
-            || install != nil || showingSizes || showingSettings)
+            || !path.isEmpty || failure != nil || install != nil || showingSizes || showingSettings)
         .onChange(of: pausedWidgetID) { _, _ in openPausedWidget() }
         .onChange(of: billing.hasLoadedEntitlement) { _, _ in openPausedWidget() }
         .fullScreenCover(item: $planRequest) { request in

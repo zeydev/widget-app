@@ -2,6 +2,12 @@ import XCTest
 @testable import BillingKit
 
 final class BillingRulesTests: XCTestCase {
+    @MainActor
+    func testSillRevenueCatEntitlement() async {
+        let identifier = BillingService.entitlementId
+        XCTAssertEqual(identifier, "sill_pro")
+    }
+
     func testTestKeyBlockedOnlyInRelease() {
         XCTAssertTrue(BillingRules.isBlockedTestKey("test_abc", isDebugBuild: false))
         XCTAssertFalse(BillingRules.isBlockedTestKey("test_abc", isDebugBuild: true))

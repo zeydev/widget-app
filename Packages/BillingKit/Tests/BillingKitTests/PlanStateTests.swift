@@ -19,8 +19,10 @@ final class PlanStateTests: XCTestCase {
 
     func testAnswersThatProveNothingStayUnknown() {
         XCTAssertEqual(PlanState(status: nil, now: now), .unknown)
-        // What `identify(userId: nil)` reports before a device session exists.
-        XCTAssertEqual(state(active: false, expiresAt: nil), .unknown)
+        let missing = EntitlementStatus(isActive: false, expiresAt: nil, checkedAt: now)
+        XCTAssertEqual(PlanState(status: missing, now: now, isVerified: false), .unknown)
+        XCTAssertEqual(PlanState(status: missing, now: now, isVerified: true), .noPlan)
+        XCTAssertNil(PlanState.noPlan.summary { _ in "date" })
         // A cached trial past its end may have converted while offline.
         XCTAssertEqual(state(active: true, expiresAt: now, phase: .trial, renewal: .renews), .unknown)
         XCTAssertNil(PlanState.unknown.summary { _ in "date" })

@@ -1,4 +1,4 @@
-// RevenueCat webhook -> public.user_entitlements (entitlement id "premium").
+// RevenueCat webhook -> public.user_entitlements (sill_pro maps to the internal premium tier).
 //
 // Webhooks arrive out of order and are retried, so the event body is only a trigger.
 // For each affected user: reserve a snapshot order from the database sequence, then read
@@ -11,7 +11,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { json, secretMatches, UUID_PATTERN } from '../_shared/http.ts';
 
-const ENTITLEMENT_ID = 'premium';
+import { resolveEntitlement } from './entitlement.ts';
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_USERS_PER_EVENT = 20;
 const env = (name: string) => Deno.env.get(name);
@@ -98,11 +98,8 @@ function asStrings(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-// Lifetime purchases have no expiry; store a far-future one so expires_at stays authoritative.
-const LIFETIME_EXPIRY_MS = Date.UTC(9999, 0, 1);
-
 /**
- * Current production state of the "premium" entitlement from RevenueCat REST v1.
+ * Current production state of the "sill_pro" entitlement from RevenueCat REST v1.
  * VERIFY: GET /v1/subscribers/{app_user_id} shape (subscriber.entitlements[id].expires_date,
  * grace_period_expires_date, product_identifier; subscriber.subscriptions[product].is_sandbox).
  * Note: GET creates the subscriber if it does not exist, which is harmless for a UUID we already saw.
@@ -114,23 +111,5 @@ async function readEntitlement(apiKey: string, userId: string): Promise<{ isActi
     signal: AbortSignal.timeout(5_000),
   });
   if (response.status !== 200) throw new Error('revenuecat');
-  const body = await response.json() as {
-    subscriber?: {
-      entitlements?: Record<string, { expires_date?: string | null; grace_period_expires_date?: string | null; product_identifier?: string }>;
-      subscriptions?: Record<string, { is_sandbox?: boolean }>;
-    };
-  };
-  if (!body?.subscriber) throw new Error('revenuecat');
-  const entitlement = body.subscriber.entitlements?.[ENTITLEMENT_ID];
-  if (!entitlement) return { isActive: false, expiresAtMs: null };
-  const product = entitlement.product_identifier ? body.subscriber.subscriptions?.[entitlement.product_identifier] : undefined;
-  if (product?.is_sandbox === true) return { isActive: false, expiresAtMs: null };
-
-  if (entitlement.expires_date == null) return { isActive: true, expiresAtMs: LIFETIME_EXPIRY_MS };
-  const expiries = [entitlement.expires_date, entitlement.grace_period_expires_date]
-    .map((value) => (value ? Date.parse(value) : NaN))
-    .filter(Number.isFinite);
-  if (expiries.length === 0) throw new Error('revenuecat');
-  const expiresAtMs = Math.max(...expiries);
-  return expiresAtMs > Date.now() ? { isActive: true, expiresAtMs } : { isActive: false, expiresAtMs };
+  return resolveEntitlement(await response.json(), Date.now());
 }

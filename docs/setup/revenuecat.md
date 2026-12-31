@@ -1,6 +1,6 @@
 # RevenueCat setup
 
-BillingKit reads `REVENUECAT_API_KEY`. The entitlement must be named `premium`. The backend learns about purchases through the `revenuecat-webhook` function.
+BillingKit reads `REVENUECAT_API_KEY`. The entitlement must be named `sill_pro`. The backend learns about purchases through the `revenuecat-webhook` function.
 
 ## 1. App Store Connect products
 
@@ -22,7 +22,7 @@ BillingKit reads `REVENUECAT_API_KEY`. The entitlement must be named `premium`. 
 1. At https://app.revenuecat.com create a project and add an App Store app with your bundle ID.
 2. Upload the In-App Purchase key (`.p8`, Key ID, Issuer ID).
 3. Products: import the App Store products.
-4. Entitlements: create one with identifier `premium`. Attach every paid product.
+4. Entitlements: create one with identifier `sill_pro`. Attach every paid product.
 5. Offerings: create an offering (for example `default`), mark it Current, and add packages (`$rc_monthly`, `$rc_annual`) pointing at the products.
 
 ## 4. Public SDK key
@@ -65,11 +65,11 @@ Keys starting with `test_` are Test Store keys. Debug builds accept them. Releas
 
 `project.yml` wires the file into the App scheme's run action under `targets.App.scheme.storeKitConfiguration`, so `xcodegen` keeps it selected. Open the generated scheme once to confirm Xcode loaded it. If it did not, select `Store.storekit` by hand under Run, then Options.
 
-Local StoreKit purchases never touch the App Store, so use this file to exercise layout, package ordering and trial copy. Do not use it to prove that the webhook writes `user_entitlements`; check that with a sandbox account as described in section 6.
+Local StoreKit purchases never touch the App Store, so use this file to exercise layout, package ordering and trial copy. The webhook ignores sandbox events, so only a production transaction can verify the database write.
 
 ## Verify
 
 1. RevenueCat Customers shows the sandbox purchase under the Supabase user id (not an anonymous `$RCAnonymousID`).
-2. The entitlement `premium` is active on that customer.
-3. In Supabase, `select * from user_entitlements_active;` shows a row for the user.
+2. The entitlement `sill_pro` is active on that customer.
+3. For a production purchase linked to a Supabase user, verify that `user_entitlements_active` shows the internal `premium` tier. A sandbox purchase must leave production data unchanged.
 4. RevenueCat webhook log shows 200 responses.

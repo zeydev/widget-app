@@ -94,6 +94,7 @@ final class SillChatSession {
     /// Set in first-run onboarding, where only a few changes are free. Called
     /// instead of starting another one; the sentence stays in `prompt`.
     @ObservationIgnored var onNeedsPlan: (() -> Void)?
+    @ObservationIgnored private var changeAfterPlan: (sentence: String, photo: ChatDraft.Attachment?)?
     private var state: WidgetChatState
     /// Real values for the design on screen. See `DraftLiveValues`.
     private(set) var live = DraftLiveValues()
@@ -557,9 +558,9 @@ final class SillChatSession {
         attachedUnreadable = waiting.assetID == nil
         attachedThumbnail = waitingThumbnail
         clearAttachment()
-        // Not sent, for example with no builds left: the photo waits with the
-        // sentence. Onboarding sends again itself once there is a plan.
-        if !send(hasNewAttachment: true), autosave != nil {
+        // A refused send leaves the photo in the composer, including when
+        // onboarding opens the paywall or cannot check the build allowance.
+        if !send(attaching: waiting) {
             attachment = waiting
             attachmentJPEG = waitingJPEG
             attachmentThumbnail = waitingThumbnail
@@ -587,6 +588,22 @@ final class SillChatSession {
         autosave?.flush()
     }
 
+    /// Continue only the request that opened the paywall. Tapping a suggestion
+    /// leaves an unrelated attachment in the composer.
+    func sendAfterPlan() {
+        onNeedsPlan = nil
+        guard let change = changeAfterPlan else { return }
+        changeAfterPlan = nil
+        if let photo = change.photo {
+            guard attachment == photo, prompt == change.sentence else { return }
+            sendComposer()
+        } else if prompt == change.sentence {
+            send()
+        } else {
+            sendTapped(change.sentence)
+        }
+    }
+
     private static func storedThumbnail(_ id: String?) -> UIImage? {
         guard let id, let jpeg = AssetStore(appGroup: Bundle.main.appGroupID)?.readAsset(id: id) else { return nil }
         return thumbnail(jpeg)
@@ -608,7 +625,7 @@ final class SillChatSession {
 
     /// False when nothing was sent and an attached photo was not used.
     @discardableResult
-    func send(hasNewAttachment: Bool = false) -> Bool {
+    func send(attaching photo: ChatDraft.Attachment? = nil) -> Bool {
         if state.undo(prompt) {
             // A failed turn went away too, so its photo may not stay behind.
             featuredAssetID = nil
@@ -624,6 +641,7 @@ final class SillChatSession {
         // An answer to a question still belongs to a change that was allowed.
         if let onNeedsPlan, state.question == nil,
            FirstRunRules.changeNeedsPlan(changes: state.changes, isPremium: billing?.isPremium ?? false) {
+            changeAfterPlan = (prompt, photo)
             onNeedsPlan()
             return false
         }
@@ -645,7 +663,7 @@ final class SillChatSession {
         case .allowed(let value):
             reservation = value
         }
-        let replacingPhoto = state.shouldRestoreQuestionPhoto(hasNewAttachment: hasNewAttachment)
+        let replacingPhoto = state.shouldRestoreQuestionPhoto(hasNewAttachment: photo != nil)
         guard let turn = state.send(prompt) else {
             giveBack(unused: reservation)
             return false

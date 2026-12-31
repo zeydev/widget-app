@@ -370,9 +370,8 @@ struct SillOnboardingFlow: View {
         guard let session, save(session) else { return }
         if moment == .keepChanging {
             // They asked for one more change, so that comes first.
-            session.onNeedsPlan = nil
             go(.build)
-            session.send()
+            session.sendAfterPlan()
         } else {
             go(.place)
         }

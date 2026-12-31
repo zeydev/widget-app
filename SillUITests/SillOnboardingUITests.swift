@@ -34,6 +34,38 @@ final class SillOnboardingUITests: XCTestCase {
         XCTAssertEqual(preview.value as? String, "Small")
     }
 
+    func testPhotoWaitsInComposerWhenBackingOutOfFirstRunPaywall() {
+        let app = sillLaunchApp(extraArguments: [
+            "-sill-ui-onboarding", "-sill-ui-reset-gates", "-sill-ui-spoil-second-photo",
+            "-sill-ui-slow-generation"
+        ])
+        sillTap(app, SillID.firstRunGetStarted)
+        sillTap(app, SillID.firstRunBuildFirst)
+        sillTap(app, SillID.firstRunSizeContinue)
+        sillTap(app, SillID.firstRunPromptField)
+        sillElement(app, SillID.firstRunPromptField).typeText("A countdown to Kyoto")
+        sillTap(app, SillID.firstRunPromptSend)
+        sillWaitForPreviewReady(app)
+        // Three distinct offline edits exhaust the free changes.
+        for name in ["Trip", "Holiday", "Kyoto"] {
+            sillSendPrompt(app, "Call it " + name)
+            sillWaitFor(app, SillID.generationLoading)
+            sillWaitGone(app, SillID.generationLoading, timeout: 30)
+            sillWaitForPreviewReady(app)
+        }
+        sillTap(app, SillID.composerPlus)
+        sillWaitForButton(app, "Photos").tap()
+        sillWaitFor(app, SillID.removeAttachment)
+        sillTap(app, SillID.sendPrompt)
+        sillTap(app, "paywall-close")
+        sillWaitFor(app, SillID.removeAttachment)
+        sillTap(app, SillID.sendPrompt)
+        sillTap(app, SillID.paywallContinueFree)
+        sillWaitFor(app, SillID.generationLoading)
+        XCTAssertTrue(app.images["Attached picture"].waitForExistence(timeout: 10))
+        XCTAssertFalse(sillIsPresent(app, SillID.removeAttachment))
+    }
+
     func testFirstRunOnboardingBuildsSavesAndFinishesFree() {
         let app = sillLaunchApp(extraArguments: [
             "-sill-ui-onboarding",

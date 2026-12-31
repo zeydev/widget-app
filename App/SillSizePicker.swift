@@ -35,7 +35,7 @@ struct SillSizePicker: View {
                         columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: textSize.isAccessibilitySize ? 1 : 2),
                         spacing: 12
                     ) {
-                        ForEach(WidgetSizeChoice.allCases) { choice in
+                        ForEach(WidgetSizeChoice.available) { choice in
                             sizeCard(choice)
                         }
                     }
@@ -61,7 +61,7 @@ struct SillSizePicker: View {
         // leaving see-through triangles where the presenting screen
         // shows below the sheet. The system default rounds only the
         // top corners and sits square at the bottom edge.
-        .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(520), .large])
+        .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(WidgetSize.extraLarge.isAvailable ? 660 : 520), .large])
         .presentationDragIndicator(.visible)
     }
 
@@ -123,6 +123,7 @@ struct SillSizePicker: View {
         case .small: "The space of four apps"
         case .medium: "The space of eight apps"
         case .large: "Half the screen"
+        case .extraLarge: "The whole page"
         case .all: "Decide later"
         }
     }
@@ -136,6 +137,10 @@ struct SillSizePicker: View {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(isSelected(choice) ? theme.accent.opacity(0.85) : fill)
                 .frame(width: side, height: side)
+        case .extraLarge:
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(isSelected(choice) ? theme.accent.opacity(0.85) : fill)
+                .frame(width: 33, height: 54)
         case .medium:
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(isSelected(choice) ? theme.accent : fill)
@@ -150,7 +155,7 @@ struct SillSizePicker: View {
                     .frame(width: 42, height: 24)
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(fill)
-                    .frame(width: 28, height: 42)
+                    .frame(width: 42, height: 42)
             }
         }
         // ponytail: blue fill on the selected card's shape mirrors the mock.

@@ -277,6 +277,7 @@ struct PaywallScreen: View {
         case .medium: isLarge ? 345 : 364
         // The same height as small, so every size keeps room for three lines.
         case .large: isLarge ? 182 : 149
+        case .extraLarge: isLarge ? 117 : 96
         }
         return SillWidgetTile(
             design: hero.design, size: hero.size, weather: hero.weather,

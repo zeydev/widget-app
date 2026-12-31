@@ -31,7 +31,7 @@ Anonymous device sessions are accepted. A user with no credits gets 402.
 Rules at the boundary:
 
 - `prompt` is a non-empty string of at most 500 characters.
-- `sizes` has 1 to 3 unique values from `small`, `medium`, `large`.
+- `sizes` has 1 to 4 unique values from `small`, `medium`, `large`, `extraLarge`. An edit adds `extraLarge` only when `supports` lists it.
 - `current` must be an object that passes `check()` before any model call.
 
 Errors are short JSON with no stack traces:

@@ -145,7 +145,7 @@ final class RendererTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(designs.count, 2)
         for design in designs {
             let context = WidgetContext.make(design: design, now: now, timeZone: utc)
-            for size in WidgetSize.allCases {
+            for size in WidgetSize.standard {
                 for scheme in [ColorScheme.light, .dark] {
                     let cgImage = renderCGImage(design: design, size: size, scheme: scheme, context: context)
                     XCTAssertNotNil(cgImage, "\(design.name) \(size)")
@@ -178,10 +178,10 @@ final class RendererTests: XCTestCase {
         // actually bundled, so stale goldens fail instead of passing
         // unnoticed, and the per-case accounting is checked against
         // expectedCaseCount.
-        let expectedCaseCount = cases.count * WidgetSize.allCases.count * schemes.count
+        let expectedCaseCount = cases.count * WidgetSize.standard.count * schemes.count
         let expectedFileNames = Set(
             cases.flatMap { fixture in
-                WidgetSize.allCases.flatMap { size in
+                WidgetSize.standard.flatMap { size in
                     schemes.map { scheme in
                         GoldenImageHarness.goldenFileName(
                             slug: fixture.slug, size: size, scheme: scheme
@@ -204,7 +204,7 @@ final class RendererTests: XCTestCase {
 
         for fixture in cases {
             let context = WidgetContext.make(design: fixture.design, now: now, timeZone: utc)
-            for size in WidgetSize.allCases {
+            for size in WidgetSize.standard {
                 for scheme in schemes {
                     guard let cgImage = renderCGImage(
                         design: fixture.design, size: size, scheme: scheme, context: context
@@ -338,7 +338,7 @@ final class RendererTests: XCTestCase {
             values: ["glasses": .number(3)],
             changedAt: ["glasses": now]
         )
-        for size in WidgetSize.allCases {
+        for size in WidgetSize.standard {
             let withState = try pngData(design: design, size: size, state: state)
             let withoutState = try pngData(design: design, size: size, state: nil)
             XCTAssertNotEqual(withState, withoutState, "\(design.name) \(size)")

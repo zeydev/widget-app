@@ -31,6 +31,15 @@ const run = (f: ReturnType<typeof fake>, more: Partial<ArtOptions> = {}) => {
   return generateWithArt({ provider: f.provider, mode: "create", prompt: "tea time reminder with a drawing", sizes: ["small"], art: true, onEvent: (e) => events.push(e), ...more }).then((result) => ({ result, events, art: (result.design as { art?: Record<string, string> }).art }));
 };
 
+test("adding a size keeps existing artwork even when the planner cannot draw", async () => {
+  const current = { ...DESIGN, art: { small: svg("112233") } };
+  const f = fake({ design: { layouts: { medium: DESIGN.layouts.small } } });
+  const { result, art } = await run(f, { current, mode: "edit", prompt: "add medium" });
+  assert.equal(result.ok, true);
+  assert.deepEqual(art, current.art);
+  assert.deepEqual((result.design as typeof DESIGN).layouts.small, DESIGN.layouts.small);
+});
+
 test("a planned picture lands on the design, and the design model only hears about it", async () => {
   const f = fake({ plan: PLAN, draw: [svg("112233")] });
   const { result, events, art } = await run(f);

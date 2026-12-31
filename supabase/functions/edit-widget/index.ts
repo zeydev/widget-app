@@ -1,7 +1,7 @@
 // Streams an edit of an existing Sill widget design.
 //
 // POST, Authorization: Bearer <user JWT>
-// Body: {"prompt": string, "sizes": ["small" | "medium" | "large"],
+// Body: {"prompt": string, "sizes": ["small" | "medium" | "large" | "extraLarge"],
 //        "current": object}
 // Response: text/event-stream with delta, partial, checked, repair, done and
 // error events. See supabase/functions/README.md.

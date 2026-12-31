@@ -103,11 +103,26 @@ public enum WidgetSize: String, Codable, Sendable, Equatable, CaseIterable {
     case small
     case medium
     case large
+    /// The whole Home Screen page, 4 by 6 apps. iOS 27 and later.
+    case extraLarge
+
+    /// What "all sizes" means. Extra Large is only made when asked for by name.
+    public static let standard: [WidgetSize] = [.small, .medium, .large]
+
+    /// Whether this iPhone can place the size and this build has a widget for it.
+    public var isAvailable: Bool {
+        guard self == .extraLarge else { return true }
+        // Xcode 26 has no such widget family. SillExtraLargeWidget uses the same check.
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) { return true }
+        #endif
+        return false
+    }
 
     public var referenceWidth: Double {
         switch self {
         case .small: 170
-        case .medium, .large: 364
+        case .medium, .large, .extraLarge: 364
         }
     }
 
@@ -115,10 +130,11 @@ public enum WidgetSize: String, Codable, Sendable, Equatable, CaseIterable {
         switch self {
         case .small, .medium: 170
         case .large: 382
+        case .extraLarge: 594
         }
     }
 
-    public var title: String { rawValue.capitalized }
+    public var title: String { self == .extraLarge ? "Extra Large" : rawValue.capitalized }
 }
 
 // MARK: - Alignments and small enums
@@ -2247,6 +2263,7 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
     public var palette: [String: String]?
     public var paletteDark: [String: String]?
     public var layouts: [WidgetSize: Node]
+    public var lockScreen: [LockScreenFamily: LockScreenFocus]?
     /// The picture drawn behind each size, as a strict subset of SVG. See ArtScene.
     public var art: [WidgetSize: String]?
     /// The widget drawn by code. The layouts stay as its backup.
@@ -2306,11 +2323,11 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case version, name, data, bindings, palette, paletteDark, layouts, art, pen
+        case version, name, data, bindings, palette, paletteDark, layouts, art, lockScreen, pen
     }
 
     static let allowedKeys: Set<String> = [
-        "version", "name", "data", "bindings", "palette", "paletteDark", "layouts", "art", "pen",
+        "version", "name", "data", "bindings", "palette", "paletteDark", "layouts", "art", "lockScreen", "pen",
     ]
 
     public init(from decoder: Decoder) throws {
@@ -2340,6 +2357,20 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
         }
         layouts = decoded
         pen = try container.decodeIfPresent(WidgetPen.self, forKey: .pen)
+        if container.contains(.lockScreen) {
+            let choices = try container.decode([String: LockScreenFocus].self, forKey: .lockScreen)
+            guard !choices.isEmpty else {
+                throw corruptedError(container, "Expected at least one Lock Screen focus.")
+            }
+            var overrides: [LockScreenFamily: LockScreenFocus] = [:]
+            for (key, focus) in choices {
+                guard let family = LockScreenFamily(rawValue: key) else {
+                    throw corruptedError(container, "Unknown Lock Screen family '\(key)'.")
+                }
+                overrides[family] = focus
+            }
+            lockScreen = overrides
+        }
         art = try container.decodeIfPresent([String: String].self, forKey: .art).map { raw in
             var pictures: [WidgetSize: String] = [:]
             for (key, svg) in raw {
@@ -2365,6 +2396,10 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
             raw[size.rawValue] = node
         }
         try container.encode(raw, forKey: .layouts)
+        if let lockScreen, !lockScreen.isEmpty {
+            let choices = Dictionary(uniqueKeysWithValues: lockScreen.map { ($0.key.rawValue, $0.value) })
+            try container.encode(choices, forKey: .lockScreen)
+        }
         if let art {
             try container.encode(Dictionary(uniqueKeysWithValues: art.map { ($0.key.rawValue, $0.value) }), forKey: .art)
         }

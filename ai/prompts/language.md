@@ -11,11 +11,11 @@ Top level: `version` (must be `1`), `name` (1 to 400 characters), `data`, `bindi
 | `data` | No | Constants read as `data.*`. Objects at most 32 keys, arrays at most 50 items. |
 | `bindings` | No | Keys `countdown`, `weather`, `health`, `calendar`, `reminders`, `web`, `sun`, `location`, `contacts`, `photos`, `motion`, `focus`, `music`, `home`, `feed`. All app-owned. |
 | `palette`, `paletteDark` | No | Light and dark colors. At most 16 entries each. |
-| `layouts` | Yes | Keys `small`, `medium`, `large`. At least one root node. |
+| `layouts` | Yes | `small`, `medium`, `large`, `extraLarge`. At least one. |
 
 The root fills the widget and sets its `background`.
 
-Canvas points: small 170x170, medium 364x170, large 364x382. Scales uniformly.
+Canvas points: small 170x170, medium 364x170, large 364x382, extraLarge 364x594. Scales uniformly.
 
 Colors accept `#RRGGBB`, `#RRGGBBAA`, or a palette name. A palette name must exist in `palette` or `paletteDark`. Palette names match `[A-Za-z][A-Za-z0-9_-]*`.
 
@@ -200,7 +200,7 @@ Expressions appear in `{{ }}` (text and button labels), `if`, `items`, `progress
 | `daysUntil(isoDate)` | Calendar days to an ISO date, for "N days to go". |
 | `minutesUntil(when)` | Minutes from now to a date, a Unix time or a clock time today such as `"18:03"`, negative once over, null when unknown. For every "time left": `{{ floor(minutesUntil(calendar.next.start) / 60) }}h {{ minutesUntil(calendar.next.start) % 60 }}m`. All-day events too. Tomorrow: add 1440. |
 | `upcoming(array, field, skip?)` | The soonest item whose date `field` is not over, else null, for "next race" or "next holiday": `upcoming(web.s1, "date").name`. `skip` lists words of unwanted items in a mixed list: `"practice, qualifying, sprint"`. |
-| `plural(n, singular, plural)` | Word only. Write `{{data.n}} {{plural(data.n,"day","days")}}`. |
+| `plural(n, singular, plural)` | Returns the word only. Print `n` too: `{{ n }} {{ plural(n, "day", "days") }}`. |
 
 `dateFormat` patterns join `EEE`, `MMM`, `MMMM`, `d`, `HH`, `mm`, `h`, `a` with spaces, commas, colons, slashes, or dashes (such as `"h:mm a"` or `"EEE, MMM d"`).
 
@@ -209,7 +209,6 @@ Examples:
 ```text
 {{ pad(date.hour, 2) }}:{{ pad(date.minute, 2) }}
 {{ count(data.habits, "done") }} of {{ len(data.habits) }}
-{{ weather.high > weather.temp ? "Warm" : "Cool" }}
 ```
 
 Failure rule: unknown identifiers, member access on null, out-of-range indexes, and type errors evaluate to null (empty in text, falsy in `if`); the checker still reports them, so avoid them.

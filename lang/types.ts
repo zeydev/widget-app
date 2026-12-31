@@ -4,7 +4,21 @@
 // Node kinds form a discriminated union on the `type` field.
 // Expression fields are strings. The walker never stores a parsed tree.
 
-export type WidgetSize = "small" | "medium" | "large";
+/** Every Home Screen size, smallest first. `extraLarge` needs iOS 27. */
+export const WIDGET_SIZES = ["small", "medium", "large", "extraLarge"] as const;
+export type WidgetSize = (typeof WIDGET_SIZES)[number];
+
+export function isWidgetSize(value: unknown): value is WidgetSize {
+  return (WIDGET_SIZES as readonly unknown[]).includes(value);
+}
+
+/** The reference canvas of each size, in points. Mirrors WidgetSize in WidgetCore. */
+export const CANVAS: Record<WidgetSize, { w: number; h: number }> = {
+  small: { w: 170, h: 170 },
+  medium: { w: 364, h: 170 },
+  large: { w: 364, h: 382 },
+  extraLarge: { w: 364, h: 594 },
+};
 
 export type ColorValue = string;
 
@@ -507,7 +521,13 @@ export type Layouts = {
   large?: Node;
 };
 
+export const LOCK_SCREEN_FOCUS = [
+  "value", "icon", "valueAndIcon", "gauge", "temperature", "temperatureAndIcon", "weatherIcon",
+] as const;
+export type LockScreenFocus = typeof LOCK_SCREEN_FOCUS[number];
+
 export type DesignDocument = {
+  lockScreen?: Partial<Record<"rectangular" | "circular", LockScreenFocus>>;
   version: 1;
   name: string;
   data?: { [key: string]: unknown };
@@ -516,7 +536,7 @@ export type DesignDocument = {
   paletteDark?: Palette;
   layouts: Layouts;
   /** The picture drawn behind each size, as the SVG subset in lang/art.ts. */
-  art?: { small?: string; medium?: string; large?: string };
+  art?: { [size in WidgetSize]?: string };
   /** The drawing as code for Sill's kit. The layouts stay as its backup. See pen/README.md. */
   pen?: PenField;
 };
@@ -526,7 +546,7 @@ export type PenField = {
   inputs: { [name: string]: string };
   /** A few sets of values the code was tested with. */
   samples: { [name: string]: unknown }[];
-  code: { small?: string; medium?: string; large?: string };
+  code: { [size in WidgetSize]?: string };
   /** Sizes that stay the same whatever the data is, found on the phone. */
-  fit?: { small?: { [key: string]: unknown }; medium?: { [key: string]: unknown }; large?: { [key: string]: unknown } };
+  fit?: { [size in WidgetSize]?: { [key: string]: unknown } };
 };

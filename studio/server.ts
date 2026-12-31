@@ -17,7 +17,7 @@ import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { withoutArt } from "../ai/art.ts";
 import { generateWithPen, withoutPen, type PenDrawn, type PenJob } from "../ai/pen.ts";
-import { plainFailure } from "../ai/generate.ts";
+import { plainFailure, sizeEdit } from "../ai/generate.ts";
 import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture, type Question } from "../ai/ask.ts";
 import { knownTimeZone } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, ReviewImage, Size } from "../ai/generate.ts";
@@ -27,6 +27,7 @@ import { MAX_RENDER_BODY_BYTES, parsePenDrawn, parseRenderAnswer } from "../ai/r
 import type { createConnectorBridge } from "./connectors.ts";
 import { validate as checkDesign } from "../lang/validator.ts";
 import type { ValidationResult } from "../lang/validator.ts";
+import { WIDGET_SIZES, isWidgetSize } from "../lang/types.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(here, "..");
@@ -36,7 +37,7 @@ const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_PROMPT = 2000;
 const MAX_MODEL = 200;
 
-const SIZE_ORDER: Size[] = ["small", "medium", "large"];
+const SIZE_ORDER: readonly Size[] = WIDGET_SIZES;
 
 // Personal bridge limits. The app posts rendered PNGs back for vision
 // revision and judging, so the body cap is larger than the studio's.
@@ -219,7 +220,7 @@ function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
   }
   const picked = new Set<Size>();
   for (const raw of rawSizes) {
-    if (raw !== "small" && raw !== "medium" && raw !== "large") {
+    if (!isWidgetSize(raw)) {
       throw new Error(`Unknown size "${String(raw)}".`);
     }
     picked.add(raw);
@@ -533,7 +534,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       // Connector data only for requests carrying the bridge token: the
       // bridge listens on the network and connector data is private.
       const connectors = bridge?.connectors;
-      const data = connectors !== undefined && connectors.authorized(req)
+      const data = connectors !== undefined && connectors.authorized(req) && !sizeEdit({ ...parsed, extraLarge: parsed.supports.extraLarge })
         ? await connectors.dataStep({
           prompt: parsed.prompt,
           current: withoutPen(withoutArt(parsed.current)),
@@ -564,6 +565,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         extraCheck: data?.check,
         fonts: parsed.supports.fonts,
         fineCharts: parsed.supports.fineCharts,
+        extraLarge: parsed.supports.extraLarge,
         liveValues: data?.values,
         signal: controller.signal,
         now: startedAt,

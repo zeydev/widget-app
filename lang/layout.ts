@@ -10,7 +10,7 @@
 // content that falls outside the widget canvas.
 
 import { glyphWidth } from "./glyphs.ts";
-import type { WidgetSize } from "./types.ts";
+import { CANVAS, type WidgetSize } from "./types.ts";
 
 export type GeometryCode =
   | "text-clipped"
@@ -31,12 +31,6 @@ export type LayoutResult = {
   root: LayoutBox;
   boxes: LayoutBox[];
   findings: GeometryFinding[];
-};
-
-const CANVAS: Record<string, { w: number; h: number }> = {
-  small: { w: 170, h: 170 },
-  medium: { w: 364, h: 170 },
-  large: { w: 364, h: 382 },
 };
 
 const CLIP_TOLERANCE = 4;
@@ -1615,7 +1609,7 @@ function layoutGridChildren(
 // ---------- public analysis ----------
 
 function parseCanvas(size: WidgetSize): { w: number; h: number } {
-  return CANVAS[size] ?? CANVAS.small;
+  return CANVAS[size as WidgetSize] ?? CANVAS.small;
 }
 
 function nearestPath(node: RawNode | null, fallback: string): string {

@@ -32,7 +32,8 @@ export function illustration(plan:Obj):Print|undefined {
 const areas:Record<Size,{width:number;height:number;max:number;min:number;words:string}>={
   small:{width:170,height:170,max:76,min:38,words:"small: lead at top left, leave the bottom right 72x72 free"},
   medium:{width:364,height:170,max:140,min:58,words:"medium: left column up to 180pt, leave the right 146pt free"},
-  large:{width:364,height:382,max:178,min:84,words:"large: words above, leave the bottom 170pt free"}
+  large:{width:364,height:382,max:178,min:84,words:"large: words above, leave the bottom 170pt free"},
+  extraLarge:{width:364,height:594,max:260,min:110,words:"extraLarge: words above, leave the bottom 260pt free"}
 };
 export function illustrationBrief(print:Print,sizes:Size[]){
   return [

@@ -21,7 +21,7 @@ const drawing = (boxes: PenBox[], more: Partial<PenDraw> = {}): PenDraw => ({ fa
 const CODE = "function widget(d){return card(170,{})}";
 
 /** Answers by what it is asked: the design, the fields, the plan, the critic, the code. */
-function model(over: { critic?: string[]; inputs?: string[]; code?: string[] } = {}) {
+function model(over: { critic?: string[]; inputs?: string[]; code?: string[]; design?: object } = {}) {
   const asked: { kind: string; request: StreamRequest }[] = [];
   const next = (list: string[] | undefined, usual: string): string => list?.length ? (list.length > 1 ? list.shift()! : list[0]!) : usual;
   const provider: Provider = {
@@ -29,7 +29,7 @@ function model(over: { critic?: string[]; inputs?: string[]; code?: string[] } =
     async *stream(request) {
       const kind = request.system.startsWith("You prepare the numbers") ? "inputs" : request.system.startsWith("You read a request") ? "plan" : request.system.startsWith("You are a demanding design critic") ? "critic" : request.system === PEN_GUIDE_MD ? "code" : "design";
       asked.push({ kind, request });
-      if (kind === "design") yield JSON.stringify(design);
+      if (kind === "design") yield JSON.stringify(over.design ?? design);
       if (kind === "inputs") yield next(over.inputs, JSON.stringify({ inputs: { water: "state.water > 0 ? state.water : 0", goal: "data.goal" }, others: [{ water: 3, goal: 8 }, { water: 8, goal: 8 }], note: "glasses" }));
       if (kind === "plan") yield JSON.stringify({ question: "How much?", subject: "Water", kind: "graph", must: [{ key: "water" }, { key: "goal" }, { key: "made-up" }], names: ["water"], graphs: "cells", forms: ["headline", "panel"], hard: [{ water: 40, goal: 8 }], examples: ["knitting (small)"] });
       if (kind === "critic") yield next(over.critic, "NONE");
@@ -58,6 +58,22 @@ test("a clean first drawing is saved with its fields, samples and sizes", async 
   assert.equal(jobs.length, 1);
   assert.equal(events.filter((e) => e.type === "done").length, 1);
   assert.deepEqual(check(result.design, { now: NOW }).errors, []);
+});
+
+test("another size leaves the drawings that exist alone", async () => {
+  const pen = { inputs: { water: "state.water > 0 ? state.water : 0", goal: "data.goal" }, samples: [{ water: 3, goal: 8 }], code: { small: "function widget(d){return OLD}" }, fit: { small: { z: 9 } } };
+  const both = { design: { ...design, layouts: { ...design.layouts, medium: design.layouts.small } } };
+  const m = model(both), current = { ...design, pen }, more = { mode: "edit", prompt: "Add a medium size", current, sizes: ["small"] };
+  const { pen: after } = await run(m, async (job) => { assert.equal(job.size, "medium"); return good(job); }, more);
+  assert.equal(after.code.small, pen.code.small);
+  assert.deepEqual(after.fit, { small: { z: 9 }, medium: { a: 1 } });
+  assert.equal(after.code.medium, CODE);
+  assert.equal(m.asked.some((a) => a.kind === "inputs"), false);
+  assert.match(JSON.stringify(m.asked.find((a) => a.kind === "code")!.request.messages), /return OLD/);
+  // A failed drawing still keeps the old ones.
+  assert.equal((await run(model(both), async () => null, more)).pen.code.small, pen.code.small);
+  // A plain widget gets a plain size.
+  assert.equal((await run(model(both), async (job) => good(job), { ...more, current: design })).pen, undefined);
 });
 
 test("faults and errors go back to the model, and the best version wins", async () => {

@@ -9,8 +9,10 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { withoutArt } from "../../../ai/art.ts";
 import { generateWithPen, withoutPen } from "../../../ai/pen.ts";
+import { sizeEdit } from "../../../ai/generate.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../../../ai/generate.ts";
 import { check } from "../../../lang/checker.ts";
+import { WIDGET_SIZES, isWidgetSize } from "../../../lang/types.ts";
 import { json } from "./http.ts";
 import { selectProvider } from "./providers.ts";
 import { knownTimeZone, prepareLiveData, type LiveData } from "../../../ai/live-data.ts";
@@ -66,7 +68,7 @@ type Validation =
 
 const MAX_PROMPT = 500;
 const MAX_BODY_BYTES = 256 * 1024;
-const SIZES: Size[] = ["small", "medium", "large"];
+const SIZES: readonly Size[] = WIDGET_SIZES;
 const RATE_LIMIT_FALLBACK_SECONDS = 60;
 /** No new drawing round starts after this, so the answer leaves before the function is stopped. */
 const PEN_BUDGET_MS = 240_000;
@@ -83,10 +85,10 @@ function bearerToken(header: string | null): string {
 }
 
 function parseSizes(value: unknown): Size[] | null {
-  if (!Array.isArray(value) || value.length < 1 || value.length > 3) return null;
+  if (!Array.isArray(value) || value.length < 1 || value.length > SIZES.length) return null;
   const seen = new Set<Size>();
   for (const item of value) {
-    if (item !== "small" && item !== "medium" && item !== "large") return null;
+    if (!isWidgetSize(item)) return null;
     if (seen.has(item)) return null;
     seen.add(item);
   }
@@ -106,7 +108,7 @@ function validate(kind: GenerationKind, raw: unknown, now: Date): Validation {
   }
 
   const sizes = parseSizes(raw["sizes"]);
-  if (!sizes) return invalid(400, "invalid_sizes", "sizes must be 1 to 3 unique values from small, medium, large.");
+  if (!sizes) return invalid(400, "invalid_sizes", "sizes must be 1 to 4 unique values from small, medium, large, extraLarge.");
 
   const timeZone = knownTimeZone(raw["timeZone"]);
   const answers = parseAnswers(raw["answers"]);
@@ -286,7 +288,7 @@ function streamGeneration(input: StreamInput): Response {
         // made-up facts also run when no apps can be connected.
         let live: LiveData | undefined;
         const toolModel = (input.provider as Partial<MuseProvider>).respond ? input.provider as MuseProvider : undefined;
-        if (toolModel) {
+        if (toolModel && !sizeEdit({ ...input, extraLarge: input.supports.extraLarge })) {
           const connectors = input.connectors;
           try {
             live = await prepareLiveData({
@@ -345,6 +347,7 @@ function streamGeneration(input: StreamInput): Response {
           extraCheck: live?.check,
           fonts: input.supports.fonts,
           fineCharts: input.supports.fineCharts,
+          extraLarge: input.supports.extraLarge,
           liveValues: live?.values,
           mode: input.mode,
           prompt: input.prompt,
@@ -373,7 +376,7 @@ function streamGeneration(input: StreamInput): Response {
         if (result.ok && live) {
           await live.finalize(result.design).catch(() => console.error(`[generation] source save failed for ${input.kind}`));
         }
-        if (!result.ok && !sawDelta) await refund();
+        if ((!result.ok || result.attempts === 0) && !sawDelta) await refund();
         await markUsage(result.ok);
       } catch {
         if (!sawDelta) await refund();
@@ -442,9 +445,10 @@ export function createGenerationHandler(
     const validation = validate(kind, raw, now);
     if (!validation.ok) return validation.response;
 
+    const mode = kind === "edit" ? "edit" : "create";
     const provider = options.provider !== undefined
       ? options.provider
-      : selectProvider(env, validation.body.sizes);
+      : selectProvider(env, sizeEdit({ ...validation.body, mode, extraLarge: validation.body.supports.extraLarge })?.sizes ?? validation.body.sizes);
     if (!provider) return json(503, { error: "provider_not_configured" });
 
     let credit: CreditResult;
@@ -466,7 +470,7 @@ export function createGenerationHandler(
     }
 
     return streamGeneration({
-      mode: kind === "edit" ? "edit" : "create",
+      mode,
       kind,
       prompt: validation.body.prompt,
       sizes: validation.body.sizes,

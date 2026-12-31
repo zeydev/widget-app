@@ -237,7 +237,7 @@ class Server {
   constructor(options: OpencodeOptions) {
     this.model = options.model ?? process.env["SILL_MODEL"] ?? DEFAULT_MODEL;
     this.bin = options.bin;
-    this.timeoutMs = options.timeoutMs ?? 180_000;
+    this.timeoutMs = options.timeoutMs ?? 600_000;
     this.root = join(workspaceRoot(), `p-${randomBytes(6).toString("hex")}`);
   }
 
@@ -404,6 +404,7 @@ class Server {
 
     const query = [
       "session.text.delta",
+      "session.reasoning.delta",
       "session.idle",
       "session.execution.succeeded",
       "session.execution.failed",
@@ -437,6 +438,8 @@ class Server {
             sawText = true;
             yield delta;
           }
+        } else if (type === "session.reasoning.delta") {
+          yield "";
         } else if (type === "session.execution.failed") {
           streamError = "opencode reported that the model request failed.";
           finished = true;

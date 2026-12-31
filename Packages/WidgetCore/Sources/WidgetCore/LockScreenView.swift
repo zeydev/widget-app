@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 extension WidgetView {
-    /// Preview only. The extension in this build registers Home Screen sizes.
+    /// Both Lock Screen shapes in one picture, for the design review.
     public var accessoryPreviews: some View {
         HStack(spacing: 12) {
             lockScreen(.rectangular)
@@ -21,7 +21,7 @@ extension WidgetView {
     }
 
     /// Reuse this view's snapshot and expression context without drawing its canvas.
-    func lockScreen(_ family: LockScreenFamily) -> some View {
+    public func lockScreen(_ family: LockScreenFamily) -> some View {
         LockScreenView(family: family, content: design.lockScreenContent(family, context: context))
     }
 }
@@ -35,10 +35,17 @@ private struct LockScreenView: View {
         if let content {
             ViewThatFits {
                 if let value = content.value {
-                    if let symbol = content.symbol, family == .rectangular {
-                        HStack(spacing: 6) {
-                            icon(symbol, size: 23)
-                            lines(value, detail: content.detail)
+                    if let symbol = content.symbol, family == .rectangular || content.pairsIconWithValue {
+                        if family == .circular {
+                            VStack(spacing: 0) {
+                                icon(symbol, size: 14)
+                                line(value, size: 14)
+                            }
+                        } else {
+                            HStack(spacing: 6) {
+                                icon(symbol, size: 23)
+                                lines(value, detail: content.detail)
+                            }
                         }
                     }
                     if family == .rectangular { lines(value, detail: content.detail) }

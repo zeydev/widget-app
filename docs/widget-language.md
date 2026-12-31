@@ -18,7 +18,7 @@ A design is one JSON object.
   "bindings": { "countdown": { "target": "2027-03-14T09:00:00" } },
   "palette": { "ground": "#0A0A0B", "ink": "#FFFFFF", "accent": "#C9653E" },
   "paletteDark": { "ground": "#0A0A0B", "ink": "#FFFFFF", "accent": "#E07A52" },
-  "layouts": { "small": {}, "medium": {}, "large": {} }
+  "layouts": { "small": {}, "medium": {}, "large": {}, "extraLarge": {} }
 }
 ```
 
@@ -32,7 +32,8 @@ A design is one JSON object.
 | `bindings` | No | object | Inputs the app fills per widget. Keys: `countdown.target`, `sun.lat`/`sun.lon`, `weather`, `health.metrics`, `web` (`url`, `mappings`, `refreshMinutes`), `calendar`, and `reminders`. |
 | `palette` | No | object of colors | Named colors for light mode. At most 16 entries. |
 | `paletteDark` | No | object of colors | Overrides from `palette` in dark mode. Same caps. |
-| `layouts` | Yes | object | At least one of `small`, `medium`, `large`. Each value is a root node. |
+| `lockScreen` | No | object | Optional focus by accessory family. See below. |
+| `layouts` | Yes | object | At least one of `small`, `medium`, `large`, `extraLarge`. Each value is a root node. |
 | `art` | No | object | The picture drawn behind a size, over the root background, as SVG text. At most 16000 characters and 140 shapes. The subset is in `lang/art.ts` and `ArtScene.swift`: basic shapes, paths, groups, clips and gradients, with `#RRGGBB` colours. No text, images, styles, filters, scripts or addresses. iOS removes the background and the art on a tinted Home Screen. |
 
 Unknown fields are rejected at every level. The schema sets `additionalProperties: false` on node objects and on the top level object. A renderer must not guess at a field it does not know.
@@ -46,12 +47,32 @@ Units are SwiftUI points on a reference canvas. Renderers scale uniformly to the
 | `small` | 170 by 170 | 2 by 2 |
 | `medium` | 364 by 170 | 4 by 2 |
 | `large` | 364 by 382 | 4 by 4 |
+| `extraLarge` | 364 by 594 | 4 by 6 |
+
+`extraLarge` fills the Home Screen page above the dock. It needs iOS 27 and an app built with Xcode 27. A request for all sizes means the first three, so Extra Large is only made when asked for by name. App builds before it reject a design that has it, so the app lists `extraLarge` in `supports` and the server never adds the layout without it.
 
 Each layout root fills the whole widget. The root node may set `background`, which becomes the widget container background. A design may hold a separate layout per size, or one size only. If a size is missing, the widget for that size shows a removed placeholder in the app. The renderer does not invent a layout for a missing size.
 
 ### Colors
 
 Any color field accepts `#RRGGBB`, `#RRGGBBAA`, or a palette name such as `ground`, `ink`, or `accent`. Palette names match the pattern of a letter followed by letters, digits, underscore, or hyphen. A name that is not in `palette` (or `paletteDark` in dark mode) is a checker error. When both palettes are present, every name used by a layout must exist in both (`palette-missing-in-mode`). The checker resolves each name before contrast lint runs. Raw hex colors belong in the palettes; a raw hex color in a layout warns `color-raw-hex`, except a fully transparent fade (`#RRGGBB00`) and the dark button scrim (`#000000A6`).
+
+## Lock Screen
+
+Every compatible design supplies a compact summary automatically. The app and extension read the saved design locally. The Home Screen `layouts` keys, timeline, data bindings and button actions stay unchanged.
+
+- Rectangular tries medium, small, large, then extra large. It uses the most prominent eligible text, a distinct secondary line and the first symbol when space permits.
+- Circular tries the same sizes in the same order to keep readings consistent. It looks for a short reading across sizes before settling on a plain label. It can fall back to an icon or ring if text does not fit. Both families skip decoration, buttons and repeated rows. A ring uses its evaluated fraction clamped to 0 through 1.
+- Text candidates are short labels (up to 26 characters rectangular or 8 circular), complete numbers and live templates. Resolve conditions and templates at display time. Try complete lines at native sizes, dropping supporting content as needed. Large numbers may use localized compact notation. No Home Screen canvas is scaled or cropped.
+- The picker checks structural compatibility before data arrives. Missing live content shows a waiting symbol. Photo-only or decorative designs without an eligible summary stay out of the picker.
+
+An optional focus overrides automatic selection for just the named families. Omit the object for automatic selection on both. The object must contain at least one of `rectangular` and `circular`. Each accepts `value`, `icon`, `valueAndIcon`, `gauge`, `temperature`, `weatherIcon` or `temperatureAndIcon`. The last three require a weather binding. A design without one keeps its current layouts and chat explains how to set up weather. The checker validates shape and vocabulary. The picker checks content availability separately.
+
+```json
+"lockScreen": { "rectangular": "temperatureAndIcon", "circular": "temperature" }
+```
+
+In an existing design's chat, ask "For the Lock Screen version, just show the temperature and weather icon" or "Reset the circular Lock Screen to automatic". These local edits support the focus choices above and use normal save, version and undo behavior. Omitting the shape targets both. A request for unavailable content, conflicting shapes or mixed Home Screen and Lock Screen changes leaves the design unchanged. Send separate prompts for different shapes. Local changes stay out of subsequent generation history.
 
 ## Nodes
 

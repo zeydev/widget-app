@@ -3,9 +3,14 @@ import Foundation
 // MARK: - Size choice
 
 /// What the size picker hands to a new chat. `.all` builds one design with
-/// every size layout so the preview can switch between them.
+/// the three standard layouts so the preview can switch between them.
 public enum WidgetSizeChoice: String, CaseIterable, Identifiable, Sendable {
-    case small, medium, large, all
+    case small, medium, large, extraLarge, all
+
+    /// The choices this iPhone can place.
+    public static var available: [WidgetSizeChoice] {
+        allCases.filter { $0.initialSize.isAvailable }
+    }
 
     public var id: Self { self }
 
@@ -14,13 +19,14 @@ public enum WidgetSizeChoice: String, CaseIterable, Identifiable, Sendable {
     }
 
     public var sizes: [WidgetSize] {
-        self == .all ? WidgetSize.allCases : [initialSize]
+        self == .all ? WidgetSize.standard : [initialSize]
     }
 
     public var initialSize: WidgetSize {
         switch self {
         case .small: .small
         case .large: .large
+        case .extraLarge: .extraLarge
         case .medium, .all: .medium
         }
     }
@@ -34,6 +40,8 @@ public struct WidgetChatTurn: Identifiable, Codable, Equatable, Sendable {
     public var reply: String?
     /// The address the finished widget reads, so "the first source" can be found again.
     public var source: String?
+    /// Local focus edits stay in the transcript but never steer later generation.
+    var isLockScreenEdit: Bool?
 
     public init(prompt: String) {
         id = UUID()
@@ -136,7 +144,8 @@ public struct WidgetChatState {
     /// stopped build goes back to it, so a half-built one is never kept.
     private var settledDesign: WidgetDesign?
     /// Finished designs before the current one, newest last.
-    private var earlier: [WidgetDesign] = []
+    private var earlier: [(design: WidgetDesign, selection: WidgetSize?)] = []
+    private var selection: WidgetSize?
     public let original: WidgetDesign?
     /// Finished changes to a design that was already there. An undo does not
     /// give one back, and a build that failed or was stopped does not count.
@@ -154,6 +163,22 @@ public struct WidgetChatState {
     }
 
     public var hasChanges: Bool { design != nil && design != original }
+    /// A partial must never change the next request or the selected canvas.
+    public var settledSizes: [WidgetSize] {
+        WidgetSize.allCases.filter { settledDesign?.layout(for: $0) != nil }
+    }
+
+    public func previewSize(initial: WidgetSize) -> WidgetSize {
+        let sizes = settledSizes
+        guard !sizes.isEmpty else { return initial }
+        if let selection, sizes.contains(selection) { return selection }
+        return sizes.contains(initial) ? initial : sizes[0]
+    }
+
+    public mutating func selectPreviewSize(_ size: WidgetSize) {
+        if settledSizes.contains(size) { selection = size }
+    }
+
     public var canSave: Bool { hasChanges && !isGenerating && errorMessage == nil }
     /// Leaving the chat now would lose something, so it has to stay reachable.
     public var isUnfinished: Bool {
@@ -171,6 +196,16 @@ public struct WidgetChatState {
         let turn = WidgetChatTurn(prompt: String(sentence.prefix(500)))
         turns.append(turn)
         return turn
+    }
+
+    @discardableResult
+    public mutating func applyLockScreenEdit(_ prompt: String) -> Bool {
+        guard !isGenerating, let result = design?.lockScreenEdit(prompt),
+              let turn = send(prompt) else { return false }
+        turns[turns.count - 1].isLockScreenEdit = true
+        begin(turn)
+        complete(turn.id, result: result)
+        return true
     }
 
     public var canUndo: Bool { !earlier.isEmpty && !isGenerating }
@@ -193,7 +228,9 @@ public struct WidgetChatState {
         guard canUndo, Self.isUndo(prompt), var turn = send(prompt) else { return false }
         turn.reply = "Done. This is the version before your last change."
         turns[turns.count - 1] = turn
-        design = earlier.removeLast()
+        let previous = earlier.removeLast()
+        design = previous.design
+        selection = previous.selection
         settledDesign = design
         errorMessage = nil
         question = nil
@@ -221,7 +258,9 @@ public struct WidgetChatState {
         guard let question, let asked else {
             return ChatRequest(
                 prompt: turn.prompt, answers: [],
-                earlier: turns.filter { $0.id != turn.id && $0.reply != nil }.suffix(10).map { turn in
+                earlier: turns.filter {
+                    $0.id != turn.id && $0.reply != nil && $0.isLockScreenEdit != true
+                }.suffix(10).map { turn in
                     turn.source.map { "\(turn.prompt) (this read \($0))" } ?? turn.prompt
                 }
             )
@@ -283,19 +322,29 @@ public struct WidgetChatState {
         self.design = design
     }
 
-    public mutating func complete(_ turnID: UUID, result: SampleWidgetGeneration.Result) {
+    /// Charge only for changes that actually landed, after restoring local focus
+    /// choices and comparing with the last settled design (never a partial).
+    @discardableResult
+    public mutating func complete(_ turnID: UUID, result: SampleWidgetGeneration.Result) -> Bool {
         // `inFlightTurnID` must still name this turn: `fail` leaves it set,
         // so a success landing after a failure still completes the turn,
         // but once a completion (or stop/removal) has cleared it, a
         // duplicate or late callback is a no-op and cannot overwrite the
         // reply and design or clear a later error.
-        guard turns.last?.id == turnID, inFlightTurnID == turnID else { return }
-        if let settledDesign {
-            earlier.append(settledDesign)
-            if settledDesign != result.design { changes += 1 }
+        guard let turn = turns.last, turn.id == turnID, inFlightTurnID == turnID else { return false }
+        var finished = result.design
+        if turn.isLockScreenEdit != true, let previous = settledDesign {
+            finished.lockScreen = previous.lockScreen
         }
-        design = result.design
-        settledDesign = result.design
+        let changed = settledDesign != finished
+        if changed, let settledDesign {
+            earlier.append((settledDesign, selection))
+            let added = WidgetSize.allCases.filter { settledDesign.layouts[$0] == nil && finished.layouts[$0] != nil }
+            if let first = added.first { selection = added.contains(.medium) ? .medium : first }
+            changes += 1
+        }
+        design = finished
+        settledDesign = finished
         question = nil
         asked = nil
         turns[turns.count - 1].reply = result.reply
@@ -303,6 +352,7 @@ public struct WidgetChatState {
         isGenerating = false
         inFlightTurnID = nil
         errorMessage = nil
+        return changed
     }
 
     public mutating func fail(_ message: String) {
@@ -491,10 +541,33 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         guard let design = finalDesign else {
             throw BridgeGenerationError.missingDesign
         }
+        if let existing, let reply = Self.sizeReply(existing: existing, design: design, prompt: chat.prompt) {
+            return .init(design: design, reply: reply)
+        }
         return SampleWidgetGeneration.Result(
             design: design,
             reply: BuildReply.text(design: design, isEdit: existing != nil, missing: progress.missing, note: progress.note, pictureCredit: credit)
         )
+    }
+
+    static let extraLargeUnavailable = "Extra Large needs iOS 27 and the newest version of Sill."
+
+    /// The reply to a size request, or nil for any other change.
+    static func sizeReply(existing: WidgetDesign, design: WidgetDesign, prompt: String) -> String? {
+        let added = WidgetSize.allCases.filter { existing.layouts[$0] == nil && design.layouts[$0] != nil }
+        if !added.isEmpty {
+            let skipped = (SampleWidgetGeneration.requestedSizes(prompt) ?? []).contains { design.layouts[$0] == nil && !$0.isAvailable }
+            return "I added \(added.map(\.title).joined(separator: " and ")). Open the preview to switch sizes."
+                + (skipped ? " " + extraLargeUnavailable : "")
+        }
+        // Lock Screen choices never leave the phone, so the design comes back
+        // without them. That alone is not a change.
+        var sent = existing
+        sent.lockScreen = design.lockScreen
+        guard sent == design, let requested = SampleWidgetGeneration.requestedSizes(prompt),
+              requested.allSatisfy({ existing.layouts[$0] != nil || !$0.isAvailable }) else { return nil }
+        if requested.contains(where: { existing.layouts[$0] == nil }) { return extraLargeUnavailable }
+        return "Those sizes are already in the preview."
     }
 
     private func encodeBody(
@@ -506,7 +579,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
             "answers": chat.answers.map { ["question": $0.question, "answer": $0.answer] },
             "canAsk": true,
             // What this build understands, so an older one never gets it.
-            "supports": ["fonts", "pictures", "art", "renders", "fineCharts", "pen"],
+            "supports": ["fonts", "pictures", "art", "renders", "fineCharts", "pen"] + (WidgetSize.extraLarge.isAvailable ? ["extraLarge"] : []),
             "sizes": sizes.map(\.rawValue),
             // "Today" in a request means the user's day, not the server's.
             "timeZone": TimeZone.current.identifier,
@@ -515,7 +588,8 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         if let picture = chat.picture {
             object["picture"] = ["colors": picture.colors, "shape": picture.shape] as [String: Any]
         }
-        if let existing {
+        if var existing {
+            existing.lockScreen = nil
             let data = try JSONEncoder().encode(existing)
             object["earlier"] = chat.earlier
             object["current"] = try JSONSerialization.jsonObject(with: data)
@@ -615,6 +689,27 @@ public struct SampleGenerationService: WidgetGenerating {
         now: Date, calendar: Calendar
     ) -> SampleWidgetGeneration.Result? {
         if let existing {
+            if let requested = SampleWidgetGeneration.requestedSizes(prompt) {
+                let absent = requested.filter { existing.layout(for: $0) == nil }
+                let missing = absent.filter(\.isAvailable)
+                if missing.isEmpty, !absent.isEmpty {
+                    return .init(design: existing, reply: LocalBridgeGenerationService.extraLargeUnavailable)
+                }
+                guard !missing.isEmpty else {
+                    return .init(design: existing, reply: "Those sizes are already in the preview.")
+                }
+                // Only borrow a bundled layout when its sibling layouts match.
+                for kind in SampleWidgetGeneration.SampleKind.allCases {
+                    guard let sample = sampleProvider(kind),
+                          existing.layouts.allSatisfy({ sample.layouts[$0.key] == $0.value }),
+                          missing.allSatisfy({ sample.layouts[$0] != nil }) else { continue }
+                    var design = existing
+                    for size in missing { design.layouts[size] = sample.layouts[size] }
+                    return .init(design: design, reply: "I added \(missing.map(\.title).joined(separator: " and ")). Open the preview to switch sizes."
+                        + (missing == absent ? "" : " " + LocalBridgeGenerationService.extraLargeUnavailable))
+                }
+                return .init(design: existing, reply: "This widget needs the live generator to add a size.")
+            }
             return SampleWidgetGeneration.refine(existing, prompt: prompt)
         }
         guard let sample = sampleProvider(SampleWidgetGeneration.sampleKind(for: prompt)) else {

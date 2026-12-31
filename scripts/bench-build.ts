@@ -15,7 +15,7 @@ import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-type Size = "small" | "medium" | "large";
+type Size = "small" | "medium" | "large" | "extraLarge";
 type Prompt = { id: string; prompt: string; sizes: Size[]; edit?: string };
 
 let PROMPTS: Prompt[] = [

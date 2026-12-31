@@ -471,7 +471,7 @@ struct SillRootScreen: View {
 
     private func planHero(_ widget: SavedWidget) -> PaywallScreen.Hero? {
         guard var design = decoded(widget),
-              let size = [WidgetSize.medium, .small, .large].first(where: { design.layout(for: $0) != nil })
+              let size = [WidgetSize.medium, .small, .large, .extraLarge].first(where: { design.layout(for: $0) != nil })
         else { return nil }
         design.name = widget.name
         return PaywallScreen.Hero(

@@ -13,16 +13,13 @@
 // designs, plus tracking per character, wrapped greedily by words at the width
 // left by frames, padding, and stack siblings on the reference canvas.
 
+import { CANVAS, LOCK_SCREEN_FOCUS, WIDGET_SIZES, isWidgetSize, type WidgetSize } from "./types.ts";
 import { checkArt } from "./art.ts";
 import { buildContext } from "./context.ts";
 import { evaluate, extractInterpolations, interpolate, isTruthy, staticCheckDetailed } from "./expr.ts";
 import type { Ctx, Scope, Value } from "./expr.ts";
 import { FONTS, fontWidth } from "./fonts.ts";
 
-/** Points. The widest estimate runs a little high, so this sits under MIN_TEXT_SIZE. */
-const ART_CANVAS: Record<string, [number, number]> = { small: [170, 170], medium: [364, 170], large: [364, 382] };
-
-const MIN_READABLE = 7.5;
 import { KNOWN_SYMBOL_NAMES } from "./symbols.ts";
 import {
   MAX_BLUR, MAX_CHILDREN, MAX_CORNER_RADIUS, MAX_DATA_ITEMS, MAX_DATA_KEYS,
@@ -72,12 +69,9 @@ function isValidFeedPath(path: string): boolean {
   return segments.every((segment) => /^[A-Za-z_][A-Za-z0-9_]*(?:\[\d*\])*$/.test(segment));
 }
 
-const SIZES = ["small", "medium", "large"] as const;
-const CANVAS: { [k: string]: { w: number; h: number } } = {
-  small: { w: 170, h: 170 },
-  medium: { w: 364, h: 170 },
-  large: { w: 364, h: 382 },
-};
+/** Points. The widest estimate runs a little high, so this sits under MIN_TEXT_SIZE. */
+const MIN_READABLE = 7.5;
+const SIZES = WIDGET_SIZES;
 
 const COMMON_FIELDS = ["padding", "frame", "offset", "rotation", "opacity", "blur", "cornerRadius", "clip", "background", "overlay", "if"];
 const NODE_FIELDS: { [k: string]: string[] } = {
@@ -409,7 +403,7 @@ class Checker {
 
   checkTop(): void {
     const d = this.design;
-    const allowed = ["version", "name", "data", "bindings", "palette", "paletteDark", "layouts", "art", "pen"];
+    const allowed = ["version", "name", "data", "bindings", "palette", "paletteDark", "layouts", "art", "lockScreen", "pen"];
     for (const key of Object.keys(d)) {
       if (!allowed.includes(key)) this.error(key, "schema-unknown-field", `Unknown top level field "${key}".`);
     }
@@ -431,6 +425,20 @@ class Checker {
     if ("palette" in d && d["palette"] !== undefined) this.checkPalette(d["palette"], "palette");
     if ("paletteDark" in d && d["paletteDark"] !== undefined) this.checkPalette(d["paletteDark"], "paletteDark");
     if ("layouts" in d && d["layouts"] !== undefined) this.checkLayouts(d["layouts"]);
+    if ("lockScreen" in d) {
+      const choices = d["lockScreen"];
+      if (!isObj(choices) || Object.keys(choices).length === 0) {
+        this.error("lockScreen", "schema-bad-value", "Choose a focus for at least one Lock Screen family.");
+      } else {
+        for (const [family, focus] of Object.entries(choices)) {
+          if (family !== "rectangular" && family !== "circular") {
+            this.error(`lockScreen.${family}`, "schema-unknown-field", "Use rectangular or circular.");
+          } else if (!LOCK_SCREEN_FOCUS.some((choice) => choice === focus)) {
+            this.error(`lockScreen.${family}`, "schema-bad-value", "Unknown Lock Screen focus.");
+          }
+        }
+      }
+    }
     if ("art" in d && d["art"] !== undefined) this.checkArt(d["art"]);
   }
 
@@ -451,21 +459,20 @@ class Checker {
     if (!Array.isArray(samples) || samples.length > MAX_PEN_SAMPLES || !samples.every(isObj)) this.error("pen.samples", "schema-wrong-type", `samples must be a list of at most ${MAX_PEN_SAMPLES} objects.`);
     if (!isObj(code)) this.error("pen.code", "schema-wrong-type", "code must be an object with the code of each size.");
     else for (const [size, text] of Object.entries(code)) {
-      if (CANVAS[size] === undefined) this.error(`pen.code.${size}`, "schema-unknown-field", `Unknown size "${size}".`);
+      if (!isWidgetSize(size)) this.error(`pen.code.${size}`, "schema-unknown-field", `Unknown size "${size}".`);
       else if (typeof text !== "string" || text.length > MAX_PEN_CODE) this.error(`pen.code.${size}`, "pen-limit", `Code must be text of at most ${MAX_PEN_CODE} characters.`);
       else if (layouts[size] === undefined) this.error(`pen.code.${size}`, "pen-no-backup", `The ${size} drawing needs a ${size} layout as its backup.`);
     }
-    if (fit !== undefined && (!isObj(fit) || !Object.entries(fit).every(([size, sizes]) => CANVAS[size] !== undefined && isObj(sizes)))) this.error("pen.fit", "schema-wrong-type", "fit must be an object with an object per size.");
+    if (fit !== undefined && (!isObj(fit) || !Object.entries(fit).every(([size, sizes]) => isWidgetSize(size) && isObj(sizes)))) this.error("pen.fit", "schema-wrong-type", "fit must be an object with an object per size.");
     if (JSON.stringify([samples ?? null, fit ?? null]).length > MAX_PEN_VALUES) this.error("pen", "pen-limit", "The samples and sizes are too large.");
   }
 
   checkArt(v: unknown): void {
     if (!isObj(v)) { this.error("art", "schema-wrong-type", "art must be an object with a picture per size."); return; }
     for (const [size, svg] of Object.entries(v)) {
-      const canvas = ART_CANVAS[size];
-      if (canvas === undefined) this.error(`art.${size}`, "schema-unknown-field", `Unknown art size "${size}".`);
+      if (!isWidgetSize(size)) this.error(`art.${size}`, "schema-unknown-field", `Unknown art size "${size}".`);
       else {
-        const faults = checkArt(svg, canvas[0], canvas[1]);
+        const faults = checkArt(svg, CANVAS[size].w, CANVAS[size].h);
         if (faults.length > 0) this.error(`art.${size}`, "art-invalid", faults.slice(0, 5).join(" "));
       }
     }
@@ -922,10 +929,10 @@ class Checker {
       return;
     }
     const keys = Object.keys(v);
-    if (keys.length === 0) this.error("layouts", "schema-bad-value", "layouts needs at least one of small, medium, large.");
+    if (keys.length === 0) this.error("layouts", "schema-bad-value", "layouts needs at least one of small, medium, large, extraLarge.");
     for (const key of keys) {
       if (!(SIZES as readonly string[]).includes(key)) {
-        this.error(`layouts.${key}`, "schema-unknown-field", `Unknown layout size "${key}". Known: small, medium, large.`);
+        this.error(`layouts.${key}`, "schema-unknown-field", `Unknown layout size "${key}". Known: small, medium, large, extraLarge.`);
       }
     }
     for (const size of SIZES) {
@@ -2334,7 +2341,7 @@ class Checker {
     return Math.max(width + insets.l + insets.r, isNum(frame["minWidth"]) ? frame["minWidth"] : 0);
   }
 
-  checkWidth(node: unknown, path: string, size: string): void {
+  checkWidth(node: unknown, path: string, size: WidgetSize): void {
     const { w } = CANVAS[size];
     const needed = this.leastWidth(node);
     if (needed > w + 1) {
@@ -2358,7 +2365,7 @@ class Checker {
     walk(node, path);
   }
 
-  checkHeight(node: unknown, path: string, size: string): void {
+  checkHeight(node: unknown, path: string, size: WidgetSize): void {
     const { w, h } = CANVAS[size];
     const needed = Math.max(this.leastHeight(node, w, this.liveCtx) ?? 0, this.leastHeight(node, w, this.phoneCtx) ?? 0);
     if (needed > h + 1) {

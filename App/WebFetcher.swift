@@ -117,25 +117,3 @@ final class WebFetcher {
             .fetchWeb(url: url, mappings: mappings)
     }
 }
-
-extension WebSnapshotValues {
-    /// The WidgetCore fields for one render: each fetched WebJSONValue
-    /// mapped case by case to WidgetCore's JSONValue, which is the shape
-    /// WidgetContext.make(web:) takes.
-    var widgetCoreFields: [String: JSONValue] {
-        fields.mapValues(\.widgetCoreValue)
-    }
-}
-
-private extension WebJSONValue {
-    var widgetCoreValue: JSONValue {
-        switch self {
-        case .null: .null
-        case let .bool(value): .bool(value)
-        case let .number(value): .number(value)
-        case let .string(value): .string(value)
-        case let .array(value): .array(value.map(\.widgetCoreValue))
-        case let .object(value): .object(value.mapValues(\.widgetCoreValue))
-        }
-    }
-}

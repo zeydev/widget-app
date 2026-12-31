@@ -26,14 +26,14 @@ type Args = {
   prompt: string;
 };
 
-const SIZES: Size[] = ["small", "medium", "large"];
+const SIZES: Size[] = ["small", "medium", "large", "extraLarge"];
 
 function parseSizes(value: string): Size[] {
-  if (value === "all") return [...SIZES];
+  if (value === "all") return SIZES.filter((size) => size !== "extraLarge");
   const parts = value.split(",").map((part) => part.trim()).filter((part) => part.length > 0);
   const out: Size[] = [];
   for (const part of parts) {
-    if (!SIZES.includes(part as Size)) throw new Error(`Unknown size "${part}". Use small, medium, large, or all.`);
+    if (!SIZES.includes(part as Size)) throw new Error(`Unknown size "${part}". Use small, medium, large, extraLarge, or all (the first three).`);
     if (!out.includes(part as Size)) out.push(part as Size);
   }
   if (out.length === 0) throw new Error("--size needs a value.");
@@ -48,11 +48,11 @@ function usage(): string {
     '  node scripts/generate.ts --edit out/generated/design.json "make it warmer"',
     "",
     "Flags:",
-    "  --size <small|medium|large|all>  Repeatable. Default small for create.",
+    "  --size <small|medium|large|extraLarge|all>  Repeatable. Default small for create.",
     "  --model <provider/model>          Default SILL_MODEL or " + DEFAULT_MODEL + ".",
     "  --edit <path>                     Edit an existing design instead of creating one.",
     "  --out <path>                      Write the design to this path instead of out/generated/.",
-    "  --timeout <ms>                    Model timeout. Default 180000.",
+    "  --timeout <ms>                    Model timeout. Default 600000.",
     "  --help                            Show this text.",
   ].join("\n");
 }

@@ -73,7 +73,7 @@ struct SillInstallSheet: View {
             // and scroll inside it.
             showingGuide
                 ? (textSize.isAccessibilitySize ? [.large] : [.height(640), .large])
-                : (size == .large || textSize.isAccessibilitySize ? [.large] : [.height(500), .large])
+                : (size == .large || size == .extraLarge || textSize.isAccessibilitySize ? [.large] : [.height(500), .large])
         )
     }
 
@@ -98,7 +98,7 @@ struct SillInstallSheet: View {
                 .multilineTextAlignment(.center)
                 .padding(.bottom, 6)
             SillWidgetTile(design: design, size: size, weather: weather, health: health, web: web, phone: phone, state: state)
-                .frame(maxWidth: size == .small ? 170 : .infinity)
+                .frame(maxWidth: size == .small ? 170 : size.tileWidth)
         }
         .frame(maxWidth: .infinity)
     }

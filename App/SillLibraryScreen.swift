@@ -244,7 +244,7 @@ struct SillLibraryScreen: View {
         case full(SavedWidget)
     }
 
-    /// Small-only widgets pair up. Medium and large widgets, and any
+    /// Small-only widgets pair up. Bigger widgets, and any
     /// design that does not decode, take a full width row on their own.
     private var rows: [LibraryRow] {
         var result: [LibraryRow] = []
@@ -267,6 +267,7 @@ struct SillLibraryScreen: View {
             VStack(alignment: .leading, spacing: 8) {
                 if let design = designsByID[widget.id], let size = displaySize(for: widget) {
                     SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
+                        .frame(maxWidth: size == .extraLarge ? size.tileWidth : .infinity, alignment: .leading)
                 } else {
                     // The design did not decode. Keep the row tappable so the
                     // detail screen can say what is wrong.
@@ -357,7 +358,7 @@ enum SillWidgetSizes {
     static func preferred(in design: WidgetDesign) -> WidgetSize {
         if design.layout(for: .medium) != nil { return .medium }
         if design.layout(for: .small) != nil { return .small }
-        return .large
+        return design.layout(for: .large) != nil ? .large : .extraLarge
     }
 
     static func available(in design: WidgetDesign) -> [WidgetSize] {

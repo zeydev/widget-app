@@ -94,16 +94,14 @@ final class SillUITests: XCTestCase {
         sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
         sillWaitForPreviewReady(app)
         sillOpenPreview(app)
-        for style in ["Tinted", "Lock Screen preview", "Full color"] {
+        for style in ["Tinted", "Full color"] {
             sillTap(app, SillID.previewStyle)
             let option = app.buttons[style].firstMatch
             XCTAssertTrue(option.waitForExistence(timeout: 5))
             option.tap()
-            let accessory = style == "Lock Screen preview"
-            sillWaitFor(app, accessory ? SillID.previewAccessories : SillID.widgetPreview)
+            sillWaitFor(app, SillID.widgetPreview)
             let menu = sillWaitFor(app, SillID.previewStyle)
-            let value = accessory ? "Lock Screen" : style
-            let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: menu)
+            let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", style), object: menu)
             XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed)
         }
         sillWaitFor(app, SillID.saveWidget)

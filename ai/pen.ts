@@ -13,7 +13,7 @@ import { buildContext } from "../lang/context.ts";
 import { evaluate, type Value } from "../lang/expr.ts";
 import { moments } from "../lang/states.ts";
 import { generateWithArt, withoutArt, type ArtOptions } from "./art.ts";
-import { extractJsonObject, normalizeSizes, type ContentPart, type GenerateResult, type Message, type Provider, type Size } from "./generate.ts";
+import { extractJsonObject, normalizeSizes, sizeEdit, type ContentPart, type GenerateResult, type Message, type Provider, type Size } from "./generate.ts";
 import { PEN_CRITIC_MD, PEN_EXAMPLES, PEN_GUIDE_MD, PEN_INPUTS_MD, PEN_PLANNER_MD, LANGUAGE_MD } from "./prompts.gen.ts";
 
 type Obj = { [key: string]: unknown };
@@ -43,11 +43,13 @@ export type PenOptions = ArtOptions & {
   drawPen?: (job: PenJob) => Promise<PenDrawn | null>;
   /** A quicker setting of the same model for reading, judging and fixing. */
   thinker?: Provider;
+  /** Only other sizes of a drawn widget are made. Set inside. */
+  added?: boolean;
   /** No new round starts after this many milliseconds from the start. */
   budgetMs?: number;
 };
 
-const CANVAS: Record<Size, [number, number]> = { small: [170, 170], medium: [364, 170], large: [364, 382] };
+const CANVAS: Record<Size, [number, number]> = { small: [170, 170], medium: [364, 170], large: [364, 382], extraLarge: [364, 594] };
 const FORMS = /^(headline|sentence|low|wide|ledger|panel|level|above|scene)$/;
 const LETTERS = "ABCDE";
 const MAX_ROUNDS = 4;
@@ -62,7 +64,7 @@ export function withoutPen(design: unknown): unknown {
 /** A photo cannot be drawn by the pen, so such a widget stays an ordinary design. */
 export const holdsPhoto = (design: unknown): boolean => /"type"\s*:\s*"image"|"ref"\s*:/.test(JSON.stringify(isObj(design) ? design["layouts"] : null));
 
-const sizeWords = (w: number, h: number): string => w < 200 ? "small, 170 by 170" : h > 200 ? "large, 364 by 382" : "medium, 364 by 170";
+const sizeWords = (w: number, h: number): string => w < 200 ? "small, 170 by 170" : h > 400 ? "extra large, 364 by 594, a whole Home Screen page" : h > 200 ? "large, 364 by 382" : "medium, 364 by 170";
 
 async function ask(provider: Provider, system: string, messages: Message[], signal?: AbortSignal): Promise<string> {
   for (let attempt = 0; ; attempt++) {
@@ -336,7 +338,7 @@ async function drawSize(options: PenOptions, brief: PenBrief, size: Size, old: s
   const example = (e: typeof PEN_EXAMPLES[number]): string => `Request: "${e.ask}"\nSize: ${sizeWords(e.w, e.h)}${e.data ? `\nOne sample of d: ${JSON.stringify(e.data)}` : ""}\n\`\`\`js\n${e.js}\n\`\`\``;
   const lists = brief.sets.some((set) => Object.values(set).some((v) => Array.isArray(v) && v.some((q) => typeof q !== "number")));
   const buttons = brief.buttons.length ? `\nButtons, each with its key for tapArea: ${brief.buttons.join(", ")}` : "";
-  const change = old ? `\n\nThis widget exists already. The request changes it. Keep its idea, look, colours and everything the request does not touch:\n\`\`\`js\n${old}\n\`\`\`` : "";
+  const change = old && options.added ? `\n\nThe person already has this widget in another size. Draw the same widget for this size: keep its idea, look, colours and lettering, and lay it out anew for the space:\n\`\`\`js\n${old}\n\`\`\`` : old ? `\n\nThis widget exists already. The request changes it. Keep its idea, look, colours and everything the request does not touch:\n\`\`\`js\n${old}\n\`\`\`` : "";
   const first: Message = {
     role: "user",
     content: `Request: "${brief.ask}"\nSize: ${sizeWords(brief.w, brief.h)}\n${brief.note}${buttons}\nSamples of d:\n${samplesText(brief.sets)}\n\nPlan: ${brief.text}${change}\n\nTwo finished widgets of a like shape:\n${brief.examples.map(example).join("\n\n")}\n\nNow your own, for "${brief.ask}". First write one line for each of ${LETTERS.slice(0, brief.sets.length).split("").join(", ")} with the exact words the widget will show, and check them against the request. Then the "Tools:" line. Then the whole function in one js block.`,
@@ -365,7 +367,7 @@ async function drawSize(options: PenOptions, brief: PenBrief, size: Size, old: s
     if (seen) {
       const settled = brief.text.split("\n").filter((line) => !/^(Graph|Layouts?)\b/.test(line)).join("\n");
       critic = (await ask(thinker, PEN_CRITIC_MD, [{ role: "user", content: [
-        { type: "text", text: `Request: "${brief.ask}"\n${brief.note}\nData:\n${samplesText(brief.sets)}\nAlready settled about this request, do not ask against it:\n${settled}\nThe widget is ${sizeWords(brief.w, brief.h)} units.${old ? "\nThis is a change of a widget the person already has: judge what they asked to change, and do not ask for another idea." : ""}${seenHard ? `\nThe second picture is the same widget with unusual data that its maker has not seen:${hardText}` : ""}` },
+        { type: "text", text: `Request: "${brief.ask}"\n${brief.note}\nData:\n${samplesText(brief.sets)}\nAlready settled about this request, do not ask against it:\n${settled}\nThe widget is ${sizeWords(brief.w, brief.h)} units.${options.added ? "\nThis is another size of a widget the person already has: judge how it uses this size." : old ? "\nThis is a change of a widget the person already has: judge what they asked to change, and do not ask for another idea." : ""}${seenHard ? `\nThe second picture is the same widget with unusual data that its maker has not seen:${hardText}` : ""}` },
         picture(seen, "samples A, B and C"), ...(seenHard ? [picture(seenHard, "unusual data D and E")] : []),
       ] }], signal).catch(() => "")).trim();
     }
@@ -399,30 +401,40 @@ export async function generateWithPen(options: PenOptions): Promise<GenerateResu
   const startedMs = Date.now(), sizes = normalizeSizes(options.sizes), emit = options.onEvent ?? (() => {});
   // The drawing replaces what these two would polish. A widget with a photo keeps both.
   const photo = holdsPhoto(options.current) || /The user attached a (picture|file)|"ref"\s*:\s*"attached"/.test(`${options.prompt}\n${options.context ?? ""}`);
-  const result = await generateWithArt({ ...plain, ...(photo ? {} : { art: false, visionRevise: false, judgeSelect: false }), onEvent: (event) => { if (event.type !== "done") emit(event); } });
+  // Another size of a widget that has no drawing stays like the sizes beside it.
+  const edit = sizeEdit(options), simple = photo || (edit !== undefined && !before);
+  const result = await generateWithArt({ ...plain, ...(simple ? {} : { art: false, visionRevise: false, judgeSelect: false }), onEvent: (event) => { if (event.type !== "done") emit(event); } });
   if (!result.ok) return result;
   const finish = (design: unknown): GenerateResult => {
     emit({ type: "done", design, attempts: result.attempts, ok: true });
     return { ...result, design };
   };
-  if (photo || holdsPhoto(result.design) || !isObj(result.design)) return finish(result.design);
+  if (simple || holdsPhoto(result.design) || !isObj(result.design)) return finish(result.design);
 
   const design = result.design, label = "Drawing your widget";
+  const kept = edit ? before as PenDesign | undefined : undefined;
   emit({ type: "step", id: "pen", label, state: "running" });
   try {
     const reading: Reading = { now: options.now ?? new Date(), timeZone: options.timeZone, web: options.liveValues?.(design) };
-    const { inputs, samples, note } = await readInputs(options, design, reading);
+    const { inputs, samples, note } = kept ? { inputs: kept.inputs, samples: kept.samples, note: "" } : await readInputs(options, design, reading);
     const used = Object.values(inputs).join(" "), buttons = buttonKeys(design).filter((key) => new RegExp(`\\bstate\\.${key}\\b`).test(used));
     const old = isObj(before?.["code"]) ? before["code"] as { [size: string]: unknown } : {};
-    const drawn = await Promise.all(sizes.map(async (size) => {
+    const drawn = await Promise.all((edit ? edit.added : sizes).map(async (size) => {
       const [w, h] = CANVAS[size];
       const brief: PenBrief = { ask: options.prompt, note, w, h, sets: samples, hard: [], buttons, must: [], names: [], style: [], series: [], text: "", examples: [] };
       try {
-        const version = await drawSize(options, settle(brief, await plan(options, brief)), size, typeof old[size] === "string" ? old[size] as string : undefined, startedMs);
+        const model = kept ? kept.code.large ?? kept.code.medium ?? kept.code.small ?? kept.code.extraLarge : old[size];
+        const version = await drawSize({ ...options, added: kept !== undefined }, settle(brief, await plan(options, brief)), size, typeof model === "string" ? model : undefined, startedMs);
         return version ? [size, version] as const : undefined;
       } catch { return undefined; }
     }));
     const good = drawn.filter((d) => d !== undefined);
+    if (kept) {
+      // The sizes the person already has stay exactly as they are.
+      const pen: PenDesign = { ...kept, code: { ...kept.code, ...Object.fromEntries(good.map(([size, v]) => [size, v.code])) }, fit: { ...kept.fit, ...Object.fromEntries(good.filter(([, v]) => v.fit).map(([size, v]) => [size, v.fit!])) } };
+      emit({ type: "step", id: "pen", label, state: good.length > 0 ? "done" : "failed" });
+      return finish({ ...design, pen });
+    }
     if (good.length === 0) throw new Error("nothing could be drawn");
     const pen: PenDesign = { inputs, samples, code: Object.fromEntries(good.map(([size, v]) => [size, v.code])) };
     const fits = good.filter(([, v]) => v.fit && Object.keys(v.fit).length > 0);
@@ -433,6 +445,6 @@ export async function generateWithPen(options: PenOptions): Promise<GenerateResu
     return finish(finished);
   } catch {
     emit({ type: "step", id: "pen", label, state: "failed" });
-    return finish(design);
+    return finish(kept ? { ...design, pen: kept } : design);
   }
 }

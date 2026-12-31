@@ -18,8 +18,16 @@ import WidgetCore
 final class SillChatSession {
     let draftID = UUID()
     let widgetID: String?
-    let size: WidgetSize
-    private let sizes: [WidgetSize]
+    private let initialSize: WidgetSize
+    private let initialSizes: [WidgetSize]
+    var size: WidgetSize {
+        get { state.previewSize(initial: initialSize) }
+        set { state.selectPreviewSize(newValue) }
+    }
+    private var sizes: [WidgetSize] {
+        let settled = state.settledSizes
+        return settled.isEmpty ? initialSizes : settled
+    }
     private let testOptions: SillUITestOptions
     private let generator: any WidgetGenerating
     private let asyncGenerator: (any AsyncWidgetGenerating)?
@@ -28,7 +36,6 @@ final class SillChatSession {
     @ObservationIgnored private var shouldFailOnce: Bool
     @ObservationIgnored private var generation: Task<Void, Never>?
     @ObservationIgnored private var pendingReservation: PendingReservation?
-    @ObservationIgnored private var turnBaseline: TurnBaseline?
     private(set) var allowanceStatus: BuildAllowanceStatus?
     private(set) var allowanceBlockMessage: String?
     /// Asset id of the photo attached at send time. The generator decides
@@ -81,7 +88,7 @@ final class SillChatSession {
 
     var isEditing: Bool { widgetID != nil }
     var title: String { design?.name ?? "New widget" }
-    var sizeLabel: String { sizes.count == WidgetSize.allCases.count ? "All three" : size.title }
+    var sizeLabel: String { sizes == WidgetSize.standard ? "All three" : size.title }
     var hasChanges: Bool { state.hasChanges }
     var changes: Int { state.changes }
     var canSave: Bool { state.canSave }
@@ -119,8 +126,8 @@ final class SillChatSession {
         allowance: BuildAllowanceController? = nil
     ) {
         widgetID = nil
-        size = choice.initialSize
-        sizes = choice.sizes
+        initialSize = choice.initialSize
+        initialSizes = choice.sizes
         state = WidgetChatState()
         self.prompt = prompt ?? ""
         self.testOptions = testOptions
@@ -141,8 +148,8 @@ final class SillChatSession {
     ) {
         widgetID = widget.id
         state = WidgetChatState(original: design, turns: widget.chat ?? [])
-        self.size = size
-        sizes = WidgetSize.allCases.filter { design.layout(for: $0) != nil }
+        initialSize = size
+        initialSizes = [size]
         prompt = ""
         self.testOptions = testOptions
         shouldFailOnce = testOptions.failOnce
@@ -290,6 +297,17 @@ final class SillChatSession {
             onNeedsPlan()
             return
         }
+        if state.applyLockScreenEdit(trimmed) {
+            // This turn consumes the composer chip, even if the requested
+            // focus was unavailable. Never reuse its photo on a later turn.
+            featuredAssetID = nil
+            attachedThumbnail = nil
+            attachedUnreadable = false
+            webPictureID = nil
+            prompt = ""
+            buildSeconds = nil
+            return
+        }
         let reservation: BuildAllowanceReservation?
         switch reserveAllowance(for: isEditing ? .change : .create) {
         case .blocked:
@@ -343,7 +361,6 @@ final class SillChatSession {
         generation?.cancel()
         generation = nil
         settleAnyRefund()
-        turnBaseline = nil
         if let sentence = state.stop() { prompt = sentence }
         restoreLive(settledLive)
     }
@@ -370,11 +387,6 @@ final class SillChatSession {
     private struct PendingReservation {
         let turnID: UUID
         let reservation: BuildAllowanceReservation
-    }
-
-    private struct TurnBaseline {
-        let turnID: UUID
-        let design: WidgetDesign?
     }
 
     private enum AllowanceStart {
@@ -459,18 +471,10 @@ final class SillChatSession {
         adoptAllowanceStatus()
     }
 
-    private func appliedChange(for turnID: UUID, result: WidgetDesign) -> Bool {
-        guard let baseline = turnBaseline, baseline.turnID == turnID else { return true }
-        return baseline.design != result
-    }
-
     private func generate(_ turn: WidgetChatTurn) {
         settledLive = live
         if let attachedThumbnail { pictures[turn.id] = attachedThumbnail }
         attachedThumbnail = nil
-        if turnBaseline?.turnID != turn.id {
-            turnBaseline = TurnBaseline(turnID: turn.id, design: state.design)
-        }
         state.begin(turn)
         buildStarted = .now
         buildSeconds = nil
@@ -546,7 +550,6 @@ final class SillChatSession {
             }
             guard state.inFlightTurnID == turn.id else {
                 settleRefund(for: turn.id)
-                turnBaseline = nil
                 return
             }
             var design = result.design
@@ -554,8 +557,7 @@ final class SillChatSession {
             featuredAssetID = nil
             attachedUnreadable = false
             buildSeconds = buildStarted.map { max(1, Int(Date.now.timeIntervalSince($0))) }
-            let applied = appliedChange(for: turn.id, result: design)
-            state.complete(turn.id, result: .init(design: design, reply: result.reply))
+            let applied = state.complete(turn.id, result: .init(design: design, reply: result.reply))
             webPictureID = nil
             refreshLive(for: design, force: true)
             if applied {
@@ -563,11 +565,9 @@ final class SillChatSession {
             } else {
                 settleRefund(for: turn.id)
             }
-            turnBaseline = nil
             generation = nil
         } catch let question as ChatQuestion {
             settleRefund(for: turn.id)
-            turnBaseline = nil
             state.ask(turn.id, question)
             restoreLive(settledLive)
             generation = nil
@@ -724,14 +724,12 @@ final class SillChatSession {
             settleRefund(for: turn.id)
             return
         }
-        let applied = appliedChange(for: turn.id, result: result.design)
-        state.complete(turn.id, result: result)
+        let applied = state.complete(turn.id, result: result)
         if applied {
             settleCommit(for: turn.id)
         } else {
             settleRefund(for: turn.id)
         }
-        turnBaseline = nil
         if featuredAssetID == pendingAssetID {
             featuredAssetID = nil
         }

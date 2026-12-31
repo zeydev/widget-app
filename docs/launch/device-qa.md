@@ -60,6 +60,8 @@ Also set the largest Dynamic Type size and repeat the pages. Nothing should clip
 
 ### Trial reminder and plan messages (#102)
 
+From a trial notice with notification permission undecided, tap Remind me. After Allow, the same card should confirm the reminder date. With a second fresh tester, choose Don't Allow and check that the card explains how to enable notifications.
+
 Check notice visibility with a sandbox plan change. Leave a detail editor or chat picker open for more than ten seconds after returning to Sill. Dismiss it and return to the library. The notice should appear once. Repeat with a file importer, a discard confirmation, and an error alert. A verified customer without the earlier entitlement should lose the pending reminder. An offline launch should keep it.
 
 Use a sandbox account. Trial terms come from the store (#85), and sandbox periods are short. Write down the scheduled time and the time the notification really arrived as two separate results.

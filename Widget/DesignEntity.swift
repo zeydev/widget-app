@@ -105,7 +105,8 @@ private func resolveDesigns(ids: [String]) -> [(id: String, name: String)] {
     }
 }
 
-private func suggestedDesigns(size: WidgetSize) -> [(id: String, name: String)] {
+private func suggestedDesigns(size: WidgetSize) async -> [(id: String, name: String)] {
+    guard !(await WidgetPause.current()).isPaused else { return [] }
     guard let store = DesignStore(appGroup: Bundle.main.appGroupID) else {
         pickerLog.error("suggested \(size.rawValue, privacy: .public): no App Group store (appGroupID=\(Bundle.main.appGroupID ?? "nil", privacy: .public))")
         return []
@@ -127,7 +128,7 @@ struct SmallDesignQuery: EntityQuery {
     }
 
     func suggestedEntities() async throws -> [SmallDesignEntity] {
-        suggestedDesigns(size: .small).map { SmallDesignEntity(id: $0.id, name: $0.name) }
+        await suggestedDesigns(size: .small).map { SmallDesignEntity(id: $0.id, name: $0.name) }
     }
 
     /// Without a default the system cannot construct the configuration
@@ -145,7 +146,7 @@ struct MediumDesignQuery: EntityQuery {
     }
 
     func suggestedEntities() async throws -> [MediumDesignEntity] {
-        suggestedDesigns(size: .medium).map { MediumDesignEntity(id: $0.id, name: $0.name) }
+        await suggestedDesigns(size: .medium).map { MediumDesignEntity(id: $0.id, name: $0.name) }
     }
 
     func defaultResult() async -> MediumDesignEntity? {
@@ -159,7 +160,7 @@ struct LargeDesignQuery: EntityQuery {
     }
 
     func suggestedEntities() async throws -> [LargeDesignEntity] {
-        suggestedDesigns(size: .large).map { LargeDesignEntity(id: $0.id, name: $0.name) }
+        await suggestedDesigns(size: .large).map { LargeDesignEntity(id: $0.id, name: $0.name) }
     }
 
     func defaultResult() async -> LargeDesignEntity? {

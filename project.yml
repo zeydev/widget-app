@@ -23,6 +23,9 @@ settings:
     # Set your team in Xcode (Signing & Capabilities). Leaving it unset is valid;
     # an empty string is not the same thing, so it is omitted on purpose.
 packages:
+  purchases-ios-spm:
+    url: https://github.com/RevenueCat/purchases-ios-spm.git
+    from: "5.108.1"
   DesignKit: { path: Packages/DesignKit }
   AccountKit: { path: Packages/AccountKit }
   DataKit: { path: Packages/DataKit }
@@ -148,6 +151,8 @@ targets:
       - package: AccountKit
       - package: DataKit
       - package: BillingKit
+      - package: purchases-ios-spm
+        product: RevenueCatUI
       - package: TelemetryKit
       - package: NotifyKit
       - package: UXKit
@@ -158,9 +163,6 @@ targets:
       - target: WidgetExtension
       - target: ShareExtension
     scheme:
-      # Wires Store.storekit into the App scheme's run action, so a fresh
-      # `xcodegen` keeps local purchase testing selected.
-      storeKitConfiguration: Store.storekit
       testTargets:
         - SillUITests
 

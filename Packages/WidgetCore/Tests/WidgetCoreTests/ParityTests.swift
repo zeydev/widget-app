@@ -112,12 +112,12 @@ final class ParityTests: XCTestCase {
             guard case let .object(fields) = item.ctx else { return false }
             return fields["web"] != nil
         }
-        XCTAssertEqual(webCases.count, 3)
+        XCTAssertEqual(webCases.count, 24)
     }
 
     func testStateFixtureCaseCount() throws {
         let cases = try loadCases()
-        XCTAssertEqual(cases.filter { $0.expr.contains("state") }.count, 7)
+        XCTAssertEqual(cases.filter { $0.expr.contains("state") }.count, 9)
     }
 
     func testEveryFixtureCaseMatches() throws {

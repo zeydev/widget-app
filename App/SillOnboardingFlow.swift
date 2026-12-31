@@ -5,6 +5,7 @@ import Foundation
 import SharedStore
 import ShellKit
 import SwiftUI
+import TelemetryKit
 import WidgetCore
 
 private enum SillOnboardingStep: Int {
@@ -54,7 +55,7 @@ struct SillOnboardingFlow: View {
     @State private var simulatedOffer: SillPlanCenter.ReminderOffer?
 
     /// In a simulation the real plan must not matter.
-    private var isPremium: Bool { simulation == nil && billing.isPremium }
+    private var isPremium: Bool { simulation == nil && billing.allowsAccess(for: account?.userId) }
 
     private var offersTrial: Bool {
         (simulation?.packages ?? billing.packages).contains { $0.trial == .eligible }
@@ -73,6 +74,7 @@ struct SillOnboardingFlow: View {
         }
         .background(theme.background.ignoresSafeArea())
         .onAppear(perform: start)
+        .sillScreen(analyticsScreen)
         .task {
             // So the prices and the trial wording are ready before the paywall.
             if simulation == nil, billing.isConfigured, billing.packages.isEmpty {
@@ -84,12 +86,27 @@ struct SillOnboardingFlow: View {
             // Paid for already: a finished change goes straight to the library.
             if savedWidgetID != nil { _ = save(session) } else { onDraft(session) }
         }
-        .onChange(of: billing.isPremium) { _, isPremium in
+        .onChange(of: isPremium) { _, isPremium in
             // A plan that turns up late: a slow answer at launch, or a restore.
             // Once there is a widget, the paywall moves on by itself.
             if isPremium, simulation == nil, !isReplay, session == nil { onComplete() }
         }
         .onDisappear { session?.abandon() }
+    }
+
+    private var analyticsScreen: SillScreen? {
+        guard didStart, simulation == nil else { return nil }
+        switch step {
+        case .welcome: return .welcome
+        case .sentence: return .sentence
+        case .size: return .size
+        case .prompt: return .prompt
+        case .build: return .build
+        case .preview: return .preview
+        case .paywall: return nil // The store reports what actually loaded.
+        case .place: return .place
+        case .reminder: return .reminder
+        }
     }
 
     private var stepTransition: AnyTransition {
@@ -216,22 +233,13 @@ struct SillOnboardingFlow: View {
             ),
             moment: moment,
             onPurchased: planStarted,
-            onContinueFree: allowsNoStore ? planStarted : nil,
+            onContinueFree: testOptions.bypassSubscriptionForUITests ? planStarted : nil,
             closeSymbol: "chevron.left",
             preparePurchase: {
                 await SillPurchaseIdentity.prepare(account: account, billing: billing)
             },
             simulation: simulation
         )
-    }
-
-    /// Test builds without a store key can still reach the library.
-    private var allowsNoStore: Bool {
-        #if DEBUG || SILL_TESTFLIGHT
-        return !billing.isConfigured
-        #else
-        return false
-        #endif
     }
 
     /// Back leads only to the person's own widget. A reopened Sill has nothing
@@ -301,6 +309,7 @@ struct SillOnboardingFlow: View {
     }
 
     private func adopt(_ next: SillChatSession) {
+        next.isOnboardingSimulation = simulation != nil
         next.onNeedsPlan = {
             moment = .keepChanging
             go(.paywall)
@@ -311,6 +320,7 @@ struct SillOnboardingFlow: View {
     private func startBuild() {
         let trimmed = promptText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        if simulation == nil, !isReplay { Telemetry.capture(SillEvent.onboardingStarted) }
         // A simulation spends no real builds and ignores a real plan.
         let created = SillChatSession(
             choice: sizeChoice,
@@ -345,7 +355,8 @@ struct SillOnboardingFlow: View {
 
     private func putOnHomeScreen() {
         guard let session, session.canSave else { return }
-        if savedWidgetID != nil || (isPremium && save(session)) {
+        let savedAndAccessible = savedWidgetID != nil && (isPremium || testOptions.bypassSubscriptionForUITests || simulation != nil)
+        if savedAndAccessible || (isPremium && save(session)) {
             go(.place)
         } else if !isPremium {
             moment = .ready
@@ -360,7 +371,8 @@ struct SillOnboardingFlow: View {
             savedWidgetID = "simulated"
             return true
         }
-        guard let saved = commitWidget(session, savedWidgetID) else { return false }
+        guard isPremium || testOptions.bypassSubscriptionForUITests,
+              let saved = commitWidget(session, savedWidgetID) else { return false }
         savedWidgetID = saved.id
         savedWidgetName = saved.name
         return true
@@ -379,17 +391,25 @@ struct SillOnboardingFlow: View {
 
     private func restore() async -> String? {
         guard simulation == nil else { return BillingError.nothingToRestore.localizedDescription }
-        await SillPurchaseIdentity.prepare(account: account, billing: billing)
+        Telemetry.capture(SillEvent.restoreStarted)
+        guard await SillPurchaseIdentity.prepare(account: account, billing: billing) else {
+            Telemetry.capture(SillEvent.restoreFailed)
+            return BillingError.identityNotReady.localizedDescription
+        }
         do {
             try await billing.restore()
+            guard isPremium else { throw BillingError.identityNotReady }
+            Telemetry.capture(SillEvent.restored)
             onComplete()
             return nil
         } catch {
+            Telemetry.capture(error as? BillingError == .nothingToRestore ? SillEvent.restoreEmpty : SillEvent.restoreFailed)
             return error.localizedDescription
         }
     }
 
     private func placed() {
+        if simulation == nil { Telemetry.capture(SillEvent.placementReported) }
         if simulation != nil, let expiry = trialExpiry,
            let remindAt = TrialReminder.date(before: expiry, now: .now, calendar: .current) {
             simulatedOffer = SillPlanCenter.ReminderOffer(trialEnd: expiry, remindAt: remindAt)

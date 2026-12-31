@@ -2,6 +2,7 @@ import BillingKit
 import DesignKit
 import SharedStore
 import SwiftUI
+import TelemetryKit
 import WidgetCore
 
 /// The Developer menu's pretend store. Nothing is bought and nothing unlocks;
@@ -73,8 +74,8 @@ struct PaywallScreen: View {
     /// A way on for test builds with no store. Never set in App Store builds.
     var onContinueFree: (() -> Void)? = nil
     var closeSymbol: String = "xmark"
-    /// Optional pre-purchase hook so the store sees the device's Supabase user.
-    var preparePurchase: (() async -> Void)? = nil
+    /// Required for live checkout so the store sees the device's Supabase user.
+    var preparePurchase: (() async -> Bool)? = nil
     var simulation: PaywallSimulation? = nil
 
     @Environment(\.theme) private var theme
@@ -91,10 +92,12 @@ struct PaywallScreen: View {
     @State private var restoring = false
     @State private var message: String?
     @State private var showingTimeline = false
+    @State private var customerID: String?
+    @State private var showingCustomerCenter = false
+    @State private var finished = false
 
     private var rows: [PaywallPlan.Row] { plan?.subscriptionRows ?? [] }
     private var selectedRow: PaywallPlan.Row? { rows.first { $0.id == selectedId } }
-    private var offersTrial: Bool { rows.contains { $0.trialText != nil } }
     /// Active subscribers from Settings see "Your plan."; simulation covers
     /// both directions without a real purchase.
     private var isManagingPlan: Bool {
@@ -116,6 +119,13 @@ struct PaywallScreen: View {
     /// screen flashing in between.
     private var showsPremium: Bool { simulation == nil && billing.isPremium && !working }
     private var showsPlans: Bool { !showsPremium && !showingTimeline }
+
+    private var analyticsScreen: SillScreen? {
+        guard simulation == nil else { return nil }
+        guard billing.isConfigured else { return .previewPaywall }
+        guard attempted, !loading else { return nil }
+        return rows.isEmpty ? .storeUnavailable : .paywall
+    }
 
     var body: some View {
         Group {
@@ -159,7 +169,16 @@ struct PaywallScreen: View {
         .background(paywallBackground.ignoresSafeArea())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("paywall")
-        .interactiveDismissDisabled(working)
+        .interactiveDismissDisabled(working || onClose == nil)
+        .sillScreen(analyticsScreen)
+        .sheet(isPresented: $showingCustomerCenter, onDismiss: {
+            guard simulation == nil, let id = customerID, billing.checkoutCustomerID == id else { return }
+            Task { _ = await billing.refreshCustomerInfo() }
+        }) {
+            if let customerID {
+                SillCustomerCenter(billing: billing, customerID: customerID)
+            }
+        }
         .task { await load() }
         // Approved later, for example by a parent (Ask to Buy).
         .onChange(of: billing.isPremium) { _, isPremium in
@@ -218,6 +237,7 @@ struct PaywallScreen: View {
                             message = nil
                         }
                     } else {
+                        if simulation == nil { Telemetry.capture(SillEvent.paywallClosed) }
                         onClose?()
                     }
                 }
@@ -249,7 +269,6 @@ struct PaywallScreen: View {
                 } else {
                     offerSection
                 }
-                messageText
             }
             .padding(.horizontal, 24)
         } else {
@@ -265,6 +284,7 @@ struct PaywallScreen: View {
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.danger)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 10)
                 .accessibilityIdentifier("paywall-message")
@@ -319,16 +339,18 @@ struct PaywallScreen: View {
     /// Gaps follow the approved 428pt Doop page; the final spacer absorbs
     /// extra height on larger phones.
     private var offerSection: some View {
-        VStack(spacing: 0) {
+        // Leave room for a one-line checkout error before scrolling is needed.
+        let compact = message != nil && !textSize.isAccessibilitySize
+        return VStack(spacing: 0) {
             if let hero {
                 heroTile(hero, isLarge: false)
                     .padding(.horizontal, 8)
-                    .padding(.top, 12)
+                    .padding(.top, compact ? 6 : 12)
             }
-            headline(moment == .keepChanging ? "Want more changes."
+            headline(moment == .keepChanging ? "Want more changes?"
                 : moment == .ready ? "Your widget is ready." : "Make any widget.")
-                .padding(.top, hero == nil ? 24 : 18)
-            VStack(alignment: .leading, spacing: 18) {
+                .padding(.top, compact ? 10 : (hero == nil ? 24 : 18))
+            VStack(alignment: .leading, spacing: compact ? 10 : 18) {
                 if moment == .keepChanging { changeRow }
                 benefitRow(
                     symbol: "iphone",
@@ -345,7 +367,7 @@ struct PaywallScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
-            .padding(.top, 16)
+            .padding(.top, compact ? 8 : 16)
             Spacer(minLength: 0)
         }
     }
@@ -386,7 +408,7 @@ struct PaywallScreen: View {
             return pauses ? "Your plan ended, so your widgets are paused. They are all still here."
                 : "Your plan ended. Your widgets are all still here."
         }
-        return "Start \(offersTrial ? "your free trial" : "a plan") to put it on your Home Screen and make more."
+        return "Start \(selectedRow?.trialText != nil ? "your free trial" : "a plan") to put it on your Home Screen and make more."
     }
 
     /// The paywall may only promise a pause while widgets really pause.
@@ -550,6 +572,15 @@ struct PaywallScreen: View {
 
     // MARK: Your plan
 
+    private func planDetail(_ planSwitch: PlanSwitch) -> String {
+        guard simulation == nil, let end = billing.entitlementStatus?.cancelledAccessEnd(at: .now) else {
+            return planSwitch.activeDetail
+        }
+        let date = end.formatted(date: .long, time: .shortened)
+        let plan = billing.premiumPhase == .trial ? "trial" : "subscription"
+        return "\(planSwitch.current.title) \(plan) canceled. Access ends \(date)."
+    }
+
     private func planSwitchLayout(_ planSwitch: PlanSwitch) -> some View {
         VStack(spacing: 0) {
             header
@@ -558,10 +589,11 @@ struct PaywallScreen: View {
                     VStack(spacing: 0) {
                         headline("Your plan.")
                             .padding(.top, min(132, max(24, proxy.size.height * 0.17)))
-                        Text(planSwitch.activeDetail)
+                        Text(planDetail(planSwitch))
                             .font(theme.body(size: 17))
                             .foregroundStyle(theme.textMuted)
                             .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 10)
                         planSwitchGrid(planSwitch)
                             .padding(.top, 52)
@@ -670,7 +702,9 @@ struct PaywallScreen: View {
     }
 
     private func openSubscriptionSettings() {
-        if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
+        if simulation == nil, let customerID, billing.checkoutCustomerID == customerID, billing.isPremium {
+            showingCustomerCenter = true
+        } else if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
             openURL(url)
         }
     }
@@ -700,10 +734,6 @@ struct PaywallScreen: View {
     // MARK: Trial timeline
 
     private func timelineContent(_ row: PaywallPlan.Row) -> some View {
-        let now = Date.now
-        let calendar = Calendar.current
-        let endDate = row.trialPeriod?.endDate(from: now, calendar: calendar)
-        let reminderDate = row.trialPeriod?.reminderDate(from: now, calendar: calendar)
         let name = hero.map { widgetName($0.design) } ?? "your widgets"
 
         return VStack(alignment: .leading, spacing: 0) {
@@ -719,18 +749,16 @@ struct PaywallScreen: View {
                     detail: "Put \(name) on your Home Screen and make more. Nothing is charged.",
                     showsLine: true
                 )
-                if let reminderDate {
+                if let renewalTitle = row.trialRenewalTitle {
                     timelineStep(
                         symbol: "bell",
-                        title: timelineDate(reminderDate),
-                        detail: "We can remind you that the trial is ending, if you ask.",
+                        title: "Before your trial ends",
+                        detail: "You can set a reminder after checkout if you allow notifications.",
                         showsLine: true
                     )
-                }
-                if let endDate {
                     timelineStep(
                         symbol: "creditcard",
-                        title: timelineDate(endDate),
+                        title: renewalTitle,
                         detail: timelinePlanCopy(for: row),
                         showsLine: false
                     )
@@ -750,8 +778,6 @@ struct PaywallScreen: View {
                 .foregroundStyle(theme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 24)
-
-            messageText
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 10)
@@ -790,10 +816,6 @@ struct PaywallScreen: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func timelineDate(_ date: Date) -> String {
-        date.formatted(.dateTime.weekday(.wide).month(.wide).day())
-    }
-
     private func timelinePlanCopy(for row: PaywallPlan.Row) -> String {
         let price = row.period == .annual ? row.price : "\(row.price) \(row.periodLabel)"
         return "Your \(row.title.lowercased()) plan starts at \(price). \(trialCancelCopy(for: row.trialPeriod))"
@@ -826,7 +848,8 @@ struct PaywallScreen: View {
                 .buttonStyle(SecondaryButtonStyle())
             if onPurchased != nil {
                 SillPrimaryButton(title: "Continue") {
-                    finish()
+                    // The first widget may have failed to save after checkout.
+                    finish(retry: true)
                 }
                 .accessibilityIdentifier("paywall-continue")
             }
@@ -840,6 +863,10 @@ struct PaywallScreen: View {
     @ViewBuilder private var footer: some View {
         if !showsPremium && !isManagingPlan {
             VStack(spacing: 0) {
+                // Keep checkout errors with the controls, outside the scrolling hero.
+                if message != nil, !rows.isEmpty {
+                    messageText.padding(.bottom, 10)
+                }
                 if showsPlans, !rows.isEmpty { plansGrid }
 
                 if let row = selectedRow {
@@ -952,17 +979,30 @@ struct PaywallScreen: View {
             message = BillingError.notConfigured.localizedDescription
             return
         }
-        guard !loading else { return }
+        guard !loading, !working else { return }
         loading = true
         defer { loading = false }
 
         do {
-            if billing.packages.isEmpty {
-                try await billing.loadOfferings()
+            guard await preparePurchase?() == true, let id = billing.checkoutCustomerID else {
+                throw BillingError.identityNotReady
             }
+            guard !Task.isCancelled else { return }
+            customerID = id
+            if billing.isPremium, !managesPlan {
+                finish()
+                return
+            }
+            // Refresh eligibility for this customer, even if onboarding prefetched plans.
+            try await billing.loadOfferings()
+            guard !Task.isCancelled else { return }
+            guard billing.checkoutCustomerID == id else { throw BillingError.identityNotReady }
             show(PaywallPlan(packages: billing.packages))
             message = nil
+            Telemetry.capture(rows.isEmpty ? SillEvent.storeUnavailable : SillEvent.paywallViewed)
         } catch {
+            guard !Task.isCancelled else { return }
+            Telemetry.capture(SillEvent.storeUnavailable)
             if let billingError = error as? BillingError,
                billingError == .generic || billingError == .noOffering {
                 // The unavailable state already says plans cannot load.
@@ -984,7 +1024,12 @@ struct PaywallScreen: View {
         }
     }
 
-    private func finish() {
+    private func finish(retry: Bool = false) {
+        guard !finished || retry else { return }
+        if simulation == nil {
+            guard let customerID, billing.checkoutCustomerID == customerID, billing.isPremium else { return }
+        }
+        finished = true
         if let onPurchased { onPurchased() } else { onClose?() }
     }
 
@@ -993,9 +1038,7 @@ struct PaywallScreen: View {
             finish()
             return
         }
-        await run {
-            try await billing.purchase(packageId: row.packageId)
-        }
+        await run(purchase: row)
     }
 
     private func restore() async {
@@ -1003,29 +1046,65 @@ struct PaywallScreen: View {
             message = BillingError.nothingToRestore.localizedDescription
             return
         }
-        restoring = true
-        defer { restoring = false }
-        await run { try await billing.restore() }
+        await run(purchase: nil)
     }
 
     /// Moves on only when the `sill_pro` entitlement is really active.
-    private func run(_ action: () async throws -> Void) async {
+    private func run(purchase row: PaywallPlan.Row?) async {
         guard !working else { return }
         working = true
+        restoring = row == nil
         message = nil
-        defer { working = false }
-        await preparePurchase?()
+        defer {
+            working = false
+            restoring = false
+        }
+        let presentedID = customerID
+        let isRestore = row == nil
+        guard await preparePurchase?() == true, let id = billing.checkoutCustomerID,
+              presentedID == nil || presentedID == id else {
+            message = BillingError.identityNotReady.localizedDescription
+            return
+        }
+        customerID = id
+        if billing.isPremium, !managesPlan {
+            finish()
+            return
+        }
+        let wasPremium = billing.isPremium
         do {
-            try await action()
+            if let row {
+                Telemetry.capture(SillEvent.purchaseStarted)
+                Telemetry.capture(SillMetric.checkout(.init(package: row.packageId)))
+                try await billing.purchase(packageId: row.packageId)
+            } else {
+                Telemetry.capture(SillEvent.restoreStarted)
+                try await billing.restore()
+            }
+            guard billing.checkoutCustomerID == id else { throw BillingError.identityNotReady }
             if billing.isPremium {
+                Telemetry.capture(isRestore ? SillEvent.restored : SillEvent.purchaseCompleted)
+                if !isRestore, !wasPremium, billing.premiumPhase == .trial {
+                    Telemetry.capture(SillEvent.trialStarted)
+                }
                 finish()
             } else {
+                if isRestore { throw BillingError.nothingToRestore }
+                Telemetry.capture(SillEvent.purchasePending)
                 message = "Your purchase went through, but Sill can't see it yet. Tap Restore purchases in a moment."
             }
         } catch BillingError.cancelled {
-            // The user backed out of the App Store sheet. Nothing to say.
+            if !isRestore { Telemetry.capture(SillEvent.purchaseCancelled) }
         } catch {
-            message = error.localizedDescription
+            if isRestore {
+                let empty = error as? BillingError == .nothingToRestore
+                Telemetry.capture(empty ? SillEvent.restoreEmpty : SillEvent.restoreFailed)
+                message = empty ? BillingError.nothingToRestore.localizedDescription
+                    : "Couldn't restore purchases. Please try again."
+            } else {
+                Telemetry.capture(error as? BillingError == .pending ? SillEvent.purchasePending : SillEvent.purchaseFailed)
+                message = error.localizedDescription
+            }
         }
     }
 }

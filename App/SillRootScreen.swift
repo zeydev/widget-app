@@ -4,6 +4,7 @@ import Foundation
 import SharedStore
 import ShellKit
 import SwiftUI
+import TelemetryKit
 import WidgetCore
 
 struct SillRootScreen: View {
@@ -80,6 +81,7 @@ struct SillRootScreen: View {
     @State private var valuesVersion = 0
     /// First-run onboarding replaces the library until the gate is completed.
     @State private var onboardingActive: Bool
+    private let replayRequested: Bool
     /// Developer menu: onboarding over the library, with nothing saved.
     @State private var simulatedOnboarding: PaywallSimulation?
     @State private var planRequest: PlanRequest?
@@ -101,16 +103,12 @@ struct SillRootScreen: View {
         self.settingsEnvironment = settingsEnvironment
         self.billing = billing
         self.cloud = cloud
-        if testOptions.enabled {
-            _onboardingActive = State(initialValue: testOptions.forceOnboarding)
-        } else {
-            let gate = OnboardingGate()
-            // An install with widgets but no gate decision is migrated in
-            // `.task`. Starting in the library avoids flashing onboarding first.
-            let legacyLibrary = !gate.hasDecision
-                && UserDefaults.standard.bool(forKey: "sill.hasEverHadWidget")
-            _onboardingActive = State(initialValue: !gate.hasCompleted && !legacyLibrary)
-        }
+        let gate = OnboardingGate()
+        replayRequested = gate.hasDecision && !gate.hasCompleted
+        // Pre-billing builds marked existing libraries as onboarded. Treat them
+        // like a first run until RevenueCat confirms a plan. FirstRunRules
+        // resumes drafts and skips the intro for returning subscribers.
+        _onboardingActive = State(initialValue: !testOptions.enabled || testOptions.forceOnboarding)
     }
 
     /// Any live source stored new values. Detail listens to it too.
@@ -122,7 +120,40 @@ struct SillRootScreen: View {
         ].map { NotificationCenter.default.publisher(for: $0) }
     ).receive(on: DispatchQueue.main)
 
+    private var canUseLibrary: Bool {
+        testOptions.bypassSubscriptionForUITests ||
+            billing.allowsAccess(for: settingsEnvironment?.account.userId)
+    }
+
     var body: some View {
+        let ended = billing.entitlementStatus?.expiresAt != nil && !canUseLibrary
+        if canUseLibrary || (onboardingActive && !ended) {
+            content
+        } else {
+            // Keep the library and all its presentations out of the view tree
+            // after expiry. Use the same return screen as the merged paywall.
+            PaywallScreen(
+                billing: billing,
+                privacyURL: onboardingPrivacyURL,
+                termsURL: onboardingTermsURL,
+                onClose: nil,
+                hero: widgets.first.flatMap(planHero),
+                moment: ended ? .ended : .general,
+                preparePurchase: {
+                    await SillPurchaseIdentity.prepare(account: settingsEnvironment?.account, billing: billing)
+                }
+            )
+            .onAppear {
+                onboardingActive = false
+                closeSheets()
+                planRequest = nil
+                simulatedOnboarding = nil
+                path = []
+            }
+        }
+    }
+
+    private var content: some View {
         Group {
             if let simulatedOnboarding {
                 onboardingView(simulation: simulatedOnboarding)
@@ -140,18 +171,20 @@ struct SillRootScreen: View {
             reload()
             syncDraftsWithStore()
             library.publish()
-            if !testOptions.enabled, !OnboardingGate().hasDecision, hasEverHadWidget {
-                // The onboarding gate postdates an existing library. Treat
-                // that library as already onboarded instead of replaying it.
-                OnboardingGate().markCompleted()
-                onboardingActive = false
-            }
             openPendingWidget()
             openPausedWidget()
         }
         .sillPlanNotice(isCovered: onboardingActive || simulatedOnboarding != nil || planRequest != nil
             || !path.isEmpty || failure != nil || install != nil || showingSizes || showingSettings)
         .onChange(of: pausedWidgetID) { _, _ in openPausedWidget() }
+        .onDisappear {
+            // A presented sheet can also hide the root. Only cancel work
+            // when the current customer has actually lost access.
+            guard !testOptions.enabled,
+                  !billing.allowsAccess(for: settingsEnvironment?.account.userId) else { return }
+            session?.stop()
+            drafts.forEach { $0.stop() }
+        }
         .onChange(of: billing.hasLoadedEntitlement) { _, _ in openPausedWidget() }
         .fullScreenCover(item: $planRequest) { request in
             PaywallScreen(
@@ -229,13 +262,14 @@ struct SillRootScreen: View {
                 showingSizes = false
                 let created = SillChatSession(
                     choice: choice, prompt: starter, testOptions: testOptions,
-                    billing: settingsEnvironment?.billing,
+                    billing: billing,
                     allowance: settingsEnvironment?.allowance
                 )
                 autosave(created)
                 session = created
                 path.append(.chat)
             }
+            .sillScreen(.sizePicker)
         }
         .sheet(item: $install, onDismiss: finishInstall) { item in
             SillInstallSheet(
@@ -306,6 +340,7 @@ struct SillRootScreen: View {
                 onImport: { data in withPlan { importWidget(data: data) } },
                 onSettings: { showingSettings = true }
             )
+            .sillScreen(showingSettings ? nil : .library)
             .navigationDestination(for: Route.self) { route in
                 // Chat hides the system bar behind its custom header. Applying
                 // visible here would override that and stack a system back
@@ -327,7 +362,7 @@ struct SillRootScreen: View {
             allowance: settingsEnvironment?.allowance,
             privacyURL: onboardingPrivacyURL,
             termsURL: onboardingTermsURL,
-            isReplay: OnboardingGate().hasDecision,
+            isReplay: replayRequested,
             simulation: simulation,
             onDeveloper: developerEntry,
             onDraft: keepOnboardingDraft,
@@ -392,6 +427,7 @@ struct SillRootScreen: View {
                     onSaveFeed: { saveFeed($0, widget: widget) },
                     onResetState: { library.resetState(id: widget.id) }
                 )
+                .sillScreen(.detail)
             } else {
                 ContentUnavailableView("Widget unavailable", systemImage: "square.stack")
             }
@@ -403,6 +439,7 @@ struct SillRootScreen: View {
                     onPreview: { path.append(.draftPreview) },
                     onSave: { save(session, size: session.size) }
                 )
+                .sillScreen(session.isEditing ? .editWidget : .create)
             }
         case .draftPreview:
             if let session, let design = session.design {
@@ -430,6 +467,7 @@ struct SillRootScreen: View {
                         )
                     }
                 }
+                .sillScreen(.draftPreview)
             }
         case let .libraryPreview(id, size):
             if let widget = widgets.first(where: { $0.id == id }), let design = decoded(widget) {
@@ -443,6 +481,7 @@ struct SillRootScreen: View {
                 ) { size in
                     withPlan(for: widget) { openGuide(widget, size: size) }
                 }
+                .sillScreen(.libraryPreview)
             }
         }
     }
@@ -468,7 +507,7 @@ struct SillRootScreen: View {
     /// Saves the first widget once a plan is active, or updates it after one
     /// more change. Only here does onboarding count as done.
     private func commitOnboardingWidget(_ session: SillChatSession, existingID: String?) -> SavedWidget? {
-        guard session.canSave, var design = session.design else { return nil }
+        guard canUseLibrary, session.canSave, var design = session.design else { return nil }
         // Saving sweeps unused photos. One attached to the next change is not
         // in any design yet.
         library.draftAssetIDs.formUnion(session.assetIDs)
@@ -490,17 +529,22 @@ struct SillRootScreen: View {
                 )
             }
             session.isSaved = true
+            if existingID != nil { Telemetry.capture(SillEvent.widgetEdited) }
+            Telemetry.capture(SillEvent.widgetSaved)
+            if !OnboardingGate().hasDecision { Telemetry.capture(SillEvent.onboardingCompleted) }
             SillOnboardingDraft.clear()
             OnboardingGate().markCompleted()
             reload()
             return saved
         } catch {
+            Telemetry.capture(SillEvent.saveFailed)
             failure = "Your widget couldn't be saved. Try again."
             return nil
         }
     }
 
     private func finishOnboarding() {
+        guard canUseLibrary else { return }
         OnboardingGate().markCompleted()
         SillOnboardingDraft.clear()
         onboardingActive = false
@@ -513,13 +557,12 @@ struct SillRootScreen: View {
 
     // MARK: Plan
 
-    /// Runs an action that needs a plan, or shows the paywall instead. Looking
-    /// at widgets, renaming and deleting stay free.
+    /// Recheck before starting a new action as an entitlement may just have expired.
     private func withPlan(for widget: SavedWidget? = nil, _ action: () -> Void) {
-        guard FirstRunRules.libraryNeedsPlan(
+        guard !testOptions.bypassSubscriptionForUITests, FirstRunRules.libraryNeedsPlan(
             isConfigured: billing.isConfigured,
             hasLoaded: billing.hasLoadedEntitlement,
-            isPremium: billing.isPremium
+            isPremium: canUseLibrary
         ) else {
             action()
             return
@@ -547,7 +590,7 @@ struct SillRootScreen: View {
     /// A paused widget was tapped: offer to turn it back on, or open it when
     /// the plan is already active again.
     private func openPausedWidget() {
-        guard didLoadLibrary, !onboardingActive, simulatedOnboarding == nil, let id = pausedWidgetID,
+        guard canUseLibrary, didLoadLibrary, !onboardingActive, simulatedOnboarding == nil, let id = pausedWidgetID,
               billing.hasLoadedEntitlement || !billing.isConfigured else { return }
         pausedWidgetID = nil
         guard widgets.contains(where: { $0.id == id }) else { return }
@@ -603,7 +646,7 @@ struct SillRootScreen: View {
     /// Consumes a placed-widget tap once the library is loaded. An id that
     /// is not in the library (deleted since placement) is dropped quietly.
     private func openPendingWidget() {
-        guard didLoadLibrary, !onboardingActive, simulatedOnboarding == nil, let id = pendingWidgetID else { return }
+        guard canUseLibrary, didLoadLibrary, !onboardingActive, simulatedOnboarding == nil, let id = pendingWidgetID else { return }
         pendingWidgetID = nil
         if widgets.contains(where: { $0.id == id }) {
             planRequest = nil
@@ -719,7 +762,7 @@ struct SillRootScreen: View {
     private func recover(_ draft: ChatDraft, from row: ChatDraft) -> SillChatSession {
         let chat = SillChatSession(
             recovering: draft, testOptions: testOptions,
-            billing: settingsEnvironment?.billing,
+            billing: billing,
             allowance: settingsEnvironment?.allowance
         )
         autosave(chat, stored: draft, written: row)
@@ -809,12 +852,14 @@ struct SillRootScreen: View {
                     draftID: draft.draftID, draft: draft.autosave?.written
                 )
                 draft.markSaved()
+                Telemetry.capture(SillEvent.widgetSaved)
                 discard(draft)
                 reload()
             } catch is WidgetLibrary.ChatChanged {
                 // Comes back joined with the other copy, for the person to decide.
                 syncDraftsWithStore()
             } catch {
+                Telemetry.capture(SillEvent.saveFailed)
                 failure = "Your widget couldn't be saved. Open it and tap Save to try again."
             }
         }
@@ -853,7 +898,7 @@ struct SillRootScreen: View {
     private func editSession(_ widget: SavedWidget, design: WidgetDesign, size: WidgetSize) -> SillChatSession {
         SillChatSession(
             widget: widget, design: design, size: size, testOptions: testOptions,
-            billing: settingsEnvironment?.billing,
+            billing: billing,
             allowance: settingsEnvironment?.allowance
         )
     }
@@ -911,6 +956,8 @@ struct SillRootScreen: View {
                 )
             }
             session.markSaved()
+            if session.isEditing { Telemetry.capture(SillEvent.widgetEdited) }
+            Telemetry.capture(SillEvent.widgetSaved)
             reload()
             returnToLibrary = true
             install = Install(
@@ -925,6 +972,7 @@ struct SillRootScreen: View {
             syncDraftsWithStore()
             failure = "This chat also changed on another device. Check the widget, then save it again."
         } catch {
+            Telemetry.capture(SillEvent.saveFailed)
             failure = "Your widget couldn't be saved. Your draft is still open."
         }
     }
@@ -1169,6 +1217,7 @@ struct SillRootScreen: View {
     private func delete(_ widget: SavedWidget) {
         do {
             try library.deletePermanently(id: widget.id)
+            Telemetry.capture(SillEvent.widgetDeleted)
             drafts.filter { $0.widgetID == widget.id }.forEach(discard)
             path.removeAll()
             reload()
@@ -1194,6 +1243,8 @@ struct SillRootScreen: View {
             let saved = try library.save(
                 design: try encode(design), name: name, chat: widget.chat
             )
+            Telemetry.capture(SillEvent.widgetDuplicated)
+            Telemetry.capture(SillEvent.widgetSaved)
             reload()
             path = [.detail(saved.id)]
         } catch {
@@ -1211,6 +1262,7 @@ struct SillRootScreen: View {
             try library.update(
                 id: widget.id, design: try encode(design), note: "Renamed", name: name
             )
+            Telemetry.capture(SillEvent.widgetRenamed)
             reload()
         } catch {
             failure = "The widget couldn't be renamed. Try again."
@@ -1233,6 +1285,7 @@ struct SillRootScreen: View {
         }
         do {
             try library.revert(id: widget.id, to: versionID)
+            Telemetry.capture(SillEvent.widgetReverted)
             if oldBinding != newBinding {
                 WeatherSnapshotStore(appGroup: library.appGroup)?.remove(id: widget.id)
                 library.refreshPublishedPreviews()
@@ -1283,6 +1336,8 @@ struct SillRootScreen: View {
             // Only the person here can ask for weather that shares their location.
             design.bindings?.weather?.followsLocation = nil
             let saved = try library.save(design: try encode(design), name: name)
+            Telemetry.capture(SillEvent.widgetImported)
+            Telemetry.capture(SillEvent.widgetSaved)
             reload()
             path = [.detail(saved.id)]
         } catch {

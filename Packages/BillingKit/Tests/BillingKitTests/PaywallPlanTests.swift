@@ -125,6 +125,24 @@ final class PaywallPlanTests: XCTestCase {
 
     // MARK: Trial copy
 
+    func testApplePlansUseOnlyTheirOwnConfirmedOffer() throws {
+        let week = TrialPeriod(value: 1, unit: .week)
+        for state in [TrialEligibility.eligible, .unknown, .ineligible] {
+            let plan = PaywallPlan(packages: [
+                BillingPackage(id: "$rc_annual", productId: "yearly", localizedPrice: "$29.99",
+                               trial: .eligible, trialPeriod: week),
+                BillingPackage(id: "$rc_monthly", productId: "monthly", localizedPrice: "$4.99",
+                               trial: state, trialPeriod: week)
+            ])
+            let yearly = try XCTUnwrap(plan.subscriptionRows.first { $0.productId == "yearly" })
+            let monthly = try XCTUnwrap(plan.subscriptionRows.first { $0.productId == "monthly" })
+            XCTAssertEqual(yearly.trialRenewalTitle, "After 7 days")
+            XCTAssertEqual(monthly.trialRenewalTitle, state == .eligible ? "After 7 days" : nil)
+            XCTAssertEqual(monthly.trialActionText, state == .eligible ? "Try it free for 7 days" : nil)
+            XCTAssertEqual(monthly.trialBadgeText, state == .eligible ? "7 days free" : nil)
+        }
+    }
+
     func testUnknownEligibilityGetsNeutralCopy() {
         let plan = PaywallPlan(packages: [
             makePackage("$rc_monthly", price: "$9.99"),

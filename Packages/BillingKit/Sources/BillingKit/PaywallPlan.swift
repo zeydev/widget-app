@@ -55,6 +55,13 @@ public struct PaywallPlan: Sendable {
             trialPeriod?.durationText
         }
 
+        /// Apple establishes the actual expiry at purchase. The device clock
+        /// cannot predict that timestamp, especially for accelerated trials.
+        public var trialRenewalTitle: String? {
+            guard trialText != nil, let trialDurationText else { return nil }
+            return "After \(trialDurationText)"
+        }
+
         /// Short tile line such as "7 days free", or "Free trial" when the
         /// offer is eligible but its length is unknown.
         public var trialBadgeText: String? {

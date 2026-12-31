@@ -92,4 +92,5 @@ Rules: add tests when logic, data flow, persistence, or user-visible behavior ch
 
 - Start from clean, updated `main`. Branch as `<agent>/<ISSUE-ID>-short-title`.
 - Implement only the acceptance criteria.
+- The owner authorizes routine pushes to working branches and TestFlight builds for requested changes without separate confirmation. Keep unrelated work out of pushes. App Review submission and production release require explicit approval.
 - Open PRs as drafts. Merge only when the owner approves that PR.

@@ -38,9 +38,8 @@ public enum FirstRunRules {
         !isPremium && changes >= freeChanges
     }
 
-    /// Whether making, changing and placing widgets needs a plan. An answer
-    /// that has not arrived never locks out someone who may have paid.
+    /// A missing configuration or pending check cannot authorize an action.
     public static func libraryNeedsPlan(isConfigured: Bool, hasLoaded: Bool, isPremium: Bool) -> Bool {
-        isConfigured && hasLoaded && !isPremium
+        !isConfigured || !hasLoaded || !isPremium
     }
 }

@@ -88,13 +88,27 @@ Other tables: `profiles(id uuid pk references auth.users, display_name text, cre
 
 ## Accepted changes after the build
 
-- Sill's RevenueCat products grant `sill_pro`. BillingKit and the webhook use that identifier so paid access, trial reminders and plan notices follow the same customer entitlement. The database keeps its internal `premium` tier. No schema change is needed.
+- Integration of #68 and #100 with #102 uses one `EntitlementStatus` for access, plan notices, reminders and cancellation dates. A billing problem takes precedence over a cancellation signal. A change of customer invalidates the previous verification. Extra Large has its own allowlisted analytics size so it is never counted as Medium.
+
+- `BillingKit.EntitlementStatus` carries RevenueCat's confirmed cancellation state for plan details and trial reminder cleanup. Cancellation alone never revokes access before expiry.
+
+- `PaywallPlan.Row.trialRenewalTitle` describes the selected eligible offer by duration. Apple determines the actual expiry at purchase, so calendar dates and reminders use the confirmed entitlement after checkout.
+
+- The owner restored the onboarding and paywall from PRs #78 and #82. The first unsaved widget and three changes are free. `FirstRunRules.start(hasDraft:isPremium:isReplay:)` resumes a waiting draft and skips onboarding for returning subscribers. Saving, placement and library access require an active `sill_pro` entitlement for the current customer, including trial access. Only isolated Debug UI tests can bypass checkout. Starting an anonymous Supabase session must preserve the preview and its pending edits.
+- The Apple offering has monthly and yearly plans. Lifetime remains in the Test Store only. `WidgetAccessRule.current(appGroup:)` requires an active RevenueCat snapshot for placed widgets, Shortcuts, the share extension and interactive actions. A verified renewal of an existing Sill subscription may extend its display period. An absent or inactive snapshot pauses access. The snapshot cannot unlock the app.
+- Hosted generation and editing spend credits only with an active production `premium` row. The first unsaved widget uses a separate allowance. A hosted `ChatRequest` may send `onboardingPreview: true` for one creation and three changes per authenticated user before a plan. A service-only reservation on `generation_usage` enforces the limit and never grants paid credits or access to saved widgets. Sandbox purchases stay isolated from production.
+
+- WidgetCore adds `WidgetChatState.failActiveBuild` so the app records one failure per attempt when the bridge both streams and throws an error. An explicit retry starts a new attempt.
+
+- Opt-in analytics on US Cloud: sending an account ID would expose an identifier shared with other services. The authenticated, no-argument `sill_analytics_identity()` RPC creates a private mapping and returns only the caller's random analytics ID. Sill uses this ID for PostHog and clears consent when the account changes. Only the server can write the mapping. Account deletion requests erasure by mapped ID before deleting the account. TelemetryKit adds `AnalyticsGrant` and the property-free `SillEvent` catalog. To measure onboarding drop-off and build and checkout results without sending user content, `SillScreen` permits fixed screen names and `SillMetric` permits only widget size, edit mode, duration bucket and checkout plan.
+
+- Sill's RevenueCat project uses `sill_pro` for monthly, yearly and Test Store lifetime access. BillingKit and the webhook read that identifier. The database keeps its internal `premium` tier label. BillingKit exposes a guarded Test Store mode for Debug without Supabase. The same two-tile `PaywallScreen` serves onboarding, plan changes and simulations. Live purchases and restores use BillingKit with the Supabase identity. Manage subscription opens Customer Center.
 
 - DataKit does not depend on AccountKit. The app calls `SyncEngine.ownerChanged(account.userId)`. `SyncEngine.init` also takes `kinds: [String]`.
 - AccountKit adds `isRecoveringPassword`, `linkError`, and public `AccountError` and `AuthCallbackKind`. supabase-swift is pinned to v2 (`from: "2.5.0"`) in both AccountKit and DataKit. Move both to v3 together.
 - BillingKit adds `loadOfferings()`, `packages`, `isConfigured`, and `restore()` throws `.nothingToRestore`.
 - WidgetCore exposes `WidgetChatState.keepsTurnPhoto` and `PendingChatPhoto.assetIDs` for draft recovery (#98). The optional `Snapshot.questionPhoto` keeps the original attachment separate from an answer's replacement photo across Stop, Edit sentence and relaunch. `shouldRestoreQuestionPhoto(hasNewAttachment:)` distinguishes a new text reply from a new attachment when replacing a failed turn. Retry keeps the failed turn's photo. Publishing must also protect downloads still in use by a build before a stored design references them.
-- `TelemetryEvent` is a protocol the app's enum conforms to. TelemetryKit identifies with the Supabase user id, so `delete-account` purges that distinct id. The `posthog_identity_mappings` table is only needed if an app ever uses a different distinct id.
+- `TelemetryEvent` is a protocol the app's enum conforms to. Sill uses the server-generated analytics ID defined above.
 - Backend adds `account_deletion_operations` (idempotency) and two secrets: `REVENUECAT_SECRET_API_KEY` (webhook re-reads the subscriber) and `CRON_SECRET` (purge job). The PostHog host secret for `delete-account` is `POSTHOG_HOST`.
 - `delete-account` does not echo `operationId`. AccountKit accepts a reply without it.
 - AppConfigKit adds optional `privacyPolicyURL`, `termsOfServiceURL` and `appStoreURL`. Empty means off; a non-https value throws `.invalidURL` at launch.

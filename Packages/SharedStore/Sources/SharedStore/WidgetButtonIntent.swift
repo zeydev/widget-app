@@ -76,7 +76,9 @@ public struct WidgetButtonIntent: AppIntent {
     // device), so ask for the rest: the same design can sit on the Home Screen
     // in another size and on the Lock Screen.
     public func perform() async throws -> some IntentResult {
-        guard let store = WidgetStateStore(appGroup: Bundle.main.appGroupID) else {
+        let appGroup = Bundle.main.appGroupID
+        guard !(await WidgetAccessRule.current(appGroup: appGroup)).isPaused,
+              let store = WidgetStateStore(appGroup: appGroup) else {
             return .result()
         }
         perform(store: store, now: .now)

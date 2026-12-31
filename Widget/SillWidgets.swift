@@ -62,6 +62,10 @@ struct DesignEntry: TimelineEntry {
             placeholderPreviewID: nil
         )
     }
+
+    static func placeholder(for id: String?, at date: Date) -> DesignEntry {
+        DesignEntry(date: date, content: id == nil ? .noSelection : .removed, designID: id, placeholderPreviewID: nil)
+    }
 }
 
 /// Reads the chosen design from the App Group and plans the timeline with the
@@ -99,36 +103,27 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     // VERIFY: AppIntentTimelineProvider resolves Context to
     // AppIntentTimelineProviderContext and requires these async signatures.
     func snapshot(for configuration: Intent, in context: Context) async -> DesignEntry {
-        if let summary = chosenSummary(for: configuration), await WidgetPause.current().isPaused {
-            return .paused(summary, at: .now)
-        }
+        guard let summary = chosenSummary(for: configuration)
+        else { return .placeholder(for: configuration.designID, at: .now) }
+        guard (await WidgetPause.current()).allowsDesign(at: .now) else { return .paused(summary, at: .now) }
         return entry(for: configuration, at: .now)
     }
 
     func timeline(for configuration: Intent, in context: Context) async -> Timeline<DesignEntry> {
         let now = Date.now
+        let retry = now.addingTimeInterval(15 * 60)
+        guard let summary = chosenSummary(for: configuration) else {
+            return Timeline(entries: [.placeholder(for: configuration.designID, at: now)], policy: .after(retry))
+        }
+        let pause = await WidgetPause.current(now: now)
+        if case let .paused(checkAgainAt) = pause {
+            return Timeline(entries: [.paused(summary, at: now)], policy: .after(checkAgainAt))
+        }
         guard let designJSON = designJSON(for: configuration),
               let design = try? JSONDecoder().decode(WidgetDesign.self, from: designJSON),
               supports(design)
         else {
-            // No choice, deleted design, or an unreadable file. Re-check soon so a
-            // new publish heals without waiting an hour.
-            let retry = now.addingTimeInterval(15 * 60)
-            return Timeline(entries: [entry(for: configuration, at: now)], policy: .after(retry))
-        }
-
-        let summary = chosenSummary(for: configuration)
-        let pause = await WidgetPause.current(now: now)
-        if case let .paused(checkAgainAt) = pause {
-            // Before LiveRefresh, so a paused widget fetches nothing. A design
-            // deleted during the check shows as removed, never as the design.
-            let entry = summary.map { DesignEntry.paused($0, at: now) } ?? DesignEntry(
-                date: now,
-                content: .removed,
-                designID: configuration.designID,
-                placeholderPreviewID: nil
-            )
-            return Timeline(entries: [entry], policy: .after(checkAgainAt))
+            return Timeline(entries: [.placeholder(for: nil, at: now)], policy: .after(retry))
         }
 
         var nextLive: Date?
@@ -148,7 +143,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let home = homeSnapshot()
         let feed = feedData(designID: configuration.designID)
         let state = stateValues(designID: configuration.designID)
-        let entries = dates.map { item in
+        var entries = dates.prefix { pause.allowsDesign(at: $0.date) }.map { item in
             DesignEntry(
                 date: item.date,
                 content: .design(design),
@@ -168,6 +163,11 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 feed: feed,
                 state: state
             )
+        }
+        // Never leave a paid design as the last entry when iOS defers the
+        // next timeline request beyond the end of the trial or subscription.
+        if let expiry = pause.checkAgainAt {
+            entries.append(.paused(summary, at: expiry))
         }
         let reload = DesignTimeline.reloadDate(designJSON: designJSON, now: now)
         let next = [reload, nextLive, pause.checkAgainAt].compactMap { $0 }.min() ?? reload

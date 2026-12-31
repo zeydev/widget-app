@@ -45,6 +45,7 @@ export function createClaudeProvider(options: ClaudeOptions = {}): ClaudeProvide
 
   return {
     name: "claude-cli",
+    supportsImages: false,
     model: selector,
     lastUsage() {
       return lastUsage;

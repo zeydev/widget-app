@@ -13,7 +13,6 @@ struct SillSizePicker: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var selection = WidgetSizeSelection()
-    private static let forecast = ExampleLibrary.design(kind: .mountTam)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -187,32 +186,14 @@ struct SillSizePicker: View {
         }
     }
 
-    // Use the same forecast at each footprint, so the comparison is about
-    // layout. The bundled forecast has three sizes. The full-page example
-    // adds a short outlook in the remaining space.
-    @ViewBuilder private func sizeDiagram(_ choice: WidgetSizeChoice) -> some View {
+    /// A plain box in each size's proportions.
+    private func sizeDiagram(_ choice: WidgetSizeChoice) -> some View {
         let size = choice.initialSize
-        let height: CGFloat = size == .small || size == .medium ? 34 : 54
+        let height: CGFloat = size == .small || size == .medium ? 32 : 54
         let width = height * CGFloat(size.referenceWidth / size.referenceHeight)
-        if let sample = Self.forecast {
-            VStack(spacing: 0) {
-                SillWidgetTile(design: sample, size: size == .extraLarge ? .large : size)
-                    .frame(width: width)
-                if size == .extraLarge {
-                    VStack(spacing: 1) {
-                        ForEach(["Fri   53\u{00B0}", "Sat   56\u{00B0}", "Sun  54\u{00B0}"], id: \.self) { day in
-                            Text(day).font(.system(size: 4, weight: .medium))
-                        }
-                    }
-                    .foregroundStyle(theme.text)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(SillTheme().pearlWash)
-                }
-            }
+        return RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(theme.textMuted.opacity(0.18))
             .frame(width: width, height: height)
-            .clipShape(RoundedRectangle(cornerRadius: min(width, height) * 0.18))
             .accessibilityHidden(true)
-            .allowsHitTesting(false)
-        }
     }
 }

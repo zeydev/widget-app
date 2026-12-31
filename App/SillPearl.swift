@@ -42,7 +42,8 @@ struct SillPearlGlow: View {
                         .frame(width: 480, height: 310)
                         .mask(falloff)
                         .opacity(0.7)
-                        .position(x: bounds.size.width * 0.5, y: bounds.size.height * 0.34)
+                        // Stay clear of the top edge when the keyboard shortens the page.
+                        .position(x: bounds.size.width * 0.5, y: max(155, bounds.size.height * 0.34))
                 case .offer(let color):
                     wash(color.opacity(scheme == .dark ? 0.30 : 0.20))
                         .frame(height: 208)

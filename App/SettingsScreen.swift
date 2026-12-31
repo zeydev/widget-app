@@ -131,14 +131,18 @@ struct SettingsScreen: View {
             Section {
                 Button { sheet = .paywall } label: {
                     HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            row(environment.billing.isPremium ? "Plan & usage" : "Get a plan or restore one", symbol: "creditcard")
-                            if environment.billing.isPremium, let status = environment.allowance.status, status.isEnforced {
-                                Text("\(status.committed * 100 / max(status.limit, 1))% used this month")
-                                    .font(theme.body(size: 14))
-                                    .foregroundStyle(theme.textMuted)
-                                    .padding(.leading, 32)
+                        Label {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(environment.billing.isPremium ? "Plan & usage" : "Get a plan or restore one")
+                                    .foregroundStyle(theme.text)
+                                if environment.billing.isPremium, let status = environment.allowance.status, status.isEnforced {
+                                    Text("\(status.committed * 100 / max(status.limit, 1))% used this month")
+                                        .font(theme.body(size: 14))
+                                        .foregroundStyle(theme.textMuted)
+                                }
                             }
+                        } icon: {
+                            Image(systemName: "creditcard").foregroundStyle(theme.accent)
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")

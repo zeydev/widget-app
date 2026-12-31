@@ -542,18 +542,12 @@ final class SillChatSession {
         }
         isEarlierPhoto = false
         photoProblem = nil
-        // The photo of a sentence that failed belongs to that sentence, not to
-        // the next one. An answer still goes with the photo asked about.
-        let earlier = (id: featuredAssetID, unreadable: attachedUnreadable)
         guard let waiting = attachment else {
-            if state.errorMessage != nil, state.question == nil {
-                featuredAssetID = nil
-                attachedUnreadable = false
-            }
-            if !send() { restoreTurnPhoto(earlier) }
+            send()
             return
         }
         guard storeAttachment() else { return }
+        let earlier = (id: featuredAssetID, unreadable: attachedUnreadable)
         let waitingJPEG = attachmentJPEG
         let waitingThumbnail = attachmentThumbnail
         if prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -565,7 +559,7 @@ final class SillChatSession {
         clearAttachment()
         // Not sent, for example with no builds left: the photo waits with the
         // sentence. Onboarding sends again itself once there is a plan.
-        if !send(), autosave != nil {
+        if !send(hasNewAttachment: true), autosave != nil {
             attachment = waiting
             attachmentJPEG = waitingJPEG
             attachmentThumbnail = waitingThumbnail
@@ -614,7 +608,7 @@ final class SillChatSession {
 
     /// False when nothing was sent and an attached photo was not used.
     @discardableResult
-    func send() -> Bool {
+    func send(hasNewAttachment: Bool = false) -> Bool {
         if state.undo(prompt) {
             // A failed turn went away too, so its photo may not stay behind.
             featuredAssetID = nil
@@ -651,10 +645,14 @@ final class SillChatSession {
         case .allowed(let value):
             reservation = value
         }
+        let replacingPhoto = state.shouldRestoreQuestionPhoto(hasNewAttachment: hasNewAttachment)
         guard let turn = state.send(prompt) else {
             giveBack(unused: reservation)
             return false
         }
+        // A new sentence replaces the failed answer, even for a tapped option.
+        // A refused send or Try again still needs that answer's own photo.
+        if replacingPhoto { restoreQuestionPhoto() }
         prompt = ""
         starter = nil
         generate(turn, holding: reservation)
@@ -711,8 +709,7 @@ final class SillChatSession {
     }
 
     private func restoreQuestionPhoto() {
-        // Stop and Edit sentence have removed the answer, including its own
-        // photo. Only the question's original photo goes to the next answer.
+        // Only the original question's photo goes to a replacement answer.
         featuredAssetID = state.questionPhoto?.assetID
         attachedUnreadable = state.questionPhoto.map { $0.assetID == nil } ?? false
     }

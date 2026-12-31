@@ -219,10 +219,10 @@ struct SillPreviewScreen: View {
                 saveButton
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity)
-                    .background(theme.background.ignoresSafeArea(edges: .bottom))
+                    .background(SillTheme().previewGround.ignoresSafeArea(edges: .bottom))
             }
         }
-        .background(theme.background)
+        .background(SillTheme().previewGround)
         .onAppear {
             withAnimation(Motion.out(0.42, reduceMotion: reduceMotion)) { presented = true }
         }

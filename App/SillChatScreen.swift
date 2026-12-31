@@ -394,7 +394,13 @@ struct SillChatScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(minHeight: proxyHeight, alignment: .top)
         .contentShape(Rectangle())
-        .background { if isEmptyState { SillPearlGlow(placement: .chat) } }
+        .background {
+            if isEmptyState {
+                SillPearlGlow(placement: .chat)
+                    .opacity(composerFocused ? 0 : 1)
+                    .animation(Motion.out(0.28, reduceMotion: reduceMotion), value: composerFocused)
+            }
+        }
         .id(Self.bottomAnchorID)
     }
 

@@ -18,6 +18,8 @@ struct SillTheme: Theme {
     var pearlLabel: Color { adaptive(0x2447F9, 0x99ADFF) }
     var pearlSelection: Color { adaptive(0xEDF1FF, 0x182445) }
     var grouped: Color { adaptive(0xF2F3F5, 0x0B0B0E) }
+    /// Behind the phone in the Home Screen preview.
+    var previewGround: Color { adaptive(0xF2F3F8, 0x0B0B0E) }
     /// Brand constant for filled actions. Deliberately not theme-switchable:
     /// every filled button stays Sill blue in both appearances.
     var actionFill: Color { Color(hex: 0x2447F9) }

@@ -73,7 +73,7 @@ struct SillDraftCell: View {
             .frame(maxWidth: .infinity)
             .overlay {
                 if draft.isGenerating {
-                    ProgressView().controlSize(.large).tint(theme.accent)
+                    SillWorkingMark(start: draft.buildStarted ?? .now, width: 64)
                 } else if draft.design == nil {
                     Image(systemName: emptySymbol)
                         .font(.system(size: 26, weight: .semibold))

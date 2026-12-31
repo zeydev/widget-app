@@ -38,12 +38,27 @@ struct SillPearlGlow: View {
                         .mask(falloff)
                         .position(x: w / 2, y: -7)
                 case .chat:
-                    wash(SillTheme().pearlWash)
-                        .frame(width: 480, height: 310)
+                    // Doop's two ellipses sit just above the center of the mark.
+                    let dark = scheme == .dark
+                    let x = bounds.size.width / 2 - 20
+                    let y = max(112, bounds.size.height * 0.34 - 35)
+                    let blue = Color(hex: dark ? 0x242E4F : 0xD2DBFF)
+                    let sea = Color(hex: dark ? 0x5EDCD9 : 0x70E7E4)
+                    EllipticalGradient(
+                        colors: [blue.opacity(0.68), blue.opacity(0)], endRadiusFraction: 0.49
+                    )
+                    .frame(width: 356, height: 224)
+                    .position(x: x, y: y)
+                    EllipticalGradient(
+                        colors: [sea.opacity(dark ? 0.09 : 0.135), sea.opacity(0)], endRadiusFraction: 0.5
+                    )
+                    .frame(width: 218, height: 164)
+                    .position(x: x + 71, y: y + 12)
+                    Image("SillGrain").resizable(resizingMode: .tile)
+                        .opacity(dark ? 0.065 : 0.084)
+                        .frame(width: 354, height: 220)
                         .mask(falloff)
-                        .opacity(0.7)
-                        // Stay clear of the top edge when the keyboard shortens the page.
-                        .position(x: bounds.size.width * 0.5, y: max(155, bounds.size.height * 0.34))
+                        .position(x: x + 16, y: y + 5)
                 case .offer(let color):
                     wash(color.opacity(scheme == .dark ? 0.30 : 0.20))
                         .frame(height: 208)
@@ -70,6 +85,7 @@ struct SillPearlGlow: View {
 
 struct SillWorkingMark: View {
     let start: Date
+    var width: CGFloat = 43
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -87,13 +103,13 @@ struct SillWorkingMark: View {
                 }
             }
         }
-        .frame(width: 43, height: 24)
+        .frame(width: width, height: width * 24 / 43)
         .accessibilityHidden(true)
     }
 
     private func layer(_ name: String, time: Double) -> some View {
         Image("SillLogo" + name).resizable().scaledToFit()
-            .offset(y: Self.rise(time) * 43 / 242)
+            .offset(y: Self.rise(time) * width / 242)
     }
 
     // Doop sillRipple in the SVG's 242-unit viewBox. Each pane dips,

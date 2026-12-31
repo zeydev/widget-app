@@ -6,6 +6,12 @@ final class BillingRulesTests: XCTestCase {
         XCTAssertEqual(BillingService.entitlementId, "sill_pro")
     }
 
+    func testOnlyDashboardGrantsCountAsGranted() {
+        XCTAssertTrue(BillingRules.isGranted(productId: "rc_promo_sill_pro_lifetime"))
+        XCTAssertFalse(BillingRules.isGranted(productId: "sill_pro_yearly"))
+        XCTAssertFalse(BillingRules.isGranted(productId: nil))
+    }
+
     @MainActor
     func testStandaloneModeRejectsLiveKeysAndCannotCheckout() {
         let appleFixture = "appl_" + UUID().uuidString

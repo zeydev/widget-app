@@ -644,9 +644,9 @@ struct SillOnboardingPreviewView: View {
                 .accessibilityIdentifier("first-run-put-on-home-screen")
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
-                .background(theme.background)
+                .background(SillTheme().previewGround)
         }
-        .background(theme.background.ignoresSafeArea())
+        .background(SillTheme().previewGround.ignoresSafeArea())
     }
 
     private var appearancePicker: some View {

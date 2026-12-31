@@ -124,6 +124,8 @@ targets:
           - CFBundleURLSchemes: [$(APP_URL_SCHEME)]
         BGTaskSchedulerPermittedIdentifiers:
           - com.zeydev.sill.weather-refresh
+          # One per widget build, so a build keeps going when Sill is closed.
+          - com.zeydev.sill.build.*
         UIBackgroundModes:
           - fetch
         # The personal bridge runs plain HTTP over Tailscale. iOS ATS

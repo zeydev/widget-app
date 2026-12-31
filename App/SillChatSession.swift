@@ -1011,7 +1011,9 @@ final class SillChatSession {
         let delay: Duration = testOptions.holdGeneration ? .seconds(3600)
             : testOptions.slowGeneration ? .seconds(20) : .milliseconds(700)
         generation = Task { [weak self] in
-            let awake = BuildStayAwake()
+            let awake = BuildStayAwake { [weak self] in
+                self?.steps.last { $0.status == .running }?.label ?? "Working"
+            }
             defer { awake.end() }
             guard let self else { return }
             do {
@@ -1371,36 +1373,5 @@ struct AccessibilityOverrides: ViewModifier {
 #else
         content
 #endif
-    }
-}
-
-/// A locked phone suspends Sill, which drops the reply and loses the build.
-/// The screen stays on while one runs, and leaving Sill gets the extra time
-/// iOS allows.
-// ponytail: about 30 seconds in the background. Fetch the finished design
-// from the server afterwards when longer absences have to survive.
-@MainActor
-private final class BuildStayAwake {
-    private static var running = 0
-    private var background = UIBackgroundTaskIdentifier.invalid
-
-    init() {
-        Self.running += 1
-        UIApplication.shared.isIdleTimerDisabled = true
-        background = UIApplication.shared.beginBackgroundTask(withName: "Widget build") { [weak self] in
-            self?.endBackground()
-        }
-    }
-
-    func end() {
-        Self.running -= 1
-        if Self.running == 0 { UIApplication.shared.isIdleTimerDisabled = false }
-        endBackground()
-    }
-
-    private func endBackground() {
-        guard background != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(background)
-        background = .invalid
     }
 }

@@ -224,8 +224,9 @@ public struct WidgetChatState {
         return turn
     }
 
+    /// Retained for legacy transcript tests. The v1 app cannot apply accessory edits.
     @discardableResult
-    public mutating func applyLockScreenEdit(_ prompt: String) -> Bool {
+    mutating func applyLockScreenEdit(_ prompt: String) -> Bool {
         guard !isGenerating, let result = design?.lockScreenEdit(prompt),
               let turn = send(prompt) else { return false }
         turns[turns.count - 1].isLockScreenEdit = true
@@ -367,6 +368,7 @@ public struct WidgetChatState {
     public mutating func setPartialDesign(_ design: WidgetDesign) {
         guard isGenerating else { return }
         self.design = design
+        self.design?.lockScreen = settledDesign?.lockScreen
     }
 
     /// Charge only for changes that actually landed, after restoring local focus
@@ -380,8 +382,8 @@ public struct WidgetChatState {
         // reply and design or clear a later error.
         guard let turn = turns.last, turn.id == turnID, inFlightTurnID == turnID else { return false }
         var finished = result.design
-        if turn.isLockScreenEdit != true, let previous = settledDesign {
-            finished.lockScreen = previous.lockScreen
+        if turn.isLockScreenEdit != true {
+            finished.lockScreen = settledDesign?.lockScreen
         }
         let changed = settledDesign != finished
         if changed, let settledDesign {

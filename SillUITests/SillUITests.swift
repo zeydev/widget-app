@@ -86,6 +86,19 @@ final class SillUITests: XCTestCase {
     }
 
     /// Sending a prompt generates a preview that can be opened.
+    func testLockScreenRequestStaysInComposerWithoutGenerating() {
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        let prompt = "Create a Lock Screen weather widget"
+        sillSendPrompt(app, prompt)
+        let alert = app.alerts["Sill makes Home Screen widgets only"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["OK"].tap()
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, prompt)
+        XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
+        XCTAssertFalse(sillIsPresent(app, SillID.openPreview))
+    }
+
     func testPromptGenerationShowsPreview() {
         let app = sillLaunchApp()
 
@@ -146,6 +159,7 @@ final class SillUITests: XCTestCase {
 
         sillTap(relaunched, SillID.savedWidget)
         sillWaitFor(relaunched, SillID.editWidget)
+        XCTAssertFalse(relaunched.staticTexts["Lock Screen"].exists)
         sillAttachScreenshot("widget-detail")
         sillTap(relaunched, SillID.editWidget)
         sillWaitFor(relaunched, SillID.widgetPrompt)

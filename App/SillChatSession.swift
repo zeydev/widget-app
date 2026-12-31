@@ -148,6 +148,7 @@ final class SillChatSession {
     var spoilsSecondPhotoForTests: Bool { testOptions.spoilSecondPhoto }
     /// Editing the failed sentence would replace what is in the composer.
     var isAskingToReplace = false
+    var showsHomeScreenOnly = false
     /// Saving now would leave this behind. Nil when everything is in the design.
     var leftOutOfSave: String? {
         if question != nil {
@@ -641,6 +642,10 @@ final class SillChatSession {
         guard !state.isGenerating, !held.isRunning else { return false }
         let trimmed = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return false }
+        if WidgetChatState.requestsLockScreen(trimmed) {
+            showsHomeScreenOnly = true
+            return false
+        }
         // An answer to a question still belongs to a change that was allowed.
         if let onNeedsPlan, state.question == nil,
            FirstRunRules.changeNeedsPlan(changes: state.changes, isPremium: billing?.isPremium ?? false) {
@@ -648,17 +653,6 @@ final class SillChatSession {
             if billing != nil { Telemetry.capture(SillEvent.buildBlocked) }
             onNeedsPlan()
             return false
-        }
-        if state.applyLockScreenEdit(trimmed) {
-            // This turn consumes the composer chip, even if the requested
-            // focus was unavailable. Never reuse its photo on a later turn.
-            featuredAssetID = nil
-            attachedThumbnail = nil
-            attachedUnreadable = false
-            pendingWebPicture = nil
-            prompt = ""
-            buildSeconds = nil
-            return true
         }
         let reservation: BuildAllowanceReservation?
         switch reserveAllowance(for: isEditing ? .change : .create) {
@@ -685,6 +679,10 @@ final class SillChatSession {
     func retry() {
         guard !state.isGenerating, !held.isRunning,
               state.errorMessage != nil, state.inFlightTurnID != nil else { return }
+        if let failed = state.turns.last, WidgetChatState.requestsLockScreen(failed.prompt) {
+            showsHomeScreenOnly = true
+            return
+        }
         let reservation: BuildAllowanceReservation?
         switch reserveAllowance(for: isEditing ? .change : .create) {
         case .blocked:

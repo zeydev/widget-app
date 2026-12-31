@@ -231,6 +231,11 @@ struct SillChatScreen: View {
                 }
             }
         }
+        .alert("Sill makes Home Screen widgets only", isPresented: $session.showsHomeScreenOnly) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Update your request to describe a Home Screen widget.")
+        }
         .alert("Replace what you typed?", isPresented: $session.isAskingToReplace) {
             Button("Replace", role: .destructive) {
                 session.editFailedPrompt(replacing: true)

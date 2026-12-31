@@ -88,6 +88,8 @@ Other tables: `profiles(id uuid pk references auth.users, display_name text, cre
 
 ## Accepted changes after the build
 
+- V1 is Home Screen only. WidgetCore exposes `WidgetChatState.requestsLockScreen(_:)` so the app can decline accessory requests before billing. Local accessory editing is internal. Generation preserves previous focus settings for compatibility but cannot add them.
+
 - Integration of #68 and #100 with #102 uses one `EntitlementStatus` for access, plan notices, reminders and cancellation dates. A billing problem takes precedence over a cancellation signal. A change of customer invalidates the previous verification. Extra Large has its own allowlisted analytics size so it is never counted as Medium.
 
 - `BillingKit.EntitlementStatus` carries RevenueCat's confirmed cancellation state for plan details and trial reminder cleanup. Cancellation alone never revokes access before expiry.

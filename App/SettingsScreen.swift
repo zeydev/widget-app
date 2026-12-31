@@ -40,6 +40,9 @@ struct SettingsScreen: View {
     var body: some View {
         NavigationStack {
             Form {
+                #if SILL_TESTFLIGHT
+                SillPhoneChecks()
+                #endif
                 Section {
                     NavigationLink {
                         ConnectorsScreen(account: account)

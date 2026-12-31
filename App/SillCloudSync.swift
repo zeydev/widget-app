@@ -296,7 +296,7 @@ final class SillCloudSync {
 
     /// Widgets with their versions, then unfinished chats. Everything else stays
     /// here: permissions, live values, previews, button state and build counts.
-    private nonisolated static let kinds: [FolderKind] = [
+    nonisolated static let kinds: [FolderKind] = [
         FolderKind(
             kind: SavedWidget.kind,
             related: .init(kind: WidgetVersion.kind, parentKey: "widgetId", orderKey: "createdAt", limit: 50),

@@ -38,6 +38,11 @@ public final class NotifyDelegate: NSObject, UNUserNotificationCenterDelegate, @
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         completionHandler([.banner, .sound, .badge])
+        // The phone test can distinguish iOS delivery from a pending request.
+        let id = notification.request.identifier
+        if id.hasPrefix("sill.phone-check.") {
+            NotificationCenter.default.post(name: .init("sill.phone-check.delivered"), object: id)
+        }
     }
 }
 

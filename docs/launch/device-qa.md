@@ -58,6 +58,31 @@ Also set the largest Dynamic Type size and repeat the pages. Nothing should clip
 5. Open the developer menu and tap Register now with permission granted. Expect a token, not an error. A simulator cannot produce one, so test this on a device.
 6. If your backend stores the token, confirm it is removed on sign-out.
 
+### Trial reminder and plan messages (#102)
+
+Use a sandbox account. Trial terms come from the store (#85), and sandbox periods are short. Write down the scheduled time and the time the notification really arrived as two separate results.
+
+1. Start a trial in onboarding and tap Remind me. Allow. Expect Settings to show the trial end and "Reminder set for" with a date. Quit and reopen Sill. Expect the same date and no repeated message.
+2. Lock the iPhone and wait. Expect exactly one notification. Open Sill again afterwards. Expect no second one.
+3. With a new tester, tap No thanks. Expect no reminder and no new offer after a relaunch. Turn it on in Settings.
+4. With a new tester, start a trial from the library paywall, then from Settings. Expect one message with the offer after the paywall or Settings closes.
+5. Deny notifications. Expect no second iOS prompt and a way to iPhone Settings. Allow them there and return. Expect the reminder to be set.
+6. Cancel the trial in Apple settings and return to Sill. Expect "Your trial won't renew" with the access date once, widgets still working, and no reminder. Turn renewal back on. Expect the reminder again.
+7. Let a trial convert. Expect "Your paid plan is active" once. Let a cancelled plan run out. Expect "Your plan has ended" once.
+8. Delete Sill, reinstall and restore during a trial. Expect the correct end date and no reminder until it is chosen again.
+9. Turn on airplane mode and relaunch. Expect no new plan message.
+10. Keep a countdown widget alert on during steps 1 to 6. Expect it to stay scheduled and to arrive.
+11. After the reminder has arrived, turn the toggle off and on. Then cancel and turn renewal back on. Expect "This trial's reminder time has already passed." and no second notification.
+12. Start a trial from Settings and leave Settings open until the trial's end date, in airplane mode. Close Settings. Expect no trial message and no reminder offer.
+13. Leave the trial message unanswered. Go to the Home Screen, turn on airplane mode and return. Expect the message to be gone, and Settings to say Sill couldn't check your plan, without a date. Go online and return. Expect the current status.
+14. Quit Sill, cancel in Apple settings, then open Sill once. Expect the cancellation message without leaving the app and coming back.
+15. Read the notification. Expect the trial end date and no statement about a charge or a paid plan.
+16. With a new tester, open Sill in airplane mode. Then go online without leaving Sill and start a trial or restore. Expect the trial message with the offer as soon as the paywall closes.
+17. In onboarding, start a trial, place the widget from the Home Screen and return. Tap I placed it at once. Expect the reminder step. It may say Sill is checking your plan, then it shows the dates. In airplane mode, Remind me stays off and No thanks works.
+18. Leave the onboarding reminder step open, cancel in Apple settings and return. Expect no dates and a Continue button instead of Remind me.
+19. With a reminder set, turn on airplane mode, leave Sill and return. Settings shows no reminder date, but the toggle can still be turned off. Turn it off and expect no notification.
+20. With the reminder off, keep Settings open into the last minute of a trial. Expect the toggle to disappear. Repeat with it on. Expect that it can still be turned off.
+
 ## 6. Crash reports
 
 1. With analytics off, force a crash in a debug build. Relaunch. Expect no crash event in PostHog.

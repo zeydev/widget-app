@@ -40,6 +40,7 @@ struct TemplateApp: App {
     @State private var pendingWidgetID: String?
     @State private var router = Router()
     @State private var network = NetworkMonitor()
+    @State private var plan = SillPlanCenter()
     private let loadedConfig: AppConfig?
 
     init() {
@@ -209,7 +210,9 @@ struct TemplateApp: App {
             _account = State(initialValue: account)
             SillChatSession.account = account
             if !config.revenueCatAPIKey.isEmpty {
-                _billing = State(initialValue: BillingService(apiKey: config.revenueCatAPIKey))
+                let billing = BillingService(apiKey: config.revenueCatAPIKey)
+                _billing = State(initialValue: billing)
+                _plan = State(initialValue: SillPlanCenter(billing: billing))
             }
             if !config.postHogAPIKey.isEmpty {
                 Telemetry.configure(apiKey: config.postHogAPIKey, host: config.postHogHost)
@@ -222,6 +225,7 @@ struct TemplateApp: App {
             if let library {
                 libraryRoot(library)
                     .environment(\.theme, SillTheme())
+                    .environment(plan)
                     .tint(SillTheme().accent)
                     .modifier(AccessibilityOverrides(
                         reduceTransparency: testOptions.reduceTransparency,
@@ -230,7 +234,12 @@ struct TemplateApp: App {
                     .task { network.start() }
                     .onOpenURL { url in handleOpenURL(url) }
                     .onChange(of: scenePhase) { _, phase in
+                        if phase == .background { billing?.verification.invalidate() }
                         if phase == .active {
+                            Task { @MainActor in
+                                await billing?.refreshCustomerInfo()
+                                await plan.update()
+                            }
                             Task {
                                 // Location first: weather may follow it.
                                 await locationFetcher?.refreshAll()
@@ -249,11 +258,21 @@ struct TemplateApp: App {
                         }
                     }
                     .onChange(of: account?.userId, initial: true) { _, userId in
-                        Task { @MainActor in _ = await billing?.identify(userId: userId) }
+                        Task { @MainActor in
+                            _ = await billing?.identify(userId: userId)
+                            // A cold launch became active before RevenueCat knew the
+                            // user, and may never become active again.
+                            await billing?.refreshCustomerInfo()
+                            await plan.update()
+                        }
                     }
                     .onChange(of: billing?.entitlementStatus, initial: true) { _, status in
                         shareAccess(status)
-                        dropTrialReminder(status)
+                        Task { @MainActor in await plan.update() }
+                    }
+                    .onChange(of: billing?.verification.phase) { _, _ in
+                        // The same answer can turn from stored to verified.
+                        Task { @MainActor in await plan.update() }
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sillAccessGranted)) { _ in
                         Task { @MainActor in
@@ -393,13 +412,6 @@ struct TemplateApp: App {
         case .library, .paywall:
             break
         }
-    }
-
-    /// A trial that became a paid plan, or ended, needs no reminder. Without an
-    /// end date the answer only means "not signed in yet".
-    private func dropTrialReminder(_ status: EntitlementStatus?) {
-        guard let status, billing?.premiumPhase != .trial, status.expiresAt != nil || status.isActive else { return }
-        Task { _ = await Notify.cancel(ids: [SillTrialReminder.id]) }
     }
 
     /// Tells the placed widgets what RevenueCat said. Nil means unknown, and

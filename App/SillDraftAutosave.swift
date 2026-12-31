@@ -59,17 +59,26 @@ final class SillDraftAutosave {
                     // Shows both sides once this chat is free, such as after a build.
                     Task { @MainActor in NotificationCenter.default.post(name: .sillChatDraftsDidChange, object: nil) }
                 }
-            } else if let id = stored?.id {
-                // Emptied here says nothing about what another device added.
-                try library.removeDraft(id: id, ifStill: written)
-                stored = nil
-                written = nil
+            } else if stored != nil {
+                try clearLocalEdits()
             }
             return true
         } catch {
             // `stored` is unchanged, so the next change or flush tries again.
             onFailure()
             return false
+        }
+    }
+
+    /// Also used when leaving an empty chat before the typing observer ran.
+    func clearLocalEdits() throws {
+        guard let written else { return }
+        let kept = try library.removeDraft(id: written.id, ifStill: written, preserving: arrived)
+        stored = nil
+        self.written = nil
+        arrived = nil
+        if kept {
+            Task { @MainActor in NotificationCenter.default.post(name: .sillChatDraftsDidChange, object: nil) }
         }
     }
 

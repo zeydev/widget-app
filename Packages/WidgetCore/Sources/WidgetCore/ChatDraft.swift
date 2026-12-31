@@ -125,6 +125,14 @@ public struct ChatDraft: Codable, Equatable, Identifiable, Sendable {
         return self == copy
     }
 
+    /// What remains when this device clears its part of a draft. A newer
+    /// row wins, including a deletion. Otherwise restore just the unseen
+    /// edits that were joined into our last write while the chat was busy.
+    public func afterClearingLocalEdits(onDisk: ChatDraft?, arrived: ChatDraft?) -> ChatDraft? {
+        guard let onDisk, hasSameContent(as: onDisk) else { return onDisk }
+        return arrived
+    }
+
     /// True while the newest message is still being built here.
     public var isBuilding: Bool { chat.unfinishedTurnID != nil && chat.errorMessage == nil }
 

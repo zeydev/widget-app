@@ -241,6 +241,24 @@ final class ChatDraftTests: XCTestCase {
         return state
     }
 
+    func testClearingTextDuringAPhotoLoadPreservesUnseenTurnsAndPhotos() throws {
+        let local = draft(WidgetChatState(), prompt: "unsent")
+        var arrived = draft(try built("from the tablet"), prompt: "next change")
+        arrived.attachment = .init(name: "Cloud", assetID: "photo")
+        let written = join(local, arrived, keepsThisDesign: true).draft
+        let disk = try reread(written)
+        let kept = try XCTUnwrap(written.afterClearingLocalEdits(onDisk: disk, arrived: arrived))
+        XCTAssertEqual(kept, arrived)
+        XCTAssertEqual(kept.chat.turns.first?.prompt, "from the tablet")
+        XCTAssertTrue(kept.assetIDs.contains("photo"))
+
+        var newer = arrived
+        newer.prompt = "later edit"
+        XCTAssertEqual(written.afterClearingLocalEdits(onDisk: newer, arrived: arrived), newer)
+        XCTAssertNil(written.afterClearingLocalEdits(onDisk: nil, arrived: arrived))
+        XCTAssertNil(local.afterClearingLocalEdits(onDisk: local, arrived: nil))
+    }
+
     func testBothSidesOfAChatAreKept() throws {
         let start = try built()
         let phone = draft(try continued(start, "bluer", name: "Blue"), prompt: "and a moon")

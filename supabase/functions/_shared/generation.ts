@@ -1,7 +1,7 @@
 // Shared request handler for generate-widget and edit-widget.
 //
 // Both functions run the same pipeline: POST + user JWT, validate the body at
-// the trust boundary, pick a provider, consume one credit, stream SSE events
+// the trust boundary, verify Sill Pro, pick a provider, consume one credit, stream SSE events
 // from ai/generate.ts, refund a credit when generation fails before any model
 // output, and mark the usage row. Prompts and designs are user content, so
 // they are never logged.
@@ -37,9 +37,10 @@ export type CreditResult = {
  */
 export type GenerationStore = {
   authenticate(token: string): Promise<Caller | null>;
-  consumeCredit(userId: string, kind: GenerationKind): Promise<CreditResult>;
+  hasActivePlan(userId: string): Promise<boolean>;
+  consumeCredit(userId: string, kind: GenerationKind, preview: boolean): Promise<CreditResult>;
   refundCredit(userId: string): Promise<void>;
-  markUsage(usageId: number, ok: boolean): Promise<void>;
+  markUsage(usageId: number, ok: boolean, releasePreview: boolean): Promise<void>;
   /** Where the phone's pictures arrive. Without it designs are not reviewed by eye. */
   renders?: RenderStore;
 };
@@ -140,8 +141,18 @@ export function createSupabaseStore(admin: SupabaseClient): GenerationStore {
       return { id: data.user.id.toLowerCase() };
     },
 
-    async consumeCredit(userId, kind) {
-      const { data, error } = await admin.rpc("consume_generation_credit", {
+    async hasActivePlan(userId) {
+      // The webhook maps production sill_pro to premium. This view computes
+      // expiry at query time even if the expiration webhook hasn't arrived.
+      const { data, error } = await admin.from("user_entitlements_active")
+        .select("is_active").eq("user_id", userId).eq("entitlement_id", "premium").maybeSingle();
+      if (error) throw new Error("entitlement check failed");
+      return data?.is_active === true;
+    },
+
+    async consumeCredit(userId, kind, preview) {
+      const rpc = preview ? "reserve_onboarding_preview" : "consume_generation_credit";
+      const { data, error } = await admin.rpc(rpc, {
         p_user: userId,
         p_kind: kind,
       });
@@ -173,8 +184,9 @@ export function createSupabaseStore(admin: SupabaseClient): GenerationStore {
       if (error) throw new Error("refund failed");
     },
 
-    async markUsage(usageId, ok) {
-      const { error } = await admin.from("generation_usage").update({ ok }).eq("id", usageId);
+    async markUsage(usageId, ok, releasePreview) {
+      const values = releasePreview ? { ok, onboarding_preview: false } : { ok };
+      const { error } = await admin.from("generation_usage").update(values).eq("id", usageId);
       if (error) throw new Error("usage update failed");
     },
 
@@ -196,6 +208,7 @@ type StreamInput = {
   now: Date;
   store: GenerationStore;
   userId: string;
+  preview: boolean;
   usageId: number | null;
   requestSignal: AbortSignal;
   connectors: ConnectorEnv | null;
@@ -216,7 +229,7 @@ function streamGeneration(input: StreamInput): Response {
     if (usageMarked || input.usageId === null) return;
     usageMarked = true;
     try {
-      await input.store.markUsage(input.usageId, ok);
+      await input.store.markUsage(input.usageId, ok, input.preview && (!ok || refunded));
     } catch {
       console.error(`[generation] usage update failed for ${input.kind}`);
     }
@@ -225,6 +238,8 @@ function streamGeneration(input: StreamInput): Response {
   const refund = async (): Promise<void> => {
     if (refunded) return;
     refunded = true;
+    // An onboarding reservation never debited the customer's paid balance.
+    if (input.preview) return;
     try {
       await input.store.refundCredit(input.userId);
     } catch {
@@ -403,7 +418,6 @@ export function createGenerationHandler(
     } catch {
       return json(503, { error: "auth_unavailable" });
     }
-    // Every device signs in anonymously; credits are what bound spending.
     if (!caller) return json(401, { error: "unauthorized" });
 
     const text = await request.text().catch(() => null);
@@ -425,6 +439,17 @@ export function createGenerationHandler(
     if (!validation.ok) return validation.response;
 
     const mode = kind === "edit" ? "edit" : "create";
+    // The client can request a preview, but only the database can reserve it.
+    let preview = false;
+    try {
+      if (!(await store.hasActivePlan(caller.id))) {
+        if (!isRecord(raw) || raw["onboardingPreview"] !== true) return json(403, { error: "subscription_required" });
+        preview = true;
+      }
+    } catch {
+      return json(503, { error: "entitlement_unavailable" });
+    }
+
     const provider = options.provider !== undefined
       ? options.provider
       : selectProvider(env, sizeEdit({ ...validation.body, mode, extraLarge: validation.body.supports.extraLarge })?.sizes ?? validation.body.sizes);
@@ -432,7 +457,7 @@ export function createGenerationHandler(
 
     let credit: CreditResult;
     try {
-      credit = await store.consumeCredit(caller.id, kind);
+      credit = await store.consumeCredit(caller.id, kind, preview);
     } catch {
       console.error(`[generation] credit check failed for ${kind}`);
       return json(500, { error: "credit_check_failed" });
@@ -445,6 +470,7 @@ export function createGenerationHandler(
           retry_after: credit.retryAfterSeconds ?? RATE_LIMIT_FALLBACK_SECONDS,
         });
       }
+      if (preview) return json(403, { error: "subscription_required" });
       return json(402, { error: "out_of_credits" });
     }
 
@@ -462,6 +488,7 @@ export function createGenerationHandler(
       now,
       store,
       userId: caller.id,
+      preview,
       usageId: credit.usageId,
       requestSignal: request.signal,
       renders: canRender((raw as Record<string, unknown>)["supports"]) ? store.renders : undefined,

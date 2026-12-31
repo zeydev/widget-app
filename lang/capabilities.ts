@@ -50,6 +50,9 @@ export function phoneCatalogText(): string {
 
 /** Why `weather.hourly.rain` is not a phone field, or undefined when it is one. */
 export function phoneFieldProblem(ref: string): string | undefined {
+  // One need may cover several fields: "date.weekdayName, date.day".
+  const parts = ref.split(/\s*(?:,|;|\+|\band\b)\s*(?=[a-z_]+\.[A-Za-z])/);
+  if (parts.length > 1) return parts.map((part) => phoneFieldProblem(part)).find(Boolean);
   const [root, field, ...rest] = ref.replace(/\[[^\]]*\]/g, "").split(".").map((part) => part.trim());
   const source = Object.hasOwn(PHONE_SOURCES, root) ? PHONE_SOURCES[root] : undefined;
   if (source === undefined) return `"${root}" is not a phone source. Phone sources: ${Object.keys(PHONE_SOURCES).join(", ")}.`;

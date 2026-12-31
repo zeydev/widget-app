@@ -3,6 +3,7 @@ import DesignKit
 import Foundation
 import SharedStore
 import SwiftUI
+import TelemetryKit
 import UIKit
 import WidgetCore
 
@@ -812,6 +813,7 @@ struct SillOnboardingReminderView: View {
         defer { busy = false }
         switch await plan.requestReminder() {
         case .scheduled:
+            Telemetry.capture(SillEvent.reminderScheduled)
             onDone()
         case .blocked:
             note = "Notifications are off for Sill. Turn them on in iPhone Settings and tap Remind me again, or tap No thanks to go without a reminder."

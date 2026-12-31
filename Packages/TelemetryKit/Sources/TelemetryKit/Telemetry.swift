@@ -10,7 +10,7 @@ import PostHog
 /// properties stay on the main actor with the call.
 ///
 /// VERIFY: the `PostHogSDK.shared` signatures in `PostHogTelemetrySink` against
-/// the pinned PostHog 4.x (`Package.swift` allows 4.0.0..<5.0.0). They are the
+/// the pinned PostHog 4.x (`Package.swift` allows 4.5.4..<5.0.0). They are the
 /// calls `Telemetry` made directly before the seam existed.
 @MainActor
 protocol TelemetrySink {
@@ -37,6 +37,12 @@ struct PostHogTelemetrySink: TelemetrySink {
         config.captureScreenViews = false
         config.sessionReplay = false                  // turning on needs a privacy review
         config.preloadFeatureFlags = false
+        config.sendFeatureFlagEvent = false
+        config.enableSwizzling = false
+        config.capturePushNotificationSubscriptions = false
+        config.capturePushNotificationOpened = false
+        config.captureElementInteractions = false
+        config.captureSwiftUIElementInteractions = false
         PostHogSDK.shared.setup(config)
     }
 
@@ -97,7 +103,7 @@ public enum Telemetry {
         }
     }
 
-    /// Pass the Supabase user id on sign-in, nil on sign-out. The id is held even
+    /// Pass the server-issued analytics ID after opt-in, nil on sign-out. The id is held even
     /// while consent is missing, so a later opt-in starts on the right person.
     /// Sign-out clears it so the previous distinct id cannot resume on a later consent.
     public static func identify(userId: String?) {
@@ -110,7 +116,7 @@ public enum Telemetry {
             return
         }
         guard consent, let userId else { return }
-        // No user properties: only the id. The backend maps it in posthog_identity_mappings.
+        // No user properties. Sill supplies only a server-generated pseudonym.
         sink.identify(userId)
     }
 

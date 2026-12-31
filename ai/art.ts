@@ -30,6 +30,8 @@ export type ArtOptions = GenerateOptions & {
   art?: boolean;
   /** A quicker setting of the same model for the two short questions. */
   planner?: Provider;
+  /** Total deadline for optional planning, drawing and touch-ups. */
+  artBudgetMs?: number;
 };
 
 /** A new widget is judged by the planner, whose default is no picture. An edit of a plain one only when the words ask for a drawing. */
@@ -96,6 +98,7 @@ async function draw(options: ArtOptions, plan: Plan, size: Size, old: string | u
   let problem = "";
   for (let attempt = 0; attempt < 2; attempt++) {
     const text = [brief, ...(seen ? [look] : []), ...(problem ? [`Your last answer was refused: ${problem}`] : [])].join("\n\n");
+    if (options.signal?.aborted) return;
     const answer = await ask(options.provider, system, seen ? [{ type: "text", text }, { type: "image", mediaType: seen.mediaType, data: seen.data, alt: `${size} picture on the widget` }] : text, options.signal);
     const svg = /<svg[\s\S]*<\/svg>/.exec(answer)?.[0];
     const faults = svg === undefined ? ["Answer with the picture in one ```svg block."] : checkArt(svg, w, h);
@@ -117,6 +120,19 @@ export async function generateWithArt(options: ArtOptions): Promise<GenerateResu
   const plain = { ...options, current };
   if (!options.art) return generateWidget(plain);
 
+  const requested = hasArt || ASKS_FOR_DRAWING.test(options.prompt);
+  const deadline = AbortSignal.timeout(options.artBudgetMs ?? (requested ? 120_000 : 40_000));
+  const signal = options.signal ? AbortSignal.any([options.signal, deadline]) : deadline;
+  const bounded = async <T>(work: () => Promise<T>): Promise<T | undefined> => {
+    if (signal.aborted) return;
+    let stop!: () => void;
+    const cancelled = new Promise<undefined>((resolve) => {
+      stop = () => resolve(undefined);
+      signal.addEventListener("abort", stop, { once: true });
+    });
+    try { return await Promise.race([work(), cancelled]); }
+    finally { signal.removeEventListener("abort", stop); }
+  };
   let art: Art = edit ? old : {};
   const dress = (design: unknown, with_ = art): unknown => isObject(design) && Object.keys(with_).length > 0 ? { ...design, art: with_ } : design;
   let planned: Plan | undefined;
@@ -125,7 +141,7 @@ export async function generateWithArt(options: ArtOptions): Promise<GenerateResu
   if (!photo && (hasArt || wanted)) {
     options.onEvent?.({ type: "step", id: "art-plan", label: "Choosing a look", state: "running" });
     const brief = edit ? { ...options, prompt: options.prompt + " Draw the same scene in the same style for the new sizes." } : options;
-    planned = await plan(brief, sizes, current, hasArt).catch(() => undefined);
+    planned = await bounded(() => plan({ ...brief, signal }, sizes, current, hasArt)).catch(() => undefined);
     options.onEvent?.({ type: "step", id: "art-plan", label: "Choosing a look", state: "done" });
   }
   const change = planned?.["change"];
@@ -142,14 +158,15 @@ export async function generateWithArt(options: ArtOptions): Promise<GenerateResu
     const found = await Promise.all(sizes.map(async (size) => [size, await one(size).catch(() => undefined)] as const));
     return Object.fromEntries(found.filter(([, svg]) => svg !== undefined));
   };
-  const first = drawing ? all((size) => draw(options, drawing, size, old[size] ?? (edit ? Object.values(old)[0] : undefined)))
-    .then((found) => { art = edit ? { ...old, ...found } : found; }) : Promise.resolve();
+  const first = drawing ? all((size) => bounded(() =>
+    draw({ ...options, signal }, drawing, size, old[size] ?? (edit ? Object.values(old)[0] : undefined))
+  )).then((found) => { art = { ...old, ...found }; }) : Promise.resolve();
   if (drawing) options.onEvent?.({ type: "step", id: "art", label: "Drawing the picture", state: "running" });
   void first.then(() => { if (drawing) options.onEvent?.({ type: "step", id: "art", label: "Drawing the picture", state: "done" }); });
 
   let fixed: Promise<Art> | undefined;
   let reviewed: Art | undefined;
-  const render = options.renderForReview;
+  const render = options.provider.supportsImages === false || options.planner?.supportsImages === false ? undefined : options.renderForReview;
   const result = await generateWidget({
     ...plain,
     context,
@@ -171,7 +188,7 @@ export async function generateWithArt(options: ArtOptions): Promise<GenerateResu
         const drawn = art;
         fixed = all(async (size) => {
           const seen = images.find((image) => image.size === size && !image.dark) ?? images.find((image) => image.size === size);
-          return drawn[size] && seen ? draw(options, drawing, size, drawn[size], seen) : undefined;
+          return drawn[size] && seen ? bounded(() => draw({ ...options, signal }, drawing, size, drawn[size], seen)) : undefined;
         });
       }
       return images;
@@ -182,12 +199,12 @@ export async function generateWithArt(options: ArtOptions): Promise<GenerateResu
 
   // The fix nobody has looked at yet must leave the words readable.
   const better = fixed ? { ...art, ...await fixed } : art;
-  if (render && better !== reviewed && JSON.stringify(better) !== JSON.stringify(reviewed)) {
-    const images = await Promise.resolve(render(dress(result.design, better), sizes)).catch(() => []);
-    const verdict = images.length === 0 ? "" : await ask(options.planner ?? options.provider, "You check phone widgets.", [
+  if (!signal.aborted && render && better !== reviewed && JSON.stringify(better) !== JSON.stringify(reviewed)) {
+    const images = await bounded(async () => render(dress(result.design, better), sizes)).catch(() => []) ?? [];
+    const verdict = images.length === 0 ? "" : await bounded(() => ask(options.planner ?? options.provider, "You check phone widgets.", [
       { type: "text", text: "Is every word and number easy to read, none of it lying across an edge, a light or an object of the picture? Answer only yes or no." },
       ...images.filter((image) => !image.dark).map((image) => ({ type: "image" as const, mediaType: image.mediaType, data: image.data, alt: image.size })),
-    ], options.signal).catch(() => "");
+    ], signal)).catch(() => "") ?? "";
     if (/^\W*yes/i.test(verdict)) art = better;
   }
   const design = dress(result.design);

@@ -14,7 +14,9 @@ Do these in order. Each step links to the detailed guide.
 
 1. [ ] Apple Developer account active, Paid Applications agreement signed. ([apple.md](apple.md), [revenuecat.md](revenuecat.md) step 1)
 2. [ ] App Group enabled on both the app and widget App IDs. (Sign in with Apple and push are SKIP: no accounts by decision above.) ([apple.md](apple.md) steps 1 and 2)
-3. [ ] App record created in App Store Connect with the same bundle ID.
+3. [x] App Store Connect record `6845936318` uses `com.zeydev.sill`.
+    - [x] Free download in all 175 current regions. Monthly and yearly Sill Pro plans share service level 1.
+    - [ ] Resolve App Compliance, including mainland China disclosures and EU trader verification, before release.
 
 ## Backend
 
@@ -26,16 +28,25 @@ Do these in order. Each step links to the detailed guide.
 
 ## Billing
 
-9. [ ] Subscription group and products in App Store Connect. ([revenuecat.md](revenuecat.md) step 1)
-10. [ ] RevenueCat project, `sill_pro` entitlement, current offering. ([revenuecat.md](revenuecat.md) steps 2 and 3)
-11. [ ] `appl_` key in `Config.xcconfig`. No `test_` key in release. ([revenuecat.md](revenuecat.md) step 4)
-12. [ ] Webhook pointing at `revenuecat-webhook`, secret set on both sides. ([revenuecat.md](revenuecat.md) step 5)
+9. [x] Sill Pro monthly and yearly subscriptions, prices and one-week introductory trials in App Store Connect. ([revenuecat.md](revenuecat.md) step 1)
+    - [ ] Add review screenshots and include both subscriptions with the first app submission.
+10. [x] RevenueCat project, Sill iOS app, `sill_pro` entitlement and current offering. ([revenuecat.md](revenuecat.md) steps 2 and 3)
+    - [x] Connect the In-App Purchase key to Sill iOS and verify it against Apple's sandbox.
+    - [x] Manually link both Apple products to `sill_pro` and the matching packages in `default`. Lifetime stays in the Test Store only.
+    - [x] Verify both Apple server notification URLs match Sill iOS in RevenueCat and use Version 2.
+    - [x] Confirm Apple sandbox test notification delivery to RevenueCat. Apple reported `SUCCESS`.
+    - [ ] Verify production notification delivery. Apple's production API returns HTTP 401 until the app's first public release; sandbox history returned HTTP 200 and the sandbox test notification delivered `SUCCESS`. After release, rerun Request a Test Notification and Get Notification History in production.
+11. [x] `appl_` key in local Release, TestFlight and GitHub Actions configuration. Debug retains the Test Store key. ([revenuecat.md](revenuecat.md) step 4)
+12. [x] Production webhook pointing at `revenuecat-webhook`, secret configured on both sides. ([revenuecat.md](revenuecat.md) step 5)
+    - [x] Send a RevenueCat test webhook and verify Supabase returns HTTP 200 and ignores the sandbox event.
+    - [ ] Reconcile a real production purchase.
 13. [ ] After `xcodegen`, confirm `Store.storekit` appears in the App scheme under Run > Options. `project.yml` wires it, so a fresh checkout starts selected.
 
 ## Analytics
 
-14. [ ] PostHog project in the right region. Key and host in `Config.xcconfig`. ([posthog.md](posthog.md) steps 1 to 3)
-15. [ ] Personal API key, project ID and host set as Supabase secrets. ([posthog.md](posthog.md) step 4)
+14. [x] PostHog project on US Cloud. Key and host in `Config.xcconfig`. ([posthog.md](posthog.md) steps 1 to 3)
+15. [x] Personal API key, project ID and host present in Supabase secrets. ([posthog.md](posthog.md))
+    - [ ] Verify analytics erasure with a disposable account.
 
 ## App surface
 
@@ -45,12 +56,14 @@ Do these in order. Each step links to the detailed guide.
 
 ## End-to-end checks
 
-19. [ ] Fresh install shows onboarding. "Get started" stays disabled until the terms toggle is on. The choice survives a relaunch.
+19. [ ] Fresh install shows onboarding. Preview the first widget and make three changes. A fourth change or placement opens the personalized paywall. Relaunching an unpaid draft shows the waiting screen.
 20. [ ] SKIP (no accounts by decision).
 21. [ ] SKIP (no accounts by decision).
 22. [ ] Camera, Photos and Face ID prompts show the usage strings, and the Settings rows update after a change in iOS Settings.
-23. [ ] Sandbox purchase sets `isPremium`, restore works on a fresh install, `user_entitlements_active` has a row.
+23. [ ] Apple sandbox purchase sets `isPremium` and restore works on a fresh install. Sandbox events must leave production entitlement rows unchanged.
+    - [x] TestFlight build 1.0 (51992970810): an active sandbox yearly trial showed Sill Pro and Restore past purchases returned the same active entitlement. Fresh-install restore and sandbox-to-production isolation still need verification.
 24. [ ] Paywall shows localized prices, trial copy only for an eligible account, and a working Restore.
+    - [x] TestFlight build 1.0 (51992970810) showed localized ₱1,990 yearly and ₱299 monthly prices and the ended-plan copy after expiry. A fresh sandbox tester also confirmed the one-week monthly trial, checkout, and cancellation in Customer Center.
 25. [ ] No analytics events before consent. Events after consent carry only allowlisted properties. A debug crash arrives as a non-fatal error when consent is on.
 26. [ ] SKIP (no accounts, so no server-side user data to delete).
 27. [ ] Widget gallery offers Compact and Detailed, and a placed widget redraws after the app publishes.
@@ -60,7 +73,11 @@ Do these in order. Each step links to the detailed guide.
 ## Store submission
 
 30. [ ] Privacy nutrition label filled in and `PrivacyInfo.xcprivacy` present. ([apple.md](apple.md) step 5)
+    - [ ] Update the public terms and privacy policy for subscriptions and opt-in analytics before publishing. Replace the waitlist FAQ with a support page.
+    - [ ] Confirm age rating, content rights, App Review contact, screenshots and final build.
 31. [ ] Not applicable: App Review only requires in-app account deletion when the app offers account creation. Sill has none, so nothing to add. ([apple.md](apple.md) step 4)
 32. [ ] Subscription products attached to the first app version submission.
 33. [ ] Privacy policy URL and terms (EULA) linked in App Store Connect and on the paywall.
-34. [ ] Before turning on `WidgetAccessRule.isEnforced`: the signed-in account is passed to `BillingService.identify(userId:)`, Billing Grace Period is on at 16 days, and on a real iPhone the Developer menu simulation shows the paused card, a sandbox subscription that ends pauses a placed widget without opening Sill, and a renewed one keeps running. ([revenuecat.md](revenuecat.md) step 1)
+    - [x] Saved the privacy URL and draft listing with Apple's standard EULA. Verify the links in the release build.
+34. [ ] Verify on a real iPhone that Sill requires a plan before saving, placement and library access. Check expiry, account changes, a paused widget without opening Sill, a renewed widget and restoring the saved library. ([revenuecat.md](revenuecat.md) step 1)
+    - [x] TestFlight build 1.0 (51992970810): fast-forwarding the device clock past the trial expiry switched Sill to the ended paywall, hid the library and did not unlock on Restore. Restoring the clock brought back the library with all 47 saved widgets.

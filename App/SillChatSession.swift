@@ -6,6 +6,7 @@ import Observation
 import SharedStore
 import ShellKit
 import SwiftUI
+import TelemetryKit
 import UIKit
 import WidgetCore
 
@@ -95,6 +96,8 @@ final class SillChatSession {
     /// instead of starting another one; the sentence stays in `prompt`.
     @ObservationIgnored var onNeedsPlan: (() -> Void)?
     @ObservationIgnored private var changeAfterPlan: (sentence: String, photo: ChatDraft.Attachment?)?
+    /// A Developer menu walkthrough keeps its own chat after a pretend purchase.
+    @ObservationIgnored var isOnboardingSimulation = false
     private var state: WidgetChatState
     /// Real values for the design on screen. See `DraftLiveValues`.
     private(set) var live = DraftLiveValues()
@@ -647,12 +650,14 @@ final class SillChatSession {
         if let onNeedsPlan, state.question == nil,
            FirstRunRules.changeNeedsPlan(changes: state.changes, isPremium: billing?.isPremium ?? false) {
             changeAfterPlan = (prompt, photo)
+            if billing != nil { Telemetry.capture(SillEvent.buildBlocked) }
             onNeedsPlan()
             return false
         }
         let reservation: BuildAllowanceReservation?
         switch reserveAllowance(for: isEditing ? .change : .create) {
         case .blocked:
+            if billing != nil { Telemetry.capture(SillEvent.buildBlocked) }
             return false
         case .allowed(let value):
             reservation = value
@@ -681,6 +686,7 @@ final class SillChatSession {
         let reservation: BuildAllowanceReservation?
         switch reserveAllowance(for: isEditing ? .change : .create) {
         case .blocked:
+            if billing != nil { Telemetry.capture(SillEvent.buildBlocked) }
             return
         case .allowed(let value):
             reservation = value
@@ -689,6 +695,7 @@ final class SillChatSession {
             giveBack(unused: reservation)
             return
         }
+        if billing != nil { Telemetry.capture(SillEvent.buildRetried) }
         generate(turn, holding: reservation)
     }
 
@@ -711,6 +718,7 @@ final class SillChatSession {
     /// unsent is there. Then it stays in the chat with its photo and Try again.
     func stop() {
         guard state.isGenerating else { return }
+        if billing != nil { Telemetry.capture(SillEvent.buildStopped) }
         generation?.cancel()
         generation = nil
         giveBack()
@@ -731,7 +739,8 @@ final class SillChatSession {
     }
 
     private func fail(_ message: String) {
-        state.fail(message)
+        guard state.failActiveBuild(message) else { return }
+        if billing != nil { Telemetry.capture(SillEvent.buildFailed) }
         restoreLive(settledLive)
     }
 
@@ -762,7 +771,15 @@ final class SillChatSession {
         adoptAllowanceStatus()
     }
 
+    /// Only an unsaved onboarding preview may generate without a plan.
+    /// send() checks the change limit before admitting a new turn.
+    private var canGenerate: Bool {
+        if onNeedsPlan != nil && !isSaved { return true }
+        return testOptions.bypassSubscriptionForUITests || isOnboardingSimulation || billing?.isPremium == true
+    }
+
     private func reserveAllowance(for action: BuildAllowanceAction) -> AllowanceStart {
+        guard canGenerate else { return .blocked }
         guard let allowance, let billing else { return .allowed(nil) }
         if held.owesRefund {
             // First give back what is still held, so a retry never counts twice.
@@ -822,6 +839,12 @@ final class SillChatSession {
 
     /// Ends the build of a design that landed. Onboarding keeps its own draft.
     private func settleLanded(for attempt: UUID) {
+        if billing != nil {
+            Telemetry.capture(SillEvent.buildApplied)
+            if let buildStarted {
+                Telemetry.capture(SillMetric.applied(seconds: Int(Date.now.timeIntervalSince(buildStarted))))
+            }
+        }
         // First, while the draft still names the held build.
         let isStored = autosave?.flush() ?? true
         guard let allowance, let billing else { return }
@@ -851,11 +874,17 @@ final class SillChatSession {
         if let reservation { held.start(reservation, attempt: attempt) }
         // On disk before the request goes out, together with the build it holds.
         autosave?.flush()
+        if billing != nil {
+            Telemetry.capture(SillEvent.buildStarted)
+            let choice: SillMetric.Size = sizes == WidgetSize.standard || sizes.count == WidgetSize.allCases.count
+                ? .all : SillMetric.Size(rawValue: size.rawValue) ?? .medium
+            Telemetry.capture(SillMetric.build(size: choice, editing: isEditing))
+        }
         buildStarted = .now
         buildSeconds = nil
         draftWeb = nil
         let delay: Duration = testOptions.holdGeneration ? .seconds(3600)
-            : testOptions.slowGeneration ? .seconds(5) : .milliseconds(700)
+            : testOptions.slowGeneration ? .seconds(20) : .milliseconds(700)
         generation = Task { [weak self] in
             let awake = BuildStayAwake()
             defer { awake.end() }
@@ -863,6 +892,10 @@ final class SillChatSession {
             do {
                 try await Task.sleep(for: delay)
                 try Task.checkCancellation()
+                if !canGenerate {
+                    stop()
+                    return
+                }
                 if let asyncGenerator {
                     await deliverRemote(turn, attempt: attempt, using: asyncGenerator)
                 } else {
@@ -893,6 +926,9 @@ final class SillChatSession {
         pendingWebPicture = nil
         Self.webPicture = nil
         request.picture = attachedPicture()
+        if onNeedsPlan != nil && !isSaved && !isOnboardingSimulation && billing?.isPremium != true {
+            request.onboardingPreview = true
+        }
         let existing = state.design
         let requestedSizes = sizes
         do {
@@ -919,8 +955,8 @@ final class SillChatSession {
                     case .renderRequest(_, _, _, let web?), .values(let web):
                         self.draftWeb = web
                         self.live.web = web
-                    case .error(let message):
-                        self.fail(message)
+                    // The bridge also throws its terminal error after streaming it.
+                    // Let the catch block settle the attempt before offering Retry.
                     default:
                         break
                     }
@@ -941,6 +977,7 @@ final class SillChatSession {
             if applied {
                 settleLanded(for: attempt)
             } else {
+                if billing != nil { Telemetry.capture(SillEvent.buildUnchanged) }
                 settleRefund(for: attempt)
             }
             generation = nil
@@ -950,6 +987,7 @@ final class SillChatSession {
             let photo: ChatDraft.Attachment? = featuredAssetID != nil || attachedUnreadable
                 ? .init(name: "Photo", assetID: featuredAssetID) : nil
             state.ask(turn.id, question, photo: photo)
+            if billing != nil { Telemetry.capture(SillEvent.buildQuestion) }
             restoreLive(settledLive)
             generation = nil
         } catch is CancellationError {
@@ -1113,6 +1151,7 @@ final class SillChatSession {
         if applied {
             settleLanded(for: attempt)
         } else {
+            if billing != nil { Telemetry.capture(SillEvent.buildUnchanged) }
             settleRefund(for: attempt)
         }
         if featuredAssetID == pendingAssetID {
@@ -1124,6 +1163,7 @@ final class SillChatSession {
 
 struct SillUITestOptions {
     let enabled: Bool
+    let bypassSubscriptionForUITests: Bool
     let keepLibrary: Bool
     let failOnce: Bool
     let slowGeneration: Bool
@@ -1152,6 +1192,7 @@ struct SillUITestOptions {
         enabled = false
         #endif
         keepLibrary = enabled && arguments.contains("-sill-ui-keep-library")
+        bypassSubscriptionForUITests = enabled && !arguments.contains("-sill-ui-require-subscription")
         failOnce = enabled && arguments.contains("-sill-ui-fail-once")
         slowGeneration = enabled && arguments.contains("-sill-ui-slow-generation")
         holdGeneration = enabled && arguments.contains("-sill-ui-hold-generation")

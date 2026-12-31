@@ -38,6 +38,8 @@ type ConsumeCall = { userId: string; kind: GenerationKind };
 class FakeStore implements GenerationStore {
   readonly authCalls: string[] = [];
   readonly consumeCalls: ConsumeCall[] = [];
+  readonly previews: boolean[] = [];
+  readonly released: number[] = [];
   readonly refunds: string[] = [];
   readonly usageMarks: { usageId: number; ok: boolean }[] = [];
 
@@ -54,7 +56,12 @@ class FakeStore implements GenerationStore {
     return this.caller;
   }
 
-  async consumeCredit(userId: string, kind: GenerationKind): Promise<CreditResult> {
+  async hasActivePlan(userId: string): Promise<boolean> {
+    return userId === USER_ID;
+  }
+
+  async consumeCredit(userId: string, kind: GenerationKind, preview: boolean): Promise<CreditResult> {
+    this.previews.push(preview);
     this.consumeCalls.push({ userId, kind });
     return this.credit;
   }
@@ -63,7 +70,8 @@ class FakeStore implements GenerationStore {
     this.refunds.push(userId);
   }
 
-  async markUsage(usageId: number, ok: boolean): Promise<void> {
+  async markUsage(usageId: number, ok: boolean, releasePreview: boolean): Promise<void> {
+    if (releasePreview) this.released.push(usageId);
     this.usageMarks.push({ usageId, ok });
   }
 }
@@ -226,6 +234,77 @@ Deno.test("the store accepts an anonymous device session", async () => {
   assert.deepEqual(await store.authenticate("token"), { id: USER_ID.toLowerCase() });
 });
 
+Deno.test("the entitlement query scopes the active view to this user and the internal premium tier", async () => {
+  for (const row of [null, { is_active: false }, { is_active: true }]) {
+    const filters: Record<string, string> = {};
+    const query = {
+      from(name: string) { assert.equal(name, "user_entitlements_active"); return this; },
+      select(fields: string) { assert.equal(fields, "is_active"); return this; },
+      eq(key: string, value: string) { filters[key] = value; return this; },
+      maybeSingle: async () => ({ data: row, error: null }),
+    };
+    const store = createSupabaseStore(query as unknown as Parameters<typeof createSupabaseStore>[0]);
+    assert.equal(await store.hasActivePlan(USER_ID), row?.is_active === true);
+    assert.deepEqual(filters, { user_id: USER_ID, entitlement_id: "premium" });
+  }
+});
+
+for (const kind of ["generate", "edit"] as const) {
+  Deno.test(`${kind} requires the authenticated customer's plan before spending a credit or calling a model`, async () => {
+    const body = {
+      prompt: "a widget", sizes: ["small"], current: fakeDesign(["small"]),
+      user_id: USER_ID, isPremium: true, entitlement: "sill_pro", sandbox: true,
+    };
+    const store = new FakeStore({ caller: { id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb" } });
+    const provider = recordingProvider("{}");
+    const handler = createGenerationHandler(kind, { store, provider });
+    const denied = await handler(makeRequest(body));
+    assert.equal(denied.status, 403);
+    assert.deepEqual(await denied.json(), { error: "subscription_required" });
+
+    store.hasActivePlan = async () => { throw new Error("database unavailable"); };
+    const unavailable = await handler(makeRequest(body));
+    assert.equal(unavailable.status, 503);
+    assert.deepEqual(await unavailable.json(), { error: "entitlement_unavailable" });
+    assert.equal(store.consumeCalls.length, 0);
+    assert.equal(provider.requests.length, 0);
+  });
+}
+
+Deno.test("only onboarding can reserve a first widget and edits without a plan", async () => {
+  const store = new FakeStore();
+  store.hasActivePlan = async () => false;
+  const body = { prompt: "a widget", sizes: ["small"], onboardingPreview: true };
+  for (const kind of ["generate", "edit"] as const) {
+    const handler = createGenerationHandler(kind, {
+      store, env: name => name === "SILL_PROVIDER" ? "fake" : undefined,
+    });
+    const response = await handler(makeRequest({ ...body, current: fakeDesign(["small"]) }));
+    assert.equal(response.status, 200);
+    const last = parseSse(await response.text()).at(-1)?.data;
+    assert.ok(last?.type === "done" && last.ok);
+  }
+  assert.deepEqual(store.previews, [true, true]);
+  assert.deepEqual(store.released, []);
+  const failure = createGenerationHandler("generate", { store, provider: failingProvider() });
+  await (await failure(makeRequest(body))).text();
+  assert.deepEqual(store.released, [1]);
+  assert.deepEqual(store.refunds, []);
+});
+
+Deno.test("claiming onboarding never bypasses server limits or replaces paid credits", async () => {
+  const provider = recordingProvider("{}");
+  const store = new FakeStore({ credit: { ok: false, reason: "subscription_required", usageId: null, retryAfterSeconds: null } });
+  const handler = createGenerationHandler("generate", { store, provider });
+  const body = { prompt: "clock", sizes: ["small"], onboardingPreview: true };
+  assert.equal((await handler(makeRequest(body))).status, 402);
+  store.hasActivePlan = async () => false;
+  assert.equal((await handler(makeRequest(body))).status, 403);
+  assert.equal((await handler(makeRequest({ ...body, onboardingPreview: "true" }))).status, 403);
+  assert.deepEqual(store.previews, [false, true]);
+  assert.equal(provider.requests.length, 0);
+});
+
 Deno.test("returns 402 when the account has no credits", async () => {
   const store = new FakeStore({
     credit: { ok: false, reason: "out_of_credits", retryAfterSeconds: null, usageId: null },
@@ -317,6 +396,18 @@ Deno.test("a question ends the stream, costs nothing, and its answer builds the 
   const built = parseSse(await (await handler(makeRequest({ ...body, answers: [{ question: "Which team?", answer: "Lakers" }] }))).text());
   assert.equal(built.at(-1)?.event, "done");
   assert.equal(store.refunds.length, 1);
+
+  // A clarification releases the free slot instead of minting a paid credit.
+  store.hasActivePlan = async () => false;
+  const preview = { ...body, onboardingPreview: true };
+  const question = parseSse(await (await handler(makeRequest(preview))).text());
+  assert.equal(question.at(-1)?.event, "ask");
+  assert.deepEqual(store.released, [1]);
+  const answer = { ...preview, answers: [{ question: "Which team?", answer: "Lakers" }] };
+  const result = parseSse(await (await handler(makeRequest(answer))).text()).at(-1)?.data;
+  assert.ok(result?.type === "done" && result.ok);
+  assert.deepEqual(store.released, [1]);
+  assert.deepEqual(store.refunds, [USER_ID]);
 });
 
 Deno.test("edit adds a rectangle to a square and refunds a duplicate request", async () => {
@@ -335,6 +426,14 @@ Deno.test("edit adds a rectangle to a square and refunds a duplicate request", a
   const duplicate = await handler(makeRequest({ prompt, sizes: ["small", "medium"], current: done.design }));
   assert.equal(parseSse(await duplicate.text()).at(-1)?.event, "done");
   assert.equal(store.refunds.length, 1);
+
+  store.hasActivePlan = async () => false;
+  const preview = await handler(makeRequest({
+    prompt, sizes: ["small", "medium"], current: done.design, onboardingPreview: true,
+  }));
+  assert.equal(parseSse(await preview.text()).at(-1)?.event, "done");
+  assert.deepEqual(store.released, [1]);
+  assert.deepEqual(store.refunds, [USER_ID]);
 });
 
 Deno.test("an edit adds Extra Large only when the app says it can read it", async () => {

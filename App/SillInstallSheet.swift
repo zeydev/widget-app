@@ -1,6 +1,7 @@
 import DesignKit
 import SharedStore
 import SwiftUI
+import TelemetryKit
 import WidgetCore
 
 struct SillInstallSheet: View {
@@ -41,10 +42,14 @@ struct SillInstallSheet: View {
             .padding(.bottom, 14)
             .frame(maxWidth: .infinity)
         }
+        .sillScreen(showingGuide ? .guide : .saved)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 10) {
                 if showingGuide {
-                    SillPrimaryButton(title: "Got it") { dismiss() }
+                    SillPrimaryButton(title: "Got it") {
+                        Telemetry.capture(SillEvent.guideFinished)
+                        dismiss()
+                    }
                         .accessibilityIdentifier("finish-guide")
                 } else {
                     SillPrimaryButton(title: "Add to Home Screen") { showingGuide = true }

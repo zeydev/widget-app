@@ -92,9 +92,10 @@ jobs:
   # Joining two devices' copies of a chat is pure logic, so it is tested here on
   # every pull request. The rest of WidgetCore still needs a Mac.
   chat-logic:
-    name: Chat logic (WidgetCore)
+    name: Chat, billing and analytics logic
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - run: bash scripts/test-chat-logic-linux.sh
+      - run: bash scripts/test-plan-logic-linux.sh

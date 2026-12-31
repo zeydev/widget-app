@@ -101,6 +101,8 @@ public struct ChatRequest: Codable, Equatable, Sendable {
     public let earlier: [String]
     /// What the phone tells about an attached picture.
     public var picture: ChatPicture?
+    /// Requests the server's limited first-widget allowance. Never authorizes access.
+    public var onboardingPreview: Bool?
 
     public init(prompt: String, answers: [ChatAnswer], earlier: [String] = []) {
         self.prompt = prompt
@@ -404,6 +406,14 @@ public struct WidgetChatState {
         return changed
     }
 
+    /// A stream error and a thrown error can describe the same attempt.
+    /// Only the first transition out of generation counts as a failure.
+    public mutating func failActiveBuild(_ message: String) -> Bool {
+        guard isGenerating else { return false }
+        fail(message)
+        return true
+    }
+
     public mutating func fail(_ message: String) {
         // `inFlightTurnID` stays set so retry and edit can find the
         // unfinished turn. `complete` and `removeUnfinishedTurn` clear it.
@@ -676,7 +686,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         return "Those sizes are already in the preview."
     }
 
-    private func encodeBody(
+    func encodeBody(
         mode: String, chat: ChatRequest, sizes: [WidgetSize], existing: WidgetDesign?
     ) throws -> Data {
         var object: [String: Any] = [
@@ -690,6 +700,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
             // "Today" in a request means the user's day, not the server's.
             "timeZone": TimeZone.current.identifier,
         ]
+        if isHosted, chat.onboardingPreview == true { object["onboardingPreview"] = true }
         if let model, !model.isEmpty { object["model"] = model }
         if let picture = chat.picture {
             object["picture"] = ["colors": picture.colors, "shape": picture.shape] as [String: Any]

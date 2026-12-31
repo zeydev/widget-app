@@ -33,8 +33,10 @@ struct TemplateApp: App {
 
     @Environment(\.scenePhase) private var scenePhase
 
+    @State private var analytics = SillAnalytics()
     @State private var account: AccountService?
     @State private var billing: BillingService?
+    @State private var ownerGeneration = 0
     /// Set by a placed-widget tap (`sill://widget/<id>`), consumed by the
     /// root screen once the library has loaded.
     @State private var pendingWidgetID: String?
@@ -60,6 +62,7 @@ struct TemplateApp: App {
             defaults.removeObject(forKey: "legalConsentVersion")
             defaults.removeObject(forKey: "whatsNewSeenVersion")
             defaults.removeObject(forKey: "analyticsConsent")
+            defaults.removeObject(forKey: "sill.analytics.grant.v1")
             defaults.removeObject(forKey: OnboardingGate.key)
             SillOnboardingDraft.clear()
         }
@@ -201,6 +204,15 @@ struct TemplateApp: App {
 
         let config = testOptions.enabled ? nil : try? AppConfig.load()
         loadedConfig = config
+        #if DEBUG
+        if config == nil, !testOptions.enabled,
+           let key = Bundle.main.object(forInfoDictionaryKey: "REVENUECAT_API_KEY") as? String,
+           key.hasPrefix("test_") {
+            let billing = BillingService(apiKey: key, standalone: true)
+            _billing = State(initialValue: billing)
+            _plan = State(initialValue: SillPlanCenter(billing: billing))
+        }
+        #endif
         if let config {
             let account = AccountService(config: AccountConfig(
                 supabaseURL: config.supabaseURL,
@@ -214,9 +226,6 @@ struct TemplateApp: App {
                 _billing = State(initialValue: billing)
                 _plan = State(initialValue: SillPlanCenter(billing: billing))
             }
-            if !config.postHogAPIKey.isEmpty {
-                Telemetry.configure(apiKey: config.postHogAPIKey, host: config.postHogHost)
-            }
         }
     }
 
@@ -224,6 +233,8 @@ struct TemplateApp: App {
         WindowGroup {
             if let library {
                 libraryRoot(library)
+                    .id(ownerGeneration)
+                    .environment(analytics)
                     .environment(\.theme, SillTheme())
                     .environment(plan)
                     .tint(SillTheme().accent)
@@ -233,14 +244,16 @@ struct TemplateApp: App {
                     ))
                     .task { network.start() }
                     .onOpenURL { url in handleOpenURL(url) }
-                    .onChange(of: scenePhase) { _, phase in
+                    .onChange(of: scenePhase) { previous, phase in
                         if phase == .background { billing?.verification.invalidate() }
+                        if previous == .background { Telemetry.capture(SillEvent.opened) }
                         if phase == .active {
                             Task { @MainActor in
                                 await billing?.refreshCustomerInfo()
                                 await plan.update()
                             }
                             Task {
+                                guard canUseApp else { return }
                                 // Location first: weather may follow it.
                                 await locationFetcher?.refreshAll()
                                 await weatherFetcher?.refreshAll()
@@ -257,17 +270,30 @@ struct TemplateApp: App {
                             }
                         }
                     }
-                    .onChange(of: account?.userId, initial: true) { _, userId in
-                        Task { @MainActor in
-                            _ = await billing?.identify(userId: userId)
-                            // A cold launch became active before RevenueCat knew the
-                            // user, and may never become active again.
-                            await billing?.refreshCustomerInfo()
-                            await plan.update()
+                    .onChange(of: account?.userId, initial: true) { previous, userId in
+                        analytics.update(account: account, config: loadedConfig, owner: userId)
+                        // Creating the first anonymous session must not remount
+                        // the preview, its chat or the checkout in progress.
+                        if previous != userId {
+                            if previous != nil {
+                                ownerGeneration += 1
+                                pendingWidgetID = nil
+                                router.pausedWidgetID = nil
+                            }
+                            shareAccess(canUseApp ? billing?.entitlementStatus : nil)
+                        }
+                        if userId != nil || previous != nil || billing?.standaloneTestStore == true {
+                            Task { @MainActor in
+                                _ = await billing?.identify(userId: userId)
+                                await billing?.refreshCustomerInfo()
+                                await plan.update()
+                            }
                         }
                     }
                     .onChange(of: billing?.entitlementStatus, initial: true) { _, status in
-                        shareAccess(status)
+                        if status != nil || billing?.isConfigured != true || account?.userId == nil {
+                            shareAccess(status)
+                        }
                         Task { @MainActor in await plan.update() }
                     }
                     .onChange(of: billing?.verification.phase) { _, _ in
@@ -275,6 +301,7 @@ struct TemplateApp: App {
                         Task { @MainActor in await plan.update() }
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sillAccessGranted)) { _ in
+                        guard canUseApp else { return }
                         Task { @MainActor in
                             await healthFetcher?.refreshAll()
                             await calendarFetcher?.refreshAll()
@@ -289,6 +316,7 @@ struct TemplateApp: App {
                         }
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sillHealthRefreshRequested)) { _ in
+                        guard canUseApp else { return }
                         Task { @MainActor in
                             let report = await healthFetcher?.refreshAll()
                             if report.map({ !$0.succeededWidgetIDs.isEmpty }) ?? false {
@@ -361,6 +389,11 @@ struct TemplateApp: App {
         #endif
     }
 
+    private var canUseApp: Bool {
+        // SillUITestOptions.enabled is compiled out in Release and TestFlight.
+        testOptions.bypassSubscriptionForUITests || billing?.allowsAccess(for: account?.userId) == true
+    }
+
     @ViewBuilder
     private func libraryRoot(_ library: WidgetLibrary) -> some View {
         #if DEBUG
@@ -408,6 +441,7 @@ struct TemplateApp: App {
         case let .paused(id):
             router.pausedWidgetID = id
         case let .feed(widgetID):
+            guard canUseApp else { return }
             handleFeedURL(url, widgetID: widgetID)
         case .library, .paywall:
             break
@@ -417,9 +451,10 @@ struct TemplateApp: App {
     /// Tells the placed widgets what RevenueCat said. Nil means unknown, and
     /// unknown leaves the last answer alone.
     private func shareAccess(_ status: EntitlementStatus?) {
-        guard let status, let store = WidgetAccessStore(appGroup: Bundle.main.appGroupID) else { return }
+        guard !testOptions.enabled, let store = WidgetAccessStore(appGroup: Bundle.main.appGroupID) else { return }
         let changed = try? store.save(WidgetAccessRecord(
-            isActive: status.isActive, expiresAt: status.expiresAt, checkedAt: status.checkedAt
+            isActive: status?.isActive == true && canUseApp,
+            expiresAt: status?.expiresAt, checkedAt: status?.checkedAt ?? .now
         ))
         if changed == true { WidgetBridge.reload() }
     }

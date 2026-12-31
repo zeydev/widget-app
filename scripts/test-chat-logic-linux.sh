@@ -8,7 +8,7 @@ for package in SharedStore WidgetCore; do
   mkdir -p "$work/$package/Sources/$package"
   cp "$root/Packages/$package/Package.swift" "$work/$package/"
   for file in "$root/Packages/$package/Sources/$package"/*.swift; do
-    grep -qE '^import (SwiftUI|UIKit|CoreGraphics|ImageIO|AppIntents)' "$file" || cp "$file" "$work/$package/Sources/$package/"
+    grep -qE '^import (SwiftUI|UIKit|CoreGraphics|ImageIO|AppIntents|StoreKit)' "$file" || cp "$file" "$work/$package/Sources/$package/"
   done
 done
 sed -i 's/^import Darwin$/import Glibc/' "$work"/SharedStore/Sources/SharedStore/*.swift

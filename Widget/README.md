@@ -20,7 +20,7 @@ The app publishes into the App Group, then calls `WidgetBridge.reload()`:
 - `designs/<id>.json` is the current design JSON.
 - `designs/index.json` lists `{id, name, sizes, updatedAt}`.
 - `designs/removed.json` keeps tombstones of deleted designs.
-- `widget-access.json` is RevenueCat's last answer about the subscription, used only for the paused card.
+- `widget-access.json` is RevenueCat's last answer about the subscription. The extension checks it before rendering a design, fetching live values or applying an interaction.
 - `previews/<id>-<size>.png` is the app's `ImageRenderer` snapshot at scale 2.
 
 The provider reads the index, loads the chosen design, builds one `WidgetContext` per entry with `WidgetContext.make`, and draws `WidgetView`. Weather and web values load in the widget itself when they are due (`LiveRefresh.swift`). Everything else, such as health, calendar and music, is read by the app and saved for the widget.
@@ -50,8 +50,8 @@ Each family uses `AppIntentConfiguration` with its own `WidgetConfigurationInten
 - No design chosen: "Choose a design in Edit Widget".
 - Chosen design was deleted: "This widget was removed". The index tombstone keeps the entity resolvable so the provider can tell these apart.
 - Design file missing or corrupt: the choice state, so the widget shows something instead of crashing.
-- Access ended: a lock, "<name> is paused" and "Tap to turn it back on". The entry carries only the name, live values stop loading, and the tap opens `sill://paused/<id>`. Nothing is deleted, so the widget returns as it was. Off for now: `WidgetAccessRule.isEnforced`. To see it, use Settings, Developer, "Show widgets as paused" in a debug or TestFlight build.
-- Gallery and placeholder: the app's preview PNG for the first design that fits the family. This is the only place the PNG is used.
+- Missing, inactive or expired access shows a lock, "<name> is paused" and "Tap to turn it back on". The entry carries only the name, live values stop loading, and the tap opens `sill://paused/<id>`. Nothing is deleted. An active RevenueCat record can continue past its original expiry only when StoreKit verifies a renewal or grace period for a Sill Pro subscription. A queued paused entry covers delayed timeline reloads.
+- Gallery placeholders omit private design previews while access is unknown.
 
 `.containerBackground(for: .widget)` is required on iOS 17. It holds the design's background and picture, which a tinted Home Screen takes away. In full colour the design also paints them itself, because iOS lays a grey sheen on a dark container. A tinted or clear Home Screen drops colour and keeps opacity, so there `Tint.swift` in WidgetCore makes a filled area fainter the closer it is to its ground, and faint under words or under another strong shape. Placeholder states get the system background. Each configuration calls `contentMarginsDisabled()` so a design can paint edge to edge.
 

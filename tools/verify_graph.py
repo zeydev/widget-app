@@ -132,6 +132,7 @@ def _unquote(value: str) -> str:
 def parse_project_yml(project_file: Path) -> dict:
     lines = project_file.read_text(encoding="utf-8").splitlines()
     packages: dict[str, str | None] = {}
+    remote: dict[str, str] = {}
     targets: dict[str, dict] = {}
 
     section: str | None = None
@@ -164,6 +165,8 @@ def parse_project_yml(project_file: Path) -> dict:
                 key_match = _KEY_RE.match(stripped)
                 if key_match and key_match.group(1) == "path":
                     packages[current_pkg] = _unquote(key_match.group(2))
+                elif key_match and key_match.group(1) == "url" and key_match.group(2):
+                    remote[current_pkg] = _unquote(key_match.group(2))
                 continue
             key_match = _KEY_RE.match(stripped)
             if not key_match:
@@ -226,6 +229,12 @@ def parse_project_yml(project_file: Path) -> dict:
         raise GraphError(f"{project_file}: no packages: entries parsed")
     if not targets:
         raise GraphError(f"{project_file}: no targets: entries parsed")
+    for name in remote:
+        if packages.pop(name, None):
+            raise GraphError(f"{project_file}: package {name} has both path and url")
+    for entry in targets.values():
+        entry["external"] = sorted({remote[p] for p in entry["packages"] if p in remote})
+        entry["packages"] = [p for p in entry["packages"] if p not in remote]
     missing_paths = [name for name, path in packages.items() if not path]
     if missing_paths:
         raise GraphError(
@@ -307,6 +316,9 @@ def build_graph(root: Path) -> dict:
             "dependencies": sorted(deps),
             "sources": sorted(set(entry["sources"])),
         }
+
+        if entry["external"]:
+            targets_out[target_name]["externalDependencies"] = entry["external"]
 
     _check_acyclic(dependencies)
 

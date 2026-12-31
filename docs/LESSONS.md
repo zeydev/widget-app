@@ -96,7 +96,7 @@ These rules come from bugs found in a shipped app that used this stack. Each ent
 
 22. **Premium comes only from the store entitlement, never a stored flag.**
     Why: a cached flag kept or lost premium out of step with the real subscription.
-    Enforced by: BillingKit (`premium` entitlement).
+    Enforced by: BillingKit (`sill_pro` entitlement).
 
 23. **Read trial length and prices from the store offering, never hardcode them.**
     Why: paywall copy promised a 7 day trial that the store configuration no longer had.

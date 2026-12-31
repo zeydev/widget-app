@@ -110,6 +110,7 @@ struct SillDraftCell: View {
         }
         .buttonStyle(PressButtonStyle())
         .accessibilityLabel("Discard \(name)")
+        .preference(key: SillPlanNoticeCovered.self, value: confirming)
         .confirmationDialog(
             draft.isEditing ? "Discard these changes?" : "Discard this widget?",
             isPresented: $confirming, titleVisibility: .visible

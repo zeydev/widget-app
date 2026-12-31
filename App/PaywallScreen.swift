@@ -723,7 +723,7 @@ struct PaywallScreen: View {
                     timelineStep(
                         symbol: "bell",
                         title: timelineDate(reminderDate),
-                        detail: "We remind you that the trial is ending, if you allow notifications.",
+                        detail: "We can remind you that the trial is ending, if you ask.",
                         showsLine: true
                     )
                 }
@@ -1008,7 +1008,7 @@ struct PaywallScreen: View {
         await run { try await billing.restore() }
     }
 
-    /// Moves on only when the `premium` entitlement is really active.
+    /// Moves on only when the `sill_pro` entitlement is really active.
     private func run(_ action: () async throws -> Void) async {
         guard !working else { return }
         working = true

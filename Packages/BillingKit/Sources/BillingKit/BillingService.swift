@@ -60,23 +60,36 @@ public struct BillingPackage: Identifiable, Equatable, Sendable {
 /// only: gate features on `BillingService.isPremium`, never on this.
 public struct EntitlementStatus: Equatable, Sendable {
     public let isActive: Bool
-    /// Nil for lifetime access, and for someone who never had `premium`.
+    /// Nil for lifetime access, and for someone who never had `sill_pro`.
     public let expiresAt: Date?
     /// When RevenueCat's server answered. A cached answer keeps its old date.
     public let checkedAt: Date
+    public let phase: PremiumPhase
+    public let renewal: PlanRenewal
+
+    public init(
+        isActive: Bool, expiresAt: Date?, checkedAt: Date,
+        phase: PremiumPhase = .none, renewal: PlanRenewal = .unknown
+    ) {
+        self.isActive = isActive
+        self.expiresAt = expiresAt
+        self.checkedAt = checkedAt
+        self.phase = phase
+        self.renewal = renewal
+    }
 }
 
-/// RevenueCat wrapper. The `premium` entitlement is the only source of
+/// RevenueCat wrapper. The `sill_pro` entitlement is the only source of
 /// `isPremium`; never derive it from a stored preference.
 @MainActor @Observable
 public final class BillingService {
-    public static let entitlementId = "premium"
+    public static let entitlementId = "sill_pro"
 
     public private(set) var isPremium = false
-    /// Store product identifier of the active `premium` entitlement, for
+    /// Store product identifier of the active `sill_pro` entitlement, for
     /// showing which plan is current. Nil unless `isPremium` is true.
     public private(set) var activeProductId: String?
-    /// Trial versus paid phase of the active `premium` entitlement. Display
+    /// Trial versus paid phase of the active `sill_pro` entitlement. Display
     /// and allowance-reset use only: `isPremium` stays the truth for access.
     public private(set) var premiumPhase: PremiumPhase = .none
     /// False until the first `CustomerInfo` arrives. A paywall gate should wait
@@ -85,6 +98,8 @@ public final class BillingService {
     /// Nil until the first `CustomerInfo` arrives, which means unknown.
     public private(set) var entitlementStatus: EntitlementStatus?
     public private(set) var packages: [BillingPackage] = []
+    /// Whether `entitlementStatus` comes from the store or may be a stored answer.
+    public let verification = PlanVerification()
     /// False when the key was missing or refused; every call then throws `.notConfigured`.
     public let isConfigured: Bool
 
@@ -137,7 +152,11 @@ public final class BillingService {
             try await enqueue { [self] in
                 // Inside the queue: a purchase already waiting must not observe a
                 // new expectation against the old RevenueCat identity.
-                expectedUserId = userId
+                if expectedUserId != userId {
+                    // What was confirmed was someone else's plan.
+                    verification.invalidate()
+                    expectedUserId = userId
+                }
                 if let userId {
                     if Purchases.shared.appUserID != userId {
                         let (info, _) = try await Purchases.shared.logIn(userId)
@@ -156,6 +175,30 @@ public final class BillingService {
             }
             return true
         } catch {
+            return false
+        }
+    }
+
+    /// Asks RevenueCat for the current status, for changes made outside the app
+    /// such as a cancellation in Apple settings. A failure keeps the last
+    /// verified answer and returns false. So does a call before `identify`.
+    ///
+    /// It takes no user id: it asks for the newest user passed to `identify`, so
+    /// a late caller can't switch the identity back.
+    @discardableResult
+    public func refreshCustomerInfo() async -> Bool {
+        guard isConfigured else { return false }
+        let check = verification.beginCheck()
+        do {
+            try await enqueue { [self] in
+                // The anonymous id has no plan, so its answer would say nothing.
+                try await requireIdentity()
+                apply(try await Purchases.shared.customerInfo(fetchPolicy: .fetchCurrent))
+                verification.confirm(check)
+            }
+            return true
+        } catch {
+            verification.fail(check)
             return false
         }
     }
@@ -207,9 +250,11 @@ public final class BillingService {
                 // webhook would ignore a non-UUID id, so the backend never learns.
                 try await requireIdentity()
                 guard let pkg = rcPackages[packageId] else { throw BillingError.packageNotFound(packageId) }
+                let visit = verification.visit
                 let result = try await Purchases.shared.purchase(package: pkg)
                 if result.userCancelled { throw BillingError.cancelled }
                 apply(result.customerInfo)
+                verification.confirm(visit)
             }
         } catch let error as BillingError {
             throw error
@@ -218,7 +263,7 @@ public final class BillingService {
         }
     }
 
-    /// Throws `.nothingToRestore` when restore succeeds but grants no `premium`.
+    /// Throws `.nothingToRestore` when restore succeeds but grants no `sill_pro`.
     public func restore() async throws {
         guard isConfigured else { throw BillingError.notConfigured }
         do {
@@ -226,7 +271,9 @@ public final class BillingService {
             // The same identity rule as purchase: a restore on the anonymous id
             // would grant premium locally and never reach the backend.
             try await requireIdentity()
+            let visit = verification.visit
             apply(try await Purchases.shared.restorePurchases())
+            verification.confirm(visit)
             if !isPremium { throw BillingError.nothingToRestore }
           }
         } catch let error as BillingError {
@@ -258,9 +305,6 @@ public final class BillingService {
             isPremium: isPremium,
             productIdentifier: entitlement?.productIdentifier
         )
-        entitlementStatus = EntitlementStatus(
-            isActive: isPremium, expiresAt: entitlement?.expirationDate, checkedAt: info.requestDate
-        )
         // VERIFY: purchases-ios v5 `EntitlementInfo.periodType` is `.trial`
         // for a free trial; intro, prepaid and normal are paid periods.
         if isPremium, let entitlement {
@@ -268,6 +312,16 @@ public final class BillingService {
         } else {
             premiumPhase = .none
         }
+        entitlementStatus = EntitlementStatus(
+            isActive: isPremium, expiresAt: entitlement?.expirationDate, checkedAt: info.requestDate,
+            phase: premiumPhase,
+            renewal: entitlement.map {
+                PlanRenewal.resolve(
+                    willRenew: $0.willRenew, unsubscribeDetectedAt: $0.unsubscribeDetectedAt,
+                    billingIssueDetectedAt: $0.billingIssueDetectedAt
+                )
+            } ?? .unknown
+        )
         hasLoadedEntitlement = true
         #if DEBUG
         if !warnedAboutEntitlement, info.entitlements[Self.entitlementId] == nil, !info.entitlements.all.isEmpty {

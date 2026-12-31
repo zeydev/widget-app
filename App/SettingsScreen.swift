@@ -132,6 +132,7 @@ struct SettingsScreen: View {
                     row(environment.billing.isPremium ? "Your plan" : "Get a plan or restore one", symbol: "creditcard")
                 }
                 .accessibilityIdentifier("settings-plan")
+                SillPlanSettingsRows()
             }
         }
     }

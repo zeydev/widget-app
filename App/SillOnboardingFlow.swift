@@ -39,6 +39,7 @@ struct SillOnboardingFlow: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(SillPlanCenter.self) private var plan: SillPlanCenter?
 
     @State private var step: SillOnboardingStep = .welcome
     @State private var isGoingBack = false
@@ -49,9 +50,8 @@ struct SillOnboardingFlow: View {
     @State private var savedWidgetID: String?
     @State private var savedWidgetName: String?
     @State private var didStart = false
-    /// Set from the verified entitlement before showing the reminder step.
-    @State private var trialEnd: Date?
-    @State private var reminderDate: Date?
+    /// The simulated trial's dates. A real trial is read live from the plan.
+    @State private var simulatedOffer: SillPlanCenter.ReminderOffer?
 
     /// In a simulation the real plan must not matter.
     private var isPremium: Bool { simulation == nil && billing.isPremium }
@@ -61,13 +61,8 @@ struct SillOnboardingFlow: View {
     }
 
     private var trialExpiry: Date? {
-        if let simulation {
-            return simulation.trialUsed ? nil : TrialPeriod(value: 1, unit: .week).endDate(from: .now)
-        }
-        guard billing.isPremium, billing.premiumPhase == .trial,
-              let expiry = billing.entitlementStatus?.expiresAt,
-              expiry > .now else { return nil }
-        return expiry
+        guard let simulation else { return plan?.trialEnd }
+        return simulation.trialUsed ? nil : TrialPeriod(value: 1, unit: .week).endDate(from: .now)
     }
 
     var body: some View {
@@ -184,17 +179,23 @@ struct SillOnboardingFlow: View {
                     trialEnd: trialExpiry,
                     onPlaced: placed
                 )
+                .onAppear {
+                    // This screen says the trial is on, so no second message.
+                    if simulation == nil, trialExpiry != nil {
+                        plan?.confirmTrialShown()
+                    }
+                }
             }
 
         case .reminder:
-            if let session, let design = session.design, let trialEnd, let reminderDate {
+            if let session, let design = session.design {
                 SillOnboardingReminderView(
                     design: displayDesign(design),
                     size: session.size,
                     name: displayDesign(design).name,
                     live: liveValues(session),
-                    trialEnd: trialEnd,
-                    reminderDate: reminderDate,
+                    offer: simulation == nil ? plan?.reminderOffer : simulatedOffer,
+                    isVerified: simulation != nil || plan?.isVerified == true,
                     isSimulated: simulation != nil,
                     onDone: onComplete
                 )
@@ -389,14 +390,14 @@ struct SillOnboardingFlow: View {
     }
 
     private func placed() {
-        guard let expiry = trialExpiry,
-              let remindAt = TrialReminder.date(before: expiry, now: .now, calendar: .current)
-        else {
+        if simulation != nil, let expiry = trialExpiry,
+           let remindAt = TrialReminder.date(before: expiry, now: .now, calendar: .current) {
+            simulatedOffer = SillPlanCenter.ReminderOffer(trialEnd: expiry, remindAt: remindAt)
+            go(.reminder)
+        } else if simulation == nil, plan?.mayOfferReminder == true {
+            go(.reminder)
+        } else {
             onComplete()
-            return
         }
-        trialEnd = expiry
-        reminderDate = remindAt
-        go(.reminder)
     }
 }

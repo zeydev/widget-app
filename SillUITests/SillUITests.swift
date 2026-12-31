@@ -39,6 +39,7 @@ final class SillUITests: XCTestCase {
         sillAttachScreenshot("settings")
         sillTap(app, SillID.settingsConnectedApps)
         XCTAssertTrue(app.navigationBars["Connected apps"].waitForExistence(timeout: 10))
+        sillAttachScreenshot("connected-apps")
         app.navigationBars["Connected apps"].buttons.firstMatch.tap()
         sillTap(app, SillID.settingsDone)
         sillWaitFor(app, SillID.createWidget)

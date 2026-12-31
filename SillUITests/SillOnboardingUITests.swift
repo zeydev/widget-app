@@ -86,6 +86,8 @@ final class SillOnboardingUITests: XCTestCase {
         sillTap(app, SillID.openSettings)
         sillTap(app, "open-developer")
         sillTap(app, "simulate-waiting-paywall")
+        sillWaitFor(app, SillID.paywallPlanAnnual)
+        sillAttachScreenshot("pearl-plans")
         sillTap(app, "paywall-restore")
         let message = sillWaitFor(app, "paywall-message")
         let yearly = sillWaitFor(app, SillID.paywallPlanAnnual)

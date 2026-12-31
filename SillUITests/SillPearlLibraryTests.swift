@@ -1,6 +1,27 @@
 import XCTest
 
 final class SillPearlLibraryTests: XCTestCase {
+    func testMixedSizeLibraryKeepsBothSquaresBesideEachOther() {
+        continueAfterFailure = false
+        let app = sillLaunchApp()
+        for (size, prompt) in [(SillID.sizeSmall, "Countdown to the weekend"),
+                               (SillID.sizeSmall, "The moon tonight"),
+                               (SillID.sizeMedium, "A sunrise forecast for Mount Tam")] {
+            sillCreateAndSave(app, sizeID: size, prompt: prompt)
+            sillDismissSavedIfPresent(app)
+            sillWaitFor(app, SillID.createWidget)
+        }
+        let tiles = app.buttons.matching(identifier: SillID.savedWidget)
+        XCTAssertTrue(tiles.element(boundBy: 2).waitForExistence(timeout: 8))
+        sillAttachScreenshot("pearl-grid")
+        let squares = tiles.allElementsBoundByIndex.filter { $0.label.contains("Small widget") }
+        XCTAssertEqual(squares.count, 2)
+        guard squares.count == 2 else { return }
+        XCTAssertEqual(squares[0].frame.minY, squares[1].frame.minY, accuracy: 1)
+        XCTAssertFalse(squares[0].frame.intersects(squares[1].frame))
+        XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
+    }
+
     func testAddWidgetMenuPrefillsTheChosenStarter() {
         let app = sillLaunchApp()
         let add = sillWaitFor(app, SillID.createWidget)

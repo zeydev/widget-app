@@ -7,17 +7,17 @@
     "screenshot_env": "",
     "appearance": "light",
     "content_size": "large",
-    "wanted": "library-empty size-picker chat-empty chat-built widget-preview saved-confirmation library-saved home-screen-guide widget-detail chat-edit delete-confirmation generation-error generation-loading"
+    "wanted": "library-empty size-picker chat-empty chat-built widget-preview saved-confirmation library-saved home-screen-guide widget-detail chat-edit delete-confirmation generation-error generation-loading onboarding-welcome onboarding-sentence onboarding-prompt onboarding-building onboarding-built onboarding-preview onboarding-paywall onboarding-placement onboarding-library settings connected-apps pearl-plans pearl-grid"
   },
   {
     "variant": "dark",
     "result_bundle": "build/DarkResults.xcresult",
     "log_file": "uitest-dark.log",
-    "only_testing": "SillUITests/SillScreenshotTests/testPreviewScreenshotDark",
+    "only_testing": "SillUITests/SillScreenshotTests/testPreviewScreenshotDark;SillUITests/SillOnboardingUITests/testFirstRunOnboardingBuildsSavesAndFinishesFree;SillUITests/SillOnboardingUITests/testRestoreMessageStaysVisibleAbovePlansAndTrialUsesDuration;SillUITests/SillPearlLibraryTests/testMixedSizeLibraryKeepsBothSquaresBesideEachOther;SillUITests/SillUITests/testEmptyStateShowsCreateWidget;SillUITests/SillUITests/testSettingsOpensAndCloses;SillUITests/SillUITests/testSizeSelectionLeadsToPrompt;SillUITests/SillUITests/testPromptGenerationShowsPreview;SillUITests/SillUITests/testSaveShowsConfirmationAndSavedRow;SillUITests/SillUITests/testGuideFinishesBackAtSavedWidget;SillUITests/SillUITests/testRelaunchReopenEditAndSaveAgain;SillUITests/SillUITests/testDeleteWidgetReturnsToEmptyState;SillUITests/SillUITests/testGenerationFailureCanRetry;SillUITests/SillUITests/testSlowGenerationShowsLoadingThenPreview",
     "screenshot_env": "dark",
     "appearance": "dark",
     "content_size": "large",
-    "wanted": "widget-preview-dark"
+    "wanted": "library-empty size-picker chat-empty chat-built widget-preview-dark saved-confirmation library-saved home-screen-guide widget-detail chat-edit delete-confirmation generation-error generation-loading onboarding-welcome onboarding-sentence onboarding-prompt onboarding-building onboarding-built onboarding-preview onboarding-paywall onboarding-placement onboarding-library settings connected-apps pearl-plans pearl-grid"
   },
   {
     "variant": "accessibility",

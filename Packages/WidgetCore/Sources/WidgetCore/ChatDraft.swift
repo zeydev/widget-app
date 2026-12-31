@@ -1,5 +1,26 @@
 import Foundation
 
+/// A picture downloaded during generation is not in the stored draft yet.
+/// A chat holds it until the design takes over. Publications in between
+/// must protect all such files, including pictures from parallel builds.
+@MainActor
+public final class PendingChatPhoto {
+    private struct Entry { weak var photo: PendingChatPhoto? }
+    private static var entries: [Entry] = []
+
+    public let id: String
+
+    public init(id: String) {
+        self.id = id
+        Self.entries.removeAll { $0.photo == nil }
+        Self.entries.append(Entry(photo: self))
+    }
+
+    public static var assetIDs: Set<String> {
+        Set(entries.compactMap { $0.photo?.id })
+    }
+}
+
 /// An unfinished chat as it is kept on this iPhone: a new widget that was never
 /// saved, or changes to a saved one that were not saved yet. The saved widget
 /// itself is never touched by it.

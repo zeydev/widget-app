@@ -24,6 +24,27 @@ final class PhotoReplacementTests: XCTestCase {
 
     override func tearDownWithError() throws { try FileManager.default.removeItem(at: directory) }
 
+    @MainActor
+    func testPublishProtectsPicturesWhileTwoBuildsAreRunning() async throws {
+        let first = UUID().uuidString
+        let second = UUID().uuidString
+        try assets.writeAsset(id: first, jpeg: good)
+        try assets.writeAsset(id: second, jpeg: better)
+        let running = PendingChatPhoto(id: first)
+        do {
+            let other = PendingChatPhoto(id: second)
+            withExtendedLifetime(other) {
+                assets.removeOrphans(keeping: PendingChatPhoto.assetIDs)
+                XCTAssertEqual(assets.readAsset(id: second), better)
+            }
+        }
+        withExtendedLifetime(running) {
+            assets.removeOrphans(keeping: PendingChatPhoto.assetIDs)
+            XCTAssertEqual(assets.readAsset(id: first), good)
+            XCTAssertNil(assets.readAsset(id: second))
+        }
+    }
+
     private var draftURL: URL { directory.appendingPathComponent("draft.json") }
 
     private func pick(_ jpeg: Data?, name: String = "Photo", allowsNameOnly: Bool = false) -> PhotoReplacement.Refusal? {

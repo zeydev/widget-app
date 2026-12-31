@@ -331,6 +331,7 @@ final class WidgetLibrary {
         referencedAssetIDs.insert(PhoneValues.draftPhotoID)
         referencedAssetIDs.formUnion(MusicCover.assetIDs)
         referencedAssetIDs.formUnion(draftAssetIDs)
+        referencedAssetIDs.formUnion(PendingChatPhoto.assetIDs)
         let photoStore = PhotoSnapshotStore(appGroup: appGroup)
         for widget in widgets {
             if let snapshot = photoStore?.read(id: widget.id),

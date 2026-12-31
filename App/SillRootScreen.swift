@@ -292,7 +292,7 @@ struct SillRootScreen: View {
                 cloud: cloud
             )
         }
-        .alert("Save without finishing?", isPresented: Binding(
+        .alert(saveToConfirm?.session.previewRevision == nil ? "Save without finishing?" : "Save this earlier version?", isPresented: Binding(
             get: { saveToConfirm != nil },
             set: { if !$0 { saveToConfirm = nil } }
         ), presenting: saveToConfirm) { pending in
@@ -452,7 +452,8 @@ struct SillRootScreen: View {
                     health: session.live.health ?? session.widgetID.flatMap { snapshotHealth(id: $0) },
                     web: session.live.web ?? session.widgetID.flatMap { snapshotWeb(id: $0) },
                     phone: session.phoneValues,
-                    state: session.widgetID.map { snapshotState(id: $0) } ?? nil
+                    state: session.widgetID.map { snapshotState(id: $0) } ?? nil,
+                    onRequestSize: sizeRequest(for: session)
                 ) { size in
                     if isDraft {
                         save(session, size: size)
@@ -477,7 +478,8 @@ struct SillRootScreen: View {
                     health: snapshotHealth(id: widget.id),
                     web: snapshotWeb(id: widget.id),
                     phone: PhoneValues.saved(id: widget.id),
-                    state: snapshotState(id: widget.id)
+                    state: snapshotState(id: widget.id),
+                    onRequestSize: librarySizeRequest(for: widget, source: size)
                 ) { size in
                     withPlan(for: widget) { openGuide(widget, size: size) }
                 }
@@ -880,6 +882,36 @@ struct SillRootScreen: View {
         draft.abandon()
         drafts.removeAll { $0 === draft }
         protectDraftPhotos()
+    }
+
+    /// Staging a request never submits it or spends the user's allowance.
+    private func sizeRequest(for draft: SillChatSession) -> ((WidgetSize) -> Void)? {
+        guard draft.canRequestSize, draft.previewRevision == nil else { return nil }
+        return { size in
+            guard session === draft, path.last == .draftPreview else { return }
+            path.removeLast()
+            draft.requestSize(size)
+        }
+    }
+
+    private func librarySizeRequest(for widget: SavedWidget, source: WidgetSize) -> ((WidgetSize) -> Void)? {
+        let id = widget.id
+        guard drafts.first(where: { $0.widgetID == id })?.canRequestSize != false else { return nil }
+        return { target in
+            withPlan(for: widget) {
+                guard path.last == .libraryPreview(id, source),
+                      let current = widgets.first(where: { $0.id == id }),
+                      drafts.first(where: { $0.widgetID == id })?.canRequestSize != false else { return }
+                path.removeLast()
+                openEdit(current, size: source)
+                guard let session, session.widgetID == id, path.last == .chat else { return }
+                if session.availableSizes.contains(target) {
+                    session.size = target
+                } else {
+                    session.requestSize(target)
+                }
+            }
+        }
     }
 
     private func openEdit(_ widget: SavedWidget, size: WidgetSize) {

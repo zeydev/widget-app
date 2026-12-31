@@ -15,8 +15,8 @@ final class SillOnboardingUITests: XCTestCase {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-onboarding", "-sill-ui-reset-gates"])
         sillTap(app, SillID.firstRunGetStarted)
         sillTap(app, SillID.firstRunBuildFirst)
+        sillTap(app, "first-run-change-size")
         sillTap(app, "first-run-size-small")
-        sillTap(app, SillID.firstRunSizeContinue)
         let field = sillWaitFor(app, SillID.firstRunPromptField)
         sillTap(app, SillID.firstRunPromptField)
         field.typeText("A countdown to Kyoto")
@@ -39,7 +39,6 @@ final class SillOnboardingUITests: XCTestCase {
         ])
         sillTap(app, SillID.firstRunGetStarted)
         sillTap(app, SillID.firstRunBuildFirst)
-        sillTap(app, SillID.firstRunSizeContinue)
         sillTap(app, SillID.firstRunPromptField)
         sillElement(app, SillID.firstRunPromptField).typeText("A countdown to Kyoto")
         sillTap(app, SillID.firstRunPromptSend)
@@ -118,7 +117,7 @@ final class SillOnboardingUITests: XCTestCase {
         // Smaller screens and accessibility sizes intentionally scroll.
         if app.frame.height >= 926, app.frame.width >= 428, sillScreenshotVariant != "accessibility" {
             let detail = app.descendants(matching: .any).matching(
-                NSPredicate(format: "label CONTAINS %@", "Any idea you can describe.")
+                NSPredicate(format: "label CONTAINS %@", "100 builds and changes")
             ).firstMatch
             XCTAssertTrue(detail.exists)
             XCTAssertTrue(detail.isHittable)
@@ -133,7 +132,7 @@ final class SillOnboardingUITests: XCTestCase {
         retry.tap()
         XCTAssertTrue(app.staticTexts["Plans are unavailable right now."].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["paywall-restore"].exists)
-        for id in [SillID.openSettings, SillID.createWidgetTopEmpty, SillID.firstRunPlaced, SillID.paywallContinueFree] {
+        for id in [SillID.openSettings, SillID.createWidget, SillID.firstRunPlaced, SillID.paywallContinueFree] {
             XCTAssertFalse(sillElement(app, id).exists)
         }
     }
@@ -152,9 +151,6 @@ final class SillOnboardingUITests: XCTestCase {
         sillAttachScreenshot("onboarding-sentence")
         sillTap(app, SillID.firstRunBuildFirst)
 
-        sillWaitFor(app, SillID.firstRunSizeContinue)
-        sillAttachScreenshot("onboarding-size")
-        sillTap(app, SillID.firstRunSizeContinue)
 
         let field = sillWaitFor(app, SillID.firstRunPromptField)
         if let prompt = sillHittable(app, SillID.firstRunPromptField) {

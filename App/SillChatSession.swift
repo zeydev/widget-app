@@ -33,8 +33,11 @@ final class SillChatSession {
     private let initialSize: WidgetSize
     private let initialSizes: [WidgetSize]
     var size: WidgetSize {
-        get { state.previewSize(initial: initialSize) }
-        set { state.selectPreviewSize(newValue) }
+        get { previewRevision?.size ?? state.previewSize(initial: initialSize) }
+        set {
+            if previewRevision != nil { previewRevision?.size = newValue }
+            else { state.selectPreviewSize(newValue) }
+        }
     }
     private var sizes: [WidgetSize] {
         let settled = state.settledSizes
@@ -50,8 +53,13 @@ final class SillChatSession {
     /// The build this chat holds. One that could not be given back stays in the
     /// kept draft and is tried again before the next build, or at the next launch.
     @ObservationIgnored private var held = HeldBuild()
-    private(set) var allowanceStatus: BuildAllowanceStatus?
-    private(set) var allowanceBlockMessage: String?
+    // Other chats can reserve, land or refund on the same controller.
+    var allowanceStatus: BuildAllowanceStatus? { allowance?.status }
+    var allowanceBlockMessage: String? {
+        if let error = allowance?.errorMessage { return error }
+        guard let status = allowanceStatus, status.isAtLimit else { return nil }
+        return status.limitMessage
+    }
     /// Asset id of the photo attached at send time. The generator decides
     /// where it goes, or only borrows its colors; without a live generator
     /// it sits behind the sample (`featuringPhoto`). Retained across
@@ -100,12 +108,127 @@ final class SillChatSession {
     @ObservationIgnored var isOnboardingSimulation = false
     private var state: WidgetChatState
     /// Real values for the design on screen. See `DraftLiveValues`.
-    private(set) var live = DraftLiveValues()
+    private var currentLive = DraftLiveValues()
+    var live: DraftLiveValues { previewRevision?.live ?? currentLive }
+
+    /// ChatDraft has no mapping between its undo stack and turn IDs. Keep
+    /// exact renderings for the completed turns seen in this session only.
+    struct Revision {
+        let design: WidgetDesign
+        var size: WidgetSize
+        let live: DraftLiveValues
+        let turnID: UUID?
+        var restoredSize: WidgetSize?
+    }
+
+    private(set) var revisions: [UUID: Revision] = [:]
+    private(set) var startingRevision: Revision?
+    private(set) var previewRevision: Revision?
+    private(set) var latestDesignTurn: UUID?
+    var focusSizeRequest = false
+
+    private func promptAdding(_ size: WidgetSize) -> String {
+        let article = size == .extraLarge ? "an" : "a"
+        let request = "Make \(article) \(size.title.lowercased()) version too."
+        let original = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        if original.hasSuffix(request) { return prompt }
+        return original.isEmpty ? request : prompt + "\n" + request
+    }
+
+    /// The picker offers any missing size. Leave room for its longest
+    /// request so WidgetChatState's 500-character cap never cuts it off.
+    var canRequestSize: Bool {
+        guard !isGenerating, state.question == nil, previewRevision == nil else { return false }
+        let missing = WidgetSize.allCases.filter { $0.isAvailable && state.design?.layout(for: $0) == nil }
+        return !missing.isEmpty && missing.allSatisfy { promptAdding($0).count <= 500 }
+    }
+
+    func requestSize(_ size: WidgetSize) {
+        guard canRequestSize, size.isAvailable, state.design?.layout(for: size) == nil else { return }
+        prompt = promptAdding(size)
+        focusSizeRequest = true
+    }
+
+    /// Keep size-addition requests intact for the bridge's size parser.
+    /// Only an unqualified edit defaults to the canvas shown in chat.
+    private func editingSize(for request: ChatRequest) -> WidgetSize? {
+        guard availableSizes.count > 1 else { return nil }
+        let words = Set(request.sentence.lowercased().split { !$0.isLetter }.map(String.init))
+        let explicitScope: Set<String> = [
+            "small", "medium", "large", "extralarge", "xl", "square", "wide", "rectangle",
+            "rectangular", "both", "all", "every", "each", "sizes", "versions", "layouts",
+        ]
+        return words.isDisjoint(with: explicitScope) ? size : nil
+    }
+
+    private func sharesResources(_ first: WidgetDesign, _ second: WidgetDesign) -> Bool {
+        first.version == second.version && first.data == second.data &&
+            first.bindings == second.bindings && first.palette == second.palette &&
+            first.paletteDark == second.paletteDark
+    }
+
+    /// A layout may refer to shared data, colors or bindings. Only swap
+    /// sibling layouts back when their resources are unchanged.
+    private func keepingOtherSizes(
+        _ candidate: WidgetDesign, existing: WidgetDesign?, target: WidgetSize?
+    ) -> WidgetDesign {
+        guard let target, let existing, sharesResources(existing, candidate),
+              let layout = candidate.layouts[target] else { return candidate }
+        var result = candidate
+        result.layouts = existing.layouts
+        result.layouts[target] = layout
+        var art = existing.art ?? [:]
+        art[target] = candidate.art?[target]
+        result.art = art.isEmpty ? nil : art
+        return result
+    }
+
+    /// Only the preview reads this selection. Autosave continues to write
+    /// the full current state, even when the user backs out of an old preview.
+    func preview(_ revision: Revision?) {
+        guard let revision, var current = state.design else {
+            previewRevision = nil
+            return
+        }
+        let earlier = revision.design
+        let size = revision.size
+        // A size can move independently only if its shared resources still
+        // resolve identically. Otherwise offer the intact earlier version.
+        guard sharesResources(earlier, current), earlier.lockScreen == current.lockScreen,
+              let layout = earlier.layouts[size] else {
+            previewRevision = revision
+            return
+        }
+        current.layouts[size] = layout
+        var art = current.art ?? [:]
+        art[size] = earlier.art?[size]
+        current.art = art.isEmpty ? nil : art
+        if current.layouts.count == 1 { current.name = earlier.name }
+        previewRevision = Revision(
+            design: current, size: size, live: currentLive,
+            turnID: revision.turnID, restoredSize: size
+        )
+    }
+
+    private func rememberCurrentDesign() {
+        guard let design = state.design, !state.isGenerating else { return }
+        let turnID = latestDesignTurn ?? (state.question == nil ? state.completedTurns.last?.id : nil)
+        let revision = Revision(design: design, size: size, live: currentLive, turnID: turnID)
+        if let turnID {
+            latestDesignTurn = turnID
+            revisions[turnID] = revision
+        } else {
+            startingRevision = revision
+        }
+    }
+
     /// The values that belonged to the design before the running build.
     @ObservationIgnored private var settledLive = DraftLiveValues()
     private(set) var isLoadingLive = false
     private(set) var buildStarted: Date?
     private(set) var buildSeconds: Int?
+
+    private(set) var hasPartialDesign = false
 
     var steps: [BuildStep] { state.progress.steps }
     /// What the last build found no live source for.
@@ -118,16 +241,16 @@ final class SillChatSession {
     var lastSentence: String? { state.lastRequest?.sentence }
     var prompt: String
     var turns: [WidgetChatTurn] { state.turns }
-    var design: WidgetDesign? { state.design }
+    var design: WidgetDesign? { previewRevision?.design ?? state.design }
     var isGenerating: Bool { state.isGenerating }
     var errorMessage: String? { state.errorMessage }
 
     var isEditing: Bool { widgetID != nil }
     var title: String { design?.name ?? "New widget" }
-    var sizeLabel: String { sizes == WidgetSize.standard ? "All three" : size.title }
-    var hasChanges: Bool { state.hasChanges }
+    var availableSizes: [WidgetSize] { state.settledSizes.filter(\.isAvailable) }
+    var hasChanges: Bool { previewRevision != nil || state.hasChanges }
     var changes: Int { state.changes }
-    var canSave: Bool { state.canSave }
+    var canSave: Bool { previewRevision == nil ? state.canSave : !isGenerating }
     var completedTurns: [WidgetChatTurn] { state.completedTurns }
     /// Set once the design is in the library.
     @ObservationIgnored var isSaved = false
@@ -151,6 +274,14 @@ final class SillChatSession {
     var showsHomeScreenOnly = false
     /// Saving now would leave this behind. Nil when everything is in the design.
     var leftOutOfSave: String? {
+        if let revision = previewRevision {
+            let ending = hasUnsent || question != nil || state.errorMessage != nil
+                ? " This ends the chat and leaves out unfinished requests or photos." : ""
+            if let restored = revision.restoredSize {
+                return "Save the earlier \(restored.title) version? Other sizes and the conversation will stay." + ending
+            }
+            return "This version uses different shared content. Saving it replaces all sizes, including any added later. Your conversation will stay." + ending
+        }
         if question != nil {
             return "Sill still has a question for you. Saving now keeps the widget as it is and ends this chat."
         }
@@ -181,20 +312,41 @@ final class SillChatSession {
     /// library saves it without asking. Edits to a saved one still ask, and so
     /// does a chat that has something unsent or was not seen since a relaunch.
     var isReadyToKeep: Bool {
-        !isSaved && !isEditing && !isRecovered && !hasUnsent && photoProblem == nil && canSave && state.question == nil && !isLoadingLive
+        previewRevision == nil && !isSaved && !isEditing && !isRecovered
+            && !hasUnsent && photoProblem == nil && canSave && state.question == nil && !isLoadingLive
     }
     /// Photos only this chat uses. The asset sweep must leave them alone.
     var assetIDs: Set<String> {
-        (design?.referencedAssetIDs ?? [])
+        (state.design?.referencedAssetIDs ?? [])
+            .union(revisions.values.flatMap { $0.design.referencedAssetIDs })
+            .union(startingRevision?.design.referencedAssetIDs ?? [])
             .union([featuredAssetID, webPictureID, attachment?.assetID, state.questionPhoto?.assetID].compactMap { $0 })
             .union(pictureAssets.values)
     }
-    var allowanceWarningText: String? {
-        guard let status = allowanceStatus, status.shouldWarn, !status.isAtLimit else {
-            return nil
-        }
-        return status.warningText
+    private var warningKey: String? {
+        allowance.map { "Sill.chatWarning.\($0.ownerId).\(entitlementSignature)" }
     }
+
+    private var warnedInThisChat: String?
+    private var warningPeriod: String? {
+        guard !isGenerating, let status = allowanceStatus,
+              status.shouldWarn, !status.isAtLimit, status.committed > 0 else { return nil }
+        return status.periodKey + entitlementSignature
+    }
+
+    func markWarningSeen() {
+        guard let warningKey, let warningPeriod else { return }
+        warnedInThisChat = warningPeriod
+        UserDefaults.standard.set(warningPeriod, forKey: warningKey)
+    }
+
+    var allowanceWarningText: String? {
+        guard let warningPeriod, let warningKey else { return nil }
+        if warnedInThisChat != warningPeriod,
+           UserDefaults.standard.string(forKey: warningKey) == warningPeriod { return nil }
+        return allowanceStatus?.warningText
+    }
+
     /// Observable signature so the chat screen refreshes its warning/limit
     /// message when RevenueCat's entitlement or trial/paid phase changes.
     var entitlementSignature: String {
@@ -344,8 +496,11 @@ final class SillChatSession {
 
     /// What to keep of a first widget. Nil while there is no finished one.
     var onboardingDraft: SillOnboardingDraft? {
-        guard canSave, let design else { return nil }
-        return SillOnboardingDraft(design: design, size: size.rawValue, turns: completedTurns, changes: changes)
+        guard state.canSave, let design = state.design else { return nil }
+        return SillOnboardingDraft(
+            design: design, size: state.previewSize(initial: initialSize).rawValue,
+            turns: completedTurns, changes: changes
+        )
     }
 
     private static func sampleGenerator() -> SampleGenerationService {
@@ -630,7 +785,10 @@ final class SillChatSession {
     /// False when nothing was sent and an attached photo was not used.
     @discardableResult
     func send(attaching photo: ChatDraft.Attachment? = nil) -> Bool {
+        guard previewRevision == nil else { return false }
+        if state.canUndo && WidgetChatState.isUndo(prompt) { rememberCurrentDesign() }
         if state.undo(prompt) {
+            latestDesignTurn = state.turns.last?.id
             // A failed turn went away too, so its photo may not stay behind.
             featuredAssetID = nil
             attachedUnreadable = false
@@ -751,7 +909,7 @@ final class SillChatSession {
         liveTask?.cancel()
         draftWeb = nil
         liveBindings = design?.bindings
-        live = values
+        currentLive = values
         isLoadingLive = false
         reloadLive()
     }
@@ -768,7 +926,6 @@ final class SillChatSession {
     func refreshAllowance() {
         guard let allowance, let billing else { return }
         allowance.refresh(billing: billing)
-        adoptAllowanceStatus()
     }
 
     /// Only an unsaved onboarding preview may generate without a plan.
@@ -786,40 +943,10 @@ final class SillChatSession {
             giveBack()
             if held.owesRefund { return .blocked }
         }
-        guard let decision = allowance.reserve(action: action, billing: billing) else {
-            adoptAllowanceStatus()
-            if allowanceBlockMessage == nil {
-                allowanceBlockMessage = allowance.errorMessage
-                    ?? "Couldn't check your builds and changes right now. Try again."
-            }
-            return .blocked
-        }
+        guard let decision = allowance.reserve(action: action, billing: billing) else { return .blocked }
         switch decision {
-        case .allowed(let reservation):
-            adoptAllowanceStatus()
-            return .allowed(reservation)
-        case .denied, .throttled:
-            adoptAllowanceStatus()
-            if allowanceBlockMessage == nil, let status = allowance.status {
-                allowanceBlockMessage = status.limitMessage
-            }
-            return .blocked
-        }
-    }
-
-    private func adoptAllowanceStatus() {
-        guard let allowance else {
-            allowanceStatus = nil
-            allowanceBlockMessage = nil
-            return
-        }
-        allowanceStatus = allowance.status
-        if let error = allowance.errorMessage {
-            allowanceBlockMessage = error
-        } else if let status = allowance.status, status.isAtLimit {
-            allowanceBlockMessage = status.limitMessage
-        } else {
-            allowanceBlockMessage = nil
+        case .allowed(let reservation): return .allowed(reservation)
+        case .denied, .throttled: return .blocked
         }
     }
 
@@ -834,7 +961,6 @@ final class SillChatSession {
     private func giveBack(attempt: UUID? = nil) {
         guard let allowance, let billing else { return }
         held.giveBack(attempt: attempt) { allowance.refund($0, billing: billing) }
-        adoptAllowanceStatus()
     }
 
     /// Ends the build of a design that landed. Onboarding keeps its own draft.
@@ -853,7 +979,6 @@ final class SillChatSession {
             commit: { allowance.commit($0, billing: billing) },
             refund: { allowance.refund($0, billing: billing) }
         )
-        adoptAllowanceStatus()
     }
 
     private func settleRefund(for attempt: UUID) { giveBack(attempt: attempt) }
@@ -861,7 +986,10 @@ final class SillChatSession {
     /// Every callback of this build carries its attempt. The turn keeps its id
     /// when it is tried again, so the turn alone cannot tell a late one apart.
     private func generate(_ turn: WidgetChatTurn, holding reservation: BuildAllowanceReservation?) {
-        settledLive = live
+        rememberCurrentDesign()
+        warnedInThisChat = nil
+        hasPartialDesign = false
+        settledLive = currentLive
         if let attachedThumbnail {
             pictures[turn.id] = attachedThumbnail
             pictureAssets[turn.id.uuidString] = featuredAssetID
@@ -925,6 +1053,15 @@ final class SillChatSession {
         guard var request = state.lastRequest else { return }
         pendingWebPicture = nil
         Self.webPicture = nil
+        let target = editingSize(for: request)
+        if let target {
+            let instruction = "\nEdit only the \(target.title) layout. Keep the other sizes and shared resources unchanged."
+            if request.prompt.count + instruction.count <= 500 {
+                request = ChatRequest(
+                    prompt: request.prompt + instruction, answers: request.answers, earlier: request.earlier
+                )
+            }
+        }
         request.picture = attachedPicture()
         if onNeedsPlan != nil && !isSaved && !isOnboardingSimulation && billing?.isPremium != true {
             request.onboardingPreview = true
@@ -949,12 +1086,14 @@ final class SillChatSession {
                     case .partial(let data):
                         if var design = try? JSONDecoder().decode(WidgetDesign.self, from: data) {
                             if let id = self.pictureID { design = design.placingAttachment(assetID: id) }
+                            design = self.keepingOtherSizes(design, existing: existing, target: target)
                             self.state.setPartialDesign(design)
+                            self.hasPartialDesign = true
                             self.refreshLive(for: design)
                         }
                     case .renderRequest(_, _, _, let web?), .values(let web):
                         self.draftWeb = web
-                        self.live.web = web
+                        self.currentLive.web = web
                     // The bridge also throws its terminal error after streaming it.
                     // Let the catch block settle the attempt before offering Retry.
                     default:
@@ -968,10 +1107,12 @@ final class SillChatSession {
             }
             var design = result.design
             if let id = pictureID { design = design.placingAttachment(assetID: id) }
+            design = keepingOtherSizes(design, existing: existing, target: target)
             featuredAssetID = nil
             attachedUnreadable = false
             buildSeconds = buildStarted.map { max(1, Int(Date.now.timeIntervalSince($0))) }
             let applied = state.complete(turn.id, result: .init(design: design, reply: result.reply))
+            latestDesignTurn = turn.id
             pendingWebPicture = nil
             refreshLive(for: design, force: true)
             if applied {
@@ -1063,7 +1204,7 @@ final class SillChatSession {
 
     /// Reads the sources again, for example after access was allowed.
     func reloadLive() {
-        guard let design else { return }
+        guard let design = state.design else { return }
         refreshLive(for: design, force: true)
     }
 
@@ -1074,7 +1215,7 @@ final class SillChatSession {
         let sameSource = design.bindings == liveBindings
         liveBindings = design.bindings
         liveTask?.cancel()
-        if !sameSource { live = DraftLiveValues(web: draftWeb) }
+        if !sameSource { currentLive = DraftLiveValues(web: draftWeb) }
         guard design.bindings != nil else {
             isLoadingLive = false
             return
@@ -1083,9 +1224,9 @@ final class SillChatSession {
         liveTask = Task { [weak self] in
             let loaded = await DraftLiveValues.load(design.bindings)
             guard let self, !Task.isCancelled else { return }
-            live = DraftLiveValues(
-                weather: loaded.weather ?? live.weather, web: loaded.web ?? live.web,
-                health: loaded.health ?? live.health, phone: loaded.phone
+            currentLive = DraftLiveValues(
+                weather: loaded.weather ?? currentLive.weather, web: loaded.web ?? currentLive.web,
+                health: loaded.health ?? currentLive.health, phone: loaded.phone
             )
             isLoadingLive = false
         }
@@ -1147,7 +1288,10 @@ final class SillChatSession {
             settleRefund(for: attempt)
             return
         }
-        let applied = state.complete(turn.id, result: result)
+        let target = state.lastRequest.flatMap { editingSize(for: $0) }
+        let finished = keepingOtherSizes(result.design, existing: state.design, target: target)
+        let applied = state.complete(turn.id, result: .init(design: finished, reply: result.reply))
+        latestDesignTurn = turn.id
         if applied {
             settleLanded(for: attempt)
         } else {

@@ -1,0 +1,42 @@
+import XCTest
+
+final class SillPearlPreviewTests: XCTestCase {
+    func testStandardSizesSwitchWithoutGeneration() {
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app, sizeID: SillID.sizeAll)
+        sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
+        sillOpenPreview(app)
+        let preview = sillWaitFor(app, SillID.widgetPreview)
+        for size in ["Small", "Large", "Medium"] {
+            if sillIsPresent(app, "preview-size-menu") {
+                sillTap(app, "preview-size-menu")
+                sillTap(app, size)
+            } else {
+                sillTap(app, "preview-size-" + size.lowercased())
+            }
+            XCTAssertEqual(preview.value as? String, size)
+            XCTAssertFalse(sillIsPresent(app, "generate-preview-size"))
+            XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
+        }
+        sillSaveCurrentPreview(app)
+    }
+
+    func testCancelMissingSizeKeepsOriginalPreview() {
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
+        sillOpenPreview(app)
+        if sillIsPresent(app, "preview-size-menu") {
+            sillTap(app, "preview-size-menu")
+            sillTap(app, "Add Small")
+        } else {
+            sillTap(app, "preview-size-small")
+        }
+        sillWaitFor(app, "generate-preview-size")
+        sillTap(app, "cancel-preview-size")
+        sillWaitGone(app, "generate-preview-size")
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
+        XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
+        sillSaveCurrentPreview(app)
+    }
+}

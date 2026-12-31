@@ -141,6 +141,6 @@ extension BuildAllowanceStatus {
     }
 
     var warningText: String {
-        BuildAllowanceCopy.warning(remaining: remaining, resetDate: resetDateText)
+        BuildAllowanceCopy.warning(remaining: limit - committed, resetDate: resetDateText)
     }
 }

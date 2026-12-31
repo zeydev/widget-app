@@ -53,7 +53,6 @@ struct SettingsScreen: View {
 
                 if let cloud { cloudSection(cloud) }
                 planSection
-                usageSection
                 Section {
                     NavigationLink {
                         privacyScreen
@@ -67,7 +66,7 @@ struct SettingsScreen: View {
             .font(theme.body(size: 17))
             .foregroundStyle(theme.text)
             .scrollContentBackground(.hidden)
-            .background(theme.background)
+            .background(SillTheme().grouped)
             .navigationTitle("Settings")
             .sillScreen(.settings)
             .navigationBarTitleDisplayMode(.inline)
@@ -114,6 +113,7 @@ struct SettingsScreen: View {
             hero: ended ? planHero : nil,
             moment: ended ? .ended : .general,
             managesPlan: billing.isPremium,
+            allowance: environment.allowance,
             preparePurchase: {
                 await SillPurchaseIdentity.prepare(
                     account: environment.account,
@@ -130,38 +130,26 @@ struct SettingsScreen: View {
         if let environment, environment.billing.isConfigured {
             Section {
                 Button { sheet = .paywall } label: {
-                    row(environment.billing.isPremium ? "Your plan" : "Get a plan or restore one", symbol: "creditcard")
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            row(environment.billing.isPremium ? "Plan & usage" : "Get a plan or restore one", symbol: "creditcard")
+                            if environment.billing.isPremium, let status = environment.allowance.status, status.isEnforced {
+                                Text("\(status.committed * 100 / max(status.limit, 1))% used this month")
+                                    .font(theme.body(size: 14))
+                                    .foregroundStyle(theme.textMuted)
+                                    .padding(.leading, 32)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(theme.textMuted)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("settings-plan")
                 SillPlanSettingsRows()
-            }
-        }
-    }
-
-    @ViewBuilder private var usageSection: some View {
-        if let environment, environment.billing.isPremium,
-           let status = environment.allowance.status {
-            Section("Account") {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(status.usageText)
-                        .font(theme.body(size: 15))
-                        .foregroundStyle(theme.text)
-                    Text("Resets on \(status.resetDateText)")
-                        .font(theme.body(size: 12))
-                        .foregroundStyle(theme.textMuted)
-                    if status.isAtLimit {
-                        Text(status.limitMessage)
-                            .font(theme.body(size: 12))
-                            .foregroundStyle(theme.warning)
-                    } else if status.shouldWarn {
-                        Text(status.warningText)
-                            .font(theme.body(size: 12))
-                            .foregroundStyle(theme.warning)
-                    }
-                }
-                .padding(.vertical, 2)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("settings-build-usage")
             }
         }
     }
@@ -281,7 +269,7 @@ struct SettingsScreen: View {
         .font(theme.body(size: 17))
         .foregroundStyle(theme.text)
         .scrollContentBackground(.hidden)
-        .background(theme.background)
+        .background(SillTheme().grouped)
         .navigationTitle("Privacy")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(deleting)

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1936" height="1080" viewBox="-124 -67 242 135" role="img" aria-labelledby="title">
+  <title id="title">Sill | Corner Glint</title>
+  <defs>
+    <radialGradient id="opal" cx="41%" cy="58%" r="73%">
+      <stop offset="0%" stop-color="#568ffc"/>
+      <stop offset="22%" stop-color="#71a3fe"/>
+      <stop offset="55%" stop-color="#a4c6ff"/>
+      <stop offset="80%" stop-color="#dce8ff"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </radialGradient>
+    <linearGradient id="mint" x1="49%" y1="66%" x2="87%" y2="102%">
+      <stop offset="0%" stop-color="#92eaff" stop-opacity="0"/>
+      <stop offset="48%" stop-color="#95eeff" stop-opacity=".12"/>
+      <stop offset="100%" stop-color="#97f6ed" stop-opacity=".73"/>
+    </linearGradient>
+    <linearGradient id="periwinkle" x1="3%" y1="0%" x2="76%" y2="100%">
+      <stop offset="0%" stop-color="#f0f6ff"/>
+      <stop offset="33%" stop-color="#92afff"/>
+      <stop offset="64%" stop-color="#5379fc"/>
+      <stop offset="100%" stop-color="#a9aaff"/>
+    </linearGradient>
+    <linearGradient id="cobalt" x1="0%" y1="0%" x2="72%" y2="100%">
+      <stop offset="0%" stop-color="#9ecaff"/>
+      <stop offset="31%" stop-color="#3978fc"/>
+      <stop offset="64%" stop-color="#0039f6"/>
+      <stop offset="100%" stop-color="#1b60ff"/>
+    </linearGradient>
+    <linearGradient id="opal-edge" x1="0%" y1="42%" x2="100%" y2="56%">
+      <stop offset="0%" stop-color="#b6b3ff"/>
+      <stop offset="14%" stop-color="#829aff"/>
+      <stop offset="37%" stop-color="#6792fa"/>
+      <stop offset="53%" stop-color="#72afff"/>
+      <stop offset="69%" stop-color="#98dcff"/>
+      <stop offset="82%" stop-color="#b4f4ff"/>
+      <stop offset="93%" stop-color="#ddfffe"/>
+      <stop offset="100%" stop-color="#f9ffff"/>
+    </linearGradient>
+    <linearGradient id="edge-glint" x1="0%" y1="0%" x2="39%" y2="100%">
+      <stop offset="0%" stop-color="#acc2ff"/>
+      <stop offset="48%" stop-color="#91bfff"/>
+      <stop offset="75%" stop-color="#caeaff"/>
+      <stop offset="91%" stop-color="#e3fffd"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="periwinkle-edge" x1="0%" y1="0%" x2="75%" y2="100%">
+      <stop offset="0%" stop-color="#f3fcff"/>
+      <stop offset="24%" stop-color="#8fa8ff"/>
+      <stop offset="40%" stop-color="#5174ff"/>
+      <stop offset="57%" stop-color="#c1b0ff"/>
+      <stop offset="72%" stop-color="#557dff"/>
+      <stop offset="94%" stop-color="#abd6ff"/>
+      <stop offset="100%" stop-color="#e3ffff"/>
+    </linearGradient>
+    <linearGradient id="cobalt-edge" x1="0%" y1="0%" x2="72%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="19%" stop-color="#a8d3ff"/>
+      <stop offset="39%" stop-color="#305eff"/>
+      <stop offset="59%" stop-color="#b6a9ff"/>
+      <stop offset="78%" stop-color="#1448f8"/>
+      <stop offset="96%" stop-color="#aaddff"/>
+      <stop offset="100%" stop-color="#edffff"/>
+    </linearGradient>
+    <linearGradient id="reflection" x1="0%" y1="0%" x2="76%" y2="100%">
+      <stop stop-color="#ffffff" stop-opacity=".75"/>
+      <stop offset=".17" stop-color="#e1f4ff" stop-opacity=".18"/>
+      <stop offset=".32" stop-color="#cdeaff" stop-opacity="0"/>
+      <stop offset=".68" stop-color="#bddcff" stop-opacity="0"/>
+      <stop offset=".88" stop-color="#d9f6ff" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".8"/>
+    </linearGradient>
+  </defs>
+
+  <g id="periwinkle-tile" transform="matrix(0.7499084 -0.6607085 0.636381 0.7067727 -2.1685367 -3.0342817)">
+    <path fill="url(#periwinkle-edge)" d="M50.2123 36.1174 A20.75 20.75 0 0 1 29.5810 54.6514 L-30.4190 54.6514 A20.75 20.75 0 0 1 -51.1690 33.9014 L-51.1690 -26.0986 A20.75 20.75 0 0 1 -51.0504 -28.3146 L-50.6313 -32.2160 A20.75 20.75 0 0 1 -30.0000 -50.7500 L30.0000 -50.7500 A20.75 20.75 0 0 1 50.7500 -30.0000 L50.7500 30.0000 A20.75 20.75 0 0 1 50.6313 32.2160 Z"/>
+    <rect x="-50" y="-50" width="100" height="100" rx="20" fill="url(#periwinkle)"/>
+    <rect x="-49.25" y="-49.25" width="98.5" height="98.5" rx="19.25" fill="none" stroke="url(#reflection)" stroke-width="1.5"/>
+  </g>
+
+</svg>

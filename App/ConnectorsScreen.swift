@@ -56,7 +56,7 @@ struct ConnectorsScreen: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(theme.background)
+        .background(SillTheme().grouped)
         .navigationTitle("Connected apps")
         .sillScreen(.connections)
         .navigationBarTitleDisplayMode(.inline)
@@ -278,9 +278,10 @@ struct ConnectorsScreen: View {
                 .accessibilityLabel("Signing in")
         } else {
             Button(title) { Task { await action() } }
+                .font(theme.body(size: 15).weight(.semibold))
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
-                .tint(theme.accent)
+                .tint(SillTheme().pearlLabel)
                 .disabled(busyID != nil)
         }
     }
@@ -393,9 +394,11 @@ private struct ConnectorRow<Trailing: View>: View {
     @ViewBuilder let trailing: () -> Trailing
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        let stacked = typeSize >= .xxLarge
+        HStack(alignment: stacked ? .top : .center, spacing: 12) {
             ConnectorTile(connector: connector)
                 .opacity(dimmed ? 0.5 : 1)
             VStack(alignment: .leading, spacing: 2) {
@@ -405,11 +408,15 @@ private struct ConnectorRow<Trailing: View>: View {
                 Text(subtitle)
                     .font(theme.body(size: 15))
                     .foregroundStyle(theme.textMuted)
+                if stacked {
+                    trailing().padding(.top, 8)
+                }
             }
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            trailing()
+            if !stacked { trailing().layoutPriority(1) }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, stacked ? 8 : 2)
     }
 }
 

@@ -408,11 +408,12 @@ final class SillUITests: XCTestCase {
         sillTap(app, SillID.composerPlus)
         sillWaitForButton(app, "Photos").tap()
         sillWaitFor(app, SillID.removeAttachment)
-        XCTAssertFalse(sillIsPresent(app, "allowance-blocked"))
+        XCTAssertFalse(sillIsPresent(app, "photo-error"))
 
         sillTap(app, SillID.composerPlus)
         sillWaitForButton(app, "Photos").tap()
-        sillWaitFor(app, "allowance-blocked")
+        sillWaitFor(app, "photo-error")
+        XCTAssertFalse(sillIsPresent(app, "allowance-blocked"))
         XCTAssertTrue(sillIsPresent(app, SillID.removeAttachment))
 
         sillTap(app, SillID.sendPrompt)

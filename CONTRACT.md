@@ -88,6 +88,8 @@ Other tables: `profiles(id uuid pk references auth.users, display_name text, cre
 
 ## Accepted changes after the build
 
+- Pearl usage display: BillingKit exposes `BuildAllowanceStatus.committed` so the app can show completed usage and warn at 90 successful operations. `used` still includes reservations for the existing 100-operation cap. Prices, entitlement, rollover, storage and reservation accounting are unchanged.
+
 - V1 is Home Screen only. WidgetCore exposes `WidgetChatState.requestsLockScreen(_:)` so the app can decline accessory requests before billing. Local accessory editing is internal. Generation preserves previous focus settings for compatibility but cannot add them.
 
 - Integration of #68 and #100 with #102 uses one `EntitlementStatus` for access, plan notices, reminders and cancellation dates. A billing problem takes precedence over a cancellation signal. A change of customer invalidates the previous verification. Extra Large has its own allowlisted analytics size so it is never counted as Medium.

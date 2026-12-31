@@ -1,313 +1,236 @@
 import DesignKit
 import SwiftUI
 
-/// The six example widgets on the intro and the demo, drawn as in the approved
-/// design. Pictures, not live widgets: fixed text, fixed sizes, and the same in
-/// light and dark mode, like a photo of a Home Screen.
-struct SillShowcaseWidget: View {
-    enum Kind { case moon, kyoto, air, mountain, focus, nextClass }
+private typealias Flick = SillOnboardingFlick
 
-    let kind: Kind
-    var side: CGFloat = Self.base
-
-    static let base: CGFloat = 170
-
-    var body: some View {
-        content
-            .frame(width: Self.base, height: Self.base)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            // One flat picture first, or the words get a shadow of their own.
-            .compositingGroup()
-            .shadow(color: Color(hex: 0x0F172A).opacity(0.22), radius: 10, x: 0, y: 8)
-            .scaleEffect(side / Self.base)
-            .frame(width: side, height: side)
-    }
-
-    @ViewBuilder private var content: some View {
-        switch kind {
-        case .moon: moon
-        case .kyoto: kyoto
-        case .air: air
-        case .mountain: mountain
-        case .focus: focus
-        case .nextClass: nextClass
-        }
-    }
-
-    private func text(_ string: String, _ size: CGFloat, _ weight: Font.Weight) -> some View {
-        Text(verbatim: string).font(.system(size: size, weight: weight)).lineLimit(1)
-    }
-
-    private func card<Content: View>(
-        _ alignment: Alignment, @ViewBuilder _ content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 0) { content() }
-            .padding(16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
-    }
-
-    private var moon: some View {
-        card(.bottomLeading) {
-            text("Moon tonight", 14, .semibold)
-            text("78% lit", 30, .bold)
-            text("Rises 9:42 PM", 14, .medium).opacity(0.72)
-        }
-        .foregroundStyle(.white)
-        .background(alignment: .topTrailing) {
-            Circle()
-                .fill(RadialGradient(
-                    colors: [Color(hex: 0xF1F1EE), Color(hex: 0xC9C9C4), Color(hex: 0x7B7C80)],
-                    center: UnitPoint(x: 0.38, y: 0.38), startRadius: 0, endRadius: 56
-                ))
-                .frame(width: 92, height: 92)
-                .offset(x: 12, y: -10)
-        }
-        .background(Color(hex: 0x0C1424))
-    }
-
-    private var kyoto: some View {
-        card(.topLeading) {
-            text("Kyoto", 18, .bold)
-            text("12", 60, .bold).frame(height: 62)
-            text("days to go", 15, .semibold)
-        }
-        .foregroundStyle(Color(hex: 0x4A1230))
-        .background {
-            ZStack(alignment: .topTrailing) {
-                gradient(0xFDEAEA, 0xF8C6C8)
-                Circle().fill(Color(hex: 0xE2412F)).frame(width: 48, height: 48).padding([.top, .trailing], 17)
-                Hills(points: [0.82, 0.76, 0.78, 0.66]).fill(Color(hex: 0xDC8F9F))
-                Hills(points: [0.94, 0.90, 0.87, 0.81]).fill(Color(hex: 0x9C4763))
-            }
-        }
-    }
-
-    private var air: some View {
-        card(.topLeading) {
-            text("Air quality", 14, .bold)
-            text("24", 50, .bold).frame(height: 52).padding(.top, 8)
-            text("Good", 17, .bold)
-            Spacer(minLength: 0)
-            HStack(spacing: 0) {
-                Color(hex: 0x30A85A)
-                Color(hex: 0xF2D34A)
-                Color(hex: 0xF2A03A)
-                Color(hex: 0xEF6A5F)
-            }
-            .frame(height: 10)
-            .clipShape(Capsule())
-            .overlay(alignment: .leading) {
-                Circle().fill(.white).frame(width: 8, height: 8).padding(.leading, 10)
-            }
-        }
-        .foregroundStyle(Color(hex: 0x0F5A2A))
-        .background(Color(hex: 0xD8F1DC))
-    }
-
-    private var mountain: some View {
-        card(.topLeading) {
-            text("Mount Tam", 15, .bold)
-            text("48°", 46, .bold).frame(height: 48).padding(.top, 10)
-            text("Clear", 15, .semibold)
-            Spacer(minLength: 0)
-            text("Sunrise 6:42 AM", 12, .semibold)
-        }
-        .foregroundStyle(Color(hex: 0x0D1B3A))
-        .background {
-            ZStack(alignment: .topTrailing) {
-                gradient(0x9DBDF8, 0xF3DCC6)
-                Circle().fill(Color(hex: 0xFFD25A)).frame(width: 26, height: 26)
-                    .background { Circle().fill(Color(hex: 0xFFD25A).opacity(0.28)).padding(-7) }
-                    .padding([.top, .trailing], 18)
-                Hills(points: [0.79, 0.68, 0.70, 0.72]).fill(Color(hex: 0x788ED6).opacity(0.42))
-                Hills(points: [0.88, 0.82, 0.84, 0.80]).fill(Color(hex: 0x6076C4).opacity(0.55))
-            }
-        }
-    }
-
-    private var focus: some View {
-        card(.topLeading) {
-            text("Focus", 15, .bold)
-            Spacer(minLength: 0)
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
-                text("42", 40, .bold)
-                text("min", 24, .bold)
-            }
-        }
-        .foregroundStyle(.white)
-        .overlay(alignment: .topTrailing) {
-            ZStack {
-                Circle().stroke(.white.opacity(0.22), lineWidth: 5)
-                Circle().trim(from: 0, to: 0.7)
-                    .stroke(.white, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            .frame(width: 48, height: 48)
-            .padding(18)
-        }
-        .background(Color(hex: 0x1D43E6))
-    }
-
-    private var nextClass: some View {
-        card(.topLeading) {
-            text("Next class", 14, .semibold)
-            Spacer(minLength: 0)
-            text("Chemistry", 23, .bold)
-            text("8:30 AM", 18, .bold).foregroundStyle(Color(hex: 0xE8620C))
-            text("Room 214", 14, .medium).padding(.top, 2)
-        }
-        .foregroundStyle(Color(hex: 0x111111))
-        .background {
-            LinearGradient(
-                stops: [
-                    .init(color: .white, location: 0.38),
-                    .init(color: Color(hex: 0xFDE2CC), location: 1),
-                ],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            )
-        }
-    }
-
-    private func gradient(_ top: UInt32, _ bottom: UInt32) -> some View {
-        LinearGradient(colors: [Color(hex: top), Color(hex: bottom)], startPoint: .top, endPoint: .bottom)
-    }
-}
-
-/// A soft ridge line. `points` are heights from the top, left to right.
-private struct Hills: Shape {
-    let points: [CGFloat]
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        guard points.count > 1 else { return path }
-        let step = rect.width / CGFloat(points.count - 1)
-        func point(_ index: Int) -> CGPoint {
-            CGPoint(x: rect.minX + CGFloat(index) * step, y: rect.minY + points[index] * rect.height)
-        }
-        path.move(to: point(0))
-        for index in 1..<points.count {
-            let (from, to) = (point(index - 1), point(index))
-            path.addCurve(
-                to: to,
-                control1: CGPoint(x: from.x + step / 2, y: from.y),
-                control2: CGPoint(x: to.x - step / 2, y: to.y)
-            )
-        }
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.closeSubpath()
-        return path
-    }
-}
-
-/// Two columns of widgets drifting past each other. Constant, slow, and still
-/// under Reduce Motion.
 struct SillShowcaseColumns: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var drifting = false
-
-    private static let gap: CGFloat = 8
+    let start: Date
+    let still: Bool
+    let includeTitle: Bool
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        GeometryReader { proxy in
-            let side = max(1, (proxy.size.width - Self.gap * 3) / 2)
-            // One full set of three. Moving by exactly this much loops unseen.
-            let period = (side + Self.gap) * 3
-            HStack(alignment: .top, spacing: Self.gap) {
-                column([.moon, .kyoto, .air], side: side)
-                    .offset(y: -60 - (drifting ? period : 0))
-                    .animation(drift(40), value: drifting)
-                column([.mountain, .focus, .nextClass], side: side)
-                    .offset(y: -20 - (drifting ? 0 : period))
-                    .animation(drift(46), value: drifting)
+        TimelineView(.animation(paused: still)) { tick in
+            let time = still ? Flick.rolling : max(0, tick.date.timeIntervalSince(start) - Flick.hold)
+            Canvas { context, size in
+                let height = includeTitle ? 642.0 : 551.0
+                let scale = min(size.width / 393, size.height / height)
+                context.translateBy(x: (size.width - 393 * scale) / 2, y: size.height - height * scale)
+                context.scaleBy(x: scale, y: scale)
+                paint(context, time: time)
             }
-            .padding(.horizontal, Self.gap)
         }
-        .clipped()
-        .onAppear { drifting = !reduceMotion }
-        .onChange(of: reduceMotion) { _, reduced in drifting = !reduced }
-        // Hiding alone still left every word readable on an iPhone.
-        .accessibilityElement(children: .ignore)
         .accessibilityHidden(true)
     }
 
-    private func drift(_ seconds: Double) -> Animation? {
-        reduceMotion ? nil : .linear(duration: seconds).repeatForever(autoreverses: false)
-    }
-
-    private func column(_ kinds: [SillShowcaseWidget.Kind], side: CGFloat) -> some View {
-        VStack(spacing: Self.gap) {
-            ForEach(0..<(kinds.count * 3), id: \.self) { index in
-                SillShowcaseWidget(kind: kinds[index % kinds.count], side: side)
+    private func paint(_ context: GraphicsContext, time t: Double) {
+        var scene = context
+        let area = CGRect(x: 0, y: 0, width: 393, height: 551)
+        scene.clip(to: Path(area))
+        let drift = max(0, t - Flick.rolling)
+        for side in 0...1 {
+            let right = side == 1
+            let offset = (drift / (right ? 54 : 48)).truncatingRemainder(dividingBy: 1) * 7
+            for row in -9...11 {
+                let y = (right ? 245.5 : 210) + (Double(row) + (right ? offset : -offset)) * 180.6
+                guard y >= -90, y < 641 else { continue }
+                let index = (row + (right ? 3 : 1) + 7) % 7 + 7 * side
+                let hero = Flick.flights.contains { $0.image == index }
+                if t < Flick.rolling && hero { continue }
+                let at = Flick.rolling - 0.425 + (y < 240 ? 0 : 0.052) + (right ? 0.065 : 0)
+                let remaining = hero ? 0 : pow(1 - Flick.ramp(t, at, at + 0.51), 1.6)
+                var card = scene
+                card.opacity = Flick.ramp(t, at, at + 0.29)
+                guard card.opacity > 0 else { continue }
+                card.translateBy(x: right ? 286.8 : 106.2, y: y + remaining * (y < 240 ? -62 : 62))
+                let scale = 1.724 * (1 - 0.08 * remaining)
+                card.scaleBy(x: scale, y: scale)
+                drawTile(index, in: card)
             }
         }
-        // One flat picture per column, so the drift only moves a layer. The
-        // padding keeps the shadows inside it.
-        .padding(20)
-        .drawingGroup()
-        .padding(-20)
+        if t < Flick.rolling {
+            var floor = scene
+            floor.opacity = 0.16 * (1 - Flick.ramp(t, 0.005, 0.46))
+            floor.addFilter(.blur(radius: 13))
+            floor.fill(Path(ellipseIn: CGRect(x: 106, y: 402, width: 181, height: 14)), with: .color(.blue))
+            for flight in Flick.flights {
+                pane(flight, in: scene, time: t)
+            }
+        }
+        let color = theme.background
+        let fade = Gradient(stops: [
+            .init(color: color, location: 0.08), .init(color: color.opacity(0.84), location: 0.1),
+            .init(color: color.opacity(0), location: 0.2), .init(color: color.opacity(0), location: 0.74),
+            .init(color: color.opacity(0.53), location: 0.86), .init(color: color, location: 0.99)
+        ])
+        scene.opacity = Flick.ramp(t, 1.5733, 1.8933)
+        scene.fill(Path(area), with: .linearGradient(fade, startPoint: .zero, endPoint: CGPoint(x: 0, y: 551)))
+        if includeTitle {
+            headline(in: context, time: t, ink: theme.text)
+            if t < 1.25, let front = Flick.flights.last {
+                // The letters reverse to white where the cobalt face passes behind them.
+                pane(front, in: context, time: t, lettersOnly: true)
+            }
+        }
+    }
+
+    private let face = CGRect(x: -50, y: -50, width: 100, height: 100)
+
+    private func drawTile(_ index: Int, in context: GraphicsContext) {
+        var tile = context
+        let path = Path(roundedRect: face, cornerRadius: 22)
+        var shadow = context
+        shadow.addFilter(.shadow(color: .black.opacity(0.07), radius: 5, y: 2))
+        shadow.fill(path, with: .color(theme.background))
+        tile.clip(to: path)
+        tile.draw(Image("PearlOnboarding\(index)"), in: face)
+    }
+
+    private static let palettes: [[UInt32]] = [
+        [0xf5fcff, 0xd6edff, 0xb1ddff, 0xa5cbfd, 0xc0e9ff, 0xe7ffff],
+        [0xf1f8ff, 0xbdd7ff, 0x88b1ff, 0x537cff, 0x7aafff, 0xccedff],
+        [0xa1d7ff, 0x4789ff, 0x1747fd, 0x002af4, 0x1039f4, 0x2e62fe]
+    ]
+
+    private func pane(_ flight: Flick.Flight, in scene: GraphicsContext, time t: Double, lettersOnly: Bool = false) {
+        let p = flight.pose(t)
+        let pitch = p[4] * .pi / 180, yaw = p[5] * .pi / 180
+        let angle = p[6] * .pi / 180, bank = p[7] * .pi / 180
+        func project(_ a: Double, _ b: Double, _ z: Double) -> CGPoint {
+            let h = a * cos(angle) - b * sin(angle), v = a * sin(angle) + b * cos(angle)
+            let x = h * cos(yaw) + z * sin(yaw)
+            let y = v * cos(pitch) + (z * cos(yaw) - h * sin(yaw)) * sin(pitch)
+            return CGPoint(x: p[3] * (x * cos(bank) - y * sin(bank)), y: p[3] * (x * sin(bank) + y * cos(bank)))
+        }
+        let x = project(1, 0, 0), y = project(0, 1, 0), depth = project(0, 0, -8.5)
+        func surface(_ z: Double) -> GraphicsContext {
+            var plane = scene
+            plane.concatenate(CGAffineTransform(a: x.x, b: x.y, c: y.x, d: y.y,
+                                                tx: p[1] + z * depth.x, ty: p[2] + z * depth.y))
+            return plane
+        }
+        let release = flight.landing - 0.422
+        let reveal = Flick.ramp(t, release + 0.012, flight.landing - 0.013)
+        let edge = -68 + reveal * 136
+        let shape = Path(roundedRect: face, cornerRadius: 21)
+        var mask = Path()
+        mask.addLines([CGPoint(x: edge - 54, y: 120), CGPoint(x: edge + 54, y: -120),
+                       CGPoint(x: 145, y: -120), CGPoint(x: 145, y: 120)])
+        mask.closeSubpath()
+        if lettersOnly {
+            guard reveal < 1 else { return }
+            var letters = surface(0)
+            letters.clip(to: shape)
+            letters.clip(to: mask)
+            letters.transform = scene.transform
+            headline(in: letters, time: t, ink: .white)
+            return
+        }
+
+        var tile = surface(0)
+        tile.opacity = Flick.ramp(t, release - 0.064, release + 0.01)
+        if tile.opacity > 0 { drawTile(flight.image, in: tile) }
+        guard reveal < 1 else { return }
+
+        let palette = Self.palettes[flight.image == 1 ? 0 : flight.image == 10 ? 1 : 2].map { Color(hex: $0) }
+        for layer in (0...5).reversed() {
+            var glass = surface(Double(layer) / 5)
+            if flight.image == 10 { glass.scaleBy(x: -1, y: 1) }
+            if reveal > 0 { glass.clip(to: mask) }
+            if layer == 5 {
+                glass.addFilter(.shadow(color: .blue.opacity(0.17), radius: 7, y: 6))
+            }
+            let colors = layer == 0 ? palette : [palette[0], palette[3], .white, palette[4]]
+            glass.fill(shape, with: .linearGradient(Gradient(colors: colors),
+                                                    startPoint: CGPoint(x: -32, y: -54), endPoint: CGPoint(x: 21, y: 55)))
+            guard layer == 0 else { continue }
+            glass.clip(to: shape)
+            let shift = 13 + 22 * sin(2.04 * t + Double(flight.image) + bank * 1.7 - pitch * 0.53)
+            let highlight = flight.image == 11 ? Color.blue : Color.white
+            glass.fill(shape, with: .radialGradient(Gradient(colors: [highlight.opacity(0.4), .clear]),
+                                                     center: CGPoint(x: 31 + shift, y: -24), startRadius: 0, endRadius: 80))
+            glass.fill(shape, with: .radialGradient(Gradient(colors: [.cyan.opacity(0.27), .clear]),
+                                                     center: CGPoint(x: 26, y: 52), startRadius: 0, endRadius: 48))
+            let shine = -125 + Flick.ramp(t, flight.light, flight.landing - 0.135) * 244
+            for center in [shine, edge] {
+                let width = center == shine ? 32.0 : 10.0
+                let tint = Color.white.opacity(center == shine ? 0.2 : 0.78)
+                glass.fill(shape, with: .linearGradient(Gradient(colors: [.clear, tint, .clear]),
+                                                       startPoint: CGPoint(x: center - width, y: -width * 0.45),
+                                                       endPoint: CGPoint(x: center + width, y: width * 0.45)))
+            }
+            glass.stroke(shape, with: .linearGradient(Gradient(colors: [.white, .white.opacity(0.16), .cyan.opacity(0.6)]),
+                                                       startPoint: face.origin, endPoint: CGPoint(x: 40, y: 50)), lineWidth: 2.4)
+            glass.stroke(Path(roundedRect: face.insetBy(dx: 2, dy: 2), cornerRadius: 19),
+                         with: .color(.white.opacity(0.37)), lineWidth: 0.5)
+        }
+    }
+
+    private func headline(in context: GraphicsContext, time t: Double, ink: Color) {
+        let upper = Flick.ramp(t, 0.816, 1.283)
+        let middle = Flick.ramp(t, 0.73, 1.18)
+        let lower = Flick.ramp(t, 0.65, 1.07)
+        let join = Flick.ramp(t, 0.71, 0.963)
+        let size = 53.2 - 14.8 * join
+        func line(_ words: String, _ fontSize: Double) -> GraphicsContext.ResolvedText {
+            context.resolve(Text(words).font(.system(size: fontSize, weight: .bold))
+                .tracking(-0.041 * fontSize).foregroundColor(ink))
+        }
+        let first = line("Every widget", 53.2 - 14.8 * Flick.ramp(t, 0.809, 1.128))
+        let second = line("starts as a", size), last = line("sentence.", size)
+        let bounds = CGSize(width: 393, height: 90)
+        let left = (last.measure(in: bounds).width + 8) / 2
+        let right = (second.measure(in: bounds).width + 8) / 2
+        context.draw(first, at: CGPoint(x: 196.5, y: 443 + 131 * upper))
+        context.draw(second, at: CGPoint(x: 196.5 - left * join, y: 494 + 120 * middle))
+        context.draw(last, at: CGPoint(x: 196.5 + right * join, y: 546 + 68 * lower))
     }
 }
 
-/// Three sentences and the widgets they make, one after the other.
 struct SillShowcaseDemo: View {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @State private var start = Date.now
 
-    @State private var index = 0
-    @State private var showsSentence = true
-    @State private var showsWidget = true
-
-    private static let pairs: [(String, SillShowcaseWidget.Kind)] = [
-        ("My next class, with the room", .nextClass),
-        ("The moon tonight", .moon),
-        ("Air quality before a run", .air),
+    private static let examples = [
+        ("My next class, with the room", "Chemistry at 8:30 AM in Room 214"),
+        ("Air quality before a run", "Air quality 28, good"),
+        ("My savings for Japan", "$4,280 of $6,000 saved for Japan"),
+        ("How far I ran this month", "64 km in 12 runs"),
+        ("What's for dinner tonight", "Ramen at 7 PM"),
+        ("The moon tonight", "Moon 78% lit")
     ]
 
     var body: some View {
-        VStack(spacing: 50) {
-            Text(Self.pairs[index].0)
-                .font(theme.body(size: 17))
-                .foregroundStyle(theme.text)
-                .padding(.horizontal, 15)
-                .padding(.vertical, 10)
-                .background(SillTheme().chatFill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .opacity(showsSentence ? 1 : 0)
-                .offset(y: showsSentence ? 0 : 12)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-            SillShowcaseWidget(kind: Self.pairs[index].1, side: 255)
-                .opacity(showsWidget ? 1 : 0)
-                .scaleEffect(showsWidget ? 1 : 0.92)
-                .blur(radius: showsWidget ? 0 : 10)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Example: My next class, with the room. Sill makes a widget with Chemistry, 8:30 AM, Room 214.")
-        .task(id: reduceMotion) { await play() }
-    }
-
-    /// The first pair is on screen from the start and stays under Reduce Motion.
-    private func play() async {
-        index = 0
-        showsSentence = true
-        showsWidget = true
-        guard !reduceMotion else { return }
-        do {
-            try await Task.sleep(for: .seconds(2.6))
-            while true {
-                withAnimation(Motion.out(Motion.Duration.standard, reduceMotion: false)) {
-                    showsSentence = false
-                    showsWidget = false
-                }
-                try await Task.sleep(for: .seconds(0.3))
-                index = (index + 1) % Self.pairs.count
-                withAnimation(Motion.out(0.3, reduceMotion: false)) { showsSentence = true }
-                // A beat, as if Sill were building it.
-                try await Task.sleep(for: .seconds(0.6))
-                withAnimation(Motion.out(0.5, reduceMotion: false)) { showsWidget = true }
-                try await Task.sleep(for: .seconds(2.6))
+        let still = reduceMotion || voiceOver
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { tick in
+            let elapsed = still ? 1.2 : max(0, tick.date.timeIntervalSince(start)) + 1.2
+            let index = Int(elapsed / 3.5) % Self.examples.count
+            let t = elapsed.truncatingRemainder(dividingBy: 3.5)
+            let prompt = min(1, t / 0.315)
+            let tile = min(1, max(0, (t - 0.63) / 0.525))
+            VStack(spacing: 50) {
+                Text(Self.examples[index].0)
+                    .font(theme.body(size: 17))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 11)
+                    .background(SillTheme().chatFill, in: Capsule())
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .opacity(prompt)
+                    .offset(y: 12 * (1 - prompt))
+                Image("PearlOnboarding\(index + 14)")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: 255)
+                    .clipShape(RoundedRectangle(cornerRadius: 56))
+                    .accessibilityLabel(Self.examples[index].1)
+                    .scaleEffect(0.92 + tile * 0.08)
+                    .blur(radius: 10 * (1 - tile))
+                    .opacity(tile)
             }
-        } catch {
-            // The screen went away.
+            .opacity(min(1, max(0, (3.5 - t) / 0.245)))
+            .accessibilityElement(children: .combine)
         }
     }
 }

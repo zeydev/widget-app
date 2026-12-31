@@ -26,7 +26,7 @@ struct SillSizePicker: View {
                         .foregroundStyle(theme.text)
                         .accessibilityAddTraits(.isHeader)
                         .padding(.top, 12)
-                    Text("Choose All three to switch sizes in the preview.")
+                    Text("Choose a size for your Home Screen.")
                         .font(theme.body(size: 16))
                         .foregroundStyle(theme.textMuted)
                         .padding(.top, 6)
@@ -35,11 +35,15 @@ struct SillSizePicker: View {
                         columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: textSize.isAccessibilitySize ? 1 : 2),
                         spacing: 12
                     ) {
-                        ForEach(WidgetSizeChoice.available) { choice in
+                        ForEach(WidgetSizeChoice.available.filter { !usesFullRow($0) }) { choice in
                             sizeCard(choice)
                         }
                     }
                     .padding(.top, 16)
+                    if usesFullRow(.large) {
+                        sizeCard(.large).padding(.top, 12)
+                    }
+                    sizeCard(.all).padding(.top, 12)
                 }
                 .padding(20)
                 .padding(.bottom, 4)
@@ -54,15 +58,19 @@ struct SillSizePicker: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
-                .background(theme.background)
+                .background(theme.surface)
         }
-        .presentationBackground(theme.background)
+        .presentationBackground(theme.surface)
         // No custom corner radius: it rounds the bottom corners too,
         // leaving see-through triangles where the presenting screen
         // shows below the sheet. The system default rounds only the
         // top corners and sits square at the bottom edge.
-        .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(WidgetSize.extraLarge.isAvailable ? 660 : 520), .large])
+        .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(660), .large])
         .presentationDragIndicator(.visible)
+    }
+
+    private func usesFullRow(_ choice: WidgetSizeChoice) -> Bool {
+        choice == .all || (choice == .large && !WidgetSize.extraLarge.isAvailable)
     }
 
     private func sizeCard(_ choice: WidgetSizeChoice) -> some View {
@@ -72,21 +80,25 @@ struct SillSizePicker: View {
                 selection = choice
             }
         } label: {
-            VStack(alignment: .leading, spacing: 0) {
+            let horizontal = usesFullRow(choice) && !textSize.isAccessibilitySize
+            let layout = horizontal
+                ? AnyLayout(HStackLayout(alignment: .center, spacing: 14))
+                : AnyLayout(VStackLayout(alignment: .leading, spacing: 7))
+            layout {
                 sizeDiagram(choice)
-                    .frame(height: 54, alignment: .bottomLeading)
-                Text(choice.title)
-                    .font(theme.body(size: 17))
-                    .fontWeight(.semibold)
-                    .foregroundStyle(theme.text)
-                    .padding(.top, 7)
-                Text(subtitle(for: choice))
-                    .font(theme.body(size: 14))
-                    .foregroundStyle(theme.textMuted)
-                    .padding(.top, 2)
+                    .frame(height: choice == .all ? nil : 54, alignment: .bottomLeading)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title(for: choice))
+                        .font(theme.body(size: 17).weight(.semibold))
+                        .foregroundStyle(theme.text)
+                    Text(subtitle(for: choice))
+                        .font(theme.body(size: choice == .all ? 13 : 14))
+                        .foregroundStyle(theme.textMuted)
+                }
             }
-            .padding(11)
-            .frame(maxWidth: .infinity, minHeight: 126, alignment: .topLeading)
+            .padding(14)
+            .padding(.trailing, usesFullRow(choice) && isSelected ? 28 : 0)
+            .frame(maxWidth: .infinity, minHeight: usesFullRow(choice) ? 84 : 136, alignment: .leading)
             .background(
                 (isSelected ? theme.accent.opacity(0.11) : theme.surface),
                 in: RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -114,55 +126,73 @@ struct SillSizePicker: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("size-\(choice.rawValue)")
-        .accessibilityLabel("\(choice.title). \(subtitle(for: choice))")
+        .accessibilityLabel(spokenLabel(for: choice))
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+
+    private func spokenLabel(for choice: WidgetSizeChoice) -> String {
+        switch choice {
+        case .small: "Small. The space of four apps"
+        case .medium: "Medium. The space of eight apps"
+        case .all: "All three. Decide later"
+        case .large, .extraLarge: "\(choice.title). \(subtitle(for: choice))"
+        }
+    }
+
+    private func title(for choice: WidgetSizeChoice) -> String {
+        choice == .all ? "Standard sizes" : choice.title
     }
 
     private func subtitle(for choice: WidgetSizeChoice) -> String {
         switch choice {
-        case .small: "The space of four apps"
-        case .medium: "The space of eight apps"
+        case .small: "2 × 2 apps"
+        case .medium: "4 × 2 apps"
         case .large: "Half the screen"
         case .extraLarge: "The whole page"
-        case .all: "Decide later"
+        case .all: "Small, Medium and Large"
         }
     }
 
     @ViewBuilder
     private func sizeDiagram(_ choice: WidgetSizeChoice) -> some View {
-        let fill = theme.textMuted.opacity(0.13)
         switch choice {
-        case .small, .large:
-            let side: CGFloat = choice == .small ? 32 : 54
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(isSelected(choice) ? theme.accent.opacity(0.85) : fill)
-                .frame(width: side, height: side)
-        case .extraLarge:
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(isSelected(choice) ? theme.accent.opacity(0.85) : fill)
-                .frame(width: 33, height: 54)
-        case .medium:
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(isSelected(choice) ? theme.accent : fill)
-                .frame(width: 69, height: 32)
+        case .small: landscape(width: 32, height: 32)
+        case .medium: landscape(width: 72, height: 32)
+        case .large: landscape(width: 54, height: 54)
+        case .extraLarge: landscape(width: 33, height: 54)
         case .all:
-            HStack(alignment: .bottom, spacing: 6) {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(fill)
-                    .frame(width: 28, height: 28)
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(fill)
-                    .frame(width: 42, height: 24)
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(fill)
-                    .frame(width: 42, height: 42)
+            HStack(spacing: 4) {
+                landscape(width: 14, height: 14)
+                landscape(width: 30, height: 14)
+                landscape(width: 26, height: 26)
             }
         }
-        // ponytail: blue fill on the selected card's shape mirrors the mock.
-        // The selected state itself is carried by the border, check, and trait.
     }
 
-    private func isSelected(_ choice: WidgetSizeChoice) -> Bool {
-        selection == choice
+    private func landscape(width: CGFloat, height: CGFloat) -> some View {
+        let unit = min(width, height)
+        return ZStack {
+            LinearGradient(
+                colors: [Color(hex: 0x9FC2FA), Color(hex: 0xEAF2FD)],
+                startPoint: .top, endPoint: .bottom
+            )
+            Circle()
+                .fill(Color(hex: 0xFFDC89))
+                .frame(width: unit * 0.3)
+                .offset(x: width * 0.24, y: -height * 0.24)
+            Ellipse()
+                .fill(Color(hex: 0x7699D8))
+                .frame(width: width * 1.7, height: height)
+                .rotationEffect(.degrees(13))
+                .offset(x: -width * 0.39, y: height * 0.46)
+            Ellipse()
+                .fill(Color(hex: 0x395DB3))
+                .frame(width: width * 1.6, height: height * 0.85)
+                .rotationEffect(.degrees(-15))
+                .offset(x: width * 0.32, y: height * 0.52)
+        }
+        .frame(width: width, height: height)
+        .clipShape(RoundedRectangle(cornerRadius: unit * 0.22, style: .continuous))
+        .accessibilityHidden(true)
     }
 }

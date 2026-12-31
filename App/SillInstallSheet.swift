@@ -17,6 +17,7 @@ struct SillInstallSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingGuide: Bool
 
     init(design: WidgetDesign, size: WidgetSize, isNew: Bool, showsSaved: Bool, weather: WeatherData? = nil, health: HealthData? = nil, web: [String: JSONValue]? = nil, phone: PhoneValues = PhoneValues(), state: WidgetInteractionState? = nil) {
@@ -52,7 +53,11 @@ struct SillInstallSheet: View {
                     }
                         .accessibilityIdentifier("finish-guide")
                 } else {
-                    SillPrimaryButton(title: "Add to Home Screen") { showingGuide = true }
+                    SillPrimaryButton(title: "Add to Home Screen") {
+                        withAnimation(Motion.out(0.24, reduceMotion: reduceMotion)) {
+                            showingGuide = true
+                        }
+                    }
                         .accessibilityIdentifier("add-to-home-screen")
                     Button("Done") { dismiss() }
                         .font(theme.body(size: 17).weight(.semibold))
@@ -109,7 +114,18 @@ struct SillInstallSheet: View {
     }
 
     private var guide: some View {
-        SillInstallGuide(design: design, size: size)
+        VStack(spacing: 18) {
+            SillWidgetTile(
+                design: design, size: size, weather: weather, health: health,
+                web: web, phone: phone, state: state
+            )
+            .frame(maxWidth: guideTileWidth)
+            SillInstallGuide(design: design, size: size, designStepTitle: "Choose \(design.name)")
+        }
+    }
+
+    private var guideTileWidth: CGFloat {
+        min(280, 132 * CGFloat(size.referenceWidth / size.referenceHeight))
     }
 }
 
@@ -122,16 +138,14 @@ struct SillInstallGuide: View {
     var showsHeader: Bool = true
     var title: String = "Add it to your Home Screen"
     var subtitle: String = "Place your widget in three steps."
-    /// Onboarding names the saved widget here; the saved-widget sheet keeps
-    /// the generic copy.
     var designStepTitle: String? = nil
 
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 21) {
+        VStack(alignment: .leading, spacing: 15) {
             if showsHeader {
-                VStack(alignment: .leading, spacing: 7) {
+                VStack(spacing: 7) {
                     Text(title)
                         .font(theme.display(size: 28))
                         .accessibilityAddTraits(.isHeader)
@@ -139,14 +153,17 @@ struct SillInstallGuide: View {
                         .font(theme.body(size: 15))
                         .foregroundStyle(theme.textMuted)
                 }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 9)
             }
             step(1, "Touch and hold the Home Screen", "Hold an empty spot until the apps jiggle.") {
-                HStack(spacing: 11) {
-                    SillHomeIcons(rows: 1, iconWidth: 32, showsLabels: false, jiggles: true)
+                HStack(spacing: 7) {
+                    SillHomeIcons(rows: 1, iconWidth: 28, showsLabels: false, jiggles: true)
+                        .frame(width: 130)
                     Image(systemName: "hand.tap.fill")
                         .font(theme.display(size: 22))
                         .foregroundStyle(theme.accent)
-                        .padding(8)
                 }
             }
             step(2, "Tap Edit, then Add Widget", "On iOS 17, tap the plus button. Search for Sill and add the \(size.title.lowercased()) size.") {
@@ -161,8 +178,8 @@ struct SillInstallGuide: View {
                     VStack(alignment: .leading, spacing: 5) { Text("Design"); Text(design.name).foregroundStyle(theme.accent) }
                 }
                 .font(theme.body(size: 15).weight(.medium))
-                .padding(12)
-                .background(theme.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
             }
         }
         .foregroundStyle(theme.text)
@@ -176,15 +193,13 @@ struct SillInstallGuide: View {
             Text(number.formatted())
                 .font(theme.body(size: 15).weight(.bold).monospacedDigit())
                 .foregroundStyle(theme.accent)
-                .padding(7)
+                .frame(minWidth: 28, minHeight: 28)
                 .background(theme.accent.opacity(0.10), in: Circle())
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(theme.body(size: 17).weight(.semibold))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(theme.body(size: 16).weight(.semibold))
                 Text(detail).font(theme.body(size: 15)).foregroundStyle(theme.textMuted)
                 illustration()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
-                    .background(theme.background, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .padding(.top, 5)
                     .accessibilityHidden(true)
             }
@@ -194,9 +209,9 @@ struct SillInstallGuide: View {
 
     private func guideChip(_ label: String) -> some View {
         Text(label)
-            .font(theme.body(size: 15).weight(.semibold))
+            .font(theme.body(size: 13).weight(.medium))
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .background(theme.surface, in: Capsule())
+            .background(theme.text.opacity(0.07), in: Capsule())
     }
 }

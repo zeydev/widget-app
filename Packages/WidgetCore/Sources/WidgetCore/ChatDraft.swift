@@ -124,7 +124,7 @@ public struct ChatDraft: Codable, Equatable, Identifiable, Sendable {
     /// Every photo needed to continue, undo steps included.
     public var assetIDs: Set<String> {
         var ids = Set(pictures.values)
-        ids.formUnion([attachment?.assetID, turnPhoto?.assetID].compactMap { $0 })
+        ids.formUnion([attachment?.assetID, turnPhoto?.assetID, chat.questionPhoto?.assetID].compactMap { $0 })
         for design in [chat.design, chat.original].compactMap({ $0 }) + chat.earlier.map(\.design) {
             ids.formUnion(design.referencedAssetIDs)
         }

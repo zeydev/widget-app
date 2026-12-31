@@ -181,7 +181,7 @@ final class SillChatSession {
     /// Photos only this chat uses. The asset sweep must leave them alone.
     var assetIDs: Set<String> {
         (design?.referencedAssetIDs ?? [])
-            .union([featuredAssetID, webPictureID, attachment?.assetID].compactMap { $0 })
+            .union([featuredAssetID, webPictureID, attachment?.assetID, state.questionPhoto?.assetID].compactMap { $0 })
             .union(pictureAssets.values)
     }
     var allowanceWarningText: String? {
@@ -254,7 +254,13 @@ final class SillChatSession {
         savedTurns = draft.savedTurns
         initialSize = draft.size
         initialSizes = draft.sizes
-        state = WidgetChatState(restoring: draft.chat)
+        var snapshot = draft.chat
+        // Older drafts have only one photo slot. Never reuse the photo of
+        // an unfinished answer as the original question's attachment.
+        if snapshot.question != nil, snapshot.questionPhoto == nil, snapshot.unfinishedTurnID == nil {
+            snapshot.questionPhoto = draft.turnPhoto
+        }
+        state = WidgetChatState(restoring: snapshot)
         prompt = draft.prompt
         self.testOptions = testOptions
         shouldFailOnce = false
@@ -673,7 +679,7 @@ final class SillChatSession {
             return
         }
         if let sentence = state.editFailedPrompt() { prompt = sentence }
-        releaseFinishedTurnPhoto()
+        restoreQuestionPhoto()
         // A waiting photo was meant for the message that was replaced.
         cancelPhotoLoad()
         removeAttachment()
@@ -692,14 +698,15 @@ final class SillChatSession {
             return
         }
         if let sentence = state.stop() { prompt = sentence }
-        releaseFinishedTurnPhoto()
+        restoreQuestionPhoto()
         restoreLive(settledLive)
     }
 
-    private func releaseFinishedTurnPhoto() {
-        guard !state.keepsTurnPhoto else { return }
-        featuredAssetID = nil
-        attachedUnreadable = false
+    private func restoreQuestionPhoto() {
+        // Stop and Edit sentence have removed the answer, including its own
+        // photo. Only the question's original photo goes to the next answer.
+        featuredAssetID = state.questionPhoto?.assetID
+        attachedUnreadable = state.questionPhoto.map { $0.assetID == nil } ?? false
     }
 
     private func fail(_ message: String) {
@@ -919,7 +926,9 @@ final class SillChatSession {
         } catch let question as ChatQuestion {
             settleRefund(for: attempt)
             guard state.isCurrent(attempt) else { return }
-            state.ask(turn.id, question)
+            let photo: ChatDraft.Attachment? = featuredAssetID != nil || attachedUnreadable
+                ? .init(name: "Photo", assetID: featuredAssetID) : nil
+            state.ask(turn.id, question, photo: photo)
             restoreLive(settledLive)
             generation = nil
         } catch is CancellationError {

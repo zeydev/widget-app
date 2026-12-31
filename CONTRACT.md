@@ -91,7 +91,7 @@ Other tables: `profiles(id uuid pk references auth.users, display_name text, cre
 - DataKit does not depend on AccountKit. The app calls `SyncEngine.ownerChanged(account.userId)`. `SyncEngine.init` also takes `kinds: [String]`.
 - AccountKit adds `isRecoveringPassword`, `linkError`, and public `AccountError` and `AuthCallbackKind`. supabase-swift is pinned to v2 (`from: "2.5.0"`) in both AccountKit and DataKit. Move both to v3 together.
 - BillingKit adds `loadOfferings()`, `packages`, `isConfigured`, and `restore()` throws `.nothingToRestore`.
-- WidgetCore exposes `WidgetChatState.keepsTurnPhoto` and `PendingChatPhoto.assetIDs` for draft recovery (#98). A stopped answer must retain the photo behind its open question. Publishing must also protect downloads still in use by a build before a stored design references them.
+- WidgetCore exposes `WidgetChatState.keepsTurnPhoto` and `PendingChatPhoto.assetIDs` for draft recovery (#98). The optional `Snapshot.questionPhoto` keeps the original attachment separate from an answer's replacement photo across Stop, Edit sentence and relaunch. Publishing must also protect downloads still in use by a build before a stored design references them.
 - `TelemetryEvent` is a protocol the app's enum conforms to. TelemetryKit identifies with the Supabase user id, so `delete-account` purges that distinct id. The `posthog_identity_mappings` table is only needed if an app ever uses a different distinct id.
 - Backend adds `account_deletion_operations` (idempotency) and two secrets: `REVENUECAT_SECRET_API_KEY` (webhook re-reads the subscriber) and `CRON_SECRET` (purge job). The PostHog host secret for `delete-account` is `POSTHOG_HOST`.
 - `delete-account` does not echo `operationId`. AccountKit accepts a reply without it.

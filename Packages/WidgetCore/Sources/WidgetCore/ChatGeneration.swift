@@ -143,6 +143,8 @@ public struct WidgetChatState {
     /// The open question. It stays while its answer is being worked on, so
     /// a retry sends the same thing, and goes away once a design lands.
     public private(set) var question: ChatQuestion?
+    /// Kept separately because an answer can bring a different photo.
+    public private(set) var questionPhoto: ChatDraft.Attachment?
     /// The request that led to the question, with earlier answers.
     private var asked: ChatRequest?
     /// The request behind the newest turn.
@@ -246,6 +248,7 @@ public struct WidgetChatState {
         settledDesign = design
         errorMessage = nil
         question = nil
+        questionPhoto = nil
         asked = nil
         progress = BuildProgress()
         return true
@@ -296,9 +299,10 @@ public struct WidgetChatState {
     }
 
     /// Ends a build with a question instead of a design.
-    public mutating func ask(_ turnID: UUID, _ question: ChatQuestion) {
+    public mutating func ask(_ turnID: UUID, _ question: ChatQuestion, photo: ChatDraft.Attachment? = nil) {
         guard turns.last?.id == turnID, inFlightTurnID == turnID else { return }
         asked = lastRequest
+        questionPhoto = photo
         self.question = question
         turns[turns.count - 1].reply = question.text
         design = settledDesign
@@ -377,6 +381,7 @@ public struct WidgetChatState {
         design = finished
         settledDesign = finished
         question = nil
+        questionPhoto = nil
         asked = nil
         turns[turns.count - 1].reply = result.reply
         turns[turns.count - 1].source = result.design.bindings?.web?.url
@@ -426,6 +431,7 @@ extension WidgetChatState {
         public var changes: Int
         public var selection: WidgetSize?
         public var question: ChatQuestion?
+        public var questionPhoto: ChatDraft.Attachment?
         var asked: ChatRequest?
         var lastRequest: ChatRequest?
         var earlier: [Earlier]
@@ -443,7 +449,7 @@ extension WidgetChatState {
         if let last = turns.last, last.id == inFlightTurnID { turns[turns.count - 1].reply = nil }
         return Snapshot(
             turns: turns, design: settledDesign, original: original, changes: changes,
-            selection: selection, question: question, asked: asked, lastRequest: lastRequest,
+            selection: selection, question: question, questionPhoto: questionPhoto, asked: asked, lastRequest: lastRequest,
             earlier: earlier.suffix(Self.keptEarlier).map { .init(design: $0.design, selection: $0.selection) },
             unfinishedTurnID: inFlightTurnID, errorMessage: errorMessage
         )
@@ -458,6 +464,7 @@ extension WidgetChatState {
         )
         selection = snapshot.selection
         question = snapshot.question
+        questionPhoto = snapshot.questionPhoto
         asked = snapshot.asked
         lastRequest = snapshot.lastRequest
         earlier = snapshot.earlier.map { ($0.design, $0.selection) }

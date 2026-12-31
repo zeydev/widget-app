@@ -178,6 +178,31 @@ final class ChatDraftTests: XCTestCase {
         XCTAssertFalse(unrelated.keepsTurnPhoto)
     }
 
+    func testRemovedAnswerDoesNotReplaceTheOriginalQuestionPhoto() throws {
+        let original = ChatDraft.Attachment(name: "A", assetID: "photo-a")
+        let replacement = ChatDraft.Attachment(name: "B", assetID: "photo-b")
+        var state = WidgetChatState()
+        let first = try XCTUnwrap(state.send("use this picture"))
+        state.begin(first)
+        state.ask(first.id, ChatQuestion(text: "How?", options: []), photo: original)
+        state.begin(try XCTUnwrap(state.send("try this instead")))
+        var pending = draft(state)
+        pending.turnPhoto = replacement
+        let stored = try reread(pending)
+        XCTAssertEqual(stored.assetIDs, ["photo-a", "photo-b"])
+        XCTAssertEqual(stored.turnPhoto, replacement)
+        XCTAssertEqual(state.stop(), "try this instead")
+        XCTAssertEqual(state.questionPhoto, original)
+
+        var resumed = WidgetChatState(restoring: stored.chat)
+        XCTAssertEqual(resumed.editFailedPrompt(), "try this instead")
+        XCTAssertEqual(resumed.questionPhoto, original)
+        let answer = try XCTUnwrap(resumed.send("as a background"))
+        resumed.begin(answer)
+        resumed.complete(answer.id, result: .init(design: try fixture("note"), reply: "Done"))
+        XCTAssertNil(resumed.questionPhoto)
+    }
+
     func testQuestionIsStillAnsweredAfterRelaunch() throws {
         var state = WidgetChatState()
         let turn = try XCTUnwrap(state.send("the score"))

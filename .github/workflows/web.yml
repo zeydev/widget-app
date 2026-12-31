@@ -98,3 +98,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: bash scripts/test-chat-logic-linux.sh
+
+  phone-billing:
+    name: Plan, reminder and interrupted build simulations
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/test-phone-billing-linux.sh

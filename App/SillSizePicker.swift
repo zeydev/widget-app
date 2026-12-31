@@ -167,7 +167,17 @@ struct SillSizePicker: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 56)
             .contentShape(Rectangle())
-            .background(SillTheme().chatFill, in: RoundedRectangle(cornerRadius: 18))
+            .background(
+                (selection.isMixing ? theme.accent.opacity(0.11) : theme.surface),
+                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(
+                        selection.isMixing ? theme.accent : theme.rule,
+                        lineWidth: selection.isMixing ? 2 : 1
+                    )
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Mix sizes")

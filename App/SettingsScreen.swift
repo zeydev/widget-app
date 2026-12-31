@@ -141,10 +141,7 @@ struct SettingsScreen: View {
                             }
                         }
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(theme.textMuted)
-                            .accessibilityHidden(true)
+                        disclosureChevron
                     }
                     .contentShape(Rectangle())
                 }
@@ -305,7 +302,13 @@ struct SettingsScreen: View {
     private var aboutSection: some View {
         Section {
             if let url = URL(string: "mailto:\(Self.supportEmail)?subject=Sill%20support") {
-                Link(destination: url) { row("Contact support") }
+                Link(destination: url) {
+                    HStack {
+                        row("Contact support")
+                        Spacer(minLength: 0)
+                        disclosureChevron
+                    }
+                }
             }
             LabeledContent("Version", value: Self.version)
             #if DEBUG || SILL_TESTFLIGHT
@@ -322,6 +325,14 @@ struct SettingsScreen: View {
     /// Quieter than the rows, so the rows read first.
     private func sectionNote(_ text: Text) -> some View {
         text.font(theme.body(size: 13)).foregroundStyle(theme.textMuted)
+    }
+
+    /// Matches the chevron the system draws on navigation rows.
+    private var disclosureChevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Color(uiColor: .tertiaryLabel))
+            .accessibilityHidden(true)
     }
 
     private func row(_ title: LocalizedStringKey) -> some View {

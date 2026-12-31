@@ -77,15 +77,19 @@ struct SillLibraryScreen: View {
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
                 .background {
-                    // Let the last tile show through the top of the footer.
-                    // Reach the canvas color only behind the button itself.
+                    // A long, eased fade, so tiles dissolve toward the button
+                    // with no visible edge.
                     LinearGradient(stops: [
                         .init(color: theme.background.opacity(0), location: 0),
-                        .init(color: theme.background.opacity(0.12), location: 0.22),
-                        .init(color: theme.background.opacity(0.75), location: 0.47),
-                        .init(color: theme.background, location: 0.64)
+                        .init(color: theme.background.opacity(0.04), location: 0.14),
+                        .init(color: theme.background.opacity(0.16), location: 0.28),
+                        .init(color: theme.background.opacity(0.38), location: 0.42),
+                        .init(color: theme.background.opacity(0.65), location: 0.56),
+                        .init(color: theme.background.opacity(0.87), location: 0.70),
+                        .init(color: theme.background.opacity(0.97), location: 0.84),
+                        .init(color: theme.background, location: 1)
                     ], startPoint: .top, endPoint: .bottom)
-                    .padding(.top, -54)
+                    .padding(.top, -96)
                     .ignoresSafeArea(edges: .bottom)
                     .allowsHitTesting(false)
                 }

@@ -320,7 +320,7 @@ struct SillSmallWidget: Widget {
             SillWidgetView(entry: entry, size: .small)
         }
         .configurationDisplayName("Sill, small")
-        .description("Shows the design you pick. Your newest one comes first.")
+        .description("Shows the design you pick. Touch and hold it to choose one.")
         .supportedFamilies([.systemSmall])
         .contentMarginsDisabled()
     }
@@ -338,7 +338,7 @@ struct SillMediumWidget: Widget {
             SillWidgetView(entry: entry, size: .medium)
         }
         .configurationDisplayName("Sill, medium")
-        .description("Shows the design you pick. Your newest one comes first.")
+        .description("Shows the design you pick. Touch and hold it to choose one.")
         .supportedFamilies([.systemMedium])
         .contentMarginsDisabled()
     }
@@ -356,7 +356,7 @@ struct SillLargeWidget: Widget {
             SillWidgetView(entry: entry, size: .large)
         }
         .configurationDisplayName("Sill, large")
-        .description("Shows the design you pick. Your newest one comes first.")
+        .description("Shows the design you pick. Touch and hold it to choose one.")
         .supportedFamilies([.systemLarge])
         .contentMarginsDisabled()
     }
@@ -378,7 +378,7 @@ struct SillExtraLargeWidget: Widget {
             SillWidgetView(entry: entry, size: .extraLarge)
         }
         .configurationDisplayName("Sill, extra large")
-        .description("Shows the design you pick. Your newest one comes first.")
+        .description("Shows the design you pick. Touch and hold it to choose one.")
         .supportedFamilies([.systemExtraLargePortrait])
         .contentMarginsDisabled()
     }

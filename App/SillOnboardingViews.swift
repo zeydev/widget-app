@@ -188,7 +188,7 @@ struct SillOnboardingSentenceView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SillOnboardingTopBar(progress: 1, onBack: onBack, onSkip: onSkip)
+            SillOnboardingTopBar(progress: 0.5, onBack: onBack, onSkip: onSkip)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Say it. Sill builds it.")

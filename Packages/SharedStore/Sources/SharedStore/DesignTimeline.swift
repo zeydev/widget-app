@@ -57,18 +57,24 @@ public enum DesignTimeline {
     ) -> [DesignEntryDate] {
         switch refresh(designJSON: designJSON, now: now, timeZone: timeZone) {
         case .perMinute:
-            return (0...minuteEntryCount).map {
-                DesignEntryDate(date: now.addingTimeInterval(Double($0) * 60))
-            }
+            return clockEntries(count: minuteEntryCount + 1, step: 60, now: now)
         case .hourly:
-            return (0..<slowEntryCount).map {
-                DesignEntryDate(date: now.addingTimeInterval(Double($0) * slowStep))
-            }
+            return clockEntries(count: slowEntryCount, step: slowStep, now: now)
         case let .web(interval):
             let count = webEntryCount(step: interval)
             return (0..<count).map {
                 DesignEntryDate(date: now.addingTimeInterval(Double($0) * interval))
             }
+        }
+    }
+
+    /// The first entry is now and the rest land on the clock, so a minute
+    /// changes on the minute and a date changes at midnight. Every time zone is
+    /// a whole number of quarter hours from UTC.
+    static func clockEntries(count: Int, step: TimeInterval, now: Date) -> [DesignEntryDate] {
+        let start = (now.timeIntervalSince1970 / step).rounded(.down) * step
+        return (0..<count).map {
+            DesignEntryDate(date: $0 == 0 ? now : Date(timeIntervalSince1970: start + Double($0) * step))
         }
     }
 
@@ -93,7 +99,12 @@ public enum DesignTimeline {
     static func usesMinuteDate(_ data: Data) -> Bool {
         guard let text = String(data: data, encoding: .utf8) else { return false }
         return text.contains("date.minute") || text.contains("minutesUntil(")
+            || text.range(of: clockFormat, options: .regularExpression) != nil
     }
+
+    /// `dateFormat(date.now, "HH:mm")`: a pattern with an hour or a minute in
+    /// it. Months are a capital M. The quote may be escaped in the JSON.
+    private static let clockFormat = #"dateFormat\(\s*date\.now\s*,\s*\\?["'][^"'\\]*[hHm]"#
 
     static func countdownTarget(_ data: Data, timeZone: TimeZone) -> Date? {
         guard

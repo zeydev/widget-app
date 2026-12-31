@@ -32,7 +32,7 @@ final class SharedStoreWidgetTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    private let now = Date(timeIntervalSince1970: 1_700_000_000)
+    private let now = Date(timeIntervalSince1970: 1_699_999_200)
 
     func testATapReloadsOnlyKindsShowingTheSameDesign() {
         let water = [

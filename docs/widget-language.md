@@ -741,13 +741,15 @@ Button writes are read-modify-write serialized under an advisory file lock when 
 WidgetKit asks for a timeline of entries at chosen times. The app picks those times from the bindings the design actually uses.
 
 1. If the design uses `countdown` and the target is under one hour away, entries are one per minute for one hour.
-2. If the design uses date fields that change by the minute (such as `date.minute`), entries are one per minute for one hour.
+2. If the design uses date fields that change by the minute (such as `date.minute`, or `dateFormat(date.now, "HH:mm")`), entries are one per minute for one hour.
 3. Otherwise, including a countdown one hour or more away, entries are one every fifteen minutes for twelve hours.
 4. If the design has a web binding, entries are spaced by its `refreshMinutes` (at least 15), up to 48 entries covering twelve hours. The per-minute rules above still win when they apply.
 5. Weather bindings do not change entry spacing. The app fetches on a 30 minute target and reloads timelines after a fetch in which at least one widget succeeded.
 6. Calendar and reminders bindings do not change entry spacing either (entries follow the rules above). The app refreshes the snapshots when it comes to the foreground and from background refresh, and reloads timelines after a save or edit. The calendar snapshot window is `lookaheadDays`, and the today/next and due splits are recomputed per entry date from that snapshot, so they roll over at the next entry.
 7. Location and contacts bindings do not change entry spacing either. The app refreshes their snapshots on foreground, after a save or edit, and from background refresh. `location.ageMinutes` and the contacts day counts are computed per entry from the snapshot, so they stay honest as entries roll over.
 8. Photos, motion, and feed bindings do not change entry spacing either. The app refreshes photo and motion snapshots on foreground, after a save or edit, and from background refresh (a photos-bound widget's image rotates on each refresh). Feed entries reload when a Shortcut or the share sheet pushes an item, not on a timer. Battery needs no binding and no spacing rule: the app re-reads it on the same refresh cycles and every entry sees the last published copy.
+
+The first entry is the moment the widget loads. In rules 1 to 3 the rest land on whole minutes or quarter hours, so clocks and dates change on time.
 
 The next timeline is requested one step past the last entry.
 

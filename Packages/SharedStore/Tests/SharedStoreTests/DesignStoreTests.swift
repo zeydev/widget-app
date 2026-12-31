@@ -124,7 +124,8 @@ final class DesignStoreTests: XCTestCase {
 }
 
 final class DesignTimelineTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_700_000_000)
+    /// On a quarter hour, so entries are whole steps from now.
+    private let now = Date(timeIntervalSince1970: 1_699_999_200)
 
     private func json(_ text: String) -> Data {
         Data(text.utf8)
@@ -137,6 +138,45 @@ final class DesignTimelineTests: XCTestCase {
         let entries = DesignTimeline.entries(designJSON: data, now: now)
         XCTAssertEqual(entries.count, DesignTimeline.minuteEntryCount + 1)
         XCTAssertEqual(entries[1].date.timeIntervalSince(now), 60)
+    }
+
+    /// A real clock widget froze on the Home Screen because it was written this way.
+    func testFormattedClockUsesMinuteEntries() {
+        for value in [
+            #"{{ dateFormat(date.now, \"HH:mm\") }}"#,
+            #"{{ dateFormat(date.now, \"h:mm a\", \"Asia/Tokyo\") }}"#,
+            #"{{ dateFormat( date.now , \"EEE HH:mm\") }}"#,
+            "{{ dateFormat(date.now, 'HH:mm') }}",
+        ] {
+            let data = json(#"{"version":1,"name":"Clock","layouts":{"small":{"type":"text","value":""# + value + #""}}}"#)
+            XCTAssertNotNil(try? JSONSerialization.jsonObject(with: data), value)
+            XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .perMinute, value)
+        }
+    }
+
+    func testFormattedDatesAndOtherTimesKeepSlowEntries() {
+        for value in [
+            #"{{ dateFormat(date.now, \"MMM d\") }}"#,
+            #"{{ dateFormat(date.now, \"EEE, MMM d\") }}"#,
+            #"{{ dateFormat(calendar.next.start, \"HH:mm\") }}"#,
+        ] {
+            let data = json(#"{"version":1,"name":"Day","layouts":{"small":{"type":"text","value":""# + value + #""}}}"#)
+            XCTAssertNotNil(try? JSONSerialization.jsonObject(with: data), value)
+            XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .hourly, value)
+        }
+    }
+
+    func testEntriesLandOnTheClockWhenTheWidgetLoadsMidMinute() {
+        let late = now.addingTimeInterval(47)
+        let clock = json(#"{"layouts":{"small":{"type":"text","value":"{{ date.minute }}"}}}"#)
+        let minutes = DesignTimeline.entries(designJSON: clock, now: late)
+        XCTAssertEqual(minutes.first?.date, late)
+        XCTAssertEqual(minutes[1].date, now.addingTimeInterval(60))
+        XCTAssertEqual(minutes.last?.date, now.addingTimeInterval(3_600))
+
+        let plain = DesignTimeline.entries(designJSON: json("{}"), now: late)
+        XCTAssertEqual(plain.first?.date, late)
+        XCTAssertEqual(plain[1].date, now.addingTimeInterval(900))
     }
 
     func testCountdownUnderAnHourUsesMinuteEntries() {

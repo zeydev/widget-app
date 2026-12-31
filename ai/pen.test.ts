@@ -160,3 +160,19 @@ test("two areas of one button may overlap, two buttons may not", () => {
   assert.equal(found(["add", "add"]), false);
   assert.equal(found(["add", "undo"]), true);
 });
+
+test("a drawn thing needs no label", () => {
+  const found = { question: "What is left?", subject: "Fox", must: [{ key: "animal", drawn: true }, { key: "line" }], names: ["fox", "snow"], graphs: "none" };
+  const drawn = settle(brief({ sets: [{ animal: "Fox", line: "rest" }] }), found);
+  assert.deepEqual(drawn.names, []);
+  assert.doesNotMatch(drawn.text, /at least one of these words/);
+  // Without a drawing of it, the subject still has to be named.
+  const plain = settle(brief({ sets: [{ animal: "Fox", line: "rest" }] }), { ...found, must: [{ key: "animal" }] });
+  assert.deepEqual(plain.names, ["fox", "snow"]);
+});
+
+test("a time zone nobody asked for is a fault", () => {
+  const drawn: PenDrawn = { pictures: [], draws: [drawing([box("Times in UTC", 13)], { taps: [] })] };
+  assert.ok(measure(brief({ ask: "My reminders" }), CODE, drawn).some((fact) => /time zone nobody asked for/.test(fact)));
+  assert.ok(!measure(brief({ ask: "UTC and local time" }), CODE, drawn).some((fact) => /time zone/.test(fact)));
+});

@@ -188,7 +188,7 @@ Helpers: curve(values) gives t => 0 to 1; mix(a, b, t) for numbers or colours, c
 Only when the request needs it. The drawing itself never moves.
 - tapArea(x, y, w, h, { key: "water", add: 1, say: "Add a glass" }) makes a part of the widget tappable. It is invisible: draw how the button looks yourself, usually button({ at, icon, fill }), and lay the area over it, at least 44 by 44, larger is better. It does one thing: add: a number, set: a value, or toggle: true. key is a name from "Buttons" in the brief, and the new value comes back in the field of d that reads it. say is what VoiceOver reads. Areas never overlap and stay inside the card. In a list that is ticked off, each row has its own area.
 - timer(x, y, size, color, { to: ms } or { from: ms }, plus w for weight and a: "end" or "middle") a clock that counts by itself every second, down to a moment or up from one. x and y are the text's edge and baseline. Use it for a running timer or a wait of hours, never for days. It stands in the card's own coordinates, never inside put, and is the only text there.
-- A moment in d is a number of milliseconds. clockText(ms) writes its time the way this phone does, dayText(ms) the weekday, dateText(ms) the date. Date.now() is the moment being shown.
+- A moment in d is a number of milliseconds. clockText(ms) writes its time the way this phone does, dayText(ms) the weekday, dateText(ms) the date. Date.now() is the moment being shown. Never use getUTCHours or name a time zone: the phone is already in the right one.
 Both are strings to join with the rest, in ui or beside it, drawn last.
 
 # Examples

@@ -210,7 +210,9 @@ export function settle(brief: PenBrief, found: Obj | undefined): PenBrief {
   const must = (found["must"] as unknown[]).filter(isObj)
     .map((m) => ({ key: String(m["key"]).split(/[.\[ ]/)[0]!, max: typeof m["max"] === "number" ? m["max"] : 0, drawn: m["drawn"] === true }))
     .filter((m) => brief.sets.some((set) => m.key in set) && !seen.has(m.key) && seen.add(m.key));
-  const names = strings(found["names"]), style = strings(found["style"]);
+  // A thing that is drawn names itself. Asking for its word as well printed a stray "fox" under the fox.
+  const pictured = must.filter((m) => m.drawn).flatMap((m) => brief.sets.map((set) => fold(set[m.key]).trim()));
+  const words = strings(found["names"]), names = words.some((name) => pictured.includes(fold(name).trim())) ? [] : words, style = strings(found["style"]);
   const kind = /^(plain|graph|picture|look)$/.test(String(found["kind"])) ? String(found["kind"]) : "";
   const forms = strings(found["forms"]).filter((form) => FORMS.test(form) && !(form === "panel" && brief.w < 200)).join(", ");
   const hard = (Array.isArray(found["hard"]) ? found["hard"] : []).filter(isObj).map((set) => sameShape(brief.sets[0]!, set)).filter((set): set is Obj => set !== undefined).slice(0, 2);
@@ -339,6 +341,8 @@ export function measure(brief: PenBrief, code: string, drawn: PenDrawn): string[
   const small = facts.filter((fact) => /largest text is only/.test(fact));
   if (small.length < brief.sets.length || /\bsay\s*:|\blabel\(/.test(code)) facts = facts.filter((fact) => !small.includes(fact));
   facts.push(...plainFaults(boxes, brief), ...driftFaults(boxes), ...missingFacts(boxes, brief), ...undrawn(brief, code));
+  const zone = boxes.find((b) => /\b(UTC|GMT)\b/.test(b.s));
+  if (zone && !/\b(UTC|GMT)\b/i.test(brief.ask)) facts.push(`${zone.n}: ${quote(zone.s)} names a time zone nobody asked for; write times with clockText(ms), which is already right on this phone`);
   for (const key of brief.buttons) if (!drawn.draws.some((d) => d.taps.includes(key))) facts.push(`There is no tapArea for the button ${quote(key)}, so nothing can be tapped`);
   for (const key of new Set(drawn.draws.flatMap((d) => d.taps))) if (!brief.buttons.includes(key)) facts.push(`The tapArea key ${quote(key)} is not one of the buttons, so a tap changes nothing`);
   hard.forEach((d, i) => {

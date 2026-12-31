@@ -85,3 +85,23 @@ test("the Swift tests read the steps this kit makes", async () => {
   const context = buildContext(design, { now: at });
   assert.equal(plainValue(evaluate(design.pen.inputs.next, context)), 1_800_003_600_000);
 });
+
+test("a list alone in a large card reaches the foot of it", () => {
+  const code = `function widget(d){return card(364,{ground:["#F1FAF5","#DCEFE6"],ui:[layout({w:364,ink:"#153B36",mute:"#52716A",accent:"#007C69",top:{icon:"house.fill",label:"Chores"},cols:[[{rows:d.rows}]]})]})}`;
+  const rows = ["Vacuum", "Bathroom", "Bins", "Cook"].map((name) => ({ name, sub: "Monday", value: "Ana" }));
+  const menu = ["Pasta", "Tacos", "Soup", "Curry", "Pizza"].map((value, i) => ({ name: `Day ${i + 1}`, value }));
+  for (const [source, list] of [[code, rows], [code.replace("{rows:d.rows}", "{rows:d.rows,leader:true}"), menu]] as const) {
+    const steps = open(source, 364, 382, [{ rows: list }]).draw({ rows: list }, { words: 1 });
+    assert.equal(steps.error, undefined);
+    const lowest = Math.max(...steps.words.map((w: { y: number }) => w.y));
+    assert.ok(lowest > 330 && lowest < 370, `the last line stands at ${lowest}`);
+  }
+});
+
+test("a short date gets smaller before it breaks over two lines", () => {
+  const code = 'function widget(d){voice("rounded");return card(170,{ground:["#fff","#eee"],ui:[label({at:[16,90],text:d.t,size:13,align:"left",color:"#112233",max:d.max})]})}';
+  const pen = open(code, 170, 170), one = pen.draw({ t: "Wed, Dec 30", max: 400 }, { words: 1 }).words[0];
+  const words = pen.draw({ t: "Wed, Dec 30", max: (one.r - one.l) * .88 }, { words: 1 }).words;
+  assert.equal(words.length, 1);
+  assert.equal(words[0].s, "Wed, Dec 30");
+});

@@ -109,6 +109,18 @@ final class TrialReminderCoordinatorTests: XCTestCase {
         XCTAssertEqual(count, 0)
     }
 
+    func testVerifiedLossOfEntitlementRemovesReminderAfterTransfer() async {
+        await make().setWanted(true, state: trial)
+        let missing = EntitlementStatus(isActive: false, expiresAt: nil, checkedAt: start)
+        let reopened = make()
+        await reopened.reconcile(PlanState(status: missing, now: start, isVerified: false))
+        let waiting = await pendingDate()
+        XCTAssertNotNil(waiting)
+        await reopened.reconcile(PlanState(status: missing, now: start, isVerified: true))
+        let removed = await pendingDate()
+        XCTAssertNil(removed)
+    }
+
     func testDeclineSurvivesRelaunch() async {
         await make().setWanted(false, state: trial)
         let relaunched = make()

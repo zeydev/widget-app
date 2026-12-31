@@ -150,7 +150,7 @@ struct SillRootScreen: View {
             openPausedWidget()
         }
         .sillPlanNotice(isCovered: onboardingActive || simulatedOnboarding != nil || planRequest != nil
-            || install != nil || showingSizes || showingSettings)
+            || !path.isEmpty || failure != nil || install != nil || showingSizes || showingSettings)
         .onChange(of: pausedWidgetID) { _, _ in openPausedWidget() }
         .onChange(of: billing.hasLoadedEntitlement) { _, _ in openPausedWidget() }
         .fullScreenCover(item: $planRequest) { request in
@@ -210,6 +210,11 @@ struct SillRootScreen: View {
             } else {
                 discard(left)
             }
+        }
+        // A sync may have arrived while a photo was loading. Even a cancelled
+        // load must give that chat a chance to show the stored changes.
+        .onChange(of: openChats.filter(\.isPhotoLoading).map(\.draftID)) { before, after in
+            if before.contains(where: { !after.contains($0) }), cloud != nil { syncDraftsWithStore() }
         }
         // A chat kept only for a photo that then could not be loaded.
         .onChange(of: drafts.filter { !$0.isUnfinished }.map(\.draftID)) { _, _ in
@@ -820,7 +825,7 @@ struct SillRootScreen: View {
         draft.autosave?.close()
         if !draft.isSaved, draft.autosave?.stored != nil {
             do {
-                try library.removeDraft(id: draft.draftID)
+                try draft.autosave?.clearLocalEdits()
             } catch {
                 failure = "This chat couldn't be removed from your iPhone. It may come back the next time you open Sill."
             }

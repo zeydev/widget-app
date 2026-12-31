@@ -1,6 +1,6 @@
 # BillingKit
 
-RevenueCat wrapper: one `premium` entitlement, identity tied to the Supabase user, and a serial queue so a sign-out cannot interleave with a purchase.
+RevenueCat wrapper: one `sill_pro` entitlement, identity tied to the Supabase user, and a serial queue so a sign-out cannot interleave with a purchase.
 
 ```swift
 let billing = BillingService(apiKey: revenueCatKey)    // REVENUECAT_API_KEY
@@ -13,8 +13,8 @@ billing.isPremium
 
 Rules:
 
-- `isPremium` comes only from the `premium` entitlement in RevenueCat `CustomerInfo`. Never store it or read it from a preference.
-- `activeProductId` is the store product id of the active `premium` entitlement, and nil unless `isPremium` is true.
+- `isPremium` comes only from the `sill_pro` entitlement in RevenueCat `CustomerInfo`. Never store it or read it from a preference.
+- `activeProductId` is the store product id of the active `sill_pro` entitlement, and nil unless `isPremium` is true.
 - `entitlementStatus` holds the dates behind `isPremium` for the paused state of placed widgets. Display only: never gate a feature on it.
 - `entitlementStatus.renewal` says whether the store will charge again. A failed payment (`.billingIssue`) is not a cancellation, and `.unknown` must not be worded as one.
 - `refreshCustomerInfo()` asks RevenueCat for the current status. Call it on foreground, so a cancellation in Apple settings is seen. A failure, or a call before `identify`, keeps the last answer and returns false.
@@ -69,7 +69,7 @@ Behaviour:
 
 ## Plan messages and the trial reminder
 
-`PlanState(status:now:)` turns an `EntitlementStatus` into `.unknown`, `.trial`, `.paid`, `.lifetime` or `.ended`. An inactive answer with no end date, and an active answer whose end date has passed, are both `.unknown`: neither may produce a billing claim.
+`PlanState(status:now:)` turns an `EntitlementStatus` into `.unknown`, `.noPlan`, `.trial`, `.paid`, `.lifetime` or `.ended`. A verified missing entitlement cancels a stale reminder. Only a previously known plan produces an end notice. An unverified answer or a cached active answer past expiry stays `.unknown`.
 
 - `BillingService.verification` says whether the store itself has answered since the app came to the front. A successful `purchase`, `restore` or `refreshCustomerInfo()` confirms, a stored answer never does. Call `invalidate()` on background, and pass `isVerified: verification.phase == .confirmed` to `PlanState`. An unverified plan is `.unknown`, so messages, dates and new reminders wait.
 - `refreshCustomerInfo()` takes no user id. It uses the newest one passed to `identify` and retries its login, so a late caller can't switch the identity back.

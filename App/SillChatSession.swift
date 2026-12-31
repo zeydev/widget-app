@@ -60,7 +60,8 @@ final class SillChatSession {
     /// The attached file was no picture Sill can open.
     @ObservationIgnored var attachedUnreadable = false
     /// Asset id of a picture the generator found on the web for this turn.
-    @ObservationIgnored private var webPictureID: String?
+    @ObservationIgnored private var pendingWebPicture: PendingChatPhoto?
+    private var webPictureID: String? { pendingWebPicture?.id }
     /// The same picture for the review renders. A photo the user attached never goes there.
     @MainActor private static var webPicture: UIImage?
     /// Small copy of the attached photo, for the sent message.
@@ -158,9 +159,8 @@ final class SillChatSession {
         // Only a photo that is not on disk: nothing could be brought back.
         if attachment == nil, prompt.isEmpty, !state.isUnfinished, state.turns.count <= savedTurns { return nil }
         // Afterwards the photo is part of the design or was only borrowed from.
-        let belongsToTurn = state.inFlightTurnID != nil || state.question != nil
         var turnPhoto: ChatDraft.Attachment?
-        if belongsToTurn, featuredAssetID != nil || attachedUnreadable {
+        if state.keepsTurnPhoto, featuredAssetID != nil || attachedUnreadable {
             turnPhoto = .init(name: "Photo", assetID: featuredAssetID)
         }
         let shown = Set(state.turns.map(\.id.uuidString))
@@ -571,7 +571,7 @@ final class SillChatSession {
 
     /// Nothing was sent, so Try again still needs the photo of its turn.
     private func restoreTurnPhoto(_ earlier: (id: String?, unreadable: Bool)) {
-        let hasTurn = state.inFlightTurnID != nil || state.question != nil
+        let hasTurn = state.keepsTurnPhoto
         featuredAssetID = hasTurn ? earlier.id : nil
         attachedUnreadable = hasTurn && earlier.unreadable
     }
@@ -633,7 +633,7 @@ final class SillChatSession {
             featuredAssetID = nil
             attachedThumbnail = nil
             attachedUnreadable = false
-            webPictureID = nil
+            pendingWebPicture = nil
             prompt = ""
             buildSeconds = nil
             return true
@@ -680,11 +680,8 @@ final class SillChatSession {
             isAskingToReplace = true
             return
         }
-        // Edit-and-resend is text-only unless the photo is re-attached, so
-        // the retained photo id does not carry into the resent prompt.
-        featuredAssetID = nil
-        attachedUnreadable = false
         if let sentence = state.editFailedPrompt() { prompt = sentence }
+        releaseFinishedTurnPhoto()
         // A waiting photo was meant for the message that was replaced.
         cancelPhotoLoad()
         removeAttachment()
@@ -693,11 +690,7 @@ final class SillChatSession {
     /// Stops at once. The sentence goes back to the composer, unless something
     /// unsent is there. Then it stays in the chat with its photo and Try again.
     func stop() {
-        guard state.isGenerating else {
-            featuredAssetID = nil
-            attachedUnreadable = false
-            return
-        }
+        guard state.isGenerating else { return }
         generation?.cancel()
         generation = nil
         giveBack()
@@ -706,10 +699,15 @@ final class SillChatSession {
             restoreLive(settledLive)
             return
         }
+        if let sentence = state.stop() { prompt = sentence }
+        releaseFinishedTurnPhoto()
+        restoreLive(settledLive)
+    }
+
+    private func releaseFinishedTurnPhoto() {
+        guard !state.keepsTurnPhoto else { return }
         featuredAssetID = nil
         attachedUnreadable = false
-        if let sentence = state.stop() { prompt = sentence }
-        restoreLive(settledLive)
     }
 
     private func fail(_ message: String) {
@@ -872,7 +870,7 @@ final class SillChatSession {
         }
 
         guard var request = state.lastRequest else { return }
-        webPictureID = nil
+        pendingWebPicture = nil
         Self.webPicture = nil
         request.picture = attachedPicture()
         let existing = state.design
@@ -918,7 +916,7 @@ final class SillChatSession {
             attachedUnreadable = false
             buildSeconds = buildStarted.map { max(1, Int(Date.now.timeIntervalSince($0))) }
             let applied = state.complete(turn.id, result: .init(design: design, reply: result.reply))
-            webPictureID = nil
+            pendingWebPicture = nil
             refreshLive(for: design, force: true)
             if applied {
                 settleLanded(for: attempt)
@@ -961,7 +959,7 @@ final class SillChatSession {
         else { return }
         let id = UUID().uuidString.lowercased()
         guard (try? AssetStore(appGroup: Bundle.main.appGroupID)?.writeAsset(id: id, jpeg: jpeg)) != nil else { return }
-        webPictureID = id
+        pendingWebPicture = PendingChatPhoto(id: id)
         Self.webPicture = UIImage(data: jpeg)
     }
 

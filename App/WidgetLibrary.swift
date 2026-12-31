@@ -144,17 +144,25 @@ final class WidgetLibrary {
         return (row, arrived)
     }
 
-    /// `written` keeps a row that another device changed since. Nil removes any.
-    func removeDraft(id: String, ifStill written: ChatDraft? = nil) throws {
+    /// Returns true if another device's work remains to be shown.
+    @discardableResult
+    func removeDraft(id: String, ifStill written: ChatDraft? = nil, preserving arrived: ChatDraft? = nil) throws -> Bool {
+        var kept = false
         try store.commit(reading: { stored in
             var batch = RecordBatch()
-            if let written, let onDisk = try stored.record(ChatDraft.self, id: id), !onDisk.hasSameContent(as: written) {
-                return batch
+            if let written {
+                guard let onDisk = try stored.record(ChatDraft.self, id: id) else { return batch }
+                if let other = written.afterClearingLocalEdits(onDisk: onDisk, arrived: arrived) {
+                    if !other.hasSameContent(as: onDisk) { try batch.save(other) }
+                    kept = true
+                    return batch
+                }
             }
             batch.delete(ChatDraft.self, id: id)
             return batch
         })
         onStored?()
+        return kept
     }
 
     /// True when a stored widget cannot be read by this build. It is then not
@@ -437,6 +445,7 @@ final class WidgetLibrary {
         referencedAssetIDs.insert(PhoneValues.draftPhotoID)
         referencedAssetIDs.formUnion(MusicCover.assetIDs)
         referencedAssetIDs.formUnion(draftAssetIDs)
+        referencedAssetIDs.formUnion(PendingChatPhoto.assetIDs)
         let photoStore = PhotoSnapshotStore(appGroup: appGroup)
         for widget in widgets {
             if let snapshot = photoStore?.read(id: widget.id),

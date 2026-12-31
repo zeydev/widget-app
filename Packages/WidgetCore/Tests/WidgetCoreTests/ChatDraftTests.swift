@@ -154,6 +154,30 @@ final class ChatDraftTests: XCTestCase {
         XCTAssertFalse(restored.isUnfinished)
     }
 
+    func testStoppingOrRewordingAnAnswerRetainsItsQuestionPhoto() throws {
+        var state = WidgetChatState()
+        let first = try XCTUnwrap(state.send("show this photo"))
+        state.begin(first)
+        state.ask(first.id, ChatQuestion(text: "Which size?", options: ["Small", "Large"]))
+        state.begin(try XCTUnwrap(state.send("Large")))
+        XCTAssertEqual(state.stop(), "Large")
+        XCTAssertTrue(state.keepsTurnPhoto)
+        var saved = draft(state, prompt: "Large")
+        saved.turnPhoto = .init(name: "Photo", assetID: "original")
+        let loaded = try reread(saved)
+        XCTAssertTrue(loaded.assetIDs.contains("original"))
+        var resumed = WidgetChatState(restoring: loaded.chat)
+        resumed.begin(try XCTUnwrap(resumed.send("Small")))
+        resumed.fail("Offline")
+        XCTAssertEqual(resumed.editFailedPrompt(), "Small")
+        XCTAssertTrue(resumed.keepsTurnPhoto)
+
+        var unrelated = WidgetChatState()
+        unrelated.begin(try XCTUnwrap(unrelated.send("new request")))
+        _ = unrelated.stop()
+        XCTAssertFalse(unrelated.keepsTurnPhoto)
+    }
+
     func testQuestionIsStillAnsweredAfterRelaunch() throws {
         var state = WidgetChatState()
         let turn = try XCTUnwrap(state.send("the score"))
@@ -239,6 +263,24 @@ final class ChatDraftTests: XCTestCase {
         state.begin(try XCTUnwrap(state.send(prompt)))
         state.fail("No connection.")
         return state
+    }
+
+    func testClearingTextDuringAPhotoLoadPreservesUnseenTurnsAndPhotos() throws {
+        let local = draft(WidgetChatState(), prompt: "unsent")
+        var arrived = draft(try built("from the tablet"), prompt: "next change")
+        arrived.attachment = .init(name: "Cloud", assetID: "photo")
+        let written = join(local, arrived, keepsThisDesign: true).draft
+        let disk = try reread(written)
+        let kept = try XCTUnwrap(written.afterClearingLocalEdits(onDisk: disk, arrived: arrived))
+        XCTAssertEqual(kept, arrived)
+        XCTAssertEqual(kept.chat.turns.first?.prompt, "from the tablet")
+        XCTAssertTrue(kept.assetIDs.contains("photo"))
+
+        var newer = arrived
+        newer.prompt = "later edit"
+        XCTAssertEqual(written.afterClearingLocalEdits(onDisk: newer, arrived: arrived), newer)
+        XCTAssertNil(written.afterClearingLocalEdits(onDisk: nil, arrived: arrived))
+        XCTAssertNil(local.afterClearingLocalEdits(onDisk: local, arrived: nil))
     }
 
     func testBothSidesOfAChatAreKept() throws {

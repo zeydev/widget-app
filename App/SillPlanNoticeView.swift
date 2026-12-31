@@ -12,13 +12,28 @@ extension View {
     }
 }
 
+/// The library can also present a file picker or a draft confirmation.
+struct SillPlanNoticeCovered: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = nextValue() || value
+    }
+}
+
 private struct SillPlanNoticeModifier: ViewModifier {
     let isCovered: Bool
 
     @Environment(SillPlanCenter.self) private var plan: SillPlanCenter?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var notice: PlanNotice? { isCovered ? nil : plan?.visibleNotice }
+    @Environment(\.scenePhase) private var phase
+    @State private var childPresented = false
+
+    private var notice: PlanNotice? {
+        guard phase == .active, !isCovered, !childPresented else { return nil }
+        return plan?.visibleNotice
+    }
 
     private var transition: AnyTransition {
         reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)
@@ -26,6 +41,7 @@ private struct SillPlanNoticeModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .onPreferenceChange(SillPlanNoticeCovered.self) { childPresented = $0 }
             .overlay(alignment: .top) {
                 if let plan, let notice {
                     SillPlanNoticeCard(notice: notice, plan: plan)

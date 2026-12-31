@@ -12,7 +12,7 @@ CI compiles everything on every push and pull request: `App` and the widget thro
 | `Packages/DesignKit` | `Theme` protocol and `DefaultTheme`, `Motion` tokens, button styles, CoreHaptics engine, `LaunchIntro`, `SlidingTabShell` |
 | `Packages/AccountKit` | supabase-swift client, email and Apple sign in, password reset deep links, session fence, account deletion |
 | `Packages/DataKit` | GRDB local store tagged by account, last-write-wins sync engine |
-| `Packages/BillingKit` | RevenueCat wrapper plus `PaywallPlan`, which turns packages into ordered, trial-aware rows; the `premium` entitlement is the only source of premium |
+| `Packages/BillingKit` | RevenueCat wrapper plus `PaywallPlan`, which turns packages into ordered, trial-aware rows; the `sill_pro` entitlement is the only source of premium |
 | `Packages/TelemetryKit` | PostHog wrapper and MetricKit crash reports; off until consent, events only through your own enum |
 | `Packages/NotifyKit` | Local notifications with confirmed cancellation, plus APNs device-token registration |
 | `Packages/UXKit` | Rating prompt, notification and system permission primers, biometric lock, offline banner, remote image, data export, feedback screen |

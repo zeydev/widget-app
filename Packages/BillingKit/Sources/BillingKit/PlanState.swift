@@ -26,6 +26,8 @@ public enum PlanRenewal: String, Codable, Equatable, Sendable {
 /// only: `BillingService.isPremium` stays the truth for access.
 public enum PlanState: Codable, Equatable, Sendable {
     case unknown
+    /// A fresh answer for the identified customer contains no entitlement.
+    case noPlan
     case trial(end: Date, renewal: PlanRenewal)
     case paid(end: Date, renewal: PlanRenewal)
     case lifetime
@@ -40,9 +42,10 @@ public enum PlanState: Codable, Equatable, Sendable {
             return
         }
         guard status.isActive else {
-            // No end date only means "not signed in yet" or "never subscribed".
+            // A transfer can remove the entitlement entirely. Only a verified
+            // answer may cancel the old reminder without an expiry date.
             guard let expiresAt = status.expiresAt else {
-                self = .unknown
+                self = .noPlan
                 return
             }
             self = .ended(on: expiresAt <= now ? expiresAt : nil)
@@ -66,7 +69,7 @@ public enum PlanState: Codable, Equatable, Sendable {
     public var end: Date? {
         switch self {
         case let .trial(end, _), let .paid(end, _): return end
-        case .unknown, .lifetime, .ended: return nil
+        case .unknown, .noPlan, .lifetime, .ended: return nil
         }
     }
 
@@ -80,7 +83,7 @@ public enum PlanState: Codable, Equatable, Sendable {
     /// One line for Settings. Nil when nothing is verified.
     public func summary(date: (Date) -> String) -> String? {
         switch self {
-        case .unknown:
+        case .unknown, .noPlan:
             return nil
         case let .trial(end, .cancelled), let .paid(end, .cancelled):
             return "Renewal is off. You have access until \(date(end))."

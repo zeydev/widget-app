@@ -60,7 +60,7 @@ public struct BillingPackage: Identifiable, Equatable, Sendable {
 /// only: gate features on `BillingService.isPremium`, never on this.
 public struct EntitlementStatus: Equatable, Sendable {
     public let isActive: Bool
-    /// Nil for lifetime access, and for someone who never had `premium`.
+    /// Nil for lifetime access, and for someone who never had `sill_pro`.
     public let expiresAt: Date?
     /// When RevenueCat's server answered. A cached answer keeps its old date.
     public let checkedAt: Date
@@ -79,17 +79,17 @@ public struct EntitlementStatus: Equatable, Sendable {
     }
 }
 
-/// RevenueCat wrapper. The `premium` entitlement is the only source of
+/// RevenueCat wrapper. The `sill_pro` entitlement is the only source of
 /// `isPremium`; never derive it from a stored preference.
 @MainActor @Observable
 public final class BillingService {
     public static let entitlementId = "sill_pro"
 
     public private(set) var isPremium = false
-    /// Store product identifier of the active `premium` entitlement, for
+    /// Store product identifier of the active `sill_pro` entitlement, for
     /// showing which plan is current. Nil unless `isPremium` is true.
     public private(set) var activeProductId: String?
-    /// Trial versus paid phase of the active `premium` entitlement. Display
+    /// Trial versus paid phase of the active `sill_pro` entitlement. Display
     /// and allowance-reset use only: `isPremium` stays the truth for access.
     public private(set) var premiumPhase: PremiumPhase = .none
     /// False until the first `CustomerInfo` arrives. A paywall gate should wait
@@ -263,7 +263,7 @@ public final class BillingService {
         }
     }
 
-    /// Throws `.nothingToRestore` when restore succeeds but grants no `premium`.
+    /// Throws `.nothingToRestore` when restore succeeds but grants no `sill_pro`.
     public func restore() async throws {
         guard isConfigured else { throw BillingError.notConfigured }
         do {

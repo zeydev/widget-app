@@ -191,6 +191,9 @@ public struct WidgetChatState {
         if settledSizes.contains(size) { selection = size }
     }
 
+    /// An answer may be stopped or reworded without ending the question.
+    public var keepsTurnPhoto: Bool { inFlightTurnID != nil || question != nil }
+
     public var canSave: Bool { hasChanges && !isGenerating && errorMessage == nil }
     /// Leaving the chat now would lose something, so it has to stay reachable.
     public var isUnfinished: Bool {

@@ -708,7 +708,7 @@ async function sendPrompt() {
     const response = await fetch("/api/generate", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ mode, prompt, sizes, current, model }),
+      body: JSON.stringify({ mode, prompt, sizes, current, model, supports: ["fineCharts"] }),
       signal: state.controller.signal,
     });
 

@@ -12,6 +12,8 @@ let package = Package(
         .target(
             name: "WidgetCore",
             dependencies: ["SharedStore"],
+            // Built from pen/ by `npm run build-pen`.
+            resources: [.copy("Resources/pen.js")],
             swiftSettings: [.enableUpcomingFeature("StrictConcurrency")]
         ),
         .testTarget(

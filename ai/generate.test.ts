@@ -66,15 +66,31 @@ test("buildRequest for create includes rules, examples, prompt, and sizes", () =
   assert.match(request.system, /widget language reference/i);
   assert.doesNotMatch(request.system, /Editing a Sill widget/);
   assert.equal(request.messages.at(-1)?.role, "user");
-  assert.match(request.messages.at(-1)?.content ?? "", /a countdown to Kyoto/);
-  assert.match(request.messages.at(-1)?.content ?? "", /small/);
-  assert.match(request.messages.at(-1)?.content ?? "", /2026-12-10/);
+  const content = request.messages.at(-1)?.content;
+  assert.ok(typeof content === "string");
+  assert.match(content, /a countdown to Kyoto/);
+  assert.match(content, /small/);
+  assert.match(content, /2026-12-10/);
 
   const assistant = request.messages.filter((message) => message.role === "assistant");
   assert.ok(assistant.length >= 4);
   for (const message of assistant) {
+    assert.ok(typeof message.content === "string");
     const design = JSON.parse(message.content) as { layouts: { [key: string]: unknown } };
     assert.deepEqual(Object.keys(design.layouts), ["small"]);
+    assert.equal(message.content, JSON.stringify(design));
+  }
+});
+
+test("an edit, repair and review preserve the same compact design including whitespace inside strings", () => {
+  const current = { ...smallDesign(), name: "Café  &  風\nnext" };
+  const edit = buildRequest({ mode: "edit", prompt: "adjust", sizes: ["small"], current });
+  const repair = buildRepairRequest({ sizes: ["small"], current, errors: [] });
+  const revise = buildVisionRevisionRequest({ sizes: ["small"], current, images: [] });
+  for (const message of [edit, repair, revise].map((r) => r.messages[0])) {
+    const content = message.content;
+    const text = typeof content === "string" ? content : content.find((p) => p.type === "text")?.text;
+    assert.equal(text?.split("```json\n")[1].split("\n```")[0], JSON.stringify(current));
   }
 });
 
@@ -89,9 +105,11 @@ test("buildRequest for edit carries the current design and change request", () =
   });
   assert.match(request.system, /Editing a Sill widget/);
   assert.equal(request.messages.length, 1);
-  assert.match(request.messages[0].content, /Current design:/);
-  assert.match(request.messages[0].content, /Kyoto countdown/);
-  assert.match(request.messages[0].content, /make it warmer/);
+  const content = request.messages[0].content;
+  assert.ok(typeof content === "string");
+  assert.match(content, /Current design:/);
+  assert.match(content, /Kyoto countdown/);
+  assert.match(content, /make it warmer/);
   assert.throws(() => buildRequest({ mode: "edit", prompt: "warmer", sizes: ["small"] }));
 });
 
@@ -139,6 +157,33 @@ test("generateWidget repairs one invalid design", async () => {
   const done = events.at(-1);
   assert.equal(done?.type, "done");
   if (done?.type === "done") assert.equal(done.ok, true);
+});
+
+test("only a capable client receives fine charts, including partial layouts, without rewriting matching feed records", async () => {
+  const data = { type: "meter", cells: 40, colors: ["accent", "ink"], items: [2, 3] };
+  const meter = { type: "meter", progress: "0.5", cells: 40, colors: ["accent", "ink"], frame: { width: 54, height: 54 } };
+  const line = { type: "bars", style: "line", values: "data.items", color: "accent", detail: "fine", minSpan: 2, scale: "fit", frame: { width: 100, height: 36 } };
+  const design = { ...smallDesign(), data, layouts: { small: { type: "vstack", children: [meter, line] } } };
+  for (const fineCharts of [false, true]) {
+    const { events, onEvent } = collect();
+    const provider = fakeProvider([JSON.stringify(design)]);
+    const result = await generateWidget({ provider, mode: "create", prompt: "my collection", sizes: ["small"], fineCharts, onEvent });
+    assert.equal(result.ok, true);
+    assert.equal(provider.calls, 1);
+    const doc = result.design as typeof design;
+    assert.deepEqual(doc.data, data);
+    assert.equal(provider.requests[0].system.includes("ordinary bars, lines and rings only"), !fineCharts);
+    if (fineCharts) assert.deepEqual(doc.layouts, design.layouts);
+    else {
+      assert.deepEqual(doc.layouts.small.children, [
+        { type: "ring", progress: "0.5", color: "accent", frame: meter.frame },
+        { type: "bars", style: "line", values: "data.items", color: "accent", frame: line.frame },
+      ]);
+      for (const event of events) if (event.type === "partial") {
+        assert.doesNotMatch(JSON.stringify((event.design as typeof design).layouts) ?? "", /"meter"|"fine"/);
+      }
+    }
+  }
 });
 
 test("generateWidget spends the repair turn on fit warnings in a valid design", async () => {
@@ -462,6 +507,9 @@ test("judge select picks among versions by renders", async () => {
   assert.equal(result.ok, true);
   assert.equal(provider.calls, 3);
   assert.deepEqual(result.design, first);
+  const checks = events.filter(e => e.type === "checked");
+  assert.equal(checks.at(-1)?.result, checks[0].result);
+  assert.equal(result.check, checks[0].result);
   const judge = events.find((event) => event.type === "judge");
   assert.deepEqual(judge, { type: "judge", pick: 0, count: 2 });
   const judgeRequest = provider.requests[2];
@@ -642,17 +690,47 @@ test("a moment that cannot be drawn does not cost the review", async () => {
   assert.deepEqual([result.ok, provider.calls], [true, 2]);
 });
 
-test("text that is cut off only after a tap is repaired", async () => {
-  const tapped = (done: string): Record<string, unknown> => ({ ...smallDesign(), layouts: { small: { type: "vstack", children: [
+const tapped = (done: string): Record<string, unknown> => ({ ...smallDesign(), layouts: { small: { type: "vstack", background: "ground", children: [
     { type: "text", value: `{{ state.takenToday ? "${done}" : "Not yet" }}`, font: { size: 30, weight: "bold" }, color: "ink", lineLimit: 1 },
-    { type: "button", label: "Taken", action: "toggle", stateKey: "takenToday" },
+    { type: "button", label: "Taken", action: "toggle", stateKey: "takenToday", background: "#000000A6" },
   ] } } });
+
+test("text that is cut off only after a tap is repaired", async () => {
   const provider = fakeProvider([JSON.stringify(tapped("Taken today with breakfast")), JSON.stringify(tapped("Taken"))]);
   const { events, onEvent } = collect();
   const result = await generateWidget({ provider, mode: "create", prompt: "medication", sizes: ["small"], onEvent });
   assert.deepEqual([result.ok, provider.calls], [true, 2]);
   const repair = events.find((event) => event.type === "repair");
   assert.match(JSON.stringify(repair), /not at another moment \(after some taps, 90 minutes after the last one\)/);
+});
+
+test("a draft clipped only after a tap cannot win a later visual vote", async () => {
+  const correct = tapped("Taken");
+  const provider = fakeProvider([JSON.stringify(tapped("Taken today with breakfast")), JSON.stringify(correct), '{"keep":true}', '{"scores":[10,1]}']);
+  const result = await generateWidget({ provider, mode: "create", prompt: "medication", sizes: ["small"],
+    visionRevise: true, judgeSelect: true, renderForReview: PICTURE });
+  assert.deepEqual(result.design, correct);
+  assert.equal(provider.calls, 3);
+});
+
+test("a revision losing content returns the last fitting design before another model call", async () => {
+  const correct = tapped("Taken");
+  const offscreen = { ...smallDesign(), layouts: { small: { type: "vstack", background: "ground", padding: 16, children: [
+    { type: "text", value: "Dose", font: { size: 16 }, color: "ink", offset: { x: 200, y: 0 } },
+  ] } } };
+  for (const broken of [tapped("Taken today with breakfast"), offscreen]) {
+    const provider = fakeProvider([JSON.stringify(correct), JSON.stringify(broken)]);
+    const { events, onEvent } = collect();
+    const result = await generateWidget({ provider, mode: "create", prompt: "medication", sizes: ["small"], onEvent,
+      visionRevise: true, visionRounds: 2, judgeSelect: true, renderForReview: PICTURE });
+    assert.deepEqual(result.design, correct);
+    assert.equal(provider.calls, 2);
+    assert.equal(events.findLast(e => e.type === "checked")?.result, result.check);
+    assert.deepEqual(events.filter((e) => e.type === "judge" || e.type === "repair"), []);
+    assert.ok(events.some((e) => e.type === "revise"));
+    assert.equal(result.check?.warnings.some((i) => i.code === "content-off-canvas"), false);
+    if (broken === offscreen) assert.match(JSON.stringify(events), /content-off-canvas/);
+  }
 });
 
 test("judge turns run at the same time", async () => {
@@ -904,4 +982,39 @@ test("days alone count calendar days, and stay as they are beside hours", () => 
   assert.equal((wholeDays(design("{{ countdown.days }} days"), new Date("2028-01-01")) as any).layouts.small.value, '{{ (0 - daysUntil("2027-06-01")) }} days');
   const both = design("{{ countdown.days }}d {{ countdown.hours }}h");
   assert.deepEqual(wholeDays(both), both);
+});
+
+test("a small single-line overflow is solved locally without buying another design", async()=>{
+  const design=smallDesign() as any;
+  design.layouts.small={
+    type:"vstack",background:"ground",children:[
+      {type:"text",value:"Northwind Ferry",font:{size:18,weight:"semibold"},color:"ink",lineLimit:1,frame:{width:126}},
+    ]
+  };
+  const provider=fakeProvider([JSON.stringify(design)]);
+  const {events,onEvent}=collect();
+  const result=await generateWidget({provider,mode:"create",prompt:"Northwind Ferry",sizes:["small"],onEvent});
+  assert(result.ok,JSON.stringify(result.check?.findings));
+  assert.equal(provider.calls,1);
+  assert(!events.some(e=>e.type==="repair"));
+  const line=(result.design as any).layouts.small.children[0];
+  assert.deepEqual(line,{...design.layouts.small.children[0],minimumScaleFactor:.88});
+  assert(!result.check?.findings.some(f=>f.code==="text-ellipsis"));
+});
+
+test("the shared generator keeps the count and unit when a model tries to add text and a number", async()=>{
+  const design=smallDesign() as any;
+  design.data={count:4,description:'{{data.count + " never interpreted"}}'};
+  design.layouts.small={type:"vstack",background:"ground",children:[
+    {type:"text",value:'{{ data.count == 0 ? "Done" : data.count + " stops" }}',font:{size:20},color:"ink"}]};
+  const provider=fakeProvider([JSON.stringify(design)]);
+  const result=await generateWidget({provider,mode:"create",prompt:"How many stops left?",sizes:["small"]});
+  const {interpolate}=await import("../lang/expr.ts");
+  assert(result.ok);
+  const value=(result.design as any).layouts.small.children[0].value;
+  assert.equal(interpolate(value,{data:{count:4}}),"4 stops");
+  assert.equal(interpolate(value,{data:{count:0}}),"Done");
+  assert.equal(interpolate(value,{data:{count:12}}),"12 stops");
+  assert.deepEqual((result.design as any).data,design.data);
+  assert.equal(provider.calls,1);
 });

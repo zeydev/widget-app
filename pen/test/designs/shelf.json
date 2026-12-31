@@ -1,0 +1,245 @@
+{
+ "w": 364,
+ "h": 170,
+ "ask": "a bookshelf of what I have read this year",
+ "samples": [
+  {
+   "books": [
+    [
+     "Piranesi",
+     245
+    ],
+    [
+     "Dune",
+     688
+    ],
+    [
+     "Circe",
+     393
+    ],
+    [
+     "Emma",
+     474
+    ],
+    [
+     "Beloved",
+     324
+    ],
+    [
+     "Stoner",
+     288
+    ],
+    [
+     "Ulysses",
+     730
+    ]
+   ]
+  },
+  {
+   "books": [
+    [
+     "Piranesi",
+     245
+    ]
+   ]
+  },
+  {
+   "books": [
+    [
+     "Piranesi",
+     245
+    ],
+    [
+     "Dune",
+     688
+    ],
+    [
+     "Circe",
+     393
+    ],
+    [
+     "Emma",
+     474
+    ],
+    [
+     "Beloved",
+     324
+    ],
+    [
+     "Stoner",
+     288
+    ],
+    [
+     "Ulysses",
+     730
+    ],
+    [
+     "Kindred",
+     287
+    ],
+    [
+     "Persuasion",
+     249
+    ],
+    [
+     "Middlemarch",
+     880
+    ],
+    [
+     "Orlando",
+     336
+    ],
+    [
+     "Silas Marner",
+     242
+    ],
+    [
+     "Dracula",
+     418
+    ],
+    [
+     "Utopia",
+     135
+    ]
+   ]
+  }
+ ],
+ "hard": [
+  {
+   "books": [
+    [
+     "The Unbearable Lightness of Being",
+     314
+    ],
+    [
+     "One Hundred Years of Solitude",
+     417
+    ],
+    [
+     "Book 1",
+     217
+    ],
+    [
+     "Book 2",
+     234
+    ],
+    [
+     "Book 3",
+     251
+    ],
+    [
+     "Book 4",
+     268
+    ],
+    [
+     "Book 5",
+     285
+    ],
+    [
+     "Book 6",
+     302
+    ],
+    [
+     "Book 7",
+     319
+    ],
+    [
+     "Book 8",
+     336
+    ],
+    [
+     "Book 9",
+     353
+    ],
+    [
+     "Book 10",
+     370
+    ],
+    [
+     "Book 11",
+     387
+    ],
+    [
+     "Book 12",
+     404
+    ],
+    [
+     "Book 13",
+     421
+    ],
+    [
+     "Book 14",
+     438
+    ],
+    [
+     "Book 15",
+     455
+    ],
+    [
+     "Book 16",
+     472
+    ],
+    [
+     "Book 17",
+     489
+    ],
+    [
+     "Book 18",
+     506
+    ],
+    [
+     "Book 19",
+     523
+    ],
+    [
+     "Book 20",
+     540
+    ],
+    [
+     "Book 21",
+     557
+    ],
+    [
+     "Book 22",
+     574
+    ],
+    [
+     "Book 23",
+     591
+    ],
+    [
+     "Book 24",
+     608
+    ],
+    [
+     "Book 25",
+     625
+    ],
+    [
+     "Book 26",
+     642
+    ],
+    [
+     "Book 27",
+     659
+    ],
+    [
+     "Book 28",
+     676
+    ],
+    [
+     "Book 29",
+     693
+    ],
+    [
+     "Book 30",
+     710
+    ]
+   ]
+  },
+  {
+   "books": []
+  }
+ ],
+ "code": "// A: seven spines left to right, \"Piranesi 245\", \"Dune 688\", \"Circe 393\", \"Emma 474\", \"Beloved 324\", \"Stoner 288\", \"Ulysses 730\"; on the shelf edge \"Read this year\" and \"7 books, 3,142 pages\"\n// B: one spine \"Piranesi 245\", on the back wall \"First book of the year\"; shelf edge \"Read this year\" and \"1 book, 245 pages\"\n// C: fourteen spines, \"Piranesi 245\" to \"Utopia 135\"; shelf edge \"Read this year\" and \"14 books, 5,689 pages\"\n// Tools: a free drawing that is the whole card: a real oak shelf, one spine for each book in finishing order, thickness in proportion to pages. No graph, no goal: the shelf is the list.\nfunction widget(d) {\n  voice(\"serif\"); finish(\"solid\");\n  const INK = \"#3A1C08\";\n  const all = (d.books || []).map(b => ({ name: String(b[0] || \"Untitled\"), pages: Number(b[1]) > 0 ? Math.round(Number(b[1])) : 0 }));\n  const total = all.length, X0 = 15, ROOM = 334, FLOOR = 139, TALL = 133;\n  const commas = v => String(v).replace(/\\B(?=(\\d{3})+(?!\\d))/g, \",\");\n  const cloth = [[\"#1F5C57\", \"#FFF1D2\"], [\"#E3A32B\", \"#3A1C08\"], [\"#B23A2A\", \"#FFF1D2\"], [\"#24406E\", \"#FFF1D2\"], [\"#F7EAD0\", \"#5A2415\"], [\"#6B8F4E\", \"#14260A\"], [\"#6A2C4F\", \"#FFE9DC\"], [\"#E07B4C\", \"#33130A\"], [\"#8FB8C4\", \"#10303A\"]];\n  const wrap = (text, z, room) => {\n    if (measure(text, z) <= room) return [text];\n    const words = text.split(/\\s+/);\n    let best = [text], bw = measure(text, z);\n    for (let i = 1; i < words.length; i++) {\n      const two = [words.slice(0, i).join(\" \"), words.slice(i).join(\" \")], m = Math.max(measure(two[0], z), measure(two[1], z));\n      if (m < bw) { best = two; bw = m; }\n    }\n    if (bw <= room) return best;\n    for (let i = 1; i < words.length - 1; i++) for (let j = i + 1; j < words.length; j++) {\n      const three = [words.slice(0, i).join(\" \"), words.slice(i, j).join(\" \"), words.slice(j).join(\" \")], m = Math.max(...three.map(t => measure(t, z)));\n      if (m < bw - 6) { best = three; bw = m; }\n    }\n    return best;\n  };\n  let books = all.slice(), z = 13, c = .1;\n  const plan = (list, size) => list.map(b => {\n    const lines = wrap(b.name, size, TALL - 46);\n    return Object.assign({}, b, { lines, least: lines.length * size * 1.12 + 3 });\n  });\n  const wide = (b, k) => Math.max(b.least, Math.min(96, k * (b.pages || 250)));\n  const sum = (list, k) => list.reduce((s, b) => s + wide(b, k), 0);\n  const cap = total === 1 ? .15 : total < 5 ? .12 : .1;\n  let set = [];\n  for (z = 21; z >= 12; z--) {\n    set = plan(books, z);\n    c = cap;\n    while (c > 0 && sum(set, c) > ROOM) c -= .001;\n    if (c > 0 && (z <= 13 || set.every(b => b.least <= c * (b.pages || 250) + 1))) break;\n  }\n  if (z < 12) z = 12;\n  while (books.length > 1 && sum(set, 0) > ROOM) { books = books.slice(1); set = plan(books, z); c = 0; }\n  const hidden = total - books.length;\n  const pz = 13, flat = set.every(b => wide(b, c) >= measure(String(b.pages || \"\"), pz) + 1.5);\n  let out = \"\", words = \"\", x = X0;\n  // the case: back wall, sides, shelf\n  out += rr(0, 0, 364, 170, 0, \"#F6E2BE\") + rr(0, 0, 364, 7, 0, \"#8A4E22\", .16) + rr(0, 7, 364, 5, 0, \"#8A4E22\", .07);\n  out += rr(X0, FLOOR - 7, 334, 7, 0, \"#8A4E22\", .13);\n  set.forEach((b, i) => {\n    const w = wide(b, c), k = cloth[(i + hidden) % cloth.length], digits = b.pages ? String(b.pages) : \"\";\n    const foot = digits ? (flat ? 21 : measure(digits, pz) + 7) : 5;\n    const long = Math.max(...b.lines.map(t => measure(t, z)));\n    const h = cl(Math.max(100 + 29 * Math.min(1, b.pages / 800), long + foot + 20), 90, TALL), y = FLOOR - h;\n    out += rr(x + .4, y, w - .8, h, Math.min(3, w / 6), k[0]);\n    out += rr(x + .4, y + 1.5, 2.2, h - 1.5, 1, \"#FFFFFF\", .2) + rr(x + w - 3.2, y + 1.5, 2.8, h - 1.5, 1, \"#000000\", .16);\n    out += rr(x + .4, y + 6, w - .8, 1.6, 0, k[1], .6);\n    if (digits) out += rr(x + .4, FLOOR - foot - 4, w - .8, 1.6, 0, k[1], .6);\n    const from = y + 9, to = FLOOR - foot - (digits ? 5 : 3), mid = (from + to) / 2;\n    let s = z;\n    while (s < 27 && b.lines.length * (s + 1) * 1.12 <= w * .56 && Math.max(...b.lines.map(t => measure(t, s + 1))) <= to - from - 10) s++;\n    b.lines.forEach((t, j) => {\n      words += label({ at: [x + w / 2 + ((b.lines.length - 1) / 2 - j) * s * 1.1, mid], text: t, size: s, align: \"center\", color: k[1], max: Math.max(to - from + 4, measure(t, s) + 2), lines: 1, rotate: 90 });\n    });\n    if (digits) words += label({ at: [x + w / 2, FLOOR - foot / 2 - 1], text: digits, size: pz, align: \"center\", color: k[1], max: 40, lines: 1, rotate: flat ? 0 : 90 });\n    x += w;\n  });\n  if (total < 2) {\n    const left = total ? x + 26 : 36, two = total ? [\"First book\", \"of the year\"] : [\"No books\", \"finished yet\"];\n    two.forEach((t, i) => { words += label({ at: [left, 57 + i * 37], text: t, size: 35, align: \"left\", color: \"#7A4319\", max: 346 - left, lines: 1 }); });\n  }\n  out += rr(0, 0, 11, 170, 0, \"#C58544\") + rr(11, 0, 2, 140, 0, \"#8A4E22\", .45) + rr(353, 0, 11, 170, 0, \"#C58544\") + rr(351, 0, 2, 140, 0, \"#8A4E22\", .25);\n  out += rr(0, FLOOR, 364, 31, 0, \"#DDA35E\") + rr(0, FLOOR, 364, 2, 0, \"#F6CB8C\");\n  const pages = all.reduce((s, b) => s + b.pages, 0);\n  const right = total ? commas(total) + (total === 1 ? \" book\" : \" books\") + (hidden ? \", last \" + books.length + \" shown\" : pages ? \", \" + commas(pages) + \" pages\" : \"\") : \"0 books\";\n  words += label({ at: [20, 155], text: \"Read this year\", size: 15, align: \"left\", color: INK, max: 130, lines: 1 });\n  words += label({ at: [344, 155], text: right, size: 15, align: \"right\", color: INK, max: 200, lines: 1 });\n  return card(364, { ground: [\"#F6E2BE\", \"#DDA35E\"], ui: [out + words] });\n}\n\n"
+}

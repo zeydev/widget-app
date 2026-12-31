@@ -38,3 +38,32 @@ test("the finished text is read with the real values in it", () => {
   assert.match(text, /built from vstack, text/);
   assert.equal(parseVerdict('unfinished: "in h" has no number')[0].code, "unfinished-text");
 });
+
+test("chart claims follow the data and rendering, independent of JSON field order", () => {
+  const rows = [["Tue", 19], null, ["Thu", 0], { when: "Fri", value: 8 }];
+  const chart = { values: "data.rows", style: "line", detail: "fine", type: "bars" };
+  const hidden = { type: "ring", progress: "data.done/5", if: "data.done > 0" };
+  const widget = (node: object, done = 0) => ({
+    data: { rows, done },
+    layouts: { small: { type: "vstack", children: [node, hidden] } },
+  });
+  const expected = finishedText(widget(chart));
+  assert.match(expected, /built from vstack, bars\)/);
+  assert.match(expected, /chart of data.rows: 3 readings, 1 gap\)/);
+  assert.equal(finishedText(widget({ type:"bars", values:"data.rows", detail:"fine", style:"line" })), expected);
+  assert.match(finishedText(widget(chart, 3)), /built from vstack, bars, ring/);
+  assert.doesNotMatch(finishedText(widget({ ...chart, if: "false" })), /bars|ring|chart of/);
+  assert.match(shownText(widget(chart)).join("\n"), /line of data.rows/);
+  assert.notDeepEqual(shownText(widget(chart)), shownText(widget({...chart, values:"reverse(data.rows)"})));
+  assert.deepEqual(shownText(widget(chart)), shownText(widget({...chart, frame:{width:120}})));
+});
+
+test("a change in collection capacity or progress reaches the existing fact check", () => {
+  const claims = (cells: number, progress: string) => shownText({
+    layouts: { small: { type:"meter", cells, progress } },
+  }).join("\n");
+  assert.match(claims(8,"data.read/8"), /meter \(8 cells\) data.read\/8/);
+  assert.notEqual(claims(8,"data.read/8"), claims(12,"data.read/8"));
+  assert.notEqual(claims(8,"data.read/8"), claims(8,"data.read/12"));
+  assert.doesNotMatch(claims(1,"data.read/8"), /cells/);
+});

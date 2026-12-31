@@ -1,0 +1,138 @@
+// The loop with a scripted model and a phone that answers what the test says.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { check } from "../lang/checker.ts";
+import type { GenerateEvent, Provider, StreamRequest } from "./generate.ts";
+import { buttonKeys, codeIn, cost, driftFaults, generateWithPen, holdsPhoto, measure, missingFacts, plainFaults, plainValue, settle, type PenBox, type PenBrief, type PenDraw, type PenDrawn, type PenJob } from "./pen.ts";
+import { parsePenDrawn } from "./render-images.ts";
+import { PEN_EXAMPLES, PEN_GUIDE_MD, PEN_PLANNER_MD } from "./prompts.gen.ts";
+
+const NOW = new Date("2026-12-10T09:30:00Z");
+const design = {
+  version: 1, name: "Water", data: { goal: 8 }, palette: { ground: "#0B2A3A", ink: "#FFFFFF" },
+  layouts: { small: { type: "vstack", spacing: 6, alignment: "leading", background: "ground", padding: 16, frame: { maxWidth: "infinity", maxHeight: "infinity", alignment: "leading" }, children: [
+    { type: "text", value: "Water", font: { size: 15, weight: "semibold" }, color: "ink" },
+    { type: "text", value: "{{ state.water > 0 ? state.water : 0 }} of {{ data.goal }}", font: { size: 28, weight: "bold" }, color: "ink" },
+    { type: "button", symbol: "plus", action: "increment", stateKey: "water", amount: 1, frame: { width: 48, height: 48 }, background: "#FFFFFF", cornerRadius: 24 },
+  ] } },
+};
+const box = (s: string, z = 40, more: Partial<PenBox> = {}): PenBox => ({ s, z, l: 16, r: 90, t: 60, b: 100, ...more });
+const drawing = (boxes: PenBox[], more: Partial<PenDraw> = {}): PenDraw => ({ facts: [], boxes, taps: ["water"], ...more });
+const CODE = "function widget(d){return card(170,{})}";
+
+/** Answers by what it is asked: the design, the fields, the plan, the critic, the code. */
+function model(over: { critic?: string[]; inputs?: string[]; code?: string[] } = {}) {
+  const asked: { kind: string; request: StreamRequest }[] = [];
+  const next = (list: string[] | undefined, usual: string): string => list?.length ? (list.length > 1 ? list.shift()! : list[0]!) : usual;
+  const provider: Provider = {
+    name: "test",
+    async *stream(request) {
+      const kind = request.system.startsWith("You prepare the numbers") ? "inputs" : request.system.startsWith("You read a request") ? "plan" : request.system.startsWith("You are a demanding design critic") ? "critic" : request.system === PEN_GUIDE_MD ? "code" : "design";
+      asked.push({ kind, request });
+      if (kind === "design") yield JSON.stringify(design);
+      if (kind === "inputs") yield next(over.inputs, JSON.stringify({ inputs: { water: "state.water > 0 ? state.water : 0", goal: "data.goal" }, others: [{ water: 3, goal: 8 }, { water: 8, goal: 8 }], note: "glasses" }));
+      if (kind === "plan") yield JSON.stringify({ question: "How much?", subject: "Water", kind: "graph", must: [{ key: "water" }, { key: "goal" }, { key: "made-up" }], names: ["water"], graphs: "cells", forms: ["headline", "panel"], hard: [{ water: 40, goal: 8 }], examples: ["knitting (small)"] });
+      if (kind === "critic") yield next(over.critic, "NONE");
+      if (kind === "code") yield next(over.code, "```js\n" + CODE + "\n```");
+    },
+  };
+  return { provider, asked };
+}
+const good = (job: PenJob): PenDrawn => ({ fit: { a: 1 }, pictures: [{ mediaType: "image/png", data: "AA==" }], draws: [...job.samples, ...job.hard].map((d) => drawing([box(`${d["water"]} of ${d["goal"]}`), box("Water", 13, { t: 20, b: 31 })])) });
+const run = async (m: ReturnType<typeof model>, drawPen: (job: PenJob) => Promise<PenDrawn | null>, more = {}) => {
+  const events: GenerateEvent[] = [];
+  const result = await generateWithPen({ provider: m.provider, mode: "create", prompt: "Count my glasses of water", sizes: ["small"], now: NOW, drawPen, onEvent: (e) => events.push(e), ...more });
+  return { result, events, pen: (result.design as { pen?: any }).pen };
+};
+
+test("a clean first drawing is saved with its fields, samples and sizes", async () => {
+  const m = model(), jobs: PenJob[] = [];
+  const { result, events, pen } = await run(m, async (job) => { jobs.push(job); return good(job); });
+  assert.equal(result.ok, true);
+  assert.equal(pen.code.small, CODE);
+  assert.deepEqual(pen.inputs, { water: "state.water > 0 ? state.water : 0", goal: "data.goal" });
+  assert.deepEqual(pen.fit, { small: { a: 1 } });
+  assert.deepEqual(pen.samples[0], { water: 0, goal: 8 });
+  assert.equal(pen.samples.length, 3);
+  assert.deepEqual(jobs[0]!.hard, [{ water: 40, goal: 8 }]);
+  assert.equal(jobs.length, 1);
+  assert.equal(events.filter((e) => e.type === "done").length, 1);
+  assert.deepEqual(check(result.design, { now: NOW }).errors, []);
+});
+
+test("faults and errors go back to the model, and the best version wins", async () => {
+  const second = CODE.replace("{}", "{ground:1}"), m = model({ code: ["```js\n" + CODE + "\n```", "```js\n" + second + "\n```"], critic: ["MAJOR: A, too small, make it larger", "NONE"] });
+  let turn = 0;
+  const { pen } = await run(m, async (job) => turn++ === 0 ? { error: "x is not defined", draws: [], pictures: [] } : good(job));
+  assert.equal(pen.code.small, second);
+  const said = m.asked.filter((a) => a.kind === "code").map((a) => JSON.stringify(a.request.messages.at(-1)));
+  assert.match(said[1]!, /x is not defined/);
+  assert.match(said[2]!, /too small/);
+});
+
+test("a widget nobody could look at keeps the ordinary design", async () => {
+  const { result, events, pen } = await run(model(), async () => null);
+  assert.equal(result.ok, true);
+  assert.equal(pen, undefined);
+  assert.ok(events.some((e) => e.type === "step" && e.id === "pen" && e.state === "failed"));
+  assert.ok(events.some((e) => e.type === "done" && e.ok));
+});
+
+test("a field that reads nothing real is refused and asked again", async () => {
+  const bad = JSON.stringify({ inputs: { water: "web.nothing" }, others: [] }), fine = JSON.stringify({ inputs: { water: "state.water > 0 ? state.water : 0", goal: "data.goal" }, others: [{ water: 3, goal: 8 }] });
+  const m = model({ inputs: [bad, fine] }), { pen } = await run(m, async (job) => good(job));
+  assert.equal(m.asked.filter((a) => a.kind === "inputs").length, 2);
+  assert.ok(pen);
+});
+
+test("a photo keeps the ordinary widget, and an app without a pen never gets one", async () => {
+  assert.equal(holdsPhoto({ layouts: { small: { type: "image", ref: "attached" } } }), true);
+  const m = model(), { pen } = await run(m, undefined as never);
+  assert.equal(pen, undefined);
+  assert.ok(m.asked.every((a) => a.kind === "design"));
+});
+
+test("no new round starts once the time is up", async () => {
+  const m = model({ critic: ["MAJOR: A, wrong"] }), { pen } = await run(m, async (job) => good(job), { budgetMs: -1 });
+  assert.equal(m.asked.filter((a) => a.kind === "code").length, 1);
+  assert.ok(pen);
+});
+
+const brief = (more: Partial<PenBrief>): PenBrief => ({ ask: "", note: "", w: 170, h: 170, sets: [{}], hard: [], buttons: [], must: [], names: [], style: [], series: [], text: "", examples: [], ...more });
+
+test("the words are compared with the data", () => {
+  const b = brief({ sets: [{ total: 1450.5, who: "Alexandra", items: [{ name: "Fern" }, { name: "Monstera" }], at: 1.8e12 }], must: [{ key: "total" }, { key: "who" }, { key: "items" }, { key: "at" }], names: ["plant"] });
+  const n = (s: string) => ({ ...box(s), n: "A" });
+  assert.deepEqual(missingFacts([n("Plants, 1 450.5"), n("Alexandra"), n("Fern"), n("Monstera")], b), []);
+  const gone = missingFacts([n("1,450.5"), n("Fern")], b).join("\n");
+  assert.match(gone, /who Alexandra/); assert.match(gone, /Monstera/); assert.match(gone, /names the subject/); assert.doesNotMatch(gone, /1800/);
+  assert.match(plainFaults([n("Monst...")], b)[0]!, /cut off/);
+  assert.match(plainFaults([n("+3 more")], b)[0]!, /hides names/);
+  assert.deepEqual(plainFaults([n("3 more days")], b), []);
+  assert.match(driftFaults([{ ...box("4"), n: "A" }, { ...box("5", 40, { t: 110 }), n: "B" }])[0]!, /different place/);
+});
+
+test("buttons must be tappable, and only real ones", () => {
+  const b = brief({ sets: [{ water: 3 }], buttons: ["water"], hard: [{ water: 0 }] });
+  const none = measure(b, CODE, { pictures: [], draws: [drawing([box("3")], { taps: [] }), drawing([], { taps: ["tea"], error: "boom" })] }).join("\n");
+  assert.match(none, /no tapArea for the button "water"/); assert.match(none, /"tea" is not one of the buttons/); assert.match(none, /D: it crashes: boom/);
+  assert.ok(cost(none.split("\n"), "MAJOR: a\nMINOR: b") > 10);
+  assert.deepEqual(buttonKeys(design), ["water"]);
+});
+
+test("only a well formed answer from the phone is read", () => {
+  const report = { fit: { a: 1 }, draws: [{ facts: ["x"], boxes: [box("8")], taps: ["water"] }] }, images = [{ size: "small", dark: false, mediaType: "image/png", data: "AA==" }];
+  assert.deepEqual(parsePenDrawn({ images, report }), { ...report, pictures: [{ mediaType: "image/png", data: "AA==" }] });
+  for (const wrong of [{ draws: "no" }, { draws: [{}] }, { draws: Array(7).fill(report.draws[0]) }, { draws: [{ facts: [], taps: [], boxes: [{ ...box("8"), l: "1" }] }] }, { draws: [], fit: [] }, { draws: [], error: 4 }]) assert.equal(parsePenDrawn({ images, report: wrong }), null);
+  assert.equal(parsePenDrawn(images), null);
+});
+
+test("small helpers", () => {
+  assert.equal(codeIn("Tools: none\n```js\nlet a\n```\n```js\n" + CODE + "\n```"), CODE);
+  assert.equal(codeIn("no code"), undefined);
+  assert.deepEqual(plainValue({ a: [NOW], b: NaN, c: null }), { a: [NOW.getTime()], b: null, c: null });
+  assert.equal(settle(brief({ w: 364 }), undefined).examples.length, 2);
+  assert.ok(PEN_EXAMPLES.length > 20);
+  assert.ok(PEN_PLANNER_MD.includes("EXAMPLES"));
+  for (const word of ["tapArea(", "timer(", "clockText(", "layout("]) assert.ok(PEN_GUIDE_MD.includes(word), word);
+});

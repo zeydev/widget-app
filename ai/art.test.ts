@@ -108,3 +108,51 @@ test("a new widget is judged by the planner, a plain one being changed only when
     assert.equal(art, undefined);
   }
 });
+
+const finished = { print: "lotus", colours: ["#10243A","#FFB678","#A771FF"] };
+test("a finished print goes to the review and final without a drawing call or a readability vote", async () => {
+  const f = fake({ plan: finished });
+  const seen: unknown[] = [];
+  const { result, events, art } = await run(f, {
+    visionRevise:true, renderForReview: d=>{ seen.push((d as {art?:unknown}).art);return image; }
+  });
+  assert(result.ok);
+  assert.match(art!.small,/viewBox="0 0 170 170"/);
+  assert(art!.small.includes("#FFB678"));
+  assert.deepEqual(seen[0],art);
+  assert.deepEqual(events.filter(e=>e.type==="done").map(e=>(e.design as {art:unknown}).art),[art]);
+  assert.equal(f.count("plan"),1);
+  assert.equal(f.count("draw")+f.count("readable"),0);
+  assert(f.told.some(t=>t.who==="design"&&t.text.includes("lotus")&&t.text.includes("bottom right")));
+  assert(f.told.every(t=>!t.text.includes("<ellipse")));
+});
+test("a print allocates space by family and is omitted from a busy corner",async()=>{
+  const tile=(alignment:string)=>({...DESIGN.layouts.small,frame:{...DESIGN.layouts.small.frame,alignment}});
+  const design={...DESIGN,layouts:{small:tile("bottomTrailing"),medium:tile("topLeading"),large:tile("topLeading")}};
+  const f=fake({plan:finished,design});
+  const {result,art}=await run(f,{sizes:["small","medium","large"]});
+  assert(result.ok);
+  assert.equal(art?.small,undefined);
+  assert.match(art!.medium,/viewBox="0 0 364 170"/);
+  assert.match(art!.large,/viewBox="0 0 364 382"/);
+  assert.equal(f.count("draw"),0);
+});
+test("print plans respect attached photos, explicit refusals, legacy clients and saved pictures",async()=>{
+  for(const more of [{art:false},{context:'one image node with "ref": "attached"'},{prompt:"Type only please"},{prompt:"No graphics"}]){
+    const f=fake({plan:finished});
+    assert.equal((await run(f,more)).art,undefined);
+    assert.equal(f.count("plan"),0);
+  }
+  for(const plan of [{...finished,print:"constructor"},{...finished,colours:["#030303","white","url(#bad)"]}]){
+    const f=fake({plan});
+    assert.equal((await run(f)).art,undefined);
+    assert.equal(f.count("draw"),0);
+  }
+  const old={small:svg("888888")};
+  const edit={mode:"edit" as const,prompt:"draw a lotus",current:{...DESIGN,art:old}};
+  const keep=fake({plan:{...finished,change:"keep"}});
+  assert.deepEqual((await run(keep,edit)).art,old);
+  const change=fake({plan:{...finished,change:"draw"}});
+  assert((await run(change,edit)).art!.small.includes("linearGradient"));
+  assert.equal(change.count("draw"),0);
+});

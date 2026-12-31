@@ -125,6 +125,27 @@ test("a chart that would draw nothing is sent back", () => {
   assert.deepEqual(chartIssues(design("health.week.steps"), { a: 1 }), []);
 });
 
+test("live charts accept the renderer's dated readings and ignore genuine empty-state fallbacks", () => {
+  const chart = { type: "bars", detail: "fine", style: "line", values: "web.a" };
+  const widget = (node: object) => ({
+    bindings: { web: { url: "https://x.test", refreshMinutes: 30, mappings: { a: "a" } } },
+    layouts: { small: node },
+  });
+  for (const a of [
+    [["09:00", 10.5], null, ["10:00", 0]],
+    [{ date: "Mon", value: 0 }, { date: "Tue", value: 8 }],
+    [null, "4.5", null, "0"],
+  ]) assert.deepEqual(chartIssues(widget(chart), { a }), []);
+  const ambiguous = [{ low: 1, high: 2 }, { low: 3, high: 4 }];
+  assert.equal(chartIssues(widget(chart), { a: ambiguous })[0].code, "chart-empty");
+  const whenReady = widget({ type: "vstack", children: [
+    { type: "vstack", if: "len(web.a) >= 2", children: [chart] },
+    { type: "text", value: "Waiting for readings", if: "len(web.a) < 2" },
+  ] });
+  assert.deepEqual(chartIssues(whenReady, { a: [] }), []);
+  assert.equal(chartIssues(whenReady, { a: ambiguous })[0].path, "layouts.small.children[0].children[0].values");
+});
+
 test("a price with its change in a table keeps the text and gives the number", () => {
   const table = [["Date", "22K", "Silver"], ["Dec 23", "\u20b911,560 (+20)", "\u20b9160"]];
   assert.deepEqual(extractRows([table], ["Date", "22K", "Silver"], 5), [{ Date: "Dec 23", _22K: "\u20b911,560 (+20)", _22K_number: 11560, Silver: 160 }]);

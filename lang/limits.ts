@@ -24,6 +24,11 @@ export const MAX_LIST_ITEMS = 20;
 export const MAX_STRING = 400;
 
 /** Longest expression source, in characters. */
+/** The drawing code of one size, and the values and sizes saved with it. */
+export const MAX_PEN_CODE = 60000;
+export const MAX_PEN_INPUTS = 24;
+export const MAX_PEN_SAMPLES = 3;
+export const MAX_PEN_VALUES = 40000;
 export const MAX_EXPR_LENGTH = 200;
 
 /** Most steps one expression evaluation may take. */

@@ -1,0 +1,21 @@
+{
+ "w": 170,
+ "h": 170,
+ "ask": "how full is the heating oil tank",
+ "samples": [
+  {
+   "pct": 62,
+   "litres": 930
+  },
+  {
+   "pct": 9,
+   "litres": 135
+  },
+  {
+   "pct": 100,
+   "litres": 1500
+  }
+ ],
+ "hard": [],
+ "code": "function widget(d){\nvoice(\"condensed\");const low=d.pct<15;\nreturn card(170,{ground:[\"#F6EDDC\",\"#F6EDDC\"],level:{value:d.pct/100,color:low?\"#A82A12\":\"#2A1408\",top:low?\"#E0502B\":\"#8A4A1C\",ink:\"#FFFFFF\",full:\"Full\"},ui:[layout({w:170,ink:\"#2A1A10\",mute:\"#6B5442\",accent:\"#B5561A\",cols:[[{icon:\"drop.fill\",label:\"Heating oil\"},{value:d.pct,unit:\"%\",size:\"hero\",note:d.litres.toLocaleString(\"en-US\")+\" litres\"+(low?\", low\":\"\")},null]]})]})\n}\n\n"
+}

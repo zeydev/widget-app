@@ -20,6 +20,8 @@ struct SillPreviewScreen: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appearance: ColorScheme?
+    @State private var previewsTint = false
+    @State private var showsAccessories = false
     @State private var size: WidgetSize
 
     init(
@@ -48,13 +50,29 @@ struct SillPreviewScreen: View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: 8) {
-                    SillHomeScreenMock(design: design, size: size, isDark: isDark, weather: weather, health: health, web: web, phone: phone, state: state)
+                    if showsAccessories {
+                        VStack(spacing: 12) {
+                            Text("Lock Screen preview").font(.headline)
+                            WidgetView(design: design, size: size, weather: weather, health: health,
+                                       web: web, phone: phone, colorScheme: .dark, state: state)
+                                .accessoryPreviews
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                            Text("Preview only. You can save this widget to the Home Screen.")
+                                .font(.footnote)
+                                .multilineTextAlignment(.center)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding()
+                        .accessibilityIdentifier("preview-accessories")
+                    } else {
+                        SillHomeScreenMock(design: design, size: size, isDark: isDark, previewsTint: previewsTint, weather: weather, health: health, web: web, phone: phone, state: state)
                         .frame(width: min(
                             320,
                             proxy.size.width * 0.69,
                             max(135, proxy.size.height - 30) * 0.489
                         ))
                         .accessibilityIdentifier("widget-preview")
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 2)
@@ -74,7 +92,7 @@ struct SillPreviewScreen: View {
 
     private var controls: some View {
         VStack(spacing: 12) {
-            if sizes.count > 1 {
+            if sizes.count > 1 && !showsAccessories {
                 if textSize.isAccessibilitySize {
                     sizeOptionButtons
                 } else if textSize >= .xxLarge {
@@ -87,8 +105,8 @@ struct SillPreviewScreen: View {
                 }
             }
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { appearanceButton; saveButton }
-                VStack(spacing: 8) { appearanceButton; saveButton }
+                HStack(spacing: 10) { previewControls; saveButton }
+                VStack(spacing: 8) { previewControls; saveButton }
             }
         }
         .padding(14)
@@ -143,6 +161,24 @@ struct SillPreviewScreen: View {
         }
     }
 
+    private var previewControls: some View {
+        HStack(spacing: 8) {
+            if !showsAccessories { appearanceButton }
+            Menu {
+                Button("Full color") { previewsTint = false; showsAccessories = false }
+                Button("Tinted") { previewsTint = true; showsAccessories = false }
+                Button("Lock Screen preview") { showsAccessories = true }
+            } label: {
+                Image(systemName: showsAccessories ? "lock" : "paintpalette")
+                    .frame(width: 44, height: 44)
+                    .foregroundStyle(theme.text)
+            }
+            .accessibilityLabel("Preview style")
+            .accessibilityValue(showsAccessories ? "Lock Screen" : previewsTint ? "Tinted" : "Full color")
+            .accessibilityIdentifier("preview-style")
+        }
+    }
+
     private var appearanceButton: some View {
         SillRoundButton(
             symbol: isDark ? "sun.max" : "moon",
@@ -169,6 +205,7 @@ struct SillHomeScreenMock: View {
     let design: WidgetDesign
     let size: WidgetSize
     let isDark: Bool
+    var previewsTint = false
     var weather: WeatherData? = nil
     var health: HealthData? = nil
     var web: [String: JSONValue]? = nil
@@ -191,7 +228,7 @@ struct SillHomeScreenMock: View {
                 statusBar(width: width)
                     .padding(.horizontal, -inset)
                 VStack(alignment: .leading, spacing: width * 0.015) {
-                    SillWidgetTile(design: design, size: size, appearance: isDark ? .dark : .light, weather: weather, health: health, web: web, phone: phone, state: state)
+                    SillWidgetTile(design: design, size: size, appearance: isDark ? .dark : .light, weather: weather, health: health, web: web, phone: phone, state: state, previewsTint: previewsTint)
                         .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)
                     Text("Sill")
                         .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)

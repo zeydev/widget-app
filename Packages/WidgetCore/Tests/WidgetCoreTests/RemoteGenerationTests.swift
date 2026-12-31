@@ -118,6 +118,17 @@ final class RemoteGenerationTests: XCTestCase {
         }
     }
 
+    func testReviewBudgetKeepsNormalImagesBeforeOptionalPreviews() {
+        let data = Data(repeating: 255, count: 1536 * 1024)
+        let normal = RemoteRenderImage(size: .small, dark: false, data: data)
+        let tint = RemoteRenderImage(size: .small, dark: true, data: data, preview: .tinted)
+        let tooLarge = RemoteRenderImage(size: .medium, dark: false, data: data + Data([1]))
+        let strip = RemoteRenderImage(size: .medium, dark: true, data: Data([1]), preview: .accessories)
+        let back = RemoteRenderBack(id: "r1", images: [tint, normal, tooLarge, normal, normal, strip])
+        XCTAssertEqual(back.images.map(\.preview), [nil, nil, nil, .accessories])
+        XCTAssertEqual(RemoteRenderBack(id: "r2", images: Array(repeating: strip, count: 13)).images.count, 12)
+    }
+
     func testRenderImageEncodesBase64() throws {
         let image = RemoteRenderImage(size: .small, dark: true, data: Data([1, 2, 3]))
         let data = try JSONEncoder().encode(image)
@@ -126,5 +137,12 @@ final class RemoteGenerationTests: XCTestCase {
         XCTAssertEqual(object["dark"] as? Bool, true)
         XCTAssertEqual(object["mediaType"] as? String, "image/png")
         XCTAssertEqual(object["data"] as? String, "AQID")
+        XCTAssertNil(object["preview"])
+        for mode in [RemoteRenderImage.Preview.tinted, .accessories] {
+            let preview = RemoteRenderImage(size: .medium, dark: true, data: Data([1]), preview: mode)
+            let encoded = try JSONEncoder().encode(preview)
+            let fields = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+            XCTAssertEqual(fields["preview"] as? String, mode.rawValue)
+        }
     }
 }

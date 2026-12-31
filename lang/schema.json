@@ -237,6 +237,38 @@
         "large": { "type": "string", "maxLength": 16000 }
       }
     },
+    "pen": {
+      "type": "object",
+      "required": ["inputs", "samples", "code"],
+      "additionalProperties": false,
+      "properties": {
+        "inputs": {
+          "type": "object",
+          "maxProperties": 24,
+          "propertyNames": { "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$" },
+          "additionalProperties": { "type": "string", "maxLength": 200 }
+        },
+        "samples": { "type": "array", "maxItems": 3, "items": { "type": "object" } },
+        "code": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "small": { "type": "string", "maxLength": 60000 },
+            "medium": { "type": "string", "maxLength": 60000 },
+            "large": { "type": "string", "maxLength": 60000 }
+          }
+        },
+        "fit": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "small": { "type": "object" },
+            "medium": { "type": "object" },
+            "large": { "type": "object" }
+          }
+        }
+      }
+    },
     "layouts": {
       "type": "object",
       "additionalProperties": false,
@@ -525,6 +557,9 @@
         },
         {
           "$ref": "#/$defs/ring"
+        },
+{
+          "$ref": "#/$defs/meter"
         },
         {
           "$ref": "#/$defs/bars"
@@ -1482,6 +1517,91 @@
         },
         "track": {
           "$ref": "#/$defs/color"
+        },
+        "detail": {
+          "const": "fine"
+        },
+        "colors": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/color"
+          }
+        }
+      }
+    },
+    "meter": {
+      "type": "object",
+      "required": [
+        "type",
+        "progress"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "padding": {
+          "$ref": "#/$defs/padding"
+        },
+        "frame": {
+          "$ref": "#/$defs/frame"
+        },
+        "offset": {
+          "$ref": "#/$defs/offset"
+        },
+        "rotation": {
+          "type": ["number", "string"]
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "blur": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "cornerRadius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "clip": {
+          "type": "boolean"
+        },
+        "background": {
+          "$ref": "#/$defs/fill"
+        },
+        "overlay": {
+          "$ref": "#/$defs/node"
+        },
+        "if": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "type": {
+          "const": "meter"
+        },
+        "progress": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "cells": { "type": "integer", "minimum": 1, "maximum": 120 },
+        "color": {
+          "$ref": "#/$defs/color"
+        },
+        "track": {
+          "$ref": "#/$defs/color"
+        },
+        "colors": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/color"
+          }
         }
       }
     },
@@ -1572,6 +1692,27 @@
           "type": "number",
           "minimum": 0,
           "maximum": 60
+        },
+        "detail": {
+          "const": "fine"
+        },
+        "colors": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/color"
+          }
+        },
+        "scale": {
+          "enum": [
+            "zero",
+            "fit"
+          ]
+        },
+        "minSpan": {
+          "type": "number",
+          "minimum": 0
         }
       }
     },

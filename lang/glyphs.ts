@@ -30,3 +30,44 @@ export const GLYPH_WIDTHS: Record<string, Record<string, number>> = {
   "chalk|400": {"0":0.73,"1":0.73,"2":0.73,"3":0.73,"4":0.73,"5":0.73,"6":0.73,"7":0.73,"8":0.73,"9":0.73," ":0.4,"!":0.32,"\"":0.4,"#":0.8,"$":0.55,"%":0.73,"&":0.92,"'":0.23,"(":0.4,")":0.36,"*":0.51,"+":0.57,",":0.34,"-":0.64,".":0.25,"/":0.58,":":0.3,";":0.33,"<":0.54,"=":0.63,">":0.57,"?":0.52,"@":0.82,"A":0.78,"B":0.73,"C":0.7,"D":0.79,"E":0.68,"F":0.59,"G":0.78,"H":0.81,"I":0.32,"J":0.6,"K":0.74,"L":0.63,"M":0.95,"N":0.81,"O":0.8,"P":0.71,"Q":0.81,"R":0.73,"S":0.64,"T":0.67,"U":0.77,"V":0.72,"W":1.01,"X":0.73,"Y":0.67,"Z":0.77,"[":0.41,"\\":0.55,"]":0.42,"^":0.58,"_":0.42,"`":0.31,"a":0.59,"b":0.58,"c":0.51,"d":0.66,"e":0.52,"f":0.37,"g":0.57,"h":0.63,"i":0.29,"j":0.32,"k":0.59,"l":0.29,"m":1.03,"n":0.66,"o":0.57,"p":0.65,"q":0.57,"r":0.51,"s":0.42,"t":0.47,"u":0.61,"v":0.55,"w":0.88,"x":0.54,"y":0.59,"z":0.5,"{":0.42,"|":0.32,"}":0.4,"~":0.78,"°":0.51,"·":0.26,"•":0.43,"–":0.81,"—":1.14,"…":0.81},
   "chalk|600": {"0":0.73,"1":0.73,"2":0.73,"3":0.73,"4":0.73,"5":0.73,"6":0.73,"7":0.73,"8":0.73,"9":0.73," ":0.4,"!":0.32,"\"":0.4,"#":0.79,"$":0.55,"%":0.73,"&":0.88,"'":0.23,"(":0.4,")":0.36,"*":0.51,"+":0.57,",":0.34,"-":0.64,".":0.25,"/":0.57,":":0.3,";":0.33,"<":0.53,"=":0.62,">":0.57,"?":0.51,"@":0.82,"A":0.78,"B":0.73,"C":0.7,"D":0.79,"E":0.68,"F":0.59,"G":0.77,"H":0.8,"I":0.31,"J":0.59,"K":0.74,"L":0.63,"M":0.94,"N":0.81,"O":0.8,"P":0.7,"Q":0.81,"R":0.73,"S":0.64,"T":0.67,"U":0.77,"V":0.72,"W":1.01,"X":0.73,"Y":0.67,"Z":0.78,"[":0.4,"\\":0.55,"]":0.42,"^":0.57,"_":0.42,"`":0.31,"a":0.58,"b":0.58,"c":0.5,"d":0.66,"e":0.52,"f":0.37,"g":0.57,"h":0.62,"i":0.29,"j":0.32,"k":0.59,"l":0.28,"m":1,"n":0.66,"o":0.56,"p":0.64,"q":0.57,"r":0.51,"s":0.42,"t":0.47,"u":0.61,"v":0.54,"w":0.88,"x":0.54,"y":0.59,"z":0.5,"{":0.42,"|":0.32,"}":0.4,"~":0.78,"°":0.5,"·":0.25,"•":0.43,"–":0.8,"—":1.14,"…":0.81},
 };
+
+// Upper bounds in em for figures in the preview faces (Inter and Jost,
+// medium and semibold). Their punctuation and several digits run wider
+// than the system metrics. A date can clip while nearby words fit easily.
+const figures: Record<string,number[]> = {
+  default: [.66,.43,.63,.64,.67,.62,.64,.58,.64,.64,.32,.32,.32,.38],
+  futura:  [.65,.50,.63,.60,.67,.63,.65,.58,.61,.65,.32,.32,.32,.58],
+};
+
+/** Single-line reserve shared by the preview and composition experiments. */
+export function previewLineWidth(text:string, face:string, weight:number, size:number, tracking=0, tabular=false) {
+  const value=text.replace(/\s+/gu," ").trim();
+  const margin = face==="default" || face==="monospaced" || face==="rounded" ? 1.115 : 1.05;
+  const bold = weight===500 ? 600 : weight;
+  const columns=tabular || face==="rounded";
+  const width=glyphWidth(value,face,bold,size,tracking,columns)*margin;
+  const advances=Object.hasOwn(figures,face) ? figures[face] : undefined;
+  let extra=0;
+  if(advances && /[0-9]/.test(value)) for(const ch of value) {
+    const pos="0123456789:,./".indexOf(ch);
+    if(pos<0) continue;
+    const expected = columns && pos<10 ? .67 : advances[pos];
+    extra+=Math.max(0,expected-glyphWidth(ch,face,bold,1,0,columns)*margin);
+  }
+  return width+extra*size+Math.max(0,tracking);
+}
+
+/** Width of one line in points. Tracking is the gap in points between glyphs. */
+export function glyphWidth(text: string, design: string, weight: number, size: number, tracking: number, tabular = false): number {
+  const bucket = weight >= 600 ? "600" : "400";
+  const map = GLYPH_WIDTHS[`${design}|${bucket}`] ?? GLYPH_WIDTHS[`default|${bucket}`];
+  let width = 0, count = 0;
+  for (const ch of text.normalize("NFC")) {
+    if (/^[\p{M}\u200b-\u200d]$/u.test(ch)) continue;
+    const advance = map[tabular && /[0-9]/.test(ch) ? "0" : ch] ??
+      (ch.codePointAt(0)! > 0x2e80 || /\p{Symbol}/u.test(ch) ? 1 : 0.55);
+    width += advance * size;
+    count++;
+  }
+  return width + tracking * Math.max(0, count - 1);
+}

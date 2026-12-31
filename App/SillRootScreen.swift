@@ -329,7 +329,8 @@ struct SillRootScreen: View {
                     onSaveMusic: { saveMusic($0, widget: widget) },
                     onSaveHome: { saveHomeEnabled($0, widget: widget) },
                     onSaveFeed: { saveFeed($0, widget: widget) },
-                    onResetState: { library.resetState(id: widget.id) }
+                    onResetState: { library.resetState(id: widget.id) },
+                    onSaveCode: { saveCode($0, widget: widget) }
                 )
             } else {
                 ContentUnavailableView("Widget unavailable", systemImage: "square.stack")
@@ -972,6 +973,15 @@ struct SillRootScreen: View {
             reload()
         } catch {
             failure = "The widget couldn't be reverted. Try again."
+        }
+    }
+
+    private func saveCode(_ design: WidgetDesign, widget: SavedWidget) {
+        do {
+            try library.update(id: widget.id, design: try encode(design), note: "Code changed", name: design.name)
+            reload()
+        } catch {
+            failure = "The code couldn't be saved. Try again."
         }
     }
 

@@ -227,6 +227,7 @@ fileprivate extension Node {
         case let .gradient(fields, _): .gradient(fields, mods)
         case let .spacer(fields, _): .spacer(fields, mods)
         case let .ring(fields, _): .ring(fields, mods)
+        case let .meter(fields, _): .meter(fields, mods)
         case let .bars(fields, _): .bars(fields, mods)
         case let .divider(fields, _): .divider(fields, mods)
         case let .button(fields, _): .button(fields, mods)
@@ -289,6 +290,10 @@ extension Node {
             var mods = original
             mods.background = nil
             return .ring(fields, mods)
+        case let .meter(fields, original):
+            var mods = original
+            mods.background = nil
+            return .meter(fields, mods)
         case let .bars(fields, original):
             var mods = original
             mods.background = nil

@@ -4,7 +4,7 @@ Status: phase A1. This document fixes the one format the AI writes, the app draw
 
 ## Why not code
 
-App Store guideline 2.5.2 bans apps that download and run executable code. Sill never downloads code. The AI writes data in JSON. The app reads that data and draws it with its own renderer. The widget extension does the same thing. No part of a design is executed as code. The expression language below is a small set of pure reads and math with no assignment, no loops of its own, no network, and no way to call app code. That keeps the design inside the rule and keeps the TypeScript and Swift renderers in step.
+App Store guideline 2.5.2 bans apps that download and run executable code. The AI writes a design in JSON, and the app and its widget extension draw it with their own renderer. A design may also carry `pen`: a small JavaScript function that draws the widget with Sill's built-in kit. It runs in JavaScriptCore, which is part of iOS, and it gets the widget's values and nothing else: no network, files, device features or app code. It changes how one widget looks, never what the app does, and the person can read and change it in the app. The layouts stay in the design as its backup. See `pen/README.md`. Everything else in a design is data and is never executed. The expression language below is a small set of pure reads and math with no assignment, no loops of its own, no network, and no way to call app code. That keeps the design inside the rule and keeps the TypeScript and Swift renderers in step.
 
 ## Document shape
 
@@ -93,11 +93,26 @@ Example of `foreach` over design data:
 | `arc` | `center`, `radius`, `start`, `end`, `stroke`, `strokeWidth`, `marker` | An elliptical sun-path arc with a marker seated on the curve by construction. See below. |
 | `gradient` | `gradient` | A linear or radial gradient fill that fills its frame. |
 | `spacer` | `minLength` | Pushes siblings apart in a stack. |
-| `ring` | `progress` (expression 0 to 1), `lineWidth`, `color`, `track` | A circular progress ring. `track` is the background arc color. |
-| `bars` | `values` (array expression), `style`, `color`, `highlightIndex`, `gap`, `radius` | One bar per value. Values may be numbers, numeric strings or `[time, value]` pairs. `style` is `bars` (default, starts at zero) or `line` (runs from the lowest value to the highest). `highlightIndex` is a number or an expression string. On a line it marks that point. |
+| `ring` | `progress` (expression 0 to 1), `lineWidth`, `color`, `track`, `detail`, `colors` | A circular progress ring. `track` is the background arc color. `detail` and `colors`: see Fine charts. |
+| `meter` | `progress` (expression 0 to 1), `color`, `track`, `colors`, `cells` | A striped scale, or one cell per unit when `cells` is an integer from 1 to 120. |
+| `bars` | `values` (array expression), `style`, `color`, `highlightIndex`, `gap`, `radius`, `detail`, `colors`, `scale`, `minSpan` | One bar per value. Values may be numbers, numeric strings or `[time, value]` pairs. `style` is `bars` (default, starts at zero) or `line` (runs from the lowest value to the highest). `highlightIndex` is a number or an expression string. On a line it marks that point. The last four fields: see Fine charts. |
 | `divider` | `color` | A hairline rule aligned to the stack axis. |
 | `button` | `label`, `symbol`, `action`, `stateKey`, `amount`, `value` | A tappable control that writes `state.<stateKey>`. See below. |
 | `scene` | `sky`, `sun`, `ridges`, `water`, `subjects` | Declarative landscape in frame fractions (0 to 1), needs a numeric frame. `sky` is a Fill. `sun` is `{x, y, r, color}` with r a fraction of frame height. `ridges` holds up to 6 `{color, points}` smoothed landmasses reaching the frame bottom. `water` is `{y, color, reflectSun}`. `subjects` holds up to 8 seated figures drawn last: `boat` (hull bottom at baseY, mast from hull centre), `plant` (staked vine with attached leaves and hanging fruit), `tree` (grounded trunk, canopy cluster, fruit seated on the canopy), `mound` (shaded ground dome on baseY), `lantern` (grounded post with glowing head), `bush` (short trunk with a varied canopy-lobe cluster and fruit seated on the canopy, for tomato and berry gardens), `vine` (trellis posts and rails, a stem wired to the rails with leaves at the nodes and fruit hanging in clusters below them, for tomato vines). Fruit dots in a tree canopy read as orchard apples, so vine crops use `vine` or `bush`, never a fruiting `tree`, and a scene carries at most one background tree before it reads as an orchard row. Seating is by construction, so nothing floats. |
+
+#### Fine charts
+
+`"detail": "fine"` on `bars` or `ring` hands the craft to the renderer: spacing, faint gridlines, fades and the end marker are fixed, and `gap` and `radius` are ignored. Without it both nodes draw as before. App builds from before this field refuse a design that uses it.
+
+- Bars and lines pick how many marks fit the width (about 30 across a small, 55 across a medium). With more values, a line keeps each group's highest and bars its average. The newest value stays exact. A missing reading is a gap in a line and a dim stub in bars. On the zero scale a zero keeps its slot empty. Small positive heights get at least one point of ink.
+- `highlightIndex` marks one bar in the ink colour, or one line point with a glowing dot.
+- `scale`: `zero` starts at zero (default for bars), `fit` starts a little under the lowest value (default for a line). `minSpan` is the smallest range that fills the height, in the values' own unit, so a flat series does not look like mountains.
+- `colors`: 2 to 5 colours. On bars they run from the bottom of the chart to the top. On a ring they run along the lit part. A line uses `color`.
+- A fine ring is a dial of up to 56 ticks. The tick the value ends in is part lit. `lineWidth` is the tick length and is best left out.
+
+Use a `meter` for a proportion with a known denominator. For continuous quantities such as money, omit `cells` for stripes or use `"cells":1` with a single `color` for a solid bar. For a fixed collection, use the real total, for example `{"type":"meter","progress":"state.owned / 40","cells":40,"colors":["leaf","lime"],"frame":{"maxWidth":"infinity","height":52}}`. The renderer chooses the row and column counts. The 2 to 5 colours in an optional ramp run across the full scale. A partial mark changes width. A missing value leaves the meter blank, zero shows an empty track, and the drawing clamps to the range 0 to 1. Label overruns in text. Earlier app builds cannot decode this node.
+
+The maths is in `lang/chart.ts` and `ChartMath.swift`.
 
 #### Text
 
@@ -307,7 +322,7 @@ The TypeScript engine in `lang/expr.ts` fixes the points the grammar above leave
 - Calendar today and next split per entry from the bound calendar's raw events in the context time zone, sorted by normalized start, then normalized end, then title. An all-day event normalizes to the window from local start-of-day of its start to local start-of-day of its end, so a multi-day all-day event covers each day it spans (an end at or before the start day counts as one day); timed events keep their raw start and end. An event already under way is today but not next. There is no sample calendar: a binding with no snapshot reads as `unavailable` with empty lists and zero counts.
 - Linear gradient angles follow the common SwiftUI angle helper: 0 degrees runs from leading to trailing, 90 degrees runs from top to bottom, and the angle grows clockwise. The web renderer adds 90 degrees to get the CSS `linear-gradient` angle. A radial gradient `radius` is a unit fraction of the painted box on each axis.
 - A `bars` node with `highlightIndex` paints that bar in `color` at full opacity. Every other bar paints in `color` at 35 percent opacity, so the highlighted value reads as the one that matters.
-- `minimumScaleFactor` is best effort in the web renderer. It shrinks the font using the checker's average advance estimate only when the node has a `lineLimit` and a known frame width. Otherwise the font size is left unchanged.
+- The web renderer applies `minimumScaleFactor` when a node has a `lineLimit` and a known width. It estimates a single line from the preview font's measured glyph widths and uses average advances for wrapped lines. It never shrinks below the requested scale.
 - Ring progress starts at 12 o'clock and runs clockwise, with rounded caps. The track, when present, sits behind the progress arc.
 
 Checker lint defaults that the spec leaves open:
@@ -926,6 +941,7 @@ A4 ports this table to SwiftUI. The web renderer in A2 maps the same nodes to HT
 | `gradient` | `LinearGradient` or `RadialGradient` |
 | `spacer` | `Spacer(minLength:)` |
 | `ring` | A stroked `Circle` trimmed by `progress`, with a track circle behind it |
+| `meter` | A bounded set of slanted or rounded paths drawn from the live proportion |
 | `bars` | An `HStack` of rounded rectangles, heights scaled to the largest value |
 | `divider` | `Divider` |
 | `button` | `Button` that applies `action` to `state.<stateKey>` |

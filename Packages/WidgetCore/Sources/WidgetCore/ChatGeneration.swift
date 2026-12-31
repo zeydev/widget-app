@@ -459,6 +459,15 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
                         try? await postRenderBack(id: id, images: images)
                     }
                     continue
+                case .penRequest(let id, let job):
+                    await onEvent(event)
+                    let answer = await PenReview.run(job)
+                    do {
+                        try await postRenderBack(id: id, images: answer.images, report: answer.report)
+                    } catch {
+                        try? await postRenderBack(id: id, images: answer.images, report: answer.report)
+                    }
+                    continue
                 case .done(let designData, let ok):
                     if ok, let design = try? decoder.decode(WidgetDesign.self, from: designData) {
                         finalDesign = design
@@ -497,7 +506,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
             "answers": chat.answers.map { ["question": $0.question, "answer": $0.answer] },
             "canAsk": true,
             // What this build understands, so an older one never gets it.
-            "supports": ["fonts", "pictures", "art", "renders"],
+            "supports": ["fonts", "pictures", "art", "renders", "fineCharts", "pen"],
             "sizes": sizes.map(\.rawValue),
             // "Today" in a request means the user's day, not the server's.
             "timeZone": TimeZone.current.identifier,
@@ -514,12 +523,15 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         return try JSONSerialization.data(withJSONObject: object)
     }
 
-    private func postRenderBack(id: String, images: [RemoteRenderImage]) async throws {
+    private func postRenderBack(id: String, images: [RemoteRenderImage], report: PenReport? = nil) async throws {
         var request = URLRequest(url: baseURL.appendingPathComponent(isHosted ? "render-back" : "api/render-back"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         try await authorize(&request)
-        request.httpBody = try JSONEncoder().encode(RemoteRenderBack(id: id, images: images))
+        let encoder = JSONEncoder()
+        // Base64 slashes must stay single bytes for the render budget.
+        encoder.outputFormatting = .withoutEscapingSlashes
+        request.httpBody = try encoder.encode(RemoteRenderBack(id: id, images: images, report: report))
         request.timeoutInterval = 30
         let (_, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {

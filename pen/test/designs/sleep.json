@@ -1,0 +1,45 @@
+{
+ "w": 170,
+ "h": 170,
+ "ask": "is my sleep getting better",
+ "samples": [
+  {
+   "avg": "7 h 5 min",
+   "nights": [
+    5.8,
+    6.1,
+    5.9,
+    6.6,
+    6.8,
+    6.7,
+    7.2,
+    7.4,
+    7.1,
+    7.8
+   ]
+  },
+  {
+   "avg": "6 h 10 min",
+   "nights": [
+    7.4,
+    7.1,
+    6.8,
+    6.9,
+    6.2,
+    6,
+    5.8,
+    5.6,
+    5.9,
+    5.1
+   ]
+  },
+  {
+   "avg": "8 h",
+   "nights": [
+    8
+   ]
+  }
+ ],
+ "hard": [],
+ "code": "function widget(d){// Tools: trend edge to edge under one headline\nvoice(\"rounded\");const v=d.nights,n=v.length,g=n>1?v.slice(-3).reduce((a,b)=>a+b)/3-v.slice(0,3).reduce((a,b)=>a+b)/3:null;\nreturn card(170,{ground:[\"#1D1B5E\",\"#0E0C36\"],ui:[layout({w:170,ink:\"#FFFFFF\",mute:\"#B7B4F0\",accent:\"#9C8CFF\",art:{place:\"big\",draw:b=>trend({box:b,values:v,ends:[\"10 nights ago\",\"Last\"],colors:[\"#5B6BFF\",\"#C58CFF\"],ink:\"#FFFFFF\",mute:\"#B7B4F0\"})},cols:[[{icon:\"moon.fill\",label:\"Average sleep\",value:d.avg,size:\"hero\"}]]})]})\n}\n\n"
+}

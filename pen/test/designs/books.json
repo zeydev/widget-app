@@ -1,0 +1,36 @@
+{
+ "w": 364,
+ "h": 170,
+ "ask": "books I want to read next",
+ "samples": [
+  {
+   "books": [
+    [
+     "The Left Hand of Darkness",
+     "Ursula K. Le Guin"
+    ],
+    [
+     "Pachinko",
+     "Min Jin Lee"
+    ],
+    [
+     "The Unbearable Lightness of Being",
+     "Milan Kundera"
+    ]
+   ]
+  },
+  {
+   "books": []
+  },
+  {
+   "books": [
+    [
+     "Piranesi",
+     "Susanna Clarke"
+    ]
+   ]
+  }
+ ],
+ "hard": [],
+ "code": "function widget(d){\nvoice(\"serif\");const B=d.books;\nreturn card(364,{ground:[\"#17382F\",\"#0C211B\"],ui:[layout({w:364,ink:\"#FFF6E3\",mute:\"#A9C4B4\",accent:\"#F2B45A\",empty:B.length?null:{label:\"Books to read next\",title:\"No books yet\",note:\"The next ones you add show here\",icon:\"book.fill\"},cols:[[{icon:\"book.fill\",label:\"Books to read next\",side:String(B.length),sideColor:\"#F2B45A\"},{draw:b=>list({box:b,style:\"lead\",items:B.map((q,i)=>({name:q[0],sub:i?null:q[1],value:i?q[1]:null})),accent:\"#F2B45A\",ink:\"#FFF6E3\",mute:\"#A9C4B4\"}),h:[104,120]}]]})]})\n}\n\n"
+}

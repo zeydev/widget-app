@@ -165,6 +165,7 @@ async function main(): Promise<number> {
   try {
     result = await generateWidget({
       provider,
+      fineCharts: true,
       mode,
       prompt: args.prompt,
       sizes: args.sizes,

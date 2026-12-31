@@ -153,6 +153,28 @@ test("serves the page, browser modules, and config with the right content types"
   }
 });
 
+test("the studio can load every local import used by the browser renderer", async () => {
+  const running = await start(textProvider("{}"));
+  try {
+    const pending = new Set([running.url + "/studio/app.js"]);
+    for (const url of pending) {
+      const response = await fetch(url);
+      assert.equal(response.status, 200, new URL(url).pathname);
+      assert.match(response.headers.get("content-type") ?? "", /^text\/javascript/);
+      const code = await response.text();
+      // The server strips type-only imports. Follow the runtime graph it sends.
+      for (const [, path] of code.matchAll(/^\s*(?:import|export)\s+(?:[^;"']*?\s+from\s+)?["']([./][^"']+)["']/gm)) {
+        const dep = new URL(path, url);
+        assert.equal(dep.origin, new URL(running.url).origin);
+        pending.add(dep.href);
+      }
+    }
+    assert.ok(pending.has(running.url + "/lang/chart.ts"));
+  } finally {
+    await stop(running);
+  }
+});
+
 test("rejects path traversal and files outside the studio folders", async () => {
   const running = await start(textProvider("{}"));
   try {

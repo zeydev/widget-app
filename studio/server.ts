@@ -15,14 +15,15 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { generateWithArt, withoutArt } from "../ai/art.ts";
+import { withoutArt } from "../ai/art.ts";
+import { generateWithPen, withoutPen, type PenDrawn, type PenJob } from "../ai/pen.ts";
 import { plainFailure } from "../ai/generate.ts";
 import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture, type Question } from "../ai/ask.ts";
 import { knownTimeZone } from "../ai/live-data.ts";
-import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
+import type { GenerateEvent, Mode, Provider, ReviewImage, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
 import { createProviderForSelector, liveModelGroups } from "../ai/providers/index.ts";
-import { MAX_RENDER_BODY_BYTES, parseRenderImages } from "../ai/render-images.ts";
+import { MAX_RENDER_BODY_BYTES, parsePenDrawn, parseRenderAnswer } from "../ai/render-images.ts";
 import type { createConnectorBridge } from "./connectors.ts";
 import { validate as checkDesign } from "../lang/validator.ts";
 import type { ValidationResult } from "../lang/validator.ts";
@@ -42,17 +43,13 @@ const SIZE_ORDER: Size[] = ["small", "medium", "large"];
 const MAX_BRIDGE_BODY_BYTES = MAX_RENDER_BODY_BYTES;
 const RENDER_TIMEOUT_MS = 120_000;
 
-export type StudioRenderImage = {
-  size: string;
-  dark: boolean;
-  mediaType: "image/png" | "image/jpeg";
-  data: string;
-};
+export type StudioRenderImage = ReviewImage;
 
 type RenderPending = {
   design: unknown;
   sizes: Size[];
-  resolve: (images: StudioRenderImage[]) => void;
+  /** The pictures, and the whole answer when it was a drawing. */
+  resolve: (images: StudioRenderImage[], answer?: unknown) => void;
   timer: ReturnType<typeof setTimeout>;
 };
 
@@ -71,6 +68,7 @@ type BridgeOptions = {
 // without Node built-ins.
 const MODULE_FILES = new Set([
   "lang/render.ts",
+  "lang/chart.ts",
   "lang/art.ts",
   "lang/fonts.ts",
   "lang/expr.ts",
@@ -79,6 +77,7 @@ const MODULE_FILES = new Set([
   "lang/checker.ts",
   "lang/policy.ts",
   "lang/validator.ts",
+  "lang/widgetkit.ts",
   "lang/layout.ts",
   "lang/glyphs.ts",
   "lang/limits.ts",
@@ -127,7 +126,7 @@ type ParsedRequest = {
   model: string;
   timeZone?: string;
   canAsk?: boolean;
-  supports: { fonts: boolean; pictures: boolean; art: boolean };
+  supports: ReturnType<typeof parseSupports>;
 };
 
 function messageOf(error: unknown): string {
@@ -392,6 +391,18 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     });
   }
 
+  /** Runs and measures a drawing in the app. The code never runs on this PC. */
+  function drawForBridge(res: ServerResponse, job: PenJob): Promise<PenDrawn | null> {
+    const id = `p${++renderCounter}-${Date.now().toString(36)}`;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        if (renderPending.delete(id)) resolve(null);
+      }, renderTimeoutMs * 2);
+      renderPending.set(id, { design: null, sizes: [job.size], resolve: (_, answer) => resolve(parsePenDrawn(answer)), timer });
+      sendRawEvent(res, { type: "pen-request", id, pen: job });
+    });
+  }
+
   function handleRenderBack(req: IncomingMessage, res: ServerResponse): void {
     if (bridge?.token === undefined || bridge.token.length === 0) {
       sendJson(res, 404, { error: "Not found." });
@@ -436,7 +447,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         sendJson(res, 400, { error: "The body needs a render id." });
         return;
       }
-      const images = parseRenderImages(body["images"]);
+      const images = parseRenderAnswer(body);
       if (images === null) {
         sendJson(res, 400, { error: "The images are invalid." });
         return;
@@ -448,7 +459,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       }
       renderPending.delete(id);
       clearTimeout(pending.timer);
-      pending.resolve(images);
+      pending.resolve(Array.isArray(images) ? images : images.images, images);
       sendJson(res, 200, { ok: true });
     })();
   }
@@ -515,7 +526,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     res.write(": sill studio stream\n\n");
     res.socket?.setNoDelay(true);
 
-    let result: Awaited<ReturnType<typeof generateWithArt>> | undefined;
+    let result: Awaited<ReturnType<typeof generateWithPen>> | undefined;
     let capturedRunInfo: { variantRequested: string | null; variantObserved: string | null; providerIDObserved: string | null; modelIDObserved: string | null } | undefined;
     try {
       const provider = await providerFor(parsed.model);
@@ -525,7 +536,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       const data = connectors !== undefined && connectors.authorized(req)
         ? await connectors.dataStep({
           prompt: parsed.prompt,
-          current: withoutArt(parsed.current),
+          current: withoutPen(withoutArt(parsed.current)),
           earlier: parsed.earlier,
           timeZone: parsed.timeZone,
           canAsk: parsed.canAsk,
@@ -539,8 +550,10 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       const vision = bridge !== undefined && bridge.vision !== false;
       asked = data?.ask;
       if (asked) sendEvent(res, { type: "ask", ...asked });
-      result = asked ? { design: undefined, attempts: 0, ok: true } : await generateWithArt({
+      result = asked ? { design: undefined, attempts: 0, ok: true } : await generateWithPen({
         provider,
+        thinker: /#(max|xhigh)$/.test(parsed.model) ? await providerFor(parsed.model.replace(/#\w+$/, "#high")).catch(() => provider) : provider,
+        drawPen: vision && parsed.supports.pen ? (job) => drawForBridge(res, job) : undefined,
         art: parsed.supports.art,
         planner: /#\w+$/.test(parsed.model) ? await providerFor(parsed.model.replace(/#\w+$/, "#low")).catch(() => provider) : provider,
         mode: parsed.mode,
@@ -550,6 +563,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         context: data?.context,
         extraCheck: data?.check,
         fonts: parsed.supports.fonts,
+        fineCharts: parsed.supports.fineCharts,
         liveValues: data?.values,
         signal: controller.signal,
         now: startedAt,
@@ -615,7 +629,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       attempts: result.attempts,
       ok: result.ok,
       design: result.design ?? null,
-      check: lastCheck ?? result.check,
+      check: result.check ?? lastCheck,
       error: result.error,
       timings: { firstDeltaMs, totalMs: Date.now() - startedMs },
       log,

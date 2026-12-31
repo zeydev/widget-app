@@ -116,6 +116,10 @@ export const SYMBOLS: Record<string, string> = {
     '<rect x="6.4" y="5" width="3.6" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="3.6" height="14" rx="1.2" fill="currentColor"/>',
   "music.note":
     '<path d="M9 18.2V5.4l9-2v12.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.6" cy="18.2" r="2.6" fill="currentColor"/><circle cx="15.6" cy="15.6" r="2.6" fill="currentColor"/>',
+  "waveform.path.ecg":
+    '<path d="M1.5 12.8h4.4L9.7 3.4l6 17.6 4-8.6h2.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  "mountain.2":
+    '<path d="M1.6 18.6 9.3 5.4l3.9 6.6 3.2-4.8 6 11.4ZM13.2 12l-2.4 3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
   waveform:
     '<g fill="currentColor"><rect x="2.5" y="9" width="2.2" height="6" rx="1.1"/><rect x="6.4" y="6" width="2.2" height="12" rx="1.1"/><rect x="10.3" y="3.5" width="2.2" height="17" rx="1.1"/><rect x="14.2" y="7" width="2.2" height="10" rx="1.1"/><rect x="18.1" y="9.5" width="2.2" height="5" rx="1.1"/></g>',
 

@@ -112,7 +112,7 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
     });
     result = await generateWidget({
       provider, mode: "create", prompt: test.prompt, sizes: test.sizes, context: live.context, extraCheck: live.check, liveValues: live.values,
-      fonts: true, visionRevise: true, visionRounds: 1, judgeSelect: true, judgeRounds: 1,
+      fonts: true, fineCharts: true, visionRevise: true, visionRounds: 1, judgeSelect: true, judgeRounds: 1,
       renderForReview: (design: unknown, sizes: Size[]) => shoot(design, sizes, live.values(design)),
       onEvent: (event: any) => {
         if (event.type === "delta" || event.type === "partial") return;

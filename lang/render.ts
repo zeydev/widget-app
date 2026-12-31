@@ -16,12 +16,14 @@
 // small red outline so the studio and the gallery keep rendering.
 
 import { artHtml } from "./art.ts";
+import { chartBreaks, chartRange, chartResample, chartSlotOf, chartSlots, dialTicks, meterPlan, meterPosition } from "./chart.ts";
 import { chartValue, contrastRatio, parseHex } from "./checker.ts";
 import type { Rgb } from "./checker.ts";
 import { evaluate, interpolate, isTruthy } from "./expr.ts";
 import type { Ctx } from "./expr.ts";
 import { MAX_LIST_ITEMS } from "./limits.ts";
 import { FONTS, fontFace, fontWidth } from "./fonts.ts";
+import { previewLineWidth } from "./glyphs.ts";
 import { symbolSvg } from "./symbols.ts";
 import type { WidgetSize } from "./types.ts";
 
@@ -234,7 +236,7 @@ function fillsWidth(node: Node, depth = 0): boolean {
     return isObj(child) ? fillsWidth(child as Node, depth + 1) : false;
   }
   return type === "shape" || type === "gradient" || type === "path" || type === "arc" ||
-    type === "bars" || type === "image" || type === "ring";
+    type === "bars" || type === "image" || type === "ring" || type === "meter";
 }
 
 function fillsHeight(node: Node, depth = 0): boolean {
@@ -252,7 +254,7 @@ function fillsHeight(node: Node, depth = 0): boolean {
     return isObj(child) ? fillsHeight(child as Node, depth + 1) : false;
   }
   return type === "shape" || type === "gradient" || type === "path" || type === "arc" ||
-    type === "bars" || type === "image" || type === "ring";
+    type === "bars" || type === "image" || type === "ring" || type === "meter";
 }
 
 // A node is flexible for its parent when its frame fills, or when its own
@@ -419,6 +421,17 @@ function baseZStack(node: Node, ctx: Ctx, state: RenderState, availW: number | n
   };
 }
 
+/** Use the layout solver's glyph measurements. Leave a little room for
+ * different system fonts in the preview and on the phone. */
+function singleLineWidth(text: string, font: Record<string, unknown>, node: Node, size: number): number {
+  const tracking = numOr(node["tracking"], 0) * size;
+  // Use the wider measured face for medium-weight single lines. Wrapped
+  // paragraphs keep the layout solver's own line-break estimates.
+  const weight = weightNumber(String(font["weight"]));
+  const face = String(font["design"] ?? "default");
+  return previewLineWidth(text, face, weight, size, tracking, node["monospacedDigits"] === true);
+}
+
 function baseText(node: Node, ctx: Ctx, state: RenderState, availW: number | null): Box {
   const raw = typeof node["value"] === "string" ? node["value"] : "";
   let text = interpolate(raw, ctx);
@@ -435,15 +448,14 @@ function baseText(node: Node, ctx: Ctx, state: RenderState, availW: number | nul
     ? clamp(node["minimumScaleFactor"] as number, 0.1, 1)
     : null;
 
-  // minimumScaleFactor uses the checker's average advance estimate. If the
-  // estimated text needs more lines than the limit, scale the font down until
-  // it fits the estimate or reaches the floor. Without a lineLimit or a known
-  // width the renderer leaves the font alone, which is the documented skip.
+  // Only shrink when there is a line limit, a scale floor and a known width.
   const textAvail = contentWidth(node, availW);
   if (lineLimit !== null && minScale !== null && textAvail !== null && textAvail > 0) {
     const factor = fontWidth(font);
-    const lines = estimatedLineCount(text, size, factor, tracking, textAvail);
-    if (lines > lineLimit) {
+    if (lineLimit === 1) {
+      const measured = singleLineWidth(text, font, node, size);
+      if (measured > textAvail) size *= Math.max(minScale, textAvail / measured);
+    } else if (estimatedLineCount(text, size, factor, tracking, textAvail) > lineLimit) {
       const charW = size * factor + tracking * size;
       const totalW = [...text.replace(/\n/g, " ")].length * charW;
       const scale = clamp(textAvail / totalW, minScale, 1);
@@ -994,6 +1006,7 @@ function baseRing(node: Node, ctx: Ctx, state: RenderState): Box {
   const progress = isNum(progressValue) ? clamp(progressValue, 0, 1) : 0;
   const cx = w / 2;
   const cy = h / 2;
+  if (node["detail"] === "fine") return fineDial(node, state, w, h, progress, color, track);
   const radius = Math.max(0, (Math.min(w, h) - lineWidth) / 2);
   const circumference = 2 * Math.PI * radius;
   const trackEl = track === null
@@ -1004,6 +1017,128 @@ function baseRing(node: Node, ctx: Ctx, state: RenderState): Box {
     style: { width: "100%", height: "100%" },
     html: `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" aria-hidden="true">${trackEl}${arc}</svg>`,
   };
+}
+
+/** One bounded drawing for a ratio or an exact count. A partial mark
+ * changes length so fractions still read with a monochrome Home Screen. */
+function baseMeter(node: Node, ctx: Ctx, state: RenderState, availW: number | null): Box | null {
+  const value = evaluate(typeof node["progress"] === "string" ? node["progress"] : "", ctx);
+  if (!isNum(value)) return null;
+  const frame = frameOf(node), pad = paddingOf(node);
+  const w = Math.max(1, numOr(frame?.["width"], Math.min(availW ?? 138, numOr(frame?.["maxWidth"], Infinity))) - pad.l - pad.r);
+  const h = Math.max(1, numOr(frame?.["height"], 24) - pad.t - pad.b);
+  const { count, columns, rows, lean, gap } = meterPlan(w, h, isNum(node["cells"]) ? node["cells"] : undefined);
+  const dx = (w - lean + gap) / columns, dy = (h + gap) / rows;
+  const sw = dx - gap, sh = dy - gap, radius = Math.min(2.6, sw * 0.2, sh * 0.2);
+  const lit = meterPosition(value, count), colors = chartColors(node, state);
+  const track = node["track"] === undefined ? (state.dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.12)") : resolveColor(state, node["track"]);
+  const at = (n: number) => Number(n.toFixed(4));
+  let svg = "";
+  for (let i = 0; i < count; i++) {
+    const x = i % columns * dx, y = Math.floor(i / columns) * dy;
+    const mark = (fraction: number, fill: string, kind: string) => {
+      const width = sw * fraction;
+      const attrs = `data-meter="${kind}" fill="${fill}"`;
+      return lean ? `<path ${attrs} d="M${at(x)} ${at(h)}l${at(lean)} ${at(-h)}h${at(width)}l${at(-lean)} ${at(h)}Z"/>`
+        : `<rect ${attrs} x="${at(x)}" y="${at(y)}" width="${at(width)}" height="${at(sh)}" rx="${at(Math.min(radius, width / 2))}"/>`;
+    };
+    const part = clamp(lit - i, 0, 1);
+    if (part < 1) svg += mark(1, track, "track");
+    if (part > 0) svg += mark(part, colorAlong(colors, i / Math.max(1, count - 1)), "lit");
+  }
+  return { style: { width: "100%", height: "100%" }, html: `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">${svg}</svg>` };
+}
+
+/** The node's colours, or its one colour. */
+function chartColors(node: Node, state: RenderState): string[] {
+  const colors = Array.isArray(node["colors"]) ? node["colors"].map((c) => resolveColor(state, c)) : [];
+  return colors.length > 0 ? colors : [resolveColor(state, node["color"])];
+}
+
+/** The colour at 0 to 1 along evenly spaced colours. */
+function colorAlong(colors: string[], at: number): string {
+  const place = clamp(at, 0, 1) * (colors.length - 1);
+  const i = Math.min(colors.length - 2, Math.floor(place));
+  if (i < 0) return colors[0];
+  const a = parseHex(colors[i]), b = parseHex(colors[i + 1]);
+  if (a === null || b === null) return colors[i];
+  const mix = (x: number, y: number) => x + (y - x) * (place - i);
+  return `rgba(${Math.round(mix(a.r, b.r))},${Math.round(mix(a.g, b.g))},${Math.round(mix(a.b, b.b))},${Number(mix(a.a, b.a).toFixed(3))})`;
+}
+
+/** A deeper, richer shade for the wash under a line and its glow. A plain faded colour goes grey on black. */
+function deeper(color: string): string {
+  const c = parseHex(color);
+  return c === null ? color : `rgba(${[c.r, c.g, c.b].map((v) => Math.round((v * v) / 255)).join(",")},${c.a})`;
+}
+
+/** Ticks round a dial. The tick the value ends in is part lit, so 53% and 54% differ. */
+function fineDial(node: Node, state: RenderState, w: number, h: number, progress: number, color: string, track: string | null): Box {
+  const cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2, colors = Array.isArray(node["colors"]) ? chartColors(node, state) : [color];
+  const ticks = dialTicks(r), lit = progress * ticks, spread = Math.max(lit, ticks / 2);
+  const length = clamp(numOr(node["lineWidth"], r * 0.215), 1, r), width = (2 * Math.PI * (r - length / 2) / ticks) * 0.56;
+  const dim = track ?? (state.dark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.2)");
+  const tick = (i: number, fill: string, opacity: number) => `<rect x="${(cx - width / 2).toFixed(2)}" y="${(cy - r).toFixed(2)}" width="${width.toFixed(2)}" height="${length.toFixed(2)}" rx="${(width * 0.42).toFixed(2)}" fill="${fill}"${opacity < 1 ? ` fill-opacity="${Number(opacity.toFixed(2))}"` : ""} transform="rotate(${Number(((i / ticks) * 360).toFixed(3))} ${cx} ${cy})"/>`;
+  const id = `sill-paint-${state.uid++}`;
+  let out = `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${colors[0]}" stop-opacity="0.05"/><stop offset="0.88" stop-color="${colors[0]}" stop-opacity="0.1"/><stop offset="1" stop-color="${colors[0]}" stop-opacity="0"/></radialGradient></defs><circle cx="${cx}" cy="${cy}" r="${(r * 1.11).toFixed(2)}" fill="url(#${id})"/>`;
+  for (let i = 0; i < ticks; i++) {
+    const on = clamp(lit - i, 0, 1);
+    if (on < 1) out += tick(i, dim, 1);
+    if (on > 0.005) out += tick(i, colorAlong(colors, i / spread), on);
+  }
+  return { style: { width: "100%", height: "100%" }, html: `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" style="display:block;overflow:visible" aria-hidden="true">${out}</svg>` };
+}
+
+/** Bars or a line with its spacing, gridlines, fades and end marker set here. The numbers come from chart.ts. */
+function fineChart(node: Node, ctx: Ctx, state: RenderState, all: (number | null)[], availW: number | null): Box | null {
+  const line = node["style"] === "line", f = frameOf(node), pad = paddingOf(node);
+  if (all.every((v) => v === null)) return null;
+  const width = Math.max(1, numOr(f?.["width"], Math.min(availW ?? 138, numOr(f?.["maxWidth"], Infinity))) - pad.l - pad.r);
+  const slots = chartSlots(width, line ? "line" : "bars");
+  const values = chartResample(line ? all : all.map((v) => v === null ? null : Math.max(0, v)), slots, line ? "line" : "bars");
+  const scale = node["scale"] === "zero" || node["scale"] === "fit" ? node["scale"] : line ? "fit" : "zero";
+  const { low, high } = chartRange(values, scale, numOr(node["minSpan"], 0));
+  const up = (v: number) => clamp((v - low) / (high - low), 0, 1) * 100;
+  const old = highlightOf(node, ctx), marked = old === null || all[old] == null ? -1 : chartSlotOf(old, all.length, slots);
+  const ink = state.dark ? "255,255,255" : "0,0,0", color = resolveColor(state, node["color"]), deep = deeper(color);
+  const style: Style = { position: "relative", width: "100%", height: "100%", minWidth: 0, minHeight: 0 };
+  const at = (x: number) => Number(x.toFixed(2));
+  if (line) {
+    const spots = values.map((v, i) => v === null ? null : { x: at(values.length > 1 ? (i / (values.length - 1)) * 100 : 50), y: at(100 - up(v) * 0.95) });
+    const runs: { x: number; y: number }[][] = [[]];
+    const breaks = chartBreaks(all, slots);
+    spots.forEach((spot, i) => {
+      if (spot === null || breaks.has(i)) runs.push([]);
+      if (spot !== null) runs[runs.length - 1].push(spot);
+    });
+    const id = `sill-paint-${state.uid++}`;
+    let svg = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="100"><stop offset="0" stop-color="${deep}" stop-opacity="0.66"/><stop offset="0.6" stop-color="${deep}" stop-opacity="0.42"/><stop offset="1" stop-color="${deep}" stop-opacity="0"/></linearGradient></defs>`;
+    const shown = runs.filter((run) => run.length > 0), points = (run: { x: number; y: number }[]) => run.map((p) => `${p.x},${p.y}`).join(" ");
+    for (const run of shown) svg += `<polygon points="${run[0].x},100 ${points(run)} ${run[run.length - 1].x},100" fill="url(#${id})"/>`;
+    for (let i = 0; i < 5; i++) svg += `<path d="M${i * 25} -6V100" stroke="rgba(${ink},0.2)" stroke-width="1.3" stroke-dasharray="3.2 4.8" vector-effect="non-scaling-stroke"/>`;
+    // A reading with a gap on both sides is a dot: a line to itself with round ends.
+    for (const run of shown) svg += `<polyline data-line points="${points(run.length > 1 ? run : [run[0], run[0]])}" fill="none" stroke="${color}" stroke-width="${width < 200 ? 1.9 : 2.2}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    const end = spots[marked], size = width < 200 ? 0.8 : 1;
+    const dot = (d: number, paint: string) => end ? `<div style="position:absolute;left:${end.x}%;top:${end.y}%;width:${at(d)}px;height:${at(d)}px;margin:${at(-d / 2)}px 0 0 ${at(-d / 2)}px;border-radius:50%;${paint}"></div>` : "";
+    return { style, html: `<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" style="display:block;overflow:visible" aria-hidden="true">${svg}</svg>` +
+      dot(26 * size, `opacity:0.7;background:radial-gradient(closest-side,${deep},transparent)`) + dot(11.6 * size, `background-color:${color}`) + dot(6.6 * size, "background-color:rgba(255,255,255,0.9)") };
+  }
+  const fill = 0.63, step = 100 / (values.length - 1 + fill), barW = width * step * fill / 100, colors = chartColors(node, state);
+  let html = "";
+  for (let i = 0; i < 4; i++) html += `<div style="position:absolute;left:${at(step * fill / 2 + (100 - step * fill) * i / 4)}%;top:8%;bottom:0;width:1.4px;margin-left:-0.7px;background-color:rgba(${ink},0.11)"></div>`;
+  values.forEach((v, i) => {
+    const place = `position:absolute;left:${at(step * i)}%;bottom:0;width:${at(step * fill)}%;`;
+    if (v === null) { html += `<div data-gap style="${place}height:2px;background-color:rgba(${ink},0.16)"></div>`; return; }
+    // Zero occupies its time slot but has no ink. Only real, positive
+    // heights get the one-point minimum. A missing sample stays a grey stub.
+    if (up(v) === 0) { html += `<div data-zero style="${place}height:0"></div>`; return; }
+    const tall = Math.max(0.01, up(v)), radius = at(Math.min(barW / 2, Math.max(1.4, barW * 0.18)));
+    const paint = i === marked ? `background-color:rgba(${ink},0.94)` : colors.length === 1 ? `background-color:${colors[0]}` : "";
+    // The colours belong to the chart, not the bar, so a short bar shows only the low ones.
+    const inner = paint === "" ? `<div style="position:absolute;left:0;right:0;bottom:0;height:${at(10000 / tall)}%;background:linear-gradient(to top,${colors.join(",")})"></div>` : "";
+    html += `<div data-bar style="${place}height:${at(tall)}%;min-height:1px;border-radius:${radius}px;overflow:hidden;${paint}">${inner}</div>`;
+  });
+  return { style, html };
 }
 
 function highlightOf(node: Node, ctx: Ctx): number | null {
@@ -1034,10 +1169,11 @@ function chartLine(node: Node, ctx: Ctx, state: RenderState, values: (number | n
   };
 }
 
-function baseBars(node: Node, ctx: Ctx, state: RenderState): Box | null {
+function baseBars(node: Node, ctx: Ctx, state: RenderState, availW: number | null): Box | null {
   const raw = evaluate(typeof node["values"] === "string" ? node["values"] : "", ctx);
   if (!Array.isArray(raw) || raw.length === 0) return null;
   const points = raw.map(chartValue);
+  if (node["detail"] === "fine") return fineChart(node, ctx, state, points, availW);
   if (node["style"] === "line") return chartLine(node, ctx, state, points);
   const values = points.map((v) => Math.max(0, v ?? 0));
   const max = Math.max(0, ...values);
@@ -1161,7 +1297,8 @@ function renderBase(node: Node, ctx: Ctx, state: RenderState, availW: number | n
     case "arc": return baseArc(node, ctx, state);
     case "gradient": return baseGradient(node, state);
     case "ring": return baseRing(node, ctx, state);
-    case "bars": return baseBars(node, ctx, state);
+    case "meter": return baseMeter(node, ctx, state, availW);
+    case "bars": return baseBars(node, ctx, state, availW);
     case "divider": return baseDivider(node, state, axis);
     case "button": return baseButton(node, ctx, state);
     case "scene": return baseScene(node, state);
@@ -1327,7 +1464,10 @@ function rowWidths(node: Node, availW: number, ctx: Ctx): Map<Node, number> {
     if (child["type"] === "divider") return 1;
     if (child["type"] !== "text") return null;
     const font = isObj(child["font"]) ? child["font"] as Record<string, unknown> : {};
-    return [...interpolate(String(child["value"] ?? ""), ctx)].length * numOr(font["size"], 13) * (fontWidth(font) + numOr(child["tracking"], 0));
+    const value = interpolate(String(child["value"] ?? ""), ctx);
+    const size = numOr(font["size"], 13);
+    if (child["lineLimit"] === 1) return singleLineWidth(child["uppercase"] ? value.toUpperCase() : value, font, child, size);
+    return [...value].length * size * (fontWidth(font) + numOr(child["tracking"], 0));
   };
   const widths = shown.map(natural), out = new Map<Node, number>();
   const unknown = shown.filter((_, i) => widths[i] === null);

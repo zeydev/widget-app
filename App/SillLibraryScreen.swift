@@ -489,7 +489,8 @@ private struct FlowLayout: Layout {
             onSaveMusic: { _ in },
             onSaveHome: { _ in },
             onSaveFeed: { _ in },
-            onResetState: {}
+            onResetState: {},
+            onSaveCode: { _ in }
         )
     }
 }

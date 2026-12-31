@@ -142,9 +142,9 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         let home = homeSnapshot()
         let feed = feedData(designID: configuration.designID)
         let state = stateValues(designID: configuration.designID)
-        let entries = dates.map { item in
+        func made(at date: Date) -> DesignEntry {
             DesignEntry(
-                date: item.date,
+                date: date,
                 content: .design(design),
                 designID: configuration.designID,
                 placeholderPreviewID: nil,
@@ -163,8 +163,13 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 state: state
             )
         }
+        // A drawn widget is stored as whole pictures, so only moments that change it are kept.
+        let moments = PenTimeline.moments(
+            of: design, size: size, dates: dates.map(\.date), designID: configuration.designID
+        ) { made(at: $0).context(for: design) }
+        let entries = moments.dates.map(made(at:))
         let reload = DesignTimeline.reloadDate(designJSON: designJSON, now: now)
-        let next = [reload, nextLive, pause.checkAgainAt].compactMap { $0 }.min() ?? reload
+        let next = [reload, moments.askAgain, nextLive, pause.checkAgainAt].compactMap { $0 }.min() ?? reload
         return Timeline(entries: entries, policy: .after(next))
     }
 
@@ -358,6 +363,38 @@ struct SillLargeWidget: Widget {
     }
 }
 
+extension DesignEntry {
+    /// Everything the design can read at this entry's moment.
+    ///
+    /// Health is judged at the entry's date, so a timeline entry that crosses
+    /// midnight drops intraday steps and distance for that entry instead of
+    /// showing the fetch day's numbers as today's.
+    func context(for design: WidgetDesign) -> WidgetContext {
+        WidgetContext.make(
+            design: design,
+            now: date,
+            timeZone: .current,
+            // Never the built-in example, which would look real.
+            weather: weather?.weatherData ?? WeatherData.missing,
+            health: health?.healthData(at: date, calendar: Calendar.current),
+            web: web?.values?.widgetCoreFields,
+            calendarData: calendar?.contextData,
+            location: location?.locationData(at: date),
+            contactsData: contacts?.contextData,
+            photosData: photo?.contextData,
+            motionData: motion?.contextData,
+            focusData: focus?.contextData,
+            musicData: music?.contextData,
+            homeData: home?.contextData,
+            feedData: feed.map { $0.widgetCoreFields(mappings: design.bindings?.feed?.mappings ?? [:]) },
+            battery: BatteryStore.stored(appGroup: Bundle.main.appGroupID).map {
+                BatteryData(level: $0.level, isCharging: $0.isCharging, state: $0.state)
+            },
+            state: state
+        )
+    }
+}
+
 struct SillWidgetView: View {
     let entry: DesignEntry
     let size: WidgetSize
@@ -378,12 +415,17 @@ struct SillWidgetView: View {
         return URL(string: "sill://widget/\(designID)")
     }
 
+    private var accessibilityChildren: AccessibilityChildBehavior {
+        if case let .design(design) = entry.content, design.containsButton { return .contain }
+        return .combine
+    }
+
     var body: some View {
         content
             // Tapping a placed widget opens its detail screen. The scheme
             // literal must match APP_URL_SCHEME in the app target.
             .widgetURL(widgetURL)
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: accessibilityChildren)
             // The design's ground and picture are the container, so a tinted
             // Home Screen can remove them. Drawn as content they would turn
             // into one solid block. Placeholder states get the system
@@ -406,35 +448,14 @@ struct SillWidgetView: View {
         } else {
             switch entry.content {
             case let .design(design):
-                // Health is judged at entry.date, so a timeline entry that
-                // crosses midnight drops intraday steps/distance for that
-                // entry instead of showing the fetch day's numbers as
-                // today's.
+                let shown = featured(design)
                 WidgetView(
-                    design: featured(design),
+                    design: shown,
                     size: size,
-                    now: entry.date,
-                    timeZone: .current,
-                    // Never the built-in example, which would look real.
-                    weather: entry.weather?.weatherData ?? WeatherData.missing,
-                    health: entry.health?.healthData(at: entry.date, calendar: Calendar.current),
-                    web: entry.web?.values?.widgetCoreFields,
-                    calendarData: entry.calendar?.contextData,
-                    location: entry.location?.locationData(at: entry.date),
-                    contactsData: entry.contacts?.contextData,
-                    photosData: entry.photo?.contextData,
-                    motionData: entry.motion?.contextData,
-                    focusData: entry.focus?.contextData,
-                    musicData: entry.music?.contextData,
-                    homeData: entry.home?.contextData,
-                    feedData: entry.feed.map { $0.widgetCoreFields(mappings: design.bindings?.feed?.mappings ?? [:]) },
-                    battery: BatteryStore.stored(appGroup: Bundle.main.appGroupID).map {
-                        BatteryData(level: $0.level, isCharging: $0.isCharging, state: $0.state)
-                    },
+                    context: entry.context(for: shown),
                     colorScheme: colorScheme,
                     imageResolver: { resolvedImage(id: $0) },
-                    designID: entry.designID,
-                    state: entry.state
+                    designID: entry.designID
                 )
                 .drawingBackdrop(contentDrawsBackdrop)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

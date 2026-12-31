@@ -153,7 +153,7 @@ Weather, calendar, Lock Screen, tappable widgets, and AI images, whichever you a
 ### B5. Launch
 
 - Privacy policy, the App Store privacy answers, and the AI data disclosure.
-- App Review notes saying the AI writes a design format that the app draws, and that the app executes no downloaded code (guideline 2.5.2).
+- App Review notes saying the AI writes a design format that the app draws, and that a widget may include a short drawing function that runs in JavaScriptCore with Sill's built-in kit, only draws that widget, has no network or device access, and can be read and edited in the app (guideline 2.5.2).
 - ASO, screenshots, and moving the waitlist site from a prototype form to a real one.
 
 ## Order at a glance

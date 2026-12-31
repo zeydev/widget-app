@@ -15,7 +15,6 @@
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { lookup } from "node:dns/promises";
-import type { DataStepEvent } from "../ai/agent.ts";
 import { prepareLiveData, type LiveData } from "../ai/live-data.ts";
 import { createWebTools, WEB_CONNECTION, type Search } from "../ai/web/tools.ts";
 import { ConnectorService, preregisteredClients } from "../ai/connectors/service.ts";
@@ -152,7 +151,7 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
     drawings?: boolean;
     sizes?: string[];
     signal?: AbortSignal;
-    onEvent?: (event: DataStepEvent) => void;
+    onEvent?: Parameters<typeof prepareLiveData>[0]["onEvent"];
   }): Promise<LiveData> {
     return await prepareLiveData({
       ...input,

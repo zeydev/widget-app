@@ -1,0 +1,572 @@
+[
+ {
+  "id": "sourdough",
+  "w": 364,
+  "ask": "Where my sourdough is in the process",
+  "shape": "named stages in order, with what comes next",
+  "data": {
+   "stage": 2,
+   "stages": [
+    "Feed",
+    "Mix",
+    "Bulk rise",
+    "Shape",
+    "Bake"
+   ],
+   "left": "3 h 20 min",
+   "share": 0.4,
+   "next": "Shape at 4:00 PM"
+  },
+  "js": "function widget(d) {\n  voice(\"serif\");\n  finish(\"fine\");\n\n  const ink = \"#FFF6E8\";\n  const mute = \"#CFA97F\";\n  const accent = \"#F5C36A\";\n\n  const n = d.stages.length;\n  const done = d.stage >= n;\n  const share = typeof d.share === \"number\" ? d.share : d.stage / n;\n  const within = done ? 0 : cl(share * n - d.stage, 0, 1);\n  const current = done ? \"Ready\" : d.stages[d.stage];\n\n  const doneText = done\n    ? \"All \" + n + (n === 1 ? \" stage done\" : \" stages done\")\n    : d.stage + (d.stage === 1 ? \" stage done\" : \" stages done\");\n\n  const bottom = done\n    ? { label: \"Finished\", value: d.next || \"Ready\" }\n    : {\n        pair: [\n          { label: \"Time left\", value: d.left || \"Not known yet\" },\n          { label: \"Next step\", value: d.next || \"Not known yet\" }\n        ]\n      };\n\n  return card(364, {\n    ground: [\"#2B170C\", \"#0D0603\"],\n    ui: [\n      layout({\n        w: 364,\n        ink,\n        mute,\n        accent,\n        top: {\n          label: \"Sourdough stage\",\n          value: current,\n          size: \"hero\",\n          side: doneText,\n          sideColor: accent\n        },\n        cols: [\n          [\n            {\n              draw: b =>\n                steps({\n                  box: b,\n                  items: d.stages.map(label => ({ label })),\n                  at: done ? n : d.stage,\n                  part: within,\n                  colors: [\"#8C4A1E\", \"#D98B2B\", \"#F8D992\"],\n                  ink,\n                  mute\n                }),\n              h: [46, 46]\n            }\n          ]\n        ],\n        bottom\n      })\n    ]\n  });\n}",
+  "h": 170
+ },
+ {
+  "id": "knitting",
+  "w": 170,
+  "ask": "Row counter for the sweater I'm knitting",
+  "shape": "one count toward a total too large for single marks, small",
+  "data": {
+   "row": 48,
+   "of": 112,
+   "part": "Left sleeve"
+  },
+  "js": "function widget(d){\n  voice(\"serif\");\n  finish(\"fine\");\n  const row = d.row, total = d.of;\n  const frac = total > 0 ? cl(row / total, 0, 1) : 0;\n  const done = total > 0 && row >= total;\n  const part = d.part ? String(d.part).charAt(0).toLowerCase() + String(d.part).slice(1) : \"sweater\";\n  return card(170, {\n    ground: [\"#2A1220\", \"#0D050A\"],\n    ui: [layout({\n      w: 170,\n      ink: \"#FFF5EA\",\n      mute: \"#D2A5B5\",\n      accent: \"#9FE6C4\",\n      cols: [[\n        {\n          label: \"Knitting \" + part,\n          value: row,\n          unit: \"of \" + total + (total === 1 ? \" row\" : \" rows\"),\n          size: \"hero\",\n          note: done ? \"Complete\" : null,\n          color: done ? \"#9FE6C4\" : null\n        },\n        {\n          draw: b => {\n            const n = Math.max(10, Math.round(b[2] / 3.2));\n            const bottom = b[1] + b[3];\n            return hairlines({\n              x: [b[0], b[0] + b[2]],\n              n,\n              top: t => b[1] + 3 + 2.6 * Math.abs(Math.sin(t * Math.PI * 11)),\n              bottom,\n              colors: [\"#6E2444\", \"#B23E63\", \"#E8746A\", \"#FFC48B\"],\n              on: u => frac > 0 && u <= frac ? 1 : 0.2,\n              width: 2.2\n            });\n          },\n          h: [44, 64]\n        }\n      ]]\n    })]\n  });\n}",
+  "h": 170
+ },
+ {
+  "id": "glucose",
+  "w": 364,
+  "ask": "Blood sugar for my type 1 kid",
+  "shape": "a reading that should stay inside a range",
+  "data": {
+   "now": 117,
+   "trend": "steady",
+   "values": [
+    96,
+    104,
+    120,
+    141,
+    160,
+    152,
+    133,
+    118,
+    108,
+    101,
+    98,
+    110,
+    122,
+    117
+   ]
+  },
+  "js": "function widget(d){\n  voice(\"rounded\"); finish(\"fine\");\n  const LO = 70, HI = 180;\n  const out = d.now < LO || d.now > HI;\n  const low = d.now < LO, high = d.now > HI;\n  const status = low ? \"below 70\" : high ? \"above 180\" : \"in target\";\n  const sideColor = out ? \"#FF7A6B\" : \"#6EE7B7\";\n  const trend = d.trend ? d.trend.charAt(0).toUpperCase() + d.trend.slice(1) : null;\n  const sideText = trend ? trend + \", \" + status : status.charAt(0).toUpperCase() + status.slice(1);\n  return card(364, {\n    ground: [\"#0F2430\", \"#050C12\"],\n    ui: [layout({\n      w: 364,\n      ink: \"#F2F9FB\",\n      mute: \"#8FB4C2\",\n      accent: \"#FFD166\",\n      top: { head: { icon: \"drop.fill\", value: d.now, unit: \"mg/dL\", side: sideText, sideColor: sideColor } },\n      cols: [[\n        { label: \"Type 1 kid's blood sugar\", note: \"Target 70 to 180 mg/dL\" },\n        { draw: b => range({\n            box: b,\n            value: d.now,\n            min: 40,\n            max: 300,\n            good: [LO, HI],\n            colors: [\"#1B3B4A\", \"#5FE3D0\"],\n            ink: \"#F2F9FB\",\n            mute: \"#8FB4C2\"\n          }), h: [44, 74] }\n      ]]\n    })]\n  });\n}",
+  "h": 170
+ },
+ {
+  "id": "meds",
+  "w": 364,
+  "ask": "Mom's medicines today",
+  "shape": "a short list of things to tick off, with times",
+  "data": {
+   "items": [
+    {
+     "name": "Metformin",
+     "dose": "500 mg",
+     "at": "8:00 AM",
+     "taken": true
+    },
+    {
+     "name": "Lisinopril",
+     "dose": "10 mg",
+     "at": "8:00 AM",
+     "taken": true
+    },
+    {
+     "name": "Atorvastatin",
+     "dose": "20 mg",
+     "at": "9:00 PM",
+     "taken": false
+    }
+   ]
+  },
+  "js": "function widget(d){\n  voice(\"plain\");\n  finish(\"fine\");\n  const total = d.items.length;\n  const taken = d.items.filter(i => i.taken).length;\n  const done = taken === total;\n  return card(364, {\n    ground: [\"#FFF6E6\", \"#DCEEE1\"],\n    ui: [layout({\n      w: 364,\n      ink: \"#14251D\",\n      mute: \"#4E6B5C\",\n      accent: \"#1E7A57\",\n      split: [1, 1.85],\n      cols: [\n        [\n          { label: \"Mom's medicines today\", value: taken, unit: \"of \" + total + \" taken\", size: \"hero\",\n            note: done ? \"Complete\" : null },\n          { draw: b => tally({ box: b, n: taken, of: total, icon: \"pill.fill\", colors: [\"#146B4C\", \"#57B98A\"] }), h: [18, 32] }\n        ],\n        [\n          { rows: d.items.map(i => ({ name: i.name, sub: i.dose + \" at \" + i.at, done: i.taken, quiet: i.taken })) }\n        ]\n      ]\n    })]\n  });\n}",
+  "h": 170
+ },
+ {
+  "id": "ev",
+  "w": 170,
+  "ask": "My electric car's charge",
+  "shape": "a level in percent with a state and one more fact, small",
+  "data": {
+   "pct": 64,
+   "miles": 182,
+   "charging": true,
+   "full": "Full at 6:10 AM"
+  },
+  "js": "function widget(d){\n  voice(\"futura\"); finish(\"blocks\");\n  const charging=!!d.charging, accent=\"#6CF2C4\", mute=\"#88A9B8\";\n  const status=charging?\"Charging\":\"Not charging\";\n  const fullTime=(d.full&&String(d.full).trim())?String(d.full).trim():null;\n  const note=fullTime?fullTime:(d.pct>=100?\"Full\":null);\n  return card(170,{\n    ground:[\"#0A1D26\",\"#02070B\"],\n    ui:[layout({\n      w:170, ink:\"#F2FBFF\", mute, accent,\n      top:{\n        label:\"EV charge\", value:d.pct, unit:\"%\", side:status,\n        sideColor:charging?accent:mute, color:charging?accent:undefined, size:\"hero\"\n      },\n      cols:[[{\n        draw:b=>cells({\n          box:b, cols:10, rows:1, n:10, gap:3,\n          on:i=>cl(d.pct/10-i,0,1),\n          colors:[\"#1E6E8A\",accent]\n        }),\n        h:[16,22]\n      }]],\n      bottom:{ value:d.miles, unit:\"mi range\", note:note, size:\"big\" }\n    })]\n  });\n}",
+  "h": 170
+ },
+ {
+  "id": "print3d",
+  "w": 364,
+  "ask": "Progress of my 3D print",
+  "shape": "a job under way: share done, time left, count",
+  "data": {
+   "file": "Planetary gear",
+   "pct": 0.62,
+   "left": "2 h 14 min",
+   "layer": 248,
+   "layers": 400,
+   "nozzle": 215,
+   "bed": 60
+  },
+  "js": "function widget(d){\n  voice(\"mono\");\n  finish(\"fine\");\n  const accent = \"#7BF5C9\";\n  const pct = cl(d.pct, 0, 1);\n  const pctLabel = Math.round(pct * 100) + \"%\";\n  const leftText = (pct > 0 && pct < 1 && /^\\d/.test(String(d.left)))\n    ? d.left + \" left\"\n    : String(d.left);\n\n  return card(364, {\n    ground: [\"#0A1D24\", \"#03090B\"],\n    ui: [layout({\n      w: 364,\n      ink: \"#F4FBF8\",\n      mute: \"#8AB2B4\",\n      accent: accent,\n      cols: [[\n        {\n          label: \"3D print\",\n          side: leftText,\n          sideColor: accent,\n          value: pctLabel,\n          size: \"hero\"\n        },\n        {\n          draw: b => bar({\n            box: b,\n            value: pct,\n            colors: [\"#1D6F73\", accent]\n          }),\n          h: [20, 30],\n          ends: [\"0\", \"100%\"]\n        },\n        {\n          label: d.file,\n          value: d.layer,\n          unit: \"of \" + d.layers + \" layers\",\n          size: \"big\"\n        }\n      ]]\n    })]\n  });\n}",
+  "h": 170
+ },
+ {
+  "id": "plants",
+  "w": 364,
+  "ask": "Which of my plants need water",
+  "shape": "which of several named things need care, and when",
+  "data": {
+   "items": [
+    {
+     "name": "Monstera",
+     "days": 0
+    },
+    {
+     "name": "Fern",
+     "days": 1
+    },
+    {
+     "name": "Snake plant",
+     "days": 9
+    }
+   ]
+  },
+  "js": "function widget(d){\n  voice(\"rounded\");\n  finish(\"solid\");\n\n  const ink = \"#F7FBEF\";\n  const mute = \"#ABC1A8\";\n  const accent = \"#86D7AC\";\n  const warn = \"#F2A36B\";\n\n  const items = (d.items || []).slice().sort((a, b) => a.days - b.days);\n  const due = items.filter(p => p.days <= 0).length;\n\n  const when = days => {\n    if (days < 0) {\n      const n = -days;\n      return `${n} ${n === 1 ? \"day\" : \"days\"} late`;\n    }\n    if (days === 0) return \"Today\";\n    if (days === 1) return \"Tomorrow\";\n    return `In ${days} days`;\n  };\n\n  const rows = items.map(p => ({\n    name: p.name,\n    value: when(p.days),\n    color: p.days < 0 ? warn : p.days === 0 ? accent : ink\n  }));\n\n  return card(364, {\n    ground: [\"#10251A\", \"#06110B\"],\n    ui: [layout({\n      w: 364,\n      ink,\n      mute,\n      accent,\n      split: [0.85, 2.15],\n      cols: [\n        [{\n          label: \"Need water now\",\n          value: due,\n          unit: due === 1 ? \"plant\" : \"plants\",\n          size: \"hero\",\n          color: due ? accent : ink\n        }],\n        [{ rows }]\n      ]\n    })]\n  });\n}",
+  "h": 170
+ },
+ {
+  "id": "surf",
+  "w": 364,
+  "ask": "Surf at my home break",
+  "shape": "a reading now, its course over the day, two side facts",
+  "data": {
+   "spot": "Ocean Beach",
+   "ft": 5.2,
+   "period": 13,
+   "wind": "Offshore 6 mph",
+   "best": "Best at 9 AM",
+   "byHour": [
+    3.1,
+    3.4,
+    3.9,
+    4.4,
+    4.9,
+    5.2,
+    5.1,
+    4.8,
+    4.4,
+    4,
+    3.7,
+    3.5
+   ]
+  },
+  "js": "function widget(d){\n  voice(\"condensed\");\n  finish(\"fine\");\n  const arr = d.byHour;\n  const SCALE = 12;\n  return card(364, {\n    ground: [\"#0C2A33\", \"#041014\"],\n    ui: [layout({\n      w: 364,\n      ink: \"#F4FBF6\",\n      mute: \"#8FBFC0\",\n      accent: \"#FFE08A\",\n      top: {\n        icon: \"water.waves\",\n        label: d.spot,\n        side: d.best,\n        sideColor: \"#FFE08A\",\n        value: d.ft,\n        unit: \"ft surf\",\n        size: \"hero\"\n      },\n      cols: [[\n        { pair: [\n          { label: \"Period\", value: d.period + \" s\" },\n          { label: \"Wind\", value: d.wind }\n        ] }\n      ]],\n      bottom: {\n        draw: b => {\n          const y0 = b[1] + b[3];\n          const H = b[3] - 2;\n          const at = t => {\n            const p = t * (arr.length - 1);\n            const i = Math.floor(p);\n            const f = p - i;\n            return i >= arr.length - 1\n              ? arr[arr.length - 1]\n              : arr[i] * (1 - f) + arr[i + 1] * f;\n          };\n          return hairlines({\n            x: [b[0] + 4, b[0] + b[2] - 4],\n            n: 48,\n            top: t => y0 - cl(at(t) / SCALE, 0, 1) * H,\n            bottom: y0,\n            colors: [\"#57D6BF\", \"#57D6BF\"],\n            on: () => 1,\n            width: 2.4\n          });\n        },\n        h: [40, 58],\n        ends: [\"6 AM\", \"Wave height, ft\", \"5 PM\"]\n      }\n    })]\n  });\n}",
+  "h": 170
+ },
+ {
+  "id": "hive",
+  "w": 364,
+  "ask": "Weight of my beehive this season",
+  "shape": "an amount with its history over weeks",
+  "data": {
+   "kg": 41.8,
+   "change": "+1.3 this week",
+   "values": [
+    22,
+    22.4,
+    22.1,
+    23,
+    24.5,
+    26.8,
+    28,
+    29.1,
+    31,
+    33.4,
+    34,
+    35.2,
+    37.9,
+    39,
+    40.5,
+    41.8
+   ]
+  },
+  "js": "// INSTRUMENT: beehive weight this season\nfunction widget(d){\n  voice(\"serif\");\n  finish(\"fine\");\n  const v = d.values, n = v.length;\n  const change = /week/i.test(d.change) ? d.change : d.change + \" this week\";\n  return card(364, {\n    ground: [\"#2A1806\", \"#0B0602\"],\n    ui: [layout({\n      w: 364,\n      ink: \"#FFF3DD\",\n      mute: \"#C79A5B\",\n      accent: \"#FFC24A\",\n      top: { label: \"Beehive weight\", value: d.kg, unit: \"kg\", size: \"hero\", side: change },\n      cols: [[{\n        draw: b => columns({\n          box: b,\n          values: v,\n          labels: [\"Start of season\", \"Now\"],\n          now: n - 1,\n          goal: 50,\n          colors: [\"#8A5212\", \"#FFC24A\"],\n          ink: \"#FFF3DD\",\n          mute: \"#C79A5B\"\n        }),\n        h: [58, 86]\n      }]]\n    })]\n  });\n}",
+  "h": 170
+ },
+ {
+  "id": "film",
+  "w": 170,
+  "ask": "Shots left on the film in my camera",
+  "shape": "things left of a small real total, small",
+  "data": {
+   "left": 13,
+   "of": 36,
+   "film": "Portra 400"
+  },
+  "js": "function widget(d){\n  voice(\"condensed\");\n  finish(\"blocks\");\n  const left = d.left;\n  const total = d.of;\n  const label = left === 0 ? \"Roll finished\" : left >= total ? \"Full roll\" : \"Shots left\";\n\n  return card(170, {\n    ground: [\"#2A1309\", \"#0D0503\"],\n    ui: [layout({\n      w: 170,\n      ink: \"#FFF4DE\",\n      mute: \"#D0A575\",\n      accent: \"#FFB43A\",\n      cols: [[{\n        label: label,\n        side: d.film || \"Film name unknown\",\n        value: left,\n        unit: \"of \" + total,\n        size: \"hero\"\n      }]],\n      art: {\n        place: \"top\",\n        draw: b => tally({\n          box: b.safe,\n          n: left,\n          of: total,\n          icon: \"photo.fill\",\n          colors: [\"#5A2A12\", \"#D97B26\", \"#FFD27A\"]\n        })\n      }\n    })]\n  });\n}",
+  "h": 170
+ },
+ {
+  "id": "mobiledata",
+  "w": 364,
+  "ask": "Mobile data I have used this month",
+  "shape": "one amount against a limit that can be passed",
+  "data": {
+   "used": 6.4,
+   "limit": 10,
+   "resets": "1 Mar"
+  },
+  "js": "function widget(d){voice(\"plain\");finish(\"fine\");const over=d.used>d.limit,diff=+Math.abs(d.limit-d.used).toFixed(1);\nreturn card(364,{ground:[\"#0B1B3A\",\"#040916\"],ui:[layout({w:364,ink:\"#F3F7FF\",mute:\"#93A9D1\",accent:\"#5CC8FF\",\ntop:{label:\"Mobile data this month\",value:d.used,unit:\"GB used\",size:\"hero\",side:diff+\" GB \"+(over?\"over\":\"left\"),sideColor:over?\"#FF7A5C\":\"#5CC8FF\"},\ncols:[[{draw:b=>bar({box:b,value:d.used/d.limit,limit:d.limit+\" GB limit\",colors:[\"#2459C9\",\"#5CC8FF\"],overColor:\"#FF7A5C\",ink:\"#F3F7FF\",mute:\"#93A9D1\"}),h:[40,52]}]],\nbottom:{pair:[{label:\"Resets \"+d.resets,labelColor:\"#F3F7FF\"}]}})]})}",
+  "h": 170
+ },
+ {
+  "id": "piano",
+  "w": 364,
+  "ask": "My piano practice streak, goal, best and hours this month",
+  "shape": "a run toward a goal with two smaller facts",
+  "data": {
+   "streak": 18,
+   "goal": 30,
+   "best": 41,
+   "hours": 12
+  },
+  "js": "function widget(d){voice(\"serif\");finish(\"fine\");const met=d.streak>=d.goal;\nreturn card(364,{ground:[\"#34101C\",\"#100409\"],ui:[layout({w:364,ink:\"#FFF3E8\",mute:\"#D3A0A6\",accent:\"#FFC27A\",\ntop:{label:\"Piano practice streak\",value:d.streak,unit:d.streak===1?\"day\":\"days\",size:\"hero\",side:d.goal+\"-day goal\"+(met?\" reached\":\"\"),sideColor:\"#FFC27A\"},\ncols:[[{draw:b=>bar({box:b,value:d.streak/Math.max(1,d.goal),of:d.goal<=40?d.goal:undefined,colors:[\"#B8425A\",\"#FFC27A\"]}),h:[22,30]}]],\nbottom:{pair:[{label:\"Longest streak\",value:d.best,unit:\"days\"},{label:\"Played this month\",value:d.hours,unit:d.hours===1?\"hour\":\"hours\"}]}})]})}",
+  "h": 170
+ },
+ {
+  "id": "smokealarms",
+  "w": 364,
+  "ask": "When I last tested the smoke alarms, when next, and in which rooms",
+  "shape": "two dates that cover a list of names",
+  "data": {
+   "rooms": [
+    "Hall",
+    "Kitchen"
+   ],
+   "last": "Sun 4 May",
+   "next": "Sun 1 Jun",
+   "in_days": 0
+  },
+  "js": "function widget(d){voice(\"plain\");const n=d.rooms.length,k=d.in_days,when=k==null?null:k<0?-k+(k===-1?\" day late\":\" days late\"):k===0?\"Due today\":k===1?\"Tomorrow\":\"In \"+k+\" days\";\nreturn card(364,{ground:[\"#FFFFFF\",\"#EDF1F4\"],ui:[layout({w:364,ink:\"#14202B\",mute:\"#566573\",accent:\"#0B6E8F\",split:[1.3,1],\ncols:[[{label:\"Next smoke alarm test\",value:d.next||\"No date set\",size:\"hero\",note:when,noteColor:k<0?\"#C23B22\":k===0?\"#B4480F\":\"#566573\"},{label:\"Last tested\",value:d.last||\"No record\"}],\n[{label:n===1?\"Room\":n+\" rooms\"},{rows:d.rooms.map(r=>({name:r}))}]]})]})}",
+  "h": 170
+ },
+ {
+  "id": "recital",
+  "w": 364,
+  "ask": "Days until my recital and how many pieces I have learned",
+  "shape": "a countdown beside a count with a real total",
+  "data": {
+   "days": 23,
+   "learned": 4,
+   "total": 9,
+   "date": "Sat 14 Jun"
+  },
+  "js": "function widget(d){voice(\"rounded\");finish(\"solid\");const all=d.total>0&&d.learned>=d.total,go=d.days<=0;\nreturn card(364,{ground:[\"#2B1454\",\"#0E0620\"],ui:[layout({w:364,ink:\"#FBF6FF\",mute:\"#BBA3E0\",accent:\"#FFB86B\",\ntop:{label:go?\"Recital\":\"Until my recital\",value:go?\"Today\":d.days,unit:go?null:d.days===1?\"day\":\"days\",size:\"hero\",side:go?null:d.date},\ncols:[d.total?[{draw:b=>tally({box:b,n:d.learned,of:d.total,icon:\"music.note\",colors:[\"#FF8A5C\",\"#FFD27A\"],max:40}),h:[22,34]}]:[]],\nbottom:d.total?{label:\"Pieces learned\",value:d.learned,unit:\"of \"+d.total,side:all?\"All learned\":null,sideColor:\"#FFB86B\"}:{label:\"Pieces to play\",value:\"None listed\",size:\"big\"}})]})}",
+  "h": 170
+ },
+ {
+  "id": "ferry",
+  "w": 364,
+  "ask": "Next ferry: time, pier, crossing length and sea state",
+  "shape": "a coming event with several details, some not known",
+  "data": {
+   "day": "Today",
+   "time": "17:40",
+   "pier": "B",
+   "min": 35,
+   "sea": "Calm",
+   "days": 0
+  },
+  "js": "function widget(d){voice(\"plain\");const known=!!d.time;\nreturn card(364,{ground:[\"#07343B\",\"#021316\"],ui:[layout({w:364,ink:\"#F1FCFB\",mute:\"#86B8BB\",accent:\"#7BE8D0\",\ntop:{label:\"Next ferry\",value:known?d.day+\" \"+d.time:\"In \"+d.days+\" days\",size:\"hero\",color:\"#7BE8D0\"},cols:[[]],\nbottom:known?{pair:[{label:\"Pier\",value:d.pier,size:\"big\"},{label:\"Crossing\",value:d.min,unit:\"min\",size:\"big\"},{label:\"Sea\",value:d.sea,size:\"big\"}]}:{label:\"Time, pier, crossing and sea state not known yet\"}})]})}",
+  "h": 170
+ },
+ {
+  "id": "coffee",
+  "w": 170,
+  "ask": "Coffee beans left and when my next bag comes",
+  "shape": "a stock with one date, small",
+  "data": {
+   "grams": 420,
+   "bag": 1000,
+   "next": "Thu 9 Oct",
+   "in_days": 3
+  },
+  "js": "function widget(d){voice(\"serif\");finish(\"solid\");const k=d.in_days,late=k<0&&k!=null;\nreturn card(170,{ground:[\"#33200F\",\"#0F0803\"],ui:[layout({w:170,ink:\"#FFF5E6\",mute:\"#CDA57C\",accent:\"#FFB45E\",\ncols:[[{label:\"Coffee beans left\",value:d.grams,unit:\"g\",size:\"hero\"},{draw:b=>bar({box:b,value:d.grams/d.bag,colors:[\"#9C5A24\",\"#FFB45E\"]}),h:[14,18],ends:[null,d.bag+\" g bag\"]}]],\nbottom:{label:\"Next bag\",side:k==null?null:late?-k+(k===-1?\" day late\":\" days late\"):k===0?\"Today\":\"In \"+k+(k===1?\" day\":\" days\"),sideColor:late?\"#FF8466\":\"#FFB45E\",value:d.next||\"No date yet\"}})]})}",
+  "h": 170
+ },
+ {
+  "id": "invoices",
+  "w": 364,
+  "ask": "Client invoices still unpaid and when they are due",
+  "shape": "named things with due dates, some late",
+  "data": {
+   "items": [
+    {
+     "name": "Harbour Studio",
+     "due": "Fri 6 Jun",
+     "days": 3
+    },
+    {
+     "name": "Lindqvist and Daughters Joinery",
+     "due": "Mon 2 Jun",
+     "days": -1
+    }
+   ]
+  },
+  "js": "function widget(d){voice(\"futura\");const it=[...d.items].sort((a,b)=>a.days-b.days),late=it.filter(i=>i.days<0).length;\nreturn card(364,{ground:[\"#F6F0FF\",\"#E4D8F7\"],ui:[layout({w:364,ink:\"#21123D\",mute:\"#66558A\",accent:\"#5B2BC4\",\ntop:it.length?{label:\"Unpaid client invoices\",side:it.length?it.length+\" unpaid\"+(late?\", \"+late+\" late\":\"\"):null,sideColor:late?\"#B32A14\":\"#21123D\"}:{label:\"Client invoices\",value:\"None unpaid\",size:\"big\"},\ncols:[it.length?[{leader:true,rows:it.map(i=>({name:i.name,value:i.due+(i.days<0?\", \"+-i.days+(i.days===-1?\" day late\":\" days late\"):i.days===0?\", today\":\"\"),color:i.days<0?\"#B32A14\":i.days===0?\"#5B2BC4\":undefined}))}]:[]]})]})}",
+  "h": 170
+ },
+ {
+  "id": "birdcount",
+  "w": 364,
+  "ask": "Birds seen today, this week, and my species list for the day",
+  "shape": "a day count with a longer count and names",
+  "data": {
+   "today": 14,
+   "week": 63,
+   "species": [
+    "Robin",
+    "Wren",
+    "Magpie",
+    "Goldfinch"
+   ]
+  },
+  "js": "function widget(d){voice(\"rounded\");const s=d.species;\nreturn card(364,{ground:[\"#DDF1E4\",\"#BFE2CF\"],ui:[layout({w:364,ink:\"#0E3324\",mute:\"#3E6B57\",accent:\"#B4480F\",split:[1,1.35],\ncols:[[{label:\"Birds seen today\",value:d.today,size:\"hero\"},{label:\"This week\",value:d.week,size:\"big\"}],\ns.length?[{label:s.length+(s.length===1?\" species today\":\" species today\")},{rows:s.map(n=>({name:n}))}]:[{label:\"Species today\",labelColor:\"#0E3324\"},{rows:[{name:\"None seen yet\"}]}]]})]})}",
+  "h": 170
+ },
+ {
+  "id": "bill",
+  "w": 364,
+  "ask": "My cafe bill, like a receipt",
+  "shape": "facts of equal rank set as a receipt, a menu or a ledger",
+  "data": null,
+  "js": "// SHOW, medium: a cafe bill\nfunction widget(d){voice(\"mono\");return card(364,{ground:[\"#FBF7EC\",\"#F1EAD8\"],ui:[layout({w:364,ink:\"#2A241A\",mute:\"#7A6E58\",accent:\"#A5482B\",top:{label:\"Cafe bill\",side:d.day},cols:[[{rows:[...d.items.map(i=>({name:i.name,value:\"$\"+i.price.toFixed(2)})),{name:\"Total\",value:\"$\"+d.total.toFixed(2)}],leader:true,total:true}]]})]})}",
+  "h": 170
+ },
+ {
+  "id": "trip",
+  "w": 170,
+  "ask": "Days until my trip",
+  "shape": "only a wait for one day, small",
+  "data": null,
+  "js": "// SCENE, small: days until a trip\nfunction widget(d){voice(\"plain\");const n=Math.min(14,Math.max(0,d.days)),go=d.days<=0;return card(170,{ground:[\"#2A1230\",\"#12060F\"],ui:[layout({w:170,ink:\"#FFF4E6\",mute:\"#D9A7B4\",cols:[[{label:\"Trip to \"+d.city,value:go?\"Today\":d.days,unit:go?\"\":d.days===1?\"day\":\"days\",size:\"hero\"}]],bottom:{label:d.date},art:{place:\"corner\",draw:b=>rings({at:b.at,n:14,inner:18,outer:b.r,on:u=>go||u*13<n?1:0,core:16,colors:[\"#FFE2A0\",\"#FF8A4C\",\"#EE4F7B\",\"#6A3BA8\"],width:2})}})]})}",
+  "h": 170
+ },
+ {
+  "id": "cycling",
+  "w": 364,
+  "h": 382,
+  "ask": "My cycling week: km against my goal, each day, and the coming rides",
+  "shape": "an amount against a goal, its days, and what comes next",
+  "data": {
+   "km": 86,
+   "goal": 120,
+   "days": [
+    22,
+    0,
+    31,
+    0,
+    18,
+    15,
+    0
+   ],
+   "now": 5,
+   "next": [
+    [
+     "Tomorrow",
+     "Rest day",
+     ""
+    ],
+    [
+     "Mon",
+     "Hill repeats",
+     "24 km"
+    ],
+    [
+     "Wed",
+     "Easy ride with Ana",
+     "18 km"
+    ],
+    [
+     "Sat",
+     "Coast loop",
+     "62 km"
+    ]
+   ],
+   "longest": 31,
+   "climb": 940
+  },
+  "js": "function widget(d){voice(\"plain\");finish(\"fine\");const met=d.km>=d.goal,D=[\"Mon\",\"Tue\",\"Wed\",\"Thu\",\"Fri\",\"Sat\",\"Sun\"];\nreturn card(364,{ground:[\"#0E2A2E\",\"#040E10\"],ui:[layout({w:364,ink:\"#F2FCFA\",mute:\"#8DB9B8\",accent:\"#FFC45C\",\ntop:{label:\"Cycling this week\",value:d.km,unit:\"of \"+d.goal+\" km\",size:\"hero\",side:met?\"Goal reached\":(d.goal-d.km)+\" km to go\",sideColor:\"#FFC45C\"},\ncols:[[{draw:b=>columns({box:b,values:d.days,labels:D,now:d.now,colors:[\"#2E8C86\",\"#FFC45C\"],ink:\"#F2FCFA\",mute:\"#8DB9B8\",max:Math.max(30,...d.days)}),h:[70,120]},\n{label:\"Coming rides\"},{rows:d.next.slice(0,2).map(r=>({name:r[0]+\", \"+r[1].charAt(0).toLowerCase()+r[1].slice(1),value:r[2]}))}]]})]})}"
+ },
+ {
+  "id": "packing",
+  "w": 364,
+  "h": 382,
+  "ask": "Packing list for my camping weekend, ticked off as I go",
+  "shape": "a longer list to tick off, with how many are left",
+  "data": {
+   "items": [
+    {
+     "name": "Tent and pegs",
+     "done": 1
+    },
+    {
+     "name": "Sleeping bag",
+     "done": 1
+    },
+    {
+     "name": "Camp stove",
+     "done": 0
+    },
+    {
+     "name": "Rain jacket",
+     "done": 1
+    },
+    {
+     "name": "Head torch",
+     "done": 0
+    },
+    {
+     "name": "First aid kit",
+     "done": 0
+    },
+    {
+     "name": "Water filter",
+     "done": 0
+    }
+   ],
+   "leaves": "Fri 5 PM"
+  },
+  "js": "function widget(d){voice(\"rounded\");const it=[...d.items].sort((a,b)=>a.done-b.done),left=it.filter(i=>!i.done).length;\nreturn card(364,{ground:[\"#F7F3E6\",\"#E9E2CC\"],ui:[layout({w:364,ink:\"#23301F\",mute:\"#66705A\",accent:\"#3F7A3A\",\ntop:{label:\"Camping, still to pack\",value:left||\"All packed\",unit:left?\"of \"+it.length:null,size:\"hero\",side:\"Leaving \"+d.leaves,sideColor:\"#3F7A3A\"},\ncols:[[{rows:it.map(i=>({name:i.name,done:!!i.done,quiet:!!i.done}))}]]})]})}"
+ },
+ {
+  "id": "flat",
+  "w": 364,
+  "h": 382,
+  "ask": "plan of my flat showing which rooms are clean",
+  "shape": "free drawing of a plan; places with names, a state and a colour each",
+  "data": {
+   "rooms": [
+    [
+     "Kitchen",
+     1
+    ],
+    [
+     "Living room",
+     4
+    ],
+    [
+     "Bedroom",
+     9
+    ],
+    [
+     "Bathroom",
+     2
+    ],
+    [
+     "Hall",
+     7
+    ]
+   ]
+  },
+  "js": "function widget(d){\n  voice(\"rounded\"); finish(\"solid\");\n  const INK = \"#12352D\", WALL = \"#17443A\", WARN = \"#B0401A\";\n  const rooms = (d.rooms || []).map(r => ({ name: String(r[0]), days: r[1] }));\n  const known = r => typeof r.days === \"number\";\n  const over = r => known(r) && r.days >= 7;\n  const n = rooms.length, late = rooms.filter(over).length, clean = rooms.filter(r => known(r) && !over(r)).length;\n  const ago = r => !known(r) ? \"Not known yet\" : r.days <= 0 ? \"Today\" : r.days === 1 ? \"Yesterday\" : r.days + \" days ago\";\n  const ground = [\"#DDEEE4\", \"#C4DFD1\"];\n  if (!n) return card(364, { ground, ui: [layout({ w: 364, ink: INK, mute: \"#48695E\", accent: \"#1F7A5C\",\n    empty: { label: \"My flat\", title: \"No rooms yet\", note: \"Each room will show here as clean or overdue\", icon: \"house.fill\" } })] });\n\n  const plan = b => {\n    const [X, Y, W, H] = [b[0] + 3, b[1] + 3, b[2] - 6, b[3] - 6];\n    let hi = rooms.findIndex(r => /hall|corridor|landing/i.test(r.name));\n    const hall = hi >= 0 ? rooms[hi] : null, rest = rooms.filter((r, i) => i !== hi);\n    const kind = r => /living|lounge|sitting/i.test(r.name) ? \"sofa\" : /kitchen/i.test(r.name) ? \"hob\" : /bed|child|nursery/i.test(r.name) ? \"bed\" : /bath|shower|toilet/i.test(r.name) ? \"tub\" : \"\";\n    const wt = r => ({ sofa: 1.4, bed: 1.3, hob: 1.12, tub: 1 })[kind(r)] || 1.1;\n    const k = rest.length > 1 ? Math.ceil(rest.length / 2) : rest.length;\n    const rows = [rest.slice(0, k), rest.slice(k)].filter(r => r.length);\n    const hh = !hall ? 0 : rest.length ? 48 : H, rh = rows.length ? (H - hh) / rows.length : 0;\n    const boxes = [];\n    rows.forEach((row, j) => {\n      const sum = row.reduce((s, r) => s + wt(r), 0); let x = X;\n      const y = j === 0 ? Y : Y + rh + hh;\n      row.forEach(r => { const w = W * wt(r) / sum; boxes.push({ r, x, y, w, h: rh, up: j === 0 }); x += w; });\n    });\n    const hb = hall ? { r: hall, x: X, y: Y + (rows.length ? rh : 0), w: W, h: hh, hall: true } : null;\n    const all = hb ? boxes.concat(hb) : boxes;\n    const fill = r => !known(r) ? \"#EEF3EF\" : over(r) ? \"#F4A27B\" : \"#F6FDF8\";\n    const tone = r => over(r) ? \"#D9703F\" : \"#B5DDC6\";\n    const soft = r => over(r) ? \"#F9BC9C\" : \"#DDF2E6\";\n    let floor = \"\", fur = \"\", walls = \"\", doors = \"\", text = \"\";\n    all.forEach(q => { floor += rr(q.x, q.y, q.w, q.h, 0.1, fill(q.r)); });\n    boxes.forEach(q => {\n      const t = tone(q.r), s = soft(q.r), R = q.x + q.w - 8, room = q.w > 128;\n      const at = (h, off) => q.up ? q.y + 8 + (off || 0) : q.y + q.h - 8 - (off || 0) - h;\n      const kd = kind(q.r);\n      if (!room || q.h < 80) return;\n      if (kd === \"bed\") {\n        fur += rr(R - 58, at(70), 58, 70, 6, t) + rr(R - 53, at(15, 5), 22, 15, 4, \"#FFFFFF\", .85) + rr(R - 27, at(15, 5), 22, 15, 4, \"#FFFFFF\", .85) + rr(R - 58, at(42, 28), 58, 42, 6, s) + rr(R - 58, at(8, 26), 58, 8, 2, \"#FFFFFF\", .85);\n      } else if (kd === \"sofa\") {\n        fur += rr(R - 28, at(78), 28, 78, 7, t) + rr(R - 28, at(30, 8), 19, 30, 4, s) + rr(R - 28, at(30, 40), 19, 30, 4, s) + rr(R - 54, at(36, 21), 17, 36, 5, t);\n      } else if (kd === \"hob\") {\n        fur += rr(R - 26, at(78), 26, 78, 3, t);\n        [[-19, 10], [-7, 10], [-19, 23], [-7, 23]].forEach(p => { fur += oval({ at: [R + p[0], at(0, p[1])], r: 4.4, fill: s }); });\n        fur += rr(R - 21, at(26, 42), 16, 26, 4, s);\n      } else if (kd === \"tub\") {\n        fur += rr(R - 32, at(70), 32, 70, 9, t) + rr(R - 27, at(60, 5), 22, 60, 9, \"#FFFFFF\", .9) + oval({ at: [R - 16, at(0, 14)], r: 2.4, fill: t });\n      }\n    });\n    const wl = (a, c, w) => line({ from: a, to: c, color: WALL, width: w });\n    boxes.forEach(q => { if (q.x > X + 1) walls += wl([q.x, q.y], [q.x, q.y + q.h], 4); });\n    if (!hb && rows.length > 1) walls += wl([X, Y + rh], [X + W, Y + rh], 4);\n    if (hb && rows.length) { walls += wl([X, hb.y], [X + W, hb.y], 4); if (rows.length > 1) walls += wl([X, hb.y + hh], [X + W, hb.y + hh], 4); }\n    walls += shape({ points: [[X, Y], [X + W, Y], [X + W, Y + H], [X, Y + H]], closed: true, stroke: WALL, width: 6 });\n    boxes.forEach(q => {\n      const D = q.w > 128 && kind(q.r) ? 22 : 16, x = q.w > 128 && kind(q.r) ? q.x + 12 : q.x + q.w - 8 - D, wy = q.up ? q.y + q.h : q.y, s = q.up ? -1 : 1;\n      if (hb) doors += rr(x, wy - 2.5, D, 5, 0.1, over(q.r) ? \"#F4A27B\" : \"#F6FDF8\") +\n        shape({ d: \"M\" + x + \" \" + (wy + s * D) + \"A\" + D + \" \" + D + \" 0 0 \" + (q.up ? 1 : 0) + \" \" + (x + D) + \" \" + wy, stroke: WALL, width: 1.2, opacity: .55 }) +\n        line({ from: [x, wy], to: [x, wy + s * D], color: WALL, width: 2.4 });\n      const oy = q.up ? q.y : q.y + q.h, mx = q.x + q.w * .42, hw = Math.min(26, q.w * .2);\n      doors += line({ from: [mx - hw, oy], to: [mx + hw, oy], color: \"#A9DDF0\", width: 3 });\n    });\n    if (hb) doors += line({ from: [X, hb.y + hb.h / 2 - 12], to: [X, hb.y + hb.h / 2 + 12], color: \"#E9B45C\", width: 6 });\n    boxes.forEach(q => {\n      const big = q.w > 128 && kind(q.r), side = !big ? 0 : kind(q.r) === \"bed\" ? 66 : kind(q.r) === \"sofa\" ? 60 : 38;\n      const mx = q.w - side - (big ? 16 : 21), col = over(q.r) ? \"#4A1605\" : INK;\n      let size = q.w < 128 ? 15 : 17; while (size > 13 && measure(q.r.name, size) > mx) size -= .5;\n      const two = measure(q.r.name, size) > mx, x = q.x + 12;\n      const nh = two ? size * 2.3 : size * 1.2, lines = over(q.r) ? 2 : 1, ls = size < 16 ? 13 : 14;\n      const tot = nh + lines * 18, y0 = q.up ? q.y + 13 : q.y + q.h - 13 - tot;\n      text += label({ at: [x, y0 + nh / 2], text: q.r.name, size, align: \"left\", color: col, max: two ? mx + 2 : mx + 6, lines: two ? 2 : 1 });\n      text += label({ at: [x, y0 + nh + 9], text: ago(q.r), size: ls, align: \"left\", color: col, max: q.w - 18 });\n      if (over(q.r)) text += label({ at: [x, y0 + nh + 27], text: \"Overdue\", size: ls, align: \"left\", color: \"#7A1F05\", max: q.w - 18 });\n    });\n    if (hb) {\n      const col = over(hall) ? \"#4A1605\" : INK, cy = hb.y + hb.h / 2;\n      text += label({ at: [X + 14, cy], text: hall.name, size: 17, align: \"left\", color: col, max: 120 });\n      text += label({ at: [X + W - 14, cy], text: ago(hall) + (over(hall) ? \", overdue\" : \"\"), size: 14, align: \"right\", color: col, max: 180 });\n    }\n    return floor + fur + walls + doors + text;\n  };\n  return card(364, {\n    ground,\n    ui: [layout({\n      w: 364, ink: INK, mute: \"#3F6256\", accent: \"#1F7A5C\",\n      cols: [[\n        { icon: \"house.fill\", label: \"Clean rooms in my flat\", value: clean === n ? \"All \" + n : clean + \" of \" + n, side: late ? late + \" overdue\" : null, sideColor: WARN, size: \"big\" },\n        { draw: plan, h: [250, 290] }\n      ]]\n    })]\n  });\n}"
+ },
+ {
+  "id": "cocktail",
+  "w": 364,
+  "h": 170,
+  "ask": "the cocktail I am making tonight, show me the layers",
+  "shape": "free drawing of one real thing in exact parts, each part tied to its name and amount",
+  "data": {
+   "name": "Tequila Sunrise",
+   "layers": [
+    [
+     "Grenadine",
+     15,
+     "#C4122F"
+    ],
+    [
+     "Orange juice",
+     90,
+     "#F9A11B"
+    ],
+    [
+     "Tequila",
+     45,
+     "#F6E3A1"
+    ]
+   ]
+  },
+  "js": "function widget(d){\n  voice(\"futura\"); finish(\"solid\");\n  const INK = \"#FFF7E8\", MUTE = \"#A9D6CC\", GOLD = \"#F3C568\";\n  const L = (d.layers || []).map(l => ({ name: String(l[0]), ml: Number(l[1]) || 0, c: l[2] || \"#D9C9A0\" }));\n  const sum = L.reduce((s, l) => s + l.ml, 0), n = L.length;\n  let out = \"\";\n  out += rr(-2, 150, 368, 24, 0.1, \"#062C2E\") + rr(-2, 150, 368, 1.6, 0.1, \"#2F8A80\");\n  const gw = sum ? mix(50, 74, cl((sum - 80) / 120, 0, 1)) : 64, cx = 178, x0 = cx - gw / 2, x1 = cx + gw / 2;\n  const top = 14, base = 151, floor = 142, full = 112;\n  out += rr(x0 - 3.5, top, gw + 7, base - top, 7, \"#D8FFF6\", .2);\n  let y = floor, bands = \"\";\n  const mids = [];\n  L.forEach((l, i) => {\n    const h = sum ? full * l.ml / sum : 0;\n    y -= h;\n    bands += rr(x0, y, gw, h + .6, 0.1, l.c);\n    bands += rr(x0, y, gw, 1.1, 0.1, \"#FFFFFF\", .38);\n    mids.push(y + h / 2);\n  });\n  out += within({ box: [x0, top - 6, gw, floor - top + 6], round: 5, draw: () =>\n    bands + rr(x1 - gw * .2, floor - full, gw * .2, full, 0.1, \"#000000\", .13) + rr(x0 + gw * .1, top + 7, gw * .1, floor - top - 13, gw * .05, \"#FFFFFF\", .26) });\n  out += shape({ d: \"M\" + (x0 - 3.5) + \" \" + top + \"V\" + (base - 7) + \"Q\" + (x0 - 3.5) + \" \" + base + \" \" + (x0 + 3.5) + \" \" + base + \"H\" + (x1 - 3.5) + \"Q\" + (x1 + 3.5) + \" \" + base + \" \" + (x1 + 3.5) + \" \" + (base - 7) + \"V\" + top, stroke: \"#E6FFF8\", width: 1.8, opacity: .85 });\n  const lx = x1 + 22, rx = 348, lo = n <= 3 ? 28 : 20, hi = n <= 3 ? 129 : 138;\n  const gap = n > 1 ? Math.min(n <= 3 ? 45 : 21, (hi - lo) / (n - 1)) : 0;\n  const pos = mids.slice();\n  for (let k = 0; k < 60; k++) {\n    for (let i = 1; i < n; i++) { const o = gap - (pos[i - 1] - pos[i]); if (o > 0) { pos[i - 1] += o / 2; pos[i] -= o / 2; } }\n    for (let i = 0; i < n; i++) pos[i] = cl(pos[i], lo + (n - 1 - i) * gap, hi - i * gap);\n  }\n  const two = n <= 3;\n  L.forEach((l, i) => {\n    const gx = x1 + 3.5, p = pos[i];\n    out += shape({ points: [[gx + 2, mids[i]], [gx + 7, mids[i]], [lx - 9, p], [lx - 5, p]], stroke: MUTE, width: 1.1, opacity: .8 });\n    const amount = l.ml + \" ml\";\n    if (two) {\n      out += label({ at: [lx, p - 8], text: l.name, size: measure(l.name, 15) > 350 - lx ? 13 : 15, align: \"left\", color: INK, max: 354 - lx, lines: 1 });\n      out += label({ at: [lx, p + 9], text: amount, size: 14, align: \"left\", color: GOLD });\n    } else {\n      const mw = measure(amount, 13);\n      out += label({ at: [lx, p], text: l.name, size: 13, align: \"left\", color: INK, max: rx + 4 - lx - mw - 5, lines: 1 });\n      out += label({ at: [rx + 4, p], text: amount, size: 13, align: \"right\", color: GOLD });\n    }\n  });\n  if (!n) out += label({ at: [lx, 80], text: \"No layers listed yet\", size: 15, align: \"left\", color: INK, max: 112, lines: 2 });\n  const name = d.name ? String(d.name) : \"Not chosen yet\", words = name.split(/\\s+/), W = 114;\n  let size = 34, lines = [];\n  for (; size > 15; size--) {\n    lines = []; let s = \"\";\n    words.forEach(w => { const t = s ? s + \" \" + w : w; if (s && measure(t, size) > W) { lines.push(s); s = w; } else s = t; });\n    lines.push(s);\n    if (lines.length * size * 1.12 <= 100 && lines.every(t => measure(t, size) <= W)) break;\n  }\n  out += label({ at: [18, 25], text: \"Tonight's cocktail\", size: 13, align: \"left\", color: MUTE, max: 122, lines: 1 });\n  lines.forEach((t, i) => { out += label({ at: [18, 40 + size * .62 + i * size * 1.12], text: t, size, align: \"left\", color: INK, max: 128, lines: 1 }); });\n  return card(364, { ground: [\"#17706A\", \"#0C4447\"], ui: [out] });\n}"
+ },
+ {
+  "id": "football",
+  "w": 364,
+  "h": 170,
+  "ask": "my five a side team for Sunday, how we line up",
+  "shape": "free drawing of a field with people placed by the data, names on tags",
+  "data": {
+   "against": "Riverside",
+   "time": "Sun 10:30",
+   "players": [
+    [
+     "Sam",
+     0
+    ],
+    [
+     "Priya",
+     1
+    ],
+    [
+     "Joel",
+     1
+    ],
+    [
+     "Noor",
+     2
+    ],
+    [
+     "Kit",
+     3
+    ]
+   ]
+  },
+  "js": "function widget(d){\n  voice(\"condensed\"); finish(\"solid\");\n  const INK = \"#FFFFFF\", MUTE = \"#A7D9B8\", SUN = \"#FFD43B\";\n  const P = (d.players || []).map(p => ({ name: String(p[0]), line: cl(Number(p[1]) || 0, 0, 3) })), n = P.length;\n  const L = 116, R = 372, cy = 85, LINE = \"#E9FFF0\";\n  const box = (x0, y0, x1, y1, fill) => shape({ points: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], closed: true, fill });\n  let out = \"\";\n  for (let i = 0; i < 8; i++) out += box(L + i * 32, -2, L + (i + 1) * 32 + .5, 172, i % 2 ? \"#2C9A52\" : \"#258B48\");\n  const st = (o) => shape(Object.assign({ stroke: LINE, width: 1.8, opacity: .75 }, o));\n  const gx = L + 13, hx = 304;\n  out += st({ points: [[R, 9], [gx, 9], [gx, 161], [R, 161]] });\n  out += st({ d: \"M\" + gx + \" 37A48 48 0 0 1 \" + gx + \" 133\" });\n  out += box(gx - 8, 66, gx, 104, \"#FFFFFF\") + box(gx - 6, 68, gx, 102, \"#4FAF70\");\n  out += st({ points: [[hx, 9], [hx, 161]] }) + oval({ at: [hx, cy], r: 30, stroke: LINE, width: 1.8 });\n  out += box(-2, -2, L, 172, [\"#0F4229\", \"#08281A\"]);\n  const shirt = (c, dark) => shape({ d: \"M-6 -13Q0 -8.5 6 -13L16 -8L12.5 1L9 -.5L9 13L-9 13L-9 -.5L-12.5 1L-16 -8Z\", fill: \"#06301A\", opacity: .28 }) +\n    put({ at: [0, -1.6], draw: () => shape({ d: \"M-6 -13Q0 -8.5 6 -13L16 -8L12.5 1L9 -.5L9 13L-9 13L-9 -.5L-12.5 1L-16 -8Z\", fill: c }) + shape({ d: \"M3 -11L6 -13L16 -8L12.5 1L9 -.5L9 13L3 13Z\", fill: dark, opacity: .35 }) + shape({ d: \"M-6 -13Q0 -8.5 6 -13\", stroke: dark, width: 1.6 }) });\n  const cols = [148, 208, 268, 328];\n  let tags = \"\";\n  const wide = (q, z) => Math.max(0, ...P.filter(p => p.line === q).map(p => measure(p.name, z) + 16));\n  const ts = [0, 1, 2, 3].reduce((s, q) => s + wide(q, 15), 0) > 215 ? 12.5 : 15, tw = q => wide(q, ts);\n  const used = [0, 1, 2, 3].filter(q => tw(q)), half = q => Math.max(21, tw(q) / 2);\n  for (let t = 0; t < 40; t++) {\n    for (let i = 1; i < used.length; i++) { const a = used[i - 1], b = used[i], o = half(a) + half(b) + 3 - (cols[b] - cols[a]); if (o > 0) { cols[a] -= o / 2; cols[b] += o / 2; } }\n    used.forEach(q => { cols[q] = cl(cols[q], L + 9 + half(q), 358 - half(q)); });\n  }\n  const clash = used.some((q, i) => i && (tw(q) + tw(used[i - 1])) / 2 > cols[q] - cols[used[i - 1]] + 1);\n  [0, 1, 2, 3].forEach(l => {\n    const row = P.filter(p => p.line === l), k = row.length; if (!k) return;\n    const s = Math.min(1.16, 154 / k / 54), gap = k === 2 ? 74 : 156 / k;\n    row.forEach((p, i) => {\n      const y = cy - 8 + (i - (k - 1) / 2) * gap, x = cols[l];\n      out += put({ at: [x, y], scale: s, draw: () => l === 0 ? shirt(\"#6FE0FF\", \"#147A9C\") : shirt(SUN, \"#C98A00\") });\n      const up = clash && l % 2 === 0, tx = x;\n      tags += label({ at: [tx, up ? y - 15 * s - 10 : y + 15 * s + (k > 2 ? 7 : 9)], text: p.name, size: k > 2 ? Math.min(13, ts) : ts, align: \"center\", color: \"#FFFFFF\", plate: \"#0B3A22\", max: 96, lines: 1 });\n    });\n  });\n  if (!n) tags += label({ at: [250, 40], text: \"No players named yet\", size: 16, align: \"center\", color: \"#FFFFFF\", plate: \"#0B3A22\", max: 180 });\n  const W = L - 28, foe = d.against ? String(d.against) : \"No opponent yet\", words = foe.split(/\\s+/);\n  let z = 23, lines = [];\n  while (z > 18 && measure(foe, z) > W) z--;\n  if (measure(foe, z) > W) z = 20;\n  for (; z > 14; z--) {\n    lines = []; let s = \"\";\n    words.forEach(w => { const t = s ? s + \" \" + w : w; if (s && measure(t, z) > W) { lines.push(s); s = w; } else s = t; });\n    lines.push(s);\n    if (lines.length < 3 && lines.every(t => measure(t, z) <= W)) break;\n  }\n  const lab = (y, t, size, color) => label({ at: [16, y], text: t, size, align: \"left\", color, max: W + 8, lines: 1 });\n  let w = lab(25, \"Five a side against\", 13, MUTE);\n  lines.forEach((t, i) => { w += lab(49 + i * z * 1.05, t, z, INK); });\n  const short = n > 0 && n < 5;\n  w += lab(short ? 95 : 121, \"Kick-off\", 13, MUTE) + lab(short ? 115 : 142, d.time ? String(d.time) : \"No time yet\", 22, SUN);\n  if (short) w += lab(147, 5 - n + (n === 4 ? \" player short\" : \" players short\"), 15, \"#FFB199\");\n  return card(364, { ground: [\"#0F4229\", \"#08281A\"], ui: [out + tags + w] });\n}"
+ },
+ {
+  "id": "cat",
+  "w": 170,
+  "h": 170,
+  "ask": "countdown to my cat Biscuit's birthday, make it cute",
+  "shape": "playful: one drawn character that changes with the state, few facts",
+  "data": {
+   "days": 18,
+   "turns": 4,
+   "date": "Sat 16 Jan"
+  },
+  "js": "function widget(d){\n  voice(\"rounded\");\n  const go = d.days <= 0, near = d.days <= 7;\n  const fur = \"#F4983F\", light = \"#FFB765\", dark = \"#C9601D\", cream = \"#FFF1DC\", dim = \"#4A2414\", pink = \"#F08C8C\";\n  const both = f => f(1) + f(-1);\n  const cat = () => {\n    let s = \"\";\n    s += both(k => shape({ d: `M${12*k} -36L${36*k} -60Q${43*k} -66 ${46*k} -57L${56*k} -8Z`, fill: fur }));\n    s += both(k => shape({ d: `M${25*k} -38L${37*k} -51Q${40*k} -54 ${41*k} -49L${47*k} -22Z`, fill: pink }));\n    const head = \"M0 -44C30 -44 58 -26 60 4C62 34 34 50 0 50C-34 50 -62 34 -60 4C-58 -26 -30 -44 0 -44Z\";\n    s += shape({ d: head, fill: [light, fur] });\n    s += within({ d: head, draw: () =>\n      shape({ d: \"M-4.5 -48L4.5 -48L2 -20Q0 -16 -2 -20Z\", fill: dark }) +\n      both(k => shape({ d: `M${11*k} -48L${20*k} -48L${12*k} -25Q${9*k} -22 ${9*k} -26Z`, fill: dark }) +\n        shape({ d: `M${64*k} -8L${64*k} 1L${46*k} 1Q${42*k} -1 ${46*k} -3Z`, fill: dark }) +\n        shape({ d: `M${64*k} 8L${64*k} 17L${48*k} 13Q${44*k} 11 ${48*k} 9Z`, fill: dark })) +\n      both(k => oval({ at: [11*k, 22], rx: 16, ry: 13, fill: cream }))\n    });\n    s += both(k => near\n      ? oval({ at: [25*k, 0], rx: 8.5, ry: 10, fill: dim }) + oval({ at: [25*k + 3, -4], r: 3.2, fill: \"#FFFFFF\" }) + oval({ at: [25*k - 3, 4], r: 1.6, fill: \"#FFFFFF\" })\n      : shape({ d: `M${25*k-9} 0Q${25*k} 9 ${25*k+9} 0`, stroke: dim, width: 3.4 }));\n    s += shape({ d: \"M-5 11Q0 9 5 11Q4 16 0 17Q-4 16 -5 11Z\", fill: \"#D9595F\" });\n    s += shape({ d: \"M-10 20Q-6 26 0 20Q6 26 10 20\", stroke: dim, width: 2.4 });\n    if (go) {\n      s += put({ at: [9, -39], rotate: 13, scale: .86, draw: () =>\n        shape({ d: \"M-17 0L0 -34L17 0Q0 7 -17 0Z\", fill: [\"#7A6BE8\", \"#5546C9\"] }) +\n        within({ d: \"M-17 0L0 -34L17 0Q0 7 -17 0Z\", draw: () => shape({ d: \"M-20 -4L14 -20\", stroke: \"#FFE27A\", width: 5 }) + shape({ d: \"M-8 8L24 -8\", stroke: \"#FFE27A\", width: 5 }) }) +\n        oval({ at: [0, -35], r: 6, fill: \"#FF7FA5\" }) });\n    }\n    return s;\n  };\n  const paw = k => shape({ d: `M${28*k} 44V34C${28*k} 22 ${56*k} 22 ${56*k} 34V44Z`, fill: cream }) +\n    line({ from: [42*k-5, 35], to: [42*k-5, 44], color: dark, width: 2 }) + line({ from: [42*k+5, 35], to: [42*k+5, 44], color: dark, width: 2 });\n  return card(170, {\n    ground: [\"#D6ECFB\", \"#A9D3F2\"],\n    ui: [layout({\n      w: 170, ink: \"#1D3354\", mute: \"#3D5C80\", accent: \"#B34A12\",\n      cols: [[{\n        icon: \"pawprint.fill\", label: \"Biscuit's birthday\",\n        value: go ? \"Today\" : d.days, unit: go ? null : d.days === 1 ? \"day\" : \"days\", size: \"hero\",\n        note: go ? \"Biscuit is \" + d.turns : \"Turns \" + d.turns + \", \" + d.date\n      }]],\n      art: { place: \"bottom\", draw: b => {\n        const top = 66, s = Math.min(b[3] / (top + 42), b[2] / 124);\n        return put({ at: [b[0] + b[2] / 2, b[1] + top * s], scale: s, draw: () => cat() + both(paw) });\n      } }\n    })]\n  });\n}"
+ },
+ {
+  "id": "note",
+  "w": 170,
+  "h": 170,
+  "ask": "a little love note to my wife that changes every day",
+  "shape": "a sentence of any length on a drawn thing that carries it",
+  "data": {
+   "note": "You make ordinary Tuesdays my favourite"
+  },
+  "js": "function widget(d){\n  voice(\"serif\"); finish(\"solid\");\n  const raw = d.note == null ? \"\" : String(d.note).trim();\n  const text = raw || \"Today's note is on its way\";\n  const words = text.split(/\\s+/);\n  const wrap = (size, max) => {\n    const out = []; let line = \"\";\n    words.forEach(w => {\n      const t = line ? line + \" \" + w : w;\n      if (line && measure(t, size) > max) { out.push(line); line = w; } else line = t;\n    });\n    if (line) out.push(line);\n    return out;\n  };\n  const W = 118, long = text.length > 60;\n  const top = 21, room = long ? 104 : 88;\n  let size = raw ? 42 : 22, lines = [];\n  for (; size > 12; size--) {\n    lines = wrap(size, W);\n    if (lines.length * size * 1.16 <= room && lines.every(l => measure(l, size) <= W)) break;\n  }\n  for (let m = W; m > 40; m -= 3) {\n    const t = wrap(size, m);\n    if (t.length !== lines.length || t.some(l => measure(l, size) > W)) break;\n    lines = t;\n  }\n  const step = size * 1.16, mid = top + room / 2;\n  const y0 = mid - (lines.length - 1) * step / 2;\n  const P = long ? 116 : 100, V = P + 33;\n  const heart = \"M0 7.5C-3 4.6 -9 0.8 -9 -3.6C-9 -6.6 -6.8 -8.4 -4.4 -8.4C-2.5 -8.4 -0.9 -7.4 0 -5.8C0.9 -7.4 2.5 -8.4 4.4 -8.4C6.8 -8.4 9 -6.6 9 -3.6C9 0.8 3 4.6 0 7.5Z\";\n  return card(170, {\n    ground: [\"#8C1230\", \"#6E0C25\"],\n    ui: [\n      rr(13, 11, 144, 170, 5, \"#5A0719\", .45) +\n      rr(14, 9, 142, 170, 4, \"#FFF6E6\") +\n      shape({ points: [[14, P + 1], [85, V - 4], [156, P + 1], [156, 170], [14, 170]], closed: true, fill: \"#E9C9B4\", opacity: .7 }) +\n      shape({ points: [[0, P - 3], [85, V], [0, 176]], closed: true, fill: [\"#E2415A\", \"#D12F4B\"] }) +\n      shape({ points: [[170, P - 3], [85, V], [170, 176]], closed: true, fill: [\"#CB2A47\", \"#BE213F\"] }) +\n      shape({ points: [[-2, 172], [80, V - 1], [85, V - 3], [90, V - 1], [172, 172]], closed: true, fill: [\"#F0566B\", \"#DE3B55\"] }) +\n      put({ at: [85, V + 7], scale: 1.35, draw: () => shape({ d: heart, fill: \"#FFF6E6\" }) }) +\n      lines.map((l, i) => label({ at: [85, y0 + i * step], text: l, size, align: \"center\", color: \"#7A1029\", max: 136 })).join(\"\")\n    ]\n  });\n}"
+ }
+]

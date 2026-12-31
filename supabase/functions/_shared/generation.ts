@@ -7,7 +7,8 @@
 // they are never logged.
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { generateWithArt, withoutArt } from "../../../ai/art.ts";
+import { withoutArt } from "../../../ai/art.ts";
+import { generateWithPen, withoutPen } from "../../../ai/pen.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../../../ai/generate.ts";
 import { check } from "../../../lang/checker.ts";
 import { json } from "./http.ts";
@@ -16,7 +17,7 @@ import { knownTimeZone, prepareLiveData, type LiveData } from "../../../ai/live-
 import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture } from "../../../ai/ask.ts";
 import { withFallback, type MuseProvider } from "../../../ai/providers/muse.ts";
 import { connectorEnv, createServerWebTools, type ConnectorEnv } from "./connector-env.ts";
-import { createRenderStore, phoneRenderer, type RenderStore, type RenderWait } from "./render-review.ts";
+import { createRenderStore, phonePen, phoneRenderer, type RenderStore, type RenderWait } from "./render-review.ts";
 
 export type GenerationKind = "generate" | "edit";
 
@@ -54,7 +55,7 @@ export type HandlerOptions = {
   renderWait?: RenderWait;
 };
 
-type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; supports: { fonts: boolean; pictures: boolean; art: boolean } };
+type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; supports: ReturnType<typeof parseSupports> };
 
 /** Whether the app that asked answers `render-request`. Older builds say nothing. */
 const canRender = (supports: unknown): boolean => Array.isArray(supports) && supports.includes("renders");
@@ -67,6 +68,10 @@ const MAX_PROMPT = 500;
 const MAX_BODY_BYTES = 256 * 1024;
 const SIZES: Size[] = ["small", "medium", "large"];
 const RATE_LIMIT_FALLBACK_SECONDS = 60;
+/** No new drawing round starts after this, so the answer leaves before the function is stopped. */
+const PEN_BUDGET_MS = 240_000;
+/** A long silent wait for the model must not look like a dead connection. */
+const KEEP_ALIVE_MS = 15_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -189,8 +194,10 @@ type StreamInput = {
   earlier?: string[];
   timeZone?: string;
   canAsk: boolean;
-  supports: { fonts: boolean; pictures: boolean; art: boolean };
+  supports: ReturnType<typeof parseSupports>;
   provider: Provider;
+  /** The same model at a quicker setting. */
+  thinker?: Provider;
   now: Date;
   store: GenerationStore;
   userId: string;
@@ -258,6 +265,15 @@ function streamGeneration(input: StreamInput): Response {
         }
       };
 
+      const keepAlive = setInterval(() => {
+        if (closed || abort.signal.aborted) return;
+        try {
+          controller.enqueue(encoder.encode(": working\n\n"));
+        } catch {
+          // The next real event notices it.
+        }
+      }, KEEP_ALIVE_MS);
+
       try {
         if (abort.signal.aborted) {
           await markUsage(false);
@@ -277,7 +293,7 @@ function streamGeneration(input: StreamInput): Response {
               // The same model again: one retry when a turn hangs or fails.
               model: withFallback(toolModel, toolModel),
               prompt: input.prompt,
-              current: withoutArt(input.current),
+              current: withoutPen(withoutArt(input.current)),
               earlier: input.earlier,
               timeZone: input.timeZone,
               canAsk: input.canAsk,
@@ -310,21 +326,25 @@ function streamGeneration(input: StreamInput): Response {
           return;
         }
 
-        const review = input.renders && phoneRenderer({
+        const phone = input.renders && {
           store: input.renders,
           userId: input.userId,
           signal: abort.signal,
-          send: (event) => send(event as unknown as GenerateEvent),
-          web: (design) => live?.values(design),
+          send: (event: Record<string, unknown>) => send(event as unknown as GenerateEvent),
           wait: input.renderWait,
-        });
+        };
+        const review = phone && phoneRenderer({ ...phone, web: (design) => live?.values(design) });
 
-        const result = await generateWithArt({
+        const result = await generateWithPen({
           provider: input.provider,
+          thinker: input.thinker,
+          drawPen: phone && input.supports.pen ? phonePen(phone) : undefined,
+          budgetMs: PEN_BUDGET_MS,
           art: input.supports.art,
           context: live?.context,
           extraCheck: live?.check,
           fonts: input.supports.fonts,
+          fineCharts: input.supports.fineCharts,
           liveValues: live?.values,
           mode: input.mode,
           prompt: input.prompt,
@@ -360,6 +380,7 @@ function streamGeneration(input: StreamInput): Response {
         await markUsage(false);
         send({ type: "error", message: "generation_failed" });
       } finally {
+        clearInterval(keepAlive);
         input.requestSignal.removeEventListener("abort", onClientAbort);
         finish();
       }
@@ -455,6 +476,7 @@ export function createGenerationHandler(
       canAsk: validation.body.canAsk,
       supports: validation.body.supports,
       provider,
+      thinker: options.provider === undefined ? selectProvider(env, validation.body.sizes, "high") ?? undefined : undefined,
       now,
       store,
       userId: caller.id,

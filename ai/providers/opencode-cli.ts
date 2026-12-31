@@ -42,7 +42,7 @@ export type OpencodeRunInfo = {
 export type OpencodeProvider = Provider & {
   model: string;
   lastUsage(): OpencodeUsage | undefined;
-  lastRunInfo(): OpencodeRunInfo | undefined;
+  lastRunInfo(): OpencodeRunInfo;
   dispose(): Promise<void>;
 };
 
@@ -563,7 +563,7 @@ export function createOpencodeCliProvider(options: OpencodeOptions = {}): Openco
 
 async function runFallback(server: Server, request: StreamRequest): Promise<string> {
   const workspace = await createWorkspace(server.root, request.system);
-  server.lastUsage = undefined;
+  server.usage = undefined;
   const { providerID, id, variant } = splitModel(server.model);
   server.observed = undefined;
   const prompt = serializeMessages(request.messages);

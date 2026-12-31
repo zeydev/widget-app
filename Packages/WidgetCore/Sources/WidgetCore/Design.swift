@@ -1469,10 +1469,17 @@ public struct RingFields: Codable, Sendable, Equatable {
     public var lineWidth: Double?
     public var color: String?
     public var track: String?
+    /// Fine is a dial of ticks.
+    public var detail: ChartDetail?
+    /// Along the lit part.
+    public var colors: [String]?
 
     public init(
-        progress: String, lineWidth: Double? = nil, color: String? = nil, track: String? = nil
+        progress: String, lineWidth: Double? = nil, color: String? = nil, track: String? = nil,
+        detail: ChartDetail? = nil, colors: [String]? = nil
     ) {
+        self.detail = detail
+        self.colors = colors
         self.progress = progress
         self.lineWidth = lineWidth
         self.color = color
@@ -1480,8 +1487,33 @@ public struct RingFields: Codable, Sendable, Equatable {
     }
 }
 
+public struct MeterFields: Codable, Sendable, Equatable {
+    public var progress: String
+    public var cells: Int?
+    public var color: String?
+    public var track: String?
+    public var colors: [String]?
+
+    public init(progress: String, cells: Int? = nil, color: String? = nil, track: String? = nil, colors: [String]? = nil) {
+        self.progress = progress
+        self.cells = cells
+        self.color = color
+        self.track = track
+        self.colors = colors
+    }
+}
+
 public enum ChartStyle: String, Codable, Sendable, Equatable {
     case bars, line
+}
+
+/// Fine charts set their own spacing, gridlines, fades and markers.
+public enum ChartDetail: String, Codable, Sendable, Equatable {
+    case fine
+}
+
+public enum ChartScale: String, Codable, Sendable, Equatable {
+    case zero, fit
 }
 
 public struct BarsFields: Codable, Sendable, Equatable {
@@ -1492,11 +1524,21 @@ public struct BarsFields: Codable, Sendable, Equatable {
     public var highlightIndex: HighlightIndex?
     public var gap: Double?
     public var radius: Double?
+    public var detail: ChartDetail?
+    /// From the bottom of the chart to the top.
+    public var colors: [String]?
+    public var scale: ChartScale?
+    public var minSpan: Double?
 
     public init(
         values: String, color: String? = nil, highlightIndex: HighlightIndex? = nil,
-        gap: Double? = nil, radius: Double? = nil, style: ChartStyle? = nil
+        gap: Double? = nil, radius: Double? = nil, style: ChartStyle? = nil,
+        detail: ChartDetail? = nil, colors: [String]? = nil, scale: ChartScale? = nil, minSpan: Double? = nil
     ) {
+        self.detail = detail
+        self.colors = colors
+        self.scale = scale
+        self.minSpan = minSpan
         self.values = values
         self.style = style
         self.color = color
@@ -1785,8 +1827,9 @@ enum NodeKeys: String, CodingKey {
     case center, start, end, marker, rays, lift
     case gradient
     case minLength
-    case progress, lineWidth, track
+    case progress, lineWidth, track, cells
     case values, style, highlightIndex, gap
+    case detail, colors, scale, minSpan
     case label, symbol, action, stateKey, amount
     case sky, sun, ridges, water, subjects
     case padding, frame, offset, rotation, opacity, blur, cornerRadius, clip
@@ -1808,6 +1851,7 @@ public indirect enum Node: Sendable, Equatable {
     case gradient(GradientNodeFields, Modifiers)
     case spacer(SpacerFields, Modifiers)
     case ring(RingFields, Modifiers)
+    case meter(MeterFields, Modifiers)
     case bars(BarsFields, Modifiers)
     case divider(DividerFields, Modifiers)
     case button(ButtonFields, Modifiers)
@@ -1818,7 +1862,7 @@ public indirect enum Node: Sendable, Equatable {
         case let .vstack(_, m), let .hstack(_, m), let .zstack(_, m), let .foreach(_, m),
              let .text(_, m), let .image(_, m), let .symbol(_, m), let .shape(_, m),
              let .path(_, m), let .arc(_, m), let .gradient(_, m), let .spacer(_, m), let .ring(_, m),
-             let .bars(_, m), let .divider(_, m), let .button(_, m), let .scene(_, m):
+             let .meter(_, m), let .bars(_, m), let .divider(_, m), let .button(_, m), let .scene(_, m):
             m
         }
     }
@@ -1838,6 +1882,7 @@ public indirect enum Node: Sendable, Equatable {
         case .gradient: "gradient"
         case .spacer: "spacer"
         case .ring: "ring"
+        case .meter: "meter"
         case .bars: "bars"
         case .divider: "divider"
         case .button: "button"
@@ -1977,18 +2022,39 @@ extension Node: Codable {
             ), try Modifiers.decode(from: container))
         case "ring":
             try rejectUnknownKeys(decoder,
-                allowed: allowed(["progress", "lineWidth", "color", "track"]),
+                allowed: allowed(["progress", "lineWidth", "color", "track", "detail", "colors"]),
                 context: "ring node"
             )
             self = .ring(RingFields(
                 progress: try container.decode(String.self, forKey: .progress),
                 lineWidth: try container.decodeIfPresent(Double.self, forKey: .lineWidth),
                 color: try container.decodeIfPresent(String.self, forKey: .color),
-                track: try container.decodeIfPresent(String.self, forKey: .track)
+                track: try container.decodeIfPresent(String.self, forKey: .track),
+                detail: try container.decodeIfPresent(ChartDetail.self, forKey: .detail),
+                colors: try container.decodeIfPresent([String].self, forKey: .colors)
+            ), try Modifiers.decode(from: container))
+        case "meter":
+            try rejectUnknownKeys(decoder,
+                allowed: allowed(["progress", "cells", "color", "track", "colors"]),
+                context: "meter node"
+            )
+            let cells = try container.decodeIfPresent(Int.self, forKey: .cells)
+            if let cells, !(1...120).contains(cells) {
+                throw DecodingError.dataCorruptedError(forKey: .cells, in: container, debugDescription: "Expected 1 to 120 cells")
+            }
+            self = .meter(MeterFields(
+                progress: try container.decode(String.self, forKey: .progress),
+                cells: cells,
+                color: try container.decodeIfPresent(String.self, forKey: .color),
+                track: try container.decodeIfPresent(String.self, forKey: .track),
+                colors: try container.decodeIfPresent([String].self, forKey: .colors)
             ), try Modifiers.decode(from: container))
         case "bars":
             try rejectUnknownKeys(decoder,
-                allowed: allowed(["values", "style", "color", "highlightIndex", "gap", "radius"]),
+                allowed: allowed([
+                    "values", "style", "color", "highlightIndex", "gap", "radius",
+                    "detail", "colors", "scale", "minSpan",
+                ]),
                 context: "bars node"
             )
             self = .bars(BarsFields(
@@ -1997,7 +2063,11 @@ extension Node: Codable {
                 highlightIndex: try container.decodeIfPresent(HighlightIndex.self, forKey: .highlightIndex),
                 gap: try container.decodeIfPresent(Double.self, forKey: .gap),
                 radius: try container.decodeIfPresent(Double.self, forKey: .radius),
-                style: try container.decodeIfPresent(ChartStyle.self, forKey: .style)
+                style: try container.decodeIfPresent(ChartStyle.self, forKey: .style),
+                detail: try container.decodeIfPresent(ChartDetail.self, forKey: .detail),
+                colors: try container.decodeIfPresent([String].self, forKey: .colors),
+                scale: try container.decodeIfPresent(ChartScale.self, forKey: .scale),
+                minSpan: try container.decodeIfPresent(Double.self, forKey: .minSpan)
             ), try Modifiers.decode(from: container))
         case "divider":
             try rejectUnknownKeys(decoder, allowed: allowed(["color"]), context: "divider node"
@@ -2123,6 +2193,15 @@ extension Node: Codable {
             try container.encodeIfPresent(f.lineWidth, forKey: .lineWidth)
             try container.encodeIfPresent(f.color, forKey: .color)
             try container.encodeIfPresent(f.track, forKey: .track)
+            try container.encodeIfPresent(f.detail, forKey: .detail)
+            try container.encodeIfPresent(f.colors, forKey: .colors)
+            try m.encode(into: &container)
+        case let .meter(f, m):
+            try container.encode(f.progress, forKey: .progress)
+            try container.encodeIfPresent(f.cells, forKey: .cells)
+            try container.encodeIfPresent(f.color, forKey: .color)
+            try container.encodeIfPresent(f.track, forKey: .track)
+            try container.encodeIfPresent(f.colors, forKey: .colors)
             try m.encode(into: &container)
         case let .bars(f, m):
             try container.encode(f.values, forKey: .values)
@@ -2130,6 +2209,10 @@ extension Node: Codable {
             try container.encodeIfPresent(f.color, forKey: .color)
             try container.encodeIfPresent(f.highlightIndex, forKey: .highlightIndex)
             try container.encodeIfPresent(f.gap, forKey: .gap)
+            try container.encodeIfPresent(f.detail, forKey: .detail)
+            try container.encodeIfPresent(f.colors, forKey: .colors)
+            try container.encodeIfPresent(f.scale, forKey: .scale)
+            try container.encodeIfPresent(f.minSpan, forKey: .minSpan)
             try container.encodeIfPresent(f.radius, forKey: .radius)
             try m.encode(into: &container)
         case let .divider(f, m):
@@ -2166,6 +2249,8 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
     public var layouts: [WidgetSize: Node]
     /// The picture drawn behind each size, as a strict subset of SVG. See ArtScene.
     public var art: [WidgetSize: String]?
+    /// The widget drawn by code. The layouts stay as its backup.
+    public var pen: WidgetPen?
 
     public init(
         version: Int = 1,
@@ -2175,7 +2260,8 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
         palette: [String: String]? = nil,
         paletteDark: [String: String]? = nil,
         layouts: [WidgetSize: Node],
-        art: [WidgetSize: String]? = nil
+        art: [WidgetSize: String]? = nil,
+        pen: WidgetPen? = nil
     ) {
         self.version = version
         self.name = name
@@ -2185,6 +2271,7 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
         self.paletteDark = paletteDark
         self.layouts = layouts
         self.art = art
+        self.pen = pen
     }
 
     public func layout(for size: WidgetSize) -> Node? {
@@ -2193,7 +2280,7 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
 
     /// True when any layout holds a button, at any depth.
     public var containsButton: Bool {
-        layouts.values.contains { Self.containsButton($0) }
+        layouts.values.contains { Self.containsButton($0) } || pen?.hasButtons == true
     }
 
     private static func containsButton(_ node: Node) -> Bool {
@@ -2213,17 +2300,17 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
             return Self.containsButton(fields.child)
         case .text, .image, .symbol, .shape, .path, .gradient,
              .arc, .scene,
-             .spacer, .ring, .bars, .divider:
+             .spacer, .ring, .meter, .bars, .divider:
             return false
         }
     }
 
     enum CodingKeys: String, CodingKey {
-        case version, name, data, bindings, palette, paletteDark, layouts, art
+        case version, name, data, bindings, palette, paletteDark, layouts, art, pen
     }
 
     static let allowedKeys: Set<String> = [
-        "version", "name", "data", "bindings", "palette", "paletteDark", "layouts", "art",
+        "version", "name", "data", "bindings", "palette", "paletteDark", "layouts", "art", "pen",
     ]
 
     public init(from decoder: Decoder) throws {
@@ -2252,6 +2339,7 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
             decoded[size] = node
         }
         layouts = decoded
+        pen = try container.decodeIfPresent(WidgetPen.self, forKey: .pen)
         art = try container.decodeIfPresent([String: String].self, forKey: .art).map { raw in
             var pictures: [WidgetSize: String] = [:]
             for (key, svg) in raw {
@@ -2280,6 +2368,7 @@ public struct WidgetDesign: Codable, Sendable, Equatable {
         if let art {
             try container.encode(Dictionary(uniqueKeysWithValues: art.map { ($0.key.rawValue, $0.value) }), forKey: .art)
         }
+        try container.encodeIfPresent(pen, forKey: .pen)
     }
 }
 

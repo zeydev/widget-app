@@ -9,7 +9,7 @@
 // text lines that collide, container content that overflows its box, and
 // content that falls outside the widget canvas.
 
-import { GLYPH_WIDTHS } from "./glyphs.ts";
+import { glyphWidth } from "./glyphs.ts";
 import type { WidgetSize } from "./types.ts";
 
 export type GeometryCode =
@@ -537,23 +537,8 @@ function assignStyles(node: RawNode, parent: ComputedStyle | null): void {
 
 // ---------- text measurement ----------
 
-function glyphMap(design: string, weight: number): Record<string, number> {
-  const bucket = weight >= 600 ? "600" : "400";
-  return GLYPH_WIDTHS[`${design}|${bucket}`] ?? GLYPH_WIDTHS[`default|${bucket}`];
-}
-
 function measureString(text: string, cs: ComputedStyle): number {
-  if (text.length === 0) return 0;
-  const map = glyphMap(cs.fontDesign, cs.fontWeight);
-  let sum = 0;
-  let count = 0;
-  for (const ch of text) {
-    const advance = map[ch];
-    sum += (advance === undefined ? (ch.codePointAt(0)! > 0x2e80 ? 1 : 0.55) : advance) * cs.fontSize;
-    count++;
-  }
-  if (count > 1) sum += cs.letterSpacing * (count - 1);
-  return sum;
+  return glyphWidth(text, cs.fontDesign, cs.fontWeight, cs.fontSize, cs.letterSpacing);
 }
 
 type TextLine = { text: string; width: number };
@@ -974,10 +959,13 @@ function layoutElement(node: RawNode, env: LayoutEnv): LayoutBox {
       innerW,
     };
     for (let i = 0; i < visibleCount; i++) {
+      const lineWidth = lines[i]?.width ?? 0;
+      const slack = Math.max(0,innerW - lineWidth);
+      const align = cs.textAlign === "right" ? slack : cs.textAlign === "center" ? slack/2 : 0;
       box.lines.push({
-        x: borderL + cs.padding.l,
+        x: borderL + cs.padding.l + align,
         y: borderT + cs.padding.t + i * lineHeightPx,
-        w: lines[i]?.width ?? 0,
+        w: lineWidth,
         h: lineHeightPx,
         text: lines[i]?.text ?? "",
       });
@@ -1687,7 +1675,11 @@ function visibleLineRects(flat: FlatBox): { x: number; y: number; w: number; h: 
   const box = flat.box;
   const rects = [];
   for (const line of box.lines) {
-    let r = { x: line.x, y: line.y, w: line.w, h: line.h };
+    // The extra leading above and below a display face is empty space.
+    // The existing tolerance covers body type. Discount only the excess
+    // above body size, and never subtract space from a tight line height.
+    const leading = Math.max(0, Math.min((line.h-box.cs.fontSize)/2,(box.cs.fontSize-20)*.1));
+    let r = { x: line.x, y: line.y+leading, w: line.w, h: line.h-2*leading };
     if (box.cs.overflow.includes("hidden")) {
       const padBox = {
         x: box.x + box.cs.border.l,
@@ -1902,9 +1894,9 @@ export function layoutWidgetHtml(html: string, size: WidgetSize): LayoutResult {
       for (const la of ra) for (const lb of rb) {
         const ix = Math.min(la.x + la.w, lb.x + lb.w) - Math.max(la.x, lb.x);
         const iy = Math.min(la.y + la.h, lb.y + lb.h) - Math.max(la.y, lb.y);
-        if (ix > 0 && iy > 0) {
-          overlapX = Math.max(overlapX, ix);
-          overlapY = Math.max(overlapY, iy);
+        if (ix > COLLISION_TOLERANCE && iy > COLLISION_TOLERANCE && ix*iy > overlapX*overlapY) {
+          overlapX = ix;
+          overlapY = iy;
         }
       }
       if (overlapX > COLLISION_TOLERANCE && overlapY > COLLISION_TOLERANCE) {

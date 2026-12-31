@@ -203,6 +203,44 @@ final class ChatDraftTests: XCTestCase {
         XCTAssertNil(resumed.questionPhoto)
     }
 
+    func testReplacingFailedAnswerUsesQuestionPhotoWhileRetryKeepsAnswerPhoto() throws {
+        let original = ChatDraft.Attachment(name: "A", assetID: "photo-a")
+        let replacement = ChatDraft.Attachment(name: "B", assetID: "photo-b")
+        var state = WidgetChatState()
+        let first = try XCTUnwrap(state.send("use this picture"))
+        state.begin(first)
+        state.ask(first.id, ChatQuestion(text: "How?", options: ["Background"]), photo: original)
+        let answer = try XCTUnwrap(state.send("use this one instead"))
+        state.begin(answer)
+        var failed = state
+        failed.fail("Offline")
+        var stopped = state
+        stopped.stopKeepingTurn()
+        for interrupted in [failed, stopped, state] {
+            var saved = draft(interrupted, prompt: "Background")
+            saved.turnPhoto = replacement
+            let stored = try reread(saved)
+            var resumed = WidgetChatState(restoring: stored.chat)
+            XCTAssertNil(resumed.send(" "))
+            XCTAssertEqual(resumed.retry()?.id, answer.id)
+            XCTAssertEqual(stored.turnPhoto, replacement)
+            XCTAssertFalse(resumed.shouldRestoreQuestionPhoto(hasNewAttachment: false))
+            resumed.begin(answer)
+            resumed.fail("Offline")
+            XCTAssertFalse(resumed.shouldRestoreQuestionPhoto(hasNewAttachment: true))
+            XCTAssertTrue(resumed.shouldRestoreQuestionPhoto(hasNewAttachment: false))
+            XCTAssertNotNil(resumed.send(stored.prompt))
+            XCTAssertEqual(resumed.questionPhoto, original)
+            XCTAssertFalse(resumed.turns.contains { $0.id == answer.id })
+        }
+
+        var plain = WidgetChatState()
+        plain.begin(try XCTUnwrap(plain.send("use this picture")))
+        plain.fail("Offline")
+        XCTAssertTrue(plain.shouldRestoreQuestionPhoto(hasNewAttachment: false))
+        XCTAssertNil(plain.questionPhoto)
+    }
+
     func testQuestionIsStillAnsweredAfterRelaunch() throws {
         var state = WidgetChatState()
         let turn = try XCTUnwrap(state.send("the score"))

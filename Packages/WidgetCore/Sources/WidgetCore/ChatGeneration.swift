@@ -193,6 +193,13 @@ public struct WidgetChatState {
     /// An answer may be stopped or reworded without ending the question.
     public var keepsTurnPhoto: Bool { inFlightTurnID != nil || question != nil }
 
+    /// A fresh text reply drops the failed turn's attachment. If there is no
+    /// open question, restoring its photo simply clears the failed photo.
+    public func shouldRestoreQuestionPhoto(hasNewAttachment: Bool) -> Bool {
+        errorMessage != nil && !hasNewAttachment
+    }
+
+
     public var canSave: Bool { hasChanges && !isGenerating && errorMessage == nil }
     /// Leaving the chat now would lose something, so it has to stay reachable.
     public var isUnfinished: Bool {

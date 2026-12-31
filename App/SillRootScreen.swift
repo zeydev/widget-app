@@ -153,7 +153,7 @@ struct SillRootScreen: View {
         }
     }
 
-    private var content: some View {
+    private var activeRoot: some View {
         Group {
             if let simulatedOnboarding {
                 onboardingView(simulation: simulatedOnboarding)
@@ -200,6 +200,10 @@ struct SillRootScreen: View {
                 simulation: request.simulation
             )
         }
+    }
+
+    private var syncedRoot: some View {
+        activeRoot
         .onChange(of: pendingWidgetID) { _, _ in
             openPendingWidget()
         }
@@ -230,6 +234,10 @@ struct SillRootScreen: View {
             valuesVersion += 1
             reload()
         }
+    }
+
+    private var chatRoot: some View {
+        syncedRoot
         .onChange(of: path) { _, newPath in
             guard !newPath.contains(.chat), let left = session else { return }
             session = nil
@@ -257,6 +265,10 @@ struct SillRootScreen: View {
         .onChange(of: drafts.filter(\.isReadyToKeep).map(\.draftID)) { _, _ in
             keepFinishedDrafts()
         }
+    }
+
+    private var content: some View {
+        chatRoot
         .sheet(isPresented: $showingSizes) {
             SillSizePicker { choice in
                 showingSizes = false
@@ -292,7 +304,7 @@ struct SillRootScreen: View {
                 cloud: cloud
             )
         }
-        .alert(saveToConfirm?.session.previewRevision == nil ? "Save without finishing?" : "Save this earlier version?", isPresented: Binding(
+        .alert(saveConfirmationTitle, isPresented: Binding(
             get: { saveToConfirm != nil },
             set: { if !$0 { saveToConfirm = nil } }
         ), presenting: saveToConfirm) { pending in
@@ -314,6 +326,10 @@ struct SillRootScreen: View {
         } message: {
             Text(failure ?? "")
         }
+    }
+
+    private var saveConfirmationTitle: String {
+        saveToConfirm?.session.previewRevision == nil ? "Save without finishing?" : "Save this earlier version?"
     }
 
     private var libraryRoot: some View {

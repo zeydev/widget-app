@@ -182,14 +182,14 @@ final class SillScreenshotTests: XCTestCase {
         // Dock geometry in preview-element fractions, from
         // SillHomeScreenMock: screen rect at x=0.0526 of outer width,
         // screen width 0.8941 of outer width, the content VStack is
-        // inset horizontally by 0.056 * screenWidth, and the dock has
-        // 0.043 * screenWidth padding inside its glass with icons
-        // 0.158 * screenWidth wide. The VStack inset is included so
+        // inset horizontally by 0.067 * screenWidth, and the dock has
+        // 0.048 * screenWidth padding inside its glass with icons
+        // 0.162 * screenWidth wide. The VStack inset is included so
         // the strips land inside the glass, not on the wallpaper.
         let screenWidthFraction = 0.8941
-        let vStackInset = 0.056 * screenWidthFraction
-        let dockPadding = 0.043 * screenWidthFraction
-        let iconWidthFraction = 0.158 * screenWidthFraction
+        let vStackInset = 0.067 * screenWidthFraction
+        let dockPadding = 0.048 * screenWidthFraction
+        let iconWidthFraction = 0.162 * screenWidthFraction
         let glassLeft = 0.0526 + vStackInset
         let glassRight = 0.0526 + screenWidthFraction - vStackInset
         let spacerWidthFraction = (glassRight - glassLeft - 2 * dockPadding - 4 * iconWidthFraction) / 3
@@ -205,12 +205,12 @@ final class SillScreenshotTests: XCTestCase {
 
         // Vertical centre of the dock glass: the VStack (top 0.025,
         // height 0.95 of outer height) bottom-pads by
-        // 0.03 * screenWidth, and the glass is icon height plus
+        // 0.05 * screenWidth, and the glass is icon height plus
         // symmetric dock padding. The Spacer above Search pins the
         // dock to that bottom edge.
         let screenWidthInHeight = screenWidthFraction * expectedAspect
-        let glassBottom = 0.025 + 0.95 - 0.03 * screenWidthInHeight
-        let glassHeight = (0.158 + 2 * 0.043) * screenWidthInHeight
+        let glassBottom = 0.025 + 0.95 - 0.05 * screenWidthInHeight
+        let glassHeight = (0.162 + 2 * 0.048) * screenWidthInHeight
         let dockCenterY = glassBottom - glassHeight / 2
 
         var samples: [SillDockPixel] = []
@@ -224,22 +224,14 @@ final class SillScreenshotTests: XCTestCase {
             samples.append(pixel)
         }
 
-        // theme.surface is 0xFFFFFF in light and 0x17171A in dark
-        // (SillTheme.surface); the Reduce Transparency fallback in
-        // SillGlassModifier paints exactly that solid colour. The
-        // ±8 tolerance separates it from theme.background
-        // (0xF2F3F5 light / 0x000000 dark) just outside the glass.
-        let surfaces = [
-            SillDockPixel(red: 0xFF, green: 0xFF, blue: 0xFF),
-            SillDockPixel(red: 0x17, green: 0x17, blue: 0x1A),
-        ]
+        // This variant runs in light mode. The opaque fallback must match
+        // SillTheme.surface throughout the dock, even between the icons.
+        let surface = SillDockPixel(red: 0xFF, green: 0xFF, blue: 0xFF)
         let tolerance = 8
         let allSolidSurface = samples.allSatisfy { sample in
-            surfaces.contains { surface in
-                abs(Int(sample.red) - Int(surface.red)) <= tolerance
-                    && abs(Int(sample.green) - Int(surface.green)) <= tolerance
-                    && abs(Int(sample.blue) - Int(surface.blue)) <= tolerance
-            }
+            abs(Int(sample.red) - Int(surface.red)) <= tolerance
+                && abs(Int(sample.green) - Int(surface.green)) <= tolerance
+                && abs(Int(sample.blue) - Int(surface.blue)) <= tolerance
         }
         let allUniform = samples.allSatisfy { sample in
             guard let first = samples.first else { return false }

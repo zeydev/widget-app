@@ -343,6 +343,7 @@ function streamGeneration(input: StreamInput): Response {
           thinker: input.thinker,
           drawPen: phone && input.supports.pen ? phonePen(phone) : undefined,
           budgetMs: PEN_BUDGET_MS,
+          combined: true,
           art: input.supports.art,
           context: live?.context,
           extraCheck: live?.check,

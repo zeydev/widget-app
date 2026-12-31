@@ -86,6 +86,8 @@ export function selectProvider(
       effort: effort ?? env("SILL_MUSE_EFFORT") ?? "max",
       // Lookups and fact checks are short. The bridge runs them at low too.
       dataEffort: env("SILL_MUSE_DATA_EFFORT") ?? "low",
+      // What each step costs. Token counts only.
+      onUsage: (usage) => console.log(`[usage] ${JSON.stringify(usage)}`),
     });
   }
 

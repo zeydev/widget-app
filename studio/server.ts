@@ -554,6 +554,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       if (asked) sendEvent(res, { type: "ask", ...asked });
       result = asked ? { design: undefined, attempts: 0, ok: true } : await generateWithPen({
         provider,
+        combined: true,
         thinker: /#(max|xhigh)$/.test(parsed.model) ? await providerFor(parsed.model.replace(/#\w+$/, "#high")).catch(() => provider) : provider,
         drawPen: vision && parsed.supports.pen ? async (job) => {
           const asked = Date.now(), drawn = await drawForBridge(res, job);

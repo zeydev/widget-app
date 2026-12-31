@@ -13,7 +13,8 @@ import { buildContext } from "../lang/context.ts";
 import { evaluate, type Value } from "../lang/expr.ts";
 import { moments } from "../lang/states.ts";
 import { generateWithArt, withoutArt, type ArtOptions } from "./art.ts";
-import { extractJsonObject, normalizeSizes, sizeEdit, type ContentPart, type GenerateResult, type Message, type Provider, type Size } from "./generate.ts";
+import { combinedSetup } from "./pen-setup.ts";
+import { extractJsonObject, normalizeSizes, sizeEdit, type ContentPart, type GenerateEvent, type GenerateResult, type Message, type Provider, type Size } from "./generate.ts";
 import { PEN_CRITIC_MD, PEN_EXAMPLES, PEN_GUIDE_MD, PEN_INPUTS_MD, PEN_PLANNER_MD, LANGUAGE_MD } from "./prompts.gen.ts";
 
 type Obj = { [key: string]: unknown };
@@ -43,6 +44,8 @@ export type PenOptions = ArtOptions & {
   drawPen?: (job: PenJob) => Promise<PenDrawn | null>;
   /** A quicker setting of the same model for reading, judging and fixing. */
   thinker?: Provider;
+  /** One call prepares the data, the fields and the plan of a new widget. */
+  combined?: boolean;
   /** Only other sizes of a drawn widget are made. Set inside. */
   added?: boolean;
   /** No new round starts after this many milliseconds from the start. */
@@ -95,6 +98,9 @@ export function plainValue(value: Value | undefined): unknown {
   return value;
 }
 
+/** A full date and time as milliseconds. Anything else stays as it is. */
+const asMoment = (value: unknown): unknown => typeof value === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(value) && Number.isFinite(Date.parse(value)) ? Date.parse(value) : value;
+
 type Reading = { now: Date; timeZone?: string; web?: Obj };
 
 function read(design: Obj, inputs: PenDesign["inputs"], reading: Reading): Obj {
@@ -108,7 +114,11 @@ function read(design: Obj, inputs: PenDesign["inputs"], reading: Reading): Obj {
     ...(isObj(bindings["reminders"]) ? { reminders: { remindersStatus: "ok", openReminders: ["Water the plants", "Call the dentist", "Book train tickets"].map((title, i) => ({ title, dueDate: soon(i * 5) })) } } : {}),
     ...(isObj(bindings["health"]) ? { health: { steps: 6432, distance: 4800, sleepMinutes: 432, sleepAverageMinutes: 441, sleepLabel: "7h 12m", heartRate: 68, restingHeartRate: 58, hrv: 52, activeEnergy: 420, exerciseMinutes: 24, standHours: 8, moveGoal: 600, exerciseGoal: 30, standGoal: 12, waterLiters: 1.2, week: { steps: [8210, 6400, 9120, 7300, 10240, 5100, 6432], sleepMinutes: [410, 432, 465, 398, 440, 502, 432], activeEnergy: [510, 380, 620, 450, 700, 300, 420] } } } : {}),
   });
-  return Object.fromEntries(Object.entries(inputs).map(([name, expression]) => [name, plainValue(evaluate(expression, ctx))]));
+  // A tap in a frozen moment is stored as text. The phone gives a drawing milliseconds, so the sample must too.
+  return Object.fromEntries(Object.entries(inputs).map(([name, expression]) => {
+    const value = plainValue(evaluate(expression, ctx));
+    return [name, /ChangedAt\b/.test(expression) ? asMoment(value) : value];
+  }));
 }
 
 const penFaults = (design: unknown, { now, web }: Reading): string[] =>
@@ -152,7 +162,9 @@ export async function readInputs(options: PenOptions, design: Obj, reading: Read
         const list = (frozen["layouts"] as Obj)["pen"] as { values: string }[];
         return read(frozen, Object.fromEntries(Object.keys(inputs).map((name, i) => [name, list[i]!.values])), reading);
       });
-      const others = (Array.isArray((parsed as Obj)["others"]) ? (parsed as Obj)["others"] as unknown[] : []).filter(isObj);
+      const moment = (name: string): boolean => /ChangedAt\b/.test(inputs[name] ?? "");
+      const others = (Array.isArray((parsed as Obj)["others"]) ? (parsed as Obj)["others"] as unknown[] : []).filter(isObj)
+        .map((set) => Object.fromEntries(Object.entries(set).map(([name, value]) => [name, moment(name) ? asMoment(value) : value])));
       const samples: Obj[] = [first], seen = new Set([JSON.stringify(first)]);
       // One real later moment, then the days the model thought of, then any other moment.
       for (const next of [...later.slice(0, 1), ...others, ...later.slice(1)]) {
@@ -244,6 +256,9 @@ const fold = (text: unknown): string => String(text).replaceAll("&nbsp;", " ").t
 const MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec";
 const DATES = new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)? (?=${MONTHS})|(?<=(?:${MONTHS})[a-z]* )\\d{1,2}\\b|\\b\\d{1,2}:\\d{2}\\b`, "g");
 
+/** The signs people write instead of a currency code. */
+const MONEY: { [code: string]: string[] } = { EUR: ["€"], USD: ["$"], GBP: ["£"], JPY: ["¥"], CNY: ["¥"], INR: ["₹"], KRW: ["₩"], PHP: ["₱"], BRL: ["r$"], AUD: ["$"], CAD: ["$"], MXN: ["$"], SGD: ["$"], NZD: ["$"] };
+
 /** Every asked fact is really there, in every sample. It reads the finished words, so it cannot be talked round. */
 export function missingFacts(boxes: Placed[], brief: Pick<PenBrief, "sets" | "must" | "names" | "style" | "note">): string[] {
   const out: string[] = [];
@@ -258,8 +273,18 @@ export function missingFacts(boxes: Placed[], brief: Pick<PenBrief, "sets" | "mu
       if (size < 1 && (/\b(shares?|fractions?)\b/.test(brief.note) || /\b(today|now)\b/.test(text))) return true;
       return size === 1 && /\b(tomorrow|yesterday|one)\b/.test(text);
     };
-    const has = (v: unknown): boolean => {
-      if (typeof v === "number") return hasNumber(v);
+    /** Minutes may be read as a clock or as hours and days: 950 is "15:50" or "15 h 50 min". */
+    const hasWait = (key: string, v: number): boolean => {
+      const total = /min(ute)?s?($|[A-Z_])/i.test(key) ? Math.abs(v) : /hours?($|[A-Z_])/i.test(key) ? Math.abs(v) * 60 : 0;
+      if (total < 60) return false;
+      const all = Math.round(total), days = Math.floor(all / 1440), hours = Math.floor(all / 60), minutes = all % 60;
+      if (new RegExp(`(^|[^\\d:])0?${hours}:${String(minutes).padStart(2, "0")}(?!\\d)`).test(text)) return true;
+      const shown = (...parts: number[]): boolean => parts.every((part) => part === 0 || numbers.has(part));
+      return shown(hours, minutes) || days > 0 && (shown(days, hours % 24, minutes) || shown(days, hours % 24));
+    };
+    const has = (v: unknown, key = ""): boolean => {
+      if (typeof v === "number") return hasNumber(v) || hasWait(key, v);
+      if (typeof v === "string" && (MONEY[v.trim().toUpperCase()] ?? []).some((sign) => text.includes(sign))) return true;
       const all = fold(v).match(/[\p{L}\d]+/gu) ?? [];
       if (all.length === 0 || /^(none|n\/?a|null|unknown)$/.test(fold(v).trim())) return true;
       const rest = all.filter((q) => !/^(mon|tue|wed|thu|fri|sat|sun)(day|s|sday|nesday|rsday|urday)?$/.test(q));
@@ -279,7 +304,7 @@ export function missingFacts(boxes: Placed[], brief: Pick<PenBrief, "sets" | "mu
         const list = (fact.max ? v.slice(0, fact.max) : v).map((q) => isObj(q) ? q["name"] ?? q["title"] ?? q["text"] ?? q["label"] : q).filter((q): q is string => typeof q === "string");
         const gone = list.filter((name) => !has(name) && !shortened(name));
         if (gone.length > 0) out.push(`${letter}: asked for but not on the widget: ${gone.join(", ")}`);
-      } else if (typeof v !== "object" && !has(v)) out.push(`${letter}: asked for but not on the widget: ${fact.key} ${v}`);
+      } else if (typeof v !== "object" && !has(v, fact.key)) out.push(`${letter}: asked for but not on the widget: ${fact.key} ${v}`);
     }
     if (brief.names.length > 0 && !brief.names.some((name) => flat.includes(fold(name).trim()))) out.push(`${letter}: nothing names the subject; use one of: ${brief.names.join(", ")}`);
     for (const word of brief.style) if (words.some((s) => fold(s).trim() === fold(word).trim())) out.push(`${letter}: ${quote(word)} only describes the look; do not print it`);
@@ -404,7 +429,16 @@ export async function generateWithPen(options: PenOptions): Promise<GenerateResu
   const photo = holdsPhoto(options.current) || /The user attached a (picture|file)|"ref"\s*:\s*"attached"/.test(`${options.prompt}\n${options.context ?? ""}`);
   // Another size of a widget that has no drawing stays like the sizes beside it.
   const edit = sizeEdit(options), simple = photo || (edit !== undefined && !before);
-  const result = await generateWithArt({ ...plain, ...(simple ? {} : { art: false, visionRevise: false, judgeSelect: false }), onEvent: (event) => { if (event.type !== "done") emit(event); } });
+  const quiet = (event: GenerateEvent): void => { if (event.type !== "done") emit(event); };
+  const full = (): Promise<GenerateResult> => generateWithArt({ ...plain, ...(simple ? {} : { art: false, visionRevise: false, judgeSelect: false }), onEvent: quiet });
+  const joined = options.combined === true && options.mode === "create" && !simple;
+  let result: GenerateResult;
+  if (joined) {
+    const wrap = combinedSetup(sizes), provider = wrap(options.provider);
+    options = { ...options, provider, thinker: wrap(options.thinker ?? options.provider) };
+    result = await generateWithArt({ ...plain, provider, art: false, visionRevise: false, judgeSelect: false, onEvent: (event) => { if (event.type !== "error") quiet(event); } });
+    if (!result.ok && !options.signal?.aborted) result = await full();
+  } else result = await full();
   if (!result.ok) return result;
   const finish = (design: unknown): GenerateResult => {
     emit({ type: "done", design, attempts: result.attempts, ok: true });
@@ -446,6 +480,11 @@ export async function generateWithPen(options: PenOptions): Promise<GenerateResu
     return finish(finished);
   } catch {
     emit({ type: "step", id: "pen", label, state: "failed" });
+    // The backup from the short setup is very plain. Without a drawing the person gets a real layout.
+    if (joined && !options.signal?.aborted) {
+      const whole = await full();
+      if (whole.ok) { result = whole; return finish(whole.design); }
+    }
     return finish(kept ? { ...design, pen: kept } : design);
   }
 }

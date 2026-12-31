@@ -83,7 +83,7 @@ public struct EntitlementStatus: Equatable, Sendable {
 /// `isPremium`; never derive it from a stored preference.
 @MainActor @Observable
 public final class BillingService {
-    public static let entitlementId = "premium"
+    public static let entitlementId = "sill_pro"
 
     public private(set) var isPremium = false
     /// Store product identifier of the active `premium` entitlement, for

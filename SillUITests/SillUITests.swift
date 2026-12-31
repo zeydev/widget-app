@@ -226,6 +226,222 @@ final class SillUITests: XCTestCase {
         XCTAssertTrue(sillIsPresent(app, SillID.widgetPreview))
     }
 
+    /// Typed but never sent, then force quit. The sentence is still there.
+    func testUnsentSentenceSurvivesForceQuit() {
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        let field = sillElement(app, SillID.widgetPrompt)
+        field.tap()
+        field.typeText("a quiet evening countdown")
+        // The app switcher sends Sill to the background before a force quit.
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.terminate()
+
+        let relaunched = sillLaunchApp(keepLibrary: true)
+        sillTap(relaunched, SillID.resumeDraft)
+        sillWaitFor(relaunched, SillID.widgetPrompt)
+        XCTAssertEqual(sillElement(relaunched, SillID.widgetPrompt).value as? String, "a quiet evening countdown")
+        XCTAssertFalse(sillIsPresent(relaunched, SillID.generationLoading), "Opening a chat must not send it")
+    }
+
+    /// Force quit during a build. The chat comes back stopped, sends nothing by
+    /// itself, and Try again finishes the same message.
+    func testForceQuitDuringBuildWaitsForRetry() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-slow-generation"])
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "a quiet evening countdown")
+        sillWaitFor(app, SillID.generationLoading, timeout: 10)
+        app.terminate()
+
+        let relaunched = sillLaunchApp(keepLibrary: true)
+        sillTap(relaunched, SillID.resumeDraft)
+        sillWaitFor(relaunched, SillID.generationError)
+        XCTAssertFalse(sillIsPresent(relaunched, SillID.generationLoading), "Opening a chat must not build again")
+        sillAttachScreenshot("chat-recovered")
+        sillTap(relaunched, SillID.retryGeneration)
+        sillWaitForPreviewReady(relaunched)
+        let sent = relaunched.staticTexts.matching(NSPredicate(format: "label == %@", "a quiet evening countdown"))
+        XCTAssertEqual(sent.count, 1, "The message must not appear twice")
+    }
+
+    /// A follow-up typed during a build survives a force quit next to the
+    /// interrupted sentence, and Edit sentence asks before replacing it.
+    func testEditSentenceAfterRelaunchAsksBeforeReplacingAFollowUp() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-hold-generation"])
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "a quiet evening countdown")
+        sillWaitFor(app, SillID.generationLoading)
+        sillElement(app, SillID.widgetPrompt).tap()
+        sillElement(app, SillID.widgetPrompt).typeText("make it darker")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.terminate()
+
+        let relaunched = sillLaunchApp(keepLibrary: true)
+        sillTap(relaunched, SillID.resumeDraft)
+        sillWaitFor(relaunched, SillID.generationError)
+        let prompt = sillElement(relaunched, SillID.widgetPrompt)
+        XCTAssertEqual(prompt.value as? String, "make it darker")
+
+        sillWaitForButton(relaunched, "Edit sentence").tap()
+        sillWaitForButton(relaunched, "Keep what I typed").tap()
+        XCTAssertEqual(prompt.value as? String, "make it darker")
+        sillWaitFor(relaunched, SillID.generationError)
+
+        sillWaitForButton(relaunched, "Edit sentence").tap()
+        sillWaitForButton(relaunched, "Replace").tap()
+        sillWaitGone(relaunched, SillID.generationError)
+        XCTAssertEqual(prompt.value as? String, "a quiet evening countdown")
+    }
+
+    /// Stop works at once. A follow-up stays in the message box, and the
+    /// stopped sentence stays in the chat. With an empty box it goes back there.
+    func testStopKeepsAFollowUpAndTheStoppedSentence() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-hold-generation"])
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "a quiet evening countdown")
+        sillWaitFor(app, SillID.generationLoading)
+        let prompt = sillElement(app, SillID.widgetPrompt)
+        sillWaitForButton(app, "Stop generating").tap()
+        sillWaitGone(app, SillID.generationLoading)
+        XCTAssertEqual(prompt.value as? String, "a quiet evening countdown")
+
+        sillTap(app, SillID.sendPrompt)
+        sillWaitFor(app, SillID.generationLoading)
+        prompt.tap()
+        prompt.typeText("make it darker")
+        sillWaitForButton(app, "Stop generating").tap()
+        sillWaitFor(app, SillID.generationError)
+        XCTAssertEqual(prompt.value as? String, "make it darker")
+        XCTAssertTrue(app.staticTexts["a quiet evening countdown"].exists)
+    }
+
+    /// Saving ends the chat, so a sentence that was not sent is never dropped
+    /// without asking. The preview and the chat both ask.
+    func testSaveAsksBeforeDroppingAnUnsentSentence() {
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "a quiet evening countdown")
+        sillWaitForPreviewReady(app)
+        let field = sillElement(app, SillID.widgetPrompt)
+        field.tap()
+        field.typeText("make it darker")
+
+        sillOpenPreview(app)
+        sillTap(app, SillID.saveWidget)
+        sillWaitForButton(app, "Keep editing").tap()
+        sillWaitFor(app, SillID.widgetPrompt)
+        XCTAssertEqual(sillElement(app, SillID.widgetPrompt).value as? String, "make it darker")
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))
+
+        sillTap(app, SillID.saveChatWidget)
+        sillWaitForButton(app, "Save anyway").tap()
+        sillWaitFor(app, SillID.widgetSaved)
+    }
+
+    /// A photo that is still loading counts as unsent: nothing is sent without
+    /// it, going back keeps it coming, and saving asks first.
+    func testPhotoStillLoadingBlocksSendAndSurvivesLeaving() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-hold-photo"])
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "a quiet evening countdown")
+        sillWaitForPreviewReady(app)
+        sillTap(app, SillID.composerPlus)
+        sillWaitForButton(app, "Photos").tap()
+        sillWaitFor(app, SillID.photoLoading)
+
+        let field = sillElement(app, SillID.widgetPrompt)
+        field.tap()
+        field.typeText("make it darker")
+        XCTAssertFalse(sillElement(app, SillID.sendPrompt).isEnabled)
+
+        sillWaitForButton(app, "Close").tap()
+        sillTap(app, SillID.resumeDraft)
+        sillWaitFor(app, SillID.photoLoading)
+        sillTap(app, SillID.saveChatWidget)
+        sillWaitForButton(app, "Keep editing").tap()
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))
+
+        sillTap(app, SillID.cancelPhoto)
+        sillWaitGone(app, SillID.photoLoading)
+        XCTAssertTrue(sillElement(app, SillID.sendPrompt).isEnabled)
+        XCTAssertEqual(sillElement(app, SillID.widgetPrompt).value as? String, "make it darker")
+    }
+
+    /// A photo that cannot be opened leaves the earlier one attached, also after
+    /// a force quit, and the earlier one is not sent without asking.
+    func testUnreadablePhotoKeepsTheEarlierOne() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-spoil-second-photo"])
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillTap(app, SillID.composerPlus)
+        sillWaitForButton(app, "Photos").tap()
+        sillWaitFor(app, SillID.removeAttachment)
+        XCTAssertFalse(sillIsPresent(app, "allowance-blocked"))
+
+        sillTap(app, SillID.composerPlus)
+        sillWaitForButton(app, "Photos").tap()
+        sillWaitFor(app, "allowance-blocked")
+        XCTAssertTrue(sillIsPresent(app, SillID.removeAttachment))
+
+        sillTap(app, SillID.sendPrompt)
+        sillWaitForButton(app, "Not yet").tap()
+        XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
+        XCTAssertTrue(sillIsPresent(app, SillID.removeAttachment))
+
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.terminate()
+        let relaunched = sillLaunchApp(keepLibrary: true)
+        sillTap(relaunched, SillID.resumeDraft)
+        sillWaitFor(relaunched, SillID.removeAttachment)
+    }
+
+    /// The library could not be read at launch. Try again brings the
+    /// unfinished chats back too.
+    func testTryAgainAfterAFailedLoadRestoresChats() {
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillElement(app, SillID.widgetPrompt).tap()
+        sillElement(app, SillID.widgetPrompt).typeText("a quiet evening countdown")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.terminate()
+
+        let relaunched = sillLaunchApp(keepLibrary: true, extraArguments: ["-sill-ui-fail-load"])
+        sillWaitFor(relaunched, SillID.retryLibrary)
+        XCTAssertFalse(sillIsPresent(relaunched, SillID.resumeDraft))
+        sillTap(relaunched, SillID.retryLibrary)
+        sillWaitFor(relaunched, SillID.resumeDraft)
+    }
+
+    /// Unsaved changes come back beside the saved widget, and discarding them
+    /// leaves the widget alone, also after another relaunch.
+    func testUnsavedEditSurvivesForceQuitAndDiscardKeepsTheWidget() {
+        let app = sillLaunchApp()
+        sillCreateAndSave(app)
+        sillDismissSavedIfPresent(app)
+        sillTap(app, SillID.savedWidget)
+        sillTap(app, SillID.editWidget)
+        sillSendPrompt(app, "make it darker")
+        sillWaitForPreviewReady(app)
+        app.terminate()
+
+        let relaunched = sillLaunchApp(keepLibrary: true)
+        sillWaitFor(relaunched, SillID.resumeDraft)
+        sillWaitFor(relaunched, SillID.savedWidget)
+        let discard = relaunched.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Discard")).firstMatch
+        XCTAssertTrue(discard.waitForExistence(timeout: 10))
+        discard.tap()
+        sillWaitForButton(relaunched, "Discard").tap()
+        sillWaitGone(relaunched, SillID.resumeDraft)
+        relaunched.terminate()
+
+        let again = sillLaunchApp(keepLibrary: true)
+        sillWaitFor(again, SillID.savedWidget)
+        XCTAssertFalse(sillIsPresent(again, SillID.resumeDraft), "A discarded chat must not come back")
+    }
+
     /// With `-sill-ui-slow-generation` the loading status is visible
     /// right after sending, a screenshot of it is kept, and generation
     /// still finishes at the preview.

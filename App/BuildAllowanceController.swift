@@ -70,15 +70,17 @@ final class BuildAllowanceController {
         refreshStatus(billing: billing)
     }
 
-    func refund(_ reservation: BuildAllowanceReservation, billing: BillingService) {
+    /// False when it could not be stored. The caller has to try again later.
+    func refund(_ reservation: BuildAllowanceReservation, billing: BillingService) -> Bool {
         do {
             try service.refund(reservation)
             errorMessage = nil
         } catch {
             fail(error)
-            return
+            return false
         }
         refreshStatus(billing: billing)
+        return true
     }
 
     func resetCurrentPeriod(billing: BillingService) {

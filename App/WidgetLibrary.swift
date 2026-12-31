@@ -19,6 +19,10 @@ struct SavedWidget: SyncRecord, Equatable {
     var chat: [WidgetChatTurn]? = nil
 }
 
+/// Unfinished chats live in the same store as the widgets, so saving one and
+/// dropping its draft is a single write. Local only, like `SavedWidget`.
+extension ChatDraft: @retroactive SyncRecord {}
+
 /// One point in a widget's undo history. `update` and `revert` append here.
 struct WidgetVersion: SyncRecord, Equatable {
     static let kind = "widgetVersions"
@@ -48,7 +52,8 @@ final class WidgetLibrary {
     /// this to reconcile widget notifications with the newly published designs.
     var onPublishNotifications: (() -> Void)?
 
-    /// Photos of chats that are not saved yet. No stored design names them.
+    /// Photos of open chats and of the onboarding draft. Photos of kept drafts
+    /// are read from the store in `publish`.
     var draftAssetIDs: Set<String> = []
 
     private var suppressPublishHook = false
@@ -99,25 +104,54 @@ final class WidgetLibrary {
         return all.filter { $0.widgetId == id }.sorted { $0.createdAt > $1.createdAt }
     }
 
+    // MARK: Unfinished chats
+
+    /// Newest first.
+    func chatDrafts() throws -> [ChatDraft] {
+        try store.fetchAll(ChatDraft.self).sorted { $0.updatedAt > $1.updatedAt }
+    }
+
+    func saveDraft(_ draft: ChatDraft) throws {
+        try store.save(draft)
+    }
+
+    func removeDraft(id: String) throws {
+        var batch = RecordBatch()
+        batch.delete(ChatDraft.self, id: id)
+        try store.commit(batch)
+    }
+
+    /// True when a stored widget cannot be read by this build. It is then not
+    /// gone, only hidden. A failed read counts as unknown.
+    var hasUnreadableWidgets: Bool {
+        (try? store.hasQuarantinedRows(kind: SavedWidget.kind)) ?? true
+    }
+
     // MARK: Writes
 
+    /// `draftID` is the chat this widget was made in. The widget takes its id,
+    /// and the draft goes in the same write, so a crash cannot leave both or
+    /// neither.
     @discardableResult
-    func save(design: String, name: String, chat: [WidgetChatTurn]? = nil, live: DraftLiveValues? = nil) throws -> SavedWidget {
+    func save(
+        design: String, name: String, chat: [WidgetChatTurn]? = nil, live: DraftLiveValues? = nil,
+        draftID: String? = nil
+    ) throws -> SavedWidget {
         let now = Date.now
         let widget = SavedWidget(
-            id: UUID().uuidString.lowercased(),
+            id: draftID ?? UUID().uuidString.lowercased(),
             name: name,
             designJSON: design,
             updatedAt: now,
             chat: chat
         )
-        try store.save(widget, alongside: WidgetVersion(
+        try commit(widget, version: WidgetVersion(
             id: UUID().uuidString.lowercased(),
             widgetId: widget.id,
             designJSON: design,
             createdAt: now,
             note: "Saved"
-        ))
+        ), droppingDraft: draftID)
         live?.seed(id: widget.id, appGroup: appGroup)
         publish()
         return widget
@@ -127,7 +161,7 @@ final class WidgetLibrary {
     /// not need a copy of the widget.
     func update(
         id: String, design: String, note: String, name: String? = nil, chat: [WidgetChatTurn]? = nil,
-        live: DraftLiveValues? = nil
+        live: DraftLiveValues? = nil, draftID: String? = nil
     ) throws {
         guard var widget = try self.widget(id: id) else { throw LibraryError.widgetMissing }
         let oldDesignJSON = widget.designJSON
@@ -136,13 +170,13 @@ final class WidgetLibrary {
         widget.updatedAt = now
         if let name { widget.name = name }
         if let chat { widget.chat = chat }
-        try store.save(widget, alongside: WidgetVersion(
+        try commit(widget, version: WidgetVersion(
             id: UUID().uuidString.lowercased(),
             widgetId: id,
             designJSON: design,
             createdAt: now,
             note: note
-        ))
+        ), droppingDraft: draftID)
         // Binding-change clearing lives here, after a successful save and
         // before publish, so every edit path (chat save, settings save,
         // revert) clears a stale snapshot the same way,
@@ -170,6 +204,14 @@ final class WidgetLibrary {
         publish()
     }
 
+    private func commit(_ widget: SavedWidget, version: WidgetVersion, droppingDraft draftID: String?) throws {
+        var batch = RecordBatch()
+        try batch.save(widget)
+        try batch.save(version)
+        if let draftID { batch.delete(ChatDraft.self, id: draftID) }
+        try store.commit(batch)
+    }
+
     /// Applies an older design as a new change. The history stays append-only,
     /// so a revert can itself be reverted.
     func revert(id: String, to versionID: String) throws {
@@ -177,13 +219,17 @@ final class WidgetLibrary {
         try update(id: id, design: version.designJSON, note: "Reverted to \(version.note)")
     }
 
-    /// Removes the widget and every version, then drops its App Group files. The
+    /// Removes the widget, every version and unsaved changes to it, then drops its App Group files. The
     /// tombstone lets a placed widget draw the removed placeholder instead of an
     /// empty picker.
     func deletePermanently(id: String) throws {
         guard let widget = try widget(id: id) else { throw LibraryError.widgetMissing }
         let versionIDs = try store.fetchAll(WidgetVersion.self).filter { $0.widgetId == id }.map(\.id)
-        try store.delete(SavedWidget.self, id: id, alongside: WidgetVersion.self, ids: versionIDs)
+        var batch = RecordBatch()
+        batch.delete(SavedWidget.self, id: id)
+        versionIDs.forEach { batch.delete(WidgetVersion.self, id: $0) }
+        try chatDrafts().filter { $0.widgetID == id }.forEach { batch.delete(ChatDraft.self, id: $0.id) }
+        try store.commit(batch)
         if let designStore {
             var removed = designStore.readRemoved().filter { $0.id != id }
             removed.insert(PublishedDesignTombstone(id: id, name: widget.name), at: 0)
@@ -271,6 +317,8 @@ final class WidgetLibrary {
                 }
                 referencedAssetIDs.formUnion(versionDesign.referencedAssetIDs)
             }
+            // A kept chat may be the only thing that still names its photos.
+            for draft in try chatDrafts() { referencedAssetIDs.formUnion(draft.assetIDs) }
         } catch {
             decodeFailed = true
         }
@@ -283,6 +331,7 @@ final class WidgetLibrary {
         referencedAssetIDs.insert(PhoneValues.draftPhotoID)
         referencedAssetIDs.formUnion(MusicCover.assetIDs)
         referencedAssetIDs.formUnion(draftAssetIDs)
+        referencedAssetIDs.formUnion(PendingChatPhoto.assetIDs)
         let photoStore = PhotoSnapshotStore(appGroup: appGroup)
         for widget in widgets {
             if let snapshot = photoStore?.read(id: widget.id),
@@ -296,7 +345,8 @@ final class WidgetLibrary {
         // also "unknown", so it blocks the sweep too.
         do {
             if try store.hasQuarantinedRows(kind: SavedWidget.kind)
-                || store.hasQuarantinedRows(kind: WidgetVersion.kind) {
+                || store.hasQuarantinedRows(kind: WidgetVersion.kind)
+                || store.hasQuarantinedRows(kind: ChatDraft.kind) {
                 decodeFailed = true
             }
         } catch {

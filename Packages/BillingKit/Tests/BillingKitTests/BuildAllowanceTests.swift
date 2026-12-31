@@ -21,6 +21,21 @@ private final class LockedBox<T>: @unchecked Sendable {
     }
 }
 
+/// A file store on an iPhone that can run out of space.
+private final class FullDiskStore: BuildAllowanceStore, @unchecked Sendable {
+    let files: FileBuildAllowanceStore
+    let isFull = LockedBox(false)
+
+    init(directory: URL) { files = FileBuildAllowanceStore(directory: directory) }
+
+    func load(ownerId: String) throws -> BuildAllowanceState? { try files.load(ownerId: ownerId) }
+
+    func save(_ state: BuildAllowanceState) throws {
+        if isFull.value { throw CocoaError(.fileWriteOutOfSpace) }
+        try files.save(state)
+    }
+}
+
 final class BuildAllowanceTests: XCTestCase {
     private var directories: [URL] = []
 
@@ -552,6 +567,52 @@ final class BuildAllowanceTests: XCTestCase {
             action: .change, isPremium: true, phase: .paid, now: now
         ))
         try service.commit(reservation, isPremium: true, phase: .paid, now: now)
+    }
+
+    /// The design landed but its chat could not be stored, so the build was given
+    /// back. After a force quit the old turn returns and is tried again once.
+    func testRetryAfterADesignThatWasNeverStoredCountsOnce() throws {
+        let directory = makeDirectory()
+        let now = utcDate(2026, 12, 10, 12)
+        func launch() -> BuildAllowanceService {
+            BuildAllowanceService(ownerId: "owner-a", store: FileBuildAllowanceStore(directory: directory))
+        }
+        var service = launch()
+        let held = try allowedReservation(try service.reserve(action: .create, isPremium: true, phase: .paid, now: now))
+        try service.refund(held, now: now)
+
+        // The kept draft still names the build, however often it is restored.
+        for _ in 0..<3 {
+            service = launch()
+            try service.refund(held, now: now)
+            XCTAssertEqual(try service.status(isPremium: true, phase: .paid, now: now).used, 0)
+        }
+        let retry = try allowedReservation(try service.reserve(action: .create, isPremium: true, phase: .paid, now: now))
+        try service.commit(retry, isPremium: true, phase: .paid, now: now)
+        service = launch()
+        try service.refund(held, now: now)
+        try service.refund(retry, now: now)
+        XCTAssertEqual(try service.status(isPremium: true, phase: .paid, now: now).used, 1)
+    }
+
+    /// A refund that cannot be stored throws, so the caller keeps the build's id.
+    /// The same id gives it back after a relaunch, and the retry counts once.
+    func testRefundThatCouldNotBeStoredWorksAfterRelaunch() throws {
+        let store = FullDiskStore(directory: makeDirectory())
+        let now = utcDate(2026, 12, 10, 12)
+        var service = BuildAllowanceService(ownerId: "owner-a", store: store)
+        let held = try allowedReservation(try service.reserve(action: .change, isPremium: true, phase: .paid, now: now))
+
+        store.isFull.update { $0 = true }
+        XCTAssertThrowsError(try service.refund(held, now: now))
+        XCTAssertEqual(try service.status(isPremium: true, phase: .paid, now: now).used, 1)
+
+        store.isFull.update { $0 = false }
+        service = BuildAllowanceService(ownerId: "owner-a", store: store)
+        try service.refund(held, now: now)
+        let retry = try allowedReservation(try service.reserve(action: .change, isPremium: true, phase: .paid, now: now))
+        try service.commit(retry, isPremium: true, phase: .paid, now: now)
+        XCTAssertEqual(try service.status(isPremium: true, phase: .paid, now: now).used, 1)
     }
 
     func testWarningAppearsAtTwentyOrFewerRemaining() throws {

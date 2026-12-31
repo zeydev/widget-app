@@ -185,6 +185,12 @@ test("a question the widget works without is not asked", () => {
   assert.ok(needlessQuestion("Which 4 items should the widget show?", "only 4 items", true));
   assert.ok(!needlessQuestion("Where are you camping?", "weather for my camping trip on January 9", false));
   assert.ok(!needlessQuestion("Which team?", "my team's game on January 9", false));
+  const flight = "Countdown to my flight to Tokyo on January 14 at 10:25 in the morning";
+  assert.ok(needlessQuestion("Which year and departure airport should I use for your Tokyo flight?", flight, false));
+  assert.ok(needlessQuestion("Which flight date do you mean: January 14, 2027, or another year?", flight, false));
+  assert.ok(needlessQuestion("Which airport are you leaving from?", flight, false));
+  assert.ok(!needlessQuestion("Which airport are you leaving from?", "status and gate of my flight on January 14", false));
+  assert.ok(!needlessQuestion("What year were you married?", "days since we got married on June 5", false));
   assert.ok(!needlessQuestion("Which 4 people?", "only 4 people I owe a text", false));
 });
 

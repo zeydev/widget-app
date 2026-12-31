@@ -120,6 +120,8 @@ type PrepareInput = {
   pictures?: boolean;
   /** The app can also show drawings, which are planned after this step. */
   drawings?: boolean;
+  /** The app draws every widget from code. */
+  pen?: boolean;
   /** The widget sizes being made. A picture has to survive their crop. */
   sizes?: string[];
 };
@@ -402,6 +404,7 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
     canAsk: input.canAsk,
     editing: input.current !== undefined,
     drawings: input.drawings,
+    pen: input.pen,
     signal: input.signal,
     onEvent: input.onEvent,
     call: (tool, args, signal) => tool.tool === PICTURE_TOOL.name ? picture(args, signal) : tool.web ? input.web!.call(tool.tool, dated(args), signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),

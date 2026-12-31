@@ -308,7 +308,8 @@ const HARD_FAULT = /outside the|overlap|run into|sits on top|hidden behind|nearl
 export function measure(brief: PenBrief, code: string, drawn: PenDrawn): string[] {
   const ordinary = drawn.draws.slice(0, brief.sets.length), hard = drawn.draws.slice(brief.sets.length);
   const boxes = ordinary.flatMap((d, i) => d.boxes.map((b) => ({ ...b, n: LETTERS[i]! })));
-  let facts = ordinary.flatMap((d, i) => d.facts.map((fact) => `${LETTERS[i]}: ${fact}`));
+  // Two areas of one button may touch: either way the same thing happens.
+  let facts = ordinary.flatMap((d, i) => d.facts.filter((fact) => d.taps.length < 2 || new Set(d.taps).size > 1 || !/^the buttons .* overlap$/.test(fact)).map((fact) => `${LETTERS[i]}: ${fact}`));
   // One sample may do without a large word, and a drawing full of names has none.
   const small = facts.filter((fact) => /largest text is only/.test(fact));
   if (small.length < brief.sets.length || /\bsay\s*:|\blabel\(/.test(code)) facts = facts.filter((fact) => !small.includes(fact));

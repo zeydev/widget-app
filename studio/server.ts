@@ -543,6 +543,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
           canAsk: parsed.canAsk,
           pictures: parsed.supports.pictures,
           drawings: parsed.supports.art,
+          pen: parsed.supports.pen,
           sizes: parsed.sizes,
           signal: controller.signal,
           onEvent: (event) => sendRawEvent(res, event),
@@ -554,7 +555,12 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       result = asked ? { design: undefined, attempts: 0, ok: true } : await generateWithPen({
         provider,
         thinker: /#(max|xhigh)$/.test(parsed.model) ? await providerFor(parsed.model.replace(/#\w+$/, "#high")).catch(() => provider) : provider,
-        drawPen: vision && parsed.supports.pen ? (job) => drawForBridge(res, job) : undefined,
+        drawPen: vision && parsed.supports.pen ? async (job) => {
+          const asked = Date.now(), drawn = await drawForBridge(res, job);
+          const faults = drawn?.draws.flatMap((draw) => draw.error ?? draw.facts) ?? [];
+          log.push(`${((asked - startedMs) / 1000).toFixed(1)}s ${job.size} drawn on the phone in ${((Date.now() - asked) / 1000).toFixed(1)}s: ${drawn === null ? "no answer" : drawn.error ?? `${faults.length} faults ${faults.join(" | ").slice(0, 400)}`}`);
+          return drawn;
+        } : undefined,
         art: parsed.supports.art,
         planner: /#\w+$/.test(parsed.model) ? await providerFor(parsed.model.replace(/#\w+$/, "#low")).catch(() => provider) : provider,
         mode: parsed.mode,

@@ -149,6 +149,7 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
     canAsk?: boolean;
     pictures?: boolean;
     drawings?: boolean;
+    pen?: boolean;
     sizes?: string[];
     signal?: AbortSignal;
     onEvent?: Parameters<typeof prepareLiveData>[0]["onEvent"];

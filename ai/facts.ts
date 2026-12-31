@@ -81,13 +81,50 @@ const stated = (n: string, read: Set<string>): boolean => [n, String(Number(n)),
 
 const numbersIn = (text: string): string[] => text.match(/\d+/g) ?? [];
 
-function problemWith(fact: Fact, calls: GatheredCall[], prompt: string, read: string): string | undefined {
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MONTH = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:uary|ruary|ch|il|e|y|ust|t|tember|ober|ember)?\b/gi;
+/** Days people name without a number. The date is worked out, not made up. */
+const NAMED_DAY = /\b(today|tonight|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|weekend|(?:next|this|in) (?:\w+ )?(?:days?|weeks?|months?|years?)|christmas|new year'?s?|halloween|valentine'?s?)\b/i;
+const WRITTEN_DATE = /\b(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d)(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)?)?/g;
+
+/**
+ * The user's words with their dates and times written in the words' own form.
+ * "January 14 at 10:25" is also 2027-01-14T10:25:00, and 7 pm is also 19:00.
+ * A part the user did not give stays as it is, so it still counts as made up.
+ */
+function asSaid(ref: string, prompt: string, now: Date): string {
+  const said = new Set(numbersIn(prompt).map(Number));
+  const months = new Set([...prompt.matchAll(MONTH)].map(([, name]) => MONTHS.indexOf(name.toLowerCase()) + 1));
+  const named = NAMED_DAY.test(prompt);
+  // Without a year they mean the next time that date comes around.
+  const years = months.size > 0 || named ? [now.getUTCFullYear(), now.getUTCFullYear() + 1] : [];
+  const year = (n: string): string => years.includes(Number(n)) ? "" : n;
+  const clock = (hour: string, minute: string): string => {
+    const h = Number(hour), m = Number(minute);
+    // Midnight is how a date without a time is written.
+    if (h === 0 && m === 0) return "";
+    return `${said.has(h) || (h > 12 && said.has(h - 12)) ? "" : hour} ${m === 0 || said.has(m) ? "" : minute}`;
+  };
+  return ref
+    .replace(WRITTEN_DATE, (_, y: string, month: string, day: string, hour?: string, minute?: string) =>
+      `${year(y)} ${named || months.has(Number(month)) || said.has(Number(month)) ? "" : month} ${named || said.has(Number(day)) ? "" : day} ${hour && minute ? clock(hour, minute) : ""}`)
+    .replace(/\b(\d{1,2}):(\d\d)(?::00)?\b/g, (_, hour: string, minute: string) => clock(hour, minute))
+    .replace(/\b20\d\d\b/g, year);
+}
+
+function problemWith(fact: Fact, calls: GatheredCall[], prompt: string, read: string, now: Date): string | undefined {
   switch (fact.from) {
-    case "phone": return phoneFieldProblem(fact.ref);
+    case "phone": {
+      // Models list fields and say what they are for: "countdown.days, hours, minutes; next January 14".
+      const listed = fact.ref.replace(/^(\w+):\s*/, "$1.").split(/;|\(|\s(?:to|for|until|with|where|target\w*)\s/)[0];
+      const root = listed.split(".")[0].trim();
+      return listed.split(/\s*(?:,|\+|\band\b)\s*/).map((ref) => ref.trim()).filter(Boolean)
+        .map((ref) => phoneFieldProblem(ref.includes(".") ? ref : `${root}.${ref}`)).find(Boolean) ?? (listed.trim() ? undefined : phoneFieldProblem(fact.ref));
+    }
     case "live": {
       // Models join fields: "s1.rows[].Time and s1.rows[].Date".
       const parts = fact.ref.split(/\s*(?:,|;|\band\b|\+)\s*(?=s\d)/);
-      if (parts.length > 1) return parts.map((ref) => problemWith({ ...fact, ref }, calls, prompt, read)).find(Boolean);
+      if (parts.length > 1) return parts.map((ref) => problemWith({ ...fact, ref }, calls, prompt, read, now)).find(Boolean);
       const [, alias, path] = /^(s\d+)\.?(\S*)/.exec(fact.ref) ?? [];
       const call = calls.find((c) => c.alias === alias);
       if (call === undefined) return `"${fact.ref}" names no fetched result. A live ref looks like s1.path. Results: ${calls.map((c) => c.alias).join(", ") || "none yet, so call fetch_source first"}.`;
@@ -95,7 +132,7 @@ function problemWith(fact: Fact, calls: GatheredCall[], prompt: string, read: st
     }
     case "user": {
       const known = numbersIn(prompt);
-      const strange = numbersIn(fact.ref).filter((n) => !known.includes(n));
+      const strange = numbersIn(asSaid(fact.ref, prompt, now)).filter((n) => !known.includes(n));
       return strange.length > 0 ? `The user did not say ${strange.join(", ")}.` : undefined;
     }
     case "written": return /\d/.test(fact.ref) ? "Numbers cannot be written from memory. Find a source or mark it missing." : undefined;
@@ -126,9 +163,9 @@ export function parseFacts(args: Record<string, unknown> | undefined): Fact[] | 
 }
 
 /** `read` is the text of every page, search and source that answered. */
-export function factProblems(facts: Fact[], calls: GatheredCall[], prompt: string, read = ""): { fact: Fact; problem: string }[] {
+export function factProblems(facts: Fact[], calls: GatheredCall[], prompt: string, read = "", now = new Date()): { fact: Fact; problem: string }[] {
   return facts.flatMap((fact) => {
-    const problem = problemWith(fact, calls, prompt, read);
+    const problem = problemWith(fact, calls, prompt, read, now);
     return problem === undefined ? [] : [{ fact, problem }];
   });
 }

@@ -152,3 +152,11 @@ test("small helpers", () => {
   assert.ok(PEN_PLANNER_MD.includes("EXAMPLES"));
   for (const word of ["tapArea(", "timer(", "clockText(", "layout("]) assert.ok(PEN_GUIDE_MD.includes(word), word);
 });
+
+test("two areas of one button may overlap, two buttons may not", () => {
+  const brief: PenBrief = { ask: "water", note: "", w: 170, h: 170, sets: [{ n: 1 }], hard: [], buttons: ["add", "undo"], must: [], names: [], style: [], series: [], text: "", examples: [] };
+  const fact = 'the buttons "Add a glass" and "Add a glass" overlap';
+  const found = (taps: string[]): boolean => measure(brief, "", { pictures: [], draws: [{ facts: [fact], boxes: [], taps }] }).some((line) => /overlap/.test(line));
+  assert.equal(found(["add", "add"]), false);
+  assert.equal(found(["add", "undo"]), true);
+});

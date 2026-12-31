@@ -6,6 +6,28 @@ import XCTest
 @testable import WidgetCore
 
 final class LockScreenTests: XCTestCase {
+    func testHomeScreenOnlyRequests() {
+        for text in ["Lock-screen weather", "make a LOCKSCREEN", "circular widget", "a round version", "rectangular accessory"] {
+            XCTAssertTrue(WidgetChatState.requestsLockScreen(text), text)
+        }
+        for text in ["a rectangular version", "a circular icon", "draw a circle", "a round Home Screen widget", "lock icon"] {
+            XCTAssertFalse(WidgetChatState.requestsLockScreen(text), text)
+        }
+    }
+
+    func testNewGenerationCannotSupplyAccessorySettings() throws {
+        var state = WidgetChatState()
+        let turn = try XCTUnwrap(state.send("Weather"))
+        state.begin(turn)
+        var generated = try weather()
+        generated.lockScreen = [.circular: .icon]
+        state.setPartialDesign(generated)
+        XCTAssertNil(state.design?.lockScreen)
+        XCTAssertTrue(state.complete(turn.id, result: .init(design: generated, reply: "Done")))
+        generated.lockScreen = nil
+        XCTAssertEqual(state.design, generated)
+    }
+
     private func decode(_ json: String) throws -> WidgetDesign {
         try JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8))
     }

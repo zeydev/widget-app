@@ -19,7 +19,7 @@ CI compiles everything on every push and pull request: `App` and the widget thro
 | `Packages/SharedStore` | App Group snapshot store and `WidgetBridge`, shared by the app and the widget |
 | `Packages/AppConfigKit` | Reads and validates the Info.plist config keys |
 | `Packages/ShellKit` | App-shell logic with tests: the legal consent gate, the What's New gate, and the URL router |
-| `Widget/` | Home screen widget: small, medium and lock screen rectangular, with compact and detailed layouts chosen from the widget gallery |
+| `Widget/` | Home screen widget: small, medium, large and extra large where available |
 | `supabase/` | Migrations, edge functions (`delete-account`, `revenuecat-webhook`, `purge-unverified-accounts`), pgTAP tests |
 | `docs/setup/` | Dashboard steps for Supabase, Resend, RevenueCat, PostHog and Apple, plus a launch checklist |
 | `docs/launch/` | Release checklist, App Store Connect answer templates, export compliance, privacy label answers |

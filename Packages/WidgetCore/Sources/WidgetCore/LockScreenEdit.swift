@@ -1,5 +1,21 @@
 import Foundation
 
+extension WidgetChatState {
+    /// Reject accessory requests before reserving a build, even on the first turn.
+    /// A plain rectangle is still a medium Home Screen widget.
+    public static func requestsLockScreen(_ prompt: String) -> Bool {
+        let words = prompt.lowercased().split { !$0.isLetter }.joined(separator: " ")
+        let phrase = " " + words + " "
+        func mentions(_ text: String) -> Bool { phrase.contains(" \(text) ") }
+        if mentions("lock screen") || mentions("lockscreen") { return true }
+        if mentions("home screen") || mentions("homescreen") { return false }
+        if mentions("rectangular accessory") || mentions("rectangle accessory") { return true }
+        return ["circle", "circular", "round"].contains { shape in
+            ["widget", "layout", "version", "accessory"].contains { mentions("\(shape) \($0)") }
+        }
+    }
+}
+
 extension WidgetDesign {
     /// Handle only explicit accessory edits. An unclear Lock Screen request
     /// must never fall through to whole-design regeneration.

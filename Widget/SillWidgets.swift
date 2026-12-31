@@ -70,10 +70,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     typealias Entry = DesignEntry
 
     let size: WidgetSize
-    var accessory: LockScreenFamily? = nil
 
     private func supports(_ design: WidgetDesign) -> Bool {
-        if let accessory { return design.supports(accessory) }
         return design.layout(for: size) != nil
     }
 
@@ -85,7 +83,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         // The gallery shows the first design that fits this family. This reads a
         // small file instead of decoding every design, and only ever for the
         // placeholder. `// ponytail:`
-        let first = accessory != nil || WidgetPause.hidesDesign
+        let first = WidgetPause.hidesDesign
             ? nil
             : store?.readIndex()?.designs.first { $0.sizes.contains(size.rawValue) }
         return DesignEntry(
@@ -390,7 +388,6 @@ struct SillExtraLargeWidget: Widget {
 struct SillWidgetView: View {
     let entry: DesignEntry
     let size: WidgetSize
-    var accessory: LockScreenFamily? = nil
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -419,11 +416,7 @@ struct SillWidgetView: View {
             // into one solid block. Placeholder states get the system
             // background they were designed against.
             .containerBackground(for: .widget) {
-                if accessory != nil {
-                    Color.clear
-                } else {
-                    homeBackground
-                }
+                homeBackground
             }
     }
 
@@ -474,22 +467,14 @@ struct SillWidgetView: View {
                     designID: entry.designID,
                     state: entry.state
                 )
-                if let accessory {
-                    widget.lockScreen(accessory)
-                } else {
-                    widget.drawingBackdrop(contentDrawsBackdrop)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
+                widget.drawingBackdrop(contentDrawsBackdrop)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .noSelection:
                 message("Choose a design in Edit Widget", systemImage: "square.grid.2x2")
             case .removed:
                 message("This widget was removed", systemImage: "trash")
             case let .paused(name):
-                if accessory != nil {
-                    message("Paused", systemImage: "lock.fill")
-                } else {
-                    PausedWidgetCard(name: name, size: size)
-                }
+                PausedWidgetCard(name: name, size: size)
             }
         }
     }
@@ -515,21 +500,7 @@ struct SillWidgetView: View {
         return UIImage(contentsOfFile: store.previewURL(id: id, size: size.rawValue).path)
     }
 
-    @ViewBuilder private func message(_ text: String, systemImage: String) -> some View {
-        if accessory == .circular {
-            Image(systemName: systemImage)
-                .font(.title3)
-                .accessibilityLabel(Text(text))
-        } else if accessory == .rectangular {
-            Label(text, systemImage: systemImage)
-                .font(.caption)
-                .multilineTextAlignment(.center)
-        } else {
-            homeMessage(text, systemImage: systemImage)
-        }
-    }
-
-    private func homeMessage(_ text: String, systemImage: String) -> some View {
+    private func message(_ text: String, systemImage: String) -> some View {
         VStack(spacing: 8) {
             Image(systemName: systemImage)
                 .font(.title3)
@@ -726,37 +697,5 @@ extension WidgetPhotoSnapshot {
             assetID: values.assetID, mode: values.mode,
             takenAt: values.takenAt, place: values.place
         )
-    }
-}
-
-struct SillRectangularWidget: Widget {
-    var body: some WidgetConfiguration {
-        AppIntentConfiguration(
-            kind: "SillRectangularWidget",
-            intent: SelectRectangularDesignIntent.self,
-            provider: DesignTimelineProvider<SelectRectangularDesignIntent>(size: .medium, accessory: .rectangular)
-        ) { entry in
-            SillWidgetView(entry: entry, size: .medium, accessory: .rectangular)
-        }
-        .configurationDisplayName("Sill, rectangular")
-        .description("Choose a saved widget with text, an icon or a ring.")
-        .supportedFamilies([.accessoryRectangular])
-        .contentMarginsDisabled()
-    }
-}
-
-struct SillCircularWidget: Widget {
-    var body: some WidgetConfiguration {
-        AppIntentConfiguration(
-            kind: "SillCircularWidget",
-            intent: SelectCircularDesignIntent.self,
-            provider: DesignTimelineProvider<SelectCircularDesignIntent>(size: .small, accessory: .circular)
-        ) { entry in
-            SillWidgetView(entry: entry, size: .small, accessory: .circular)
-        }
-        .configurationDisplayName("Sill, circular")
-        .description("Choose a saved widget with text, an icon or a ring.")
-        .supportedFamilies([.accessoryCircular])
-        .contentMarginsDisabled()
     }
 }

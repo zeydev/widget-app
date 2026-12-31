@@ -19,8 +19,14 @@ final class SillPearlPreviewTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["2 sizes"].waitForExistence(timeout: 5))
         sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
         sillOpenPreview(app)
-        XCTAssertEqual(sillWaitFor(app, "preview-size-large").label, "Add Large")
-        sillTap(app, "preview-size-small")
+        if sillIsPresent(app, "preview-size-menu") {
+            sillTap(app, "preview-size-menu")
+            XCTAssertTrue(app.buttons["Add Large"].waitForExistence(timeout: 5))
+            sillTap(app, "Small")
+        } else {
+            XCTAssertEqual(sillWaitFor(app, "preview-size-large").label, "Add Large")
+            sillTap(app, "preview-size-small")
+        }
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Small")
         XCTAssertFalse(sillIsPresent(app, "generate-preview-size"))
     }

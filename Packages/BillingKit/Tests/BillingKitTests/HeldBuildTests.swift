@@ -51,8 +51,9 @@ final class HeldBuildTests: XCTestCase {
         func land(_ attempt: UUID) {
             chat.hasDesign = true
             let isStored = store()
-            held.land(attempt: attempt, isStored: isStored, commit: {
-                XCTAssertNoThrow(try service.commit($0, isPremium: true, phase: .paid, now: now))
+            held.land(attempt: attempt, isStored: isStored, commit: { reservation in
+                do { try service.commit(reservation, isPremium: true, phase: .paid, now: now) }
+                catch { XCTFail("Could not commit the held build: \(error)") }
             }, refund: refund)
         }
 

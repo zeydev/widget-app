@@ -396,6 +396,18 @@ Deno.test("a question ends the stream, costs nothing, and its answer builds the 
   const built = parseSse(await (await handler(makeRequest({ ...body, answers: [{ question: "Which team?", answer: "Lakers" }] }))).text());
   assert.equal(built.at(-1)?.event, "done");
   assert.equal(store.refunds.length, 1);
+
+  // A clarification releases the free slot instead of minting a paid credit.
+  store.hasActivePlan = async () => false;
+  const preview = { ...body, onboardingPreview: true };
+  const question = parseSse(await (await handler(makeRequest(preview))).text());
+  assert.equal(question.at(-1)?.event, "ask");
+  assert.deepEqual(store.released, [1]);
+  const answer = { ...preview, answers: [{ question: "Which team?", answer: "Lakers" }] };
+  const result = parseSse(await (await handler(makeRequest(answer))).text()).at(-1)?.data;
+  assert.ok(result?.type === "done" && result.ok);
+  assert.deepEqual(store.released, [1]);
+  assert.deepEqual(store.refunds, [USER_ID]);
 });
 
 Deno.test("edit adds a rectangle to a square and refunds a duplicate request", async () => {
@@ -414,6 +426,14 @@ Deno.test("edit adds a rectangle to a square and refunds a duplicate request", a
   const duplicate = await handler(makeRequest({ prompt, sizes: ["small", "medium"], current: done.design }));
   assert.equal(parseSse(await duplicate.text()).at(-1)?.event, "done");
   assert.equal(store.refunds.length, 1);
+
+  store.hasActivePlan = async () => false;
+  const preview = await handler(makeRequest({
+    prompt, sizes: ["small", "medium"], current: done.design, onboardingPreview: true,
+  }));
+  assert.equal(parseSse(await preview.text()).at(-1)?.event, "done");
+  assert.deepEqual(store.released, [1]);
+  assert.deepEqual(store.refunds, [USER_ID]);
 });
 
 Deno.test("an edit adds Extra Large only when the app says it can read it", async () => {

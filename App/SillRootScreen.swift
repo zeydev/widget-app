@@ -841,6 +841,8 @@ struct SillRootScreen: View {
     /// Saves finished new widgets whose chat is closed. They then behave like
     /// any other: a tap opens them, ready for the Home Screen.
     private func keepFinishedDrafts() {
+        // A background build can finish just as the customer's plan expires.
+        guard canUseLibrary else { return }
         for draft in drafts where draft !== session && draft.isReadyToKeep {
             guard var design = draft.design else { continue }
             do {
@@ -904,6 +906,7 @@ struct SillRootScreen: View {
     }
 
     private func openGuide(_ widget: SavedWidget, size: WidgetSize) {
+        guard canUseLibrary else { return }
         guard let design = decoded(widget) else {
             failure = "This design couldn't be opened."
             return
@@ -928,7 +931,7 @@ struct SillRootScreen: View {
     private func save(_ session: SillChatSession, size: WidgetSize, leavingRest: Bool = false) {
         // A question left on screen may be about a chat that was replaced, or
         // that belongs to another iCloud account.
-        guard session === self.session else { return }
+        guard canUseLibrary, session === self.session else { return }
         guard install == nil, session.canSave, var design = session.design else { return }
         session.autosave?.flush()
         guard leavingRest || session.leftOutOfSave == nil else {
@@ -1233,6 +1236,7 @@ struct SillRootScreen: View {
     }
 
     private func duplicate(_ widget: SavedWidget) {
+        guard canUseLibrary else { return }
         guard var design = decoded(widget) else {
             failure = "This design couldn't be copied."
             return
@@ -1326,6 +1330,7 @@ struct SillRootScreen: View {
     }
 
     private func importWidget(data: Data) {
+        guard canUseLibrary else { return }
         guard var design = try? JSONDecoder().decode(WidgetDesign.self, from: data) else {
             failure = "That file isn't a Sill widget design."
             return

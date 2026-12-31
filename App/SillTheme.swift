@@ -278,7 +278,10 @@ struct SillWidgetTile: View {
     var body: some View {
         GeometryReader { proxy in
             let radius = 22 * proxy.size.width / CGFloat(size.referenceWidth)
-            WidgetView(design: design, size: size, weather: weather, health: health, web: web, phone: phone, colorScheme: appearance ?? colorScheme, imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID), designID: designID, state: state)
+            // Clocks and countdowns tick here as they do on the Home Screen.
+            TimelineView(.everyMinute) { tick in
+                WidgetView(design: design, size: size, weather: weather, health: health, web: web, phone: phone, colorScheme: appearance ?? colorScheme, imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID), designID: designID, state: state, now: max(tick.date, .now))
+            }
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay {
                     if showsChrome {

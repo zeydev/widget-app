@@ -13,11 +13,11 @@ extension WidgetView {
         weather: WeatherData?, health: HealthData?, web: [String: JSONValue]?,
         phone: PhoneValues, colorScheme: ColorScheme, feedData: [String: JSONValue]? = nil,
         imageResolver: @escaping ImageResolver = { _ in nil },
-        designID: String? = nil, state: WidgetInteractionState? = nil
+        designID: String? = nil, state: WidgetInteractionState? = nil, now: Date = .now
     ) {
         let photo = phone.photos.flatMap { $0.assetID.isEmpty ? nil : design.featuringPhotoData(assetID: $0.assetID) }
         self.init(
-            design: photo ?? design, size: size, now: .now, timeZone: .current,
+            design: photo ?? design, size: size, now: now, timeZone: .current,
             weather: weather, health: health, web: web,
             calendarData: phone.calendar, location: phone.location, contactsData: phone.contacts,
             photosData: phone.photos, motionData: phone.motion, focusData: phone.focus,

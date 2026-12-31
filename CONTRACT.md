@@ -88,6 +88,8 @@ Other tables: `profiles(id uuid pk references auth.users, display_name text, cre
 
 ## Accepted changes after the build
 
+- V1 is Home Screen only. WidgetCore exposes `WidgetChatState.requestsLockScreen(_:)` so the app can decline accessory requests before billing. Local accessory editing is internal. Generation preserves previous focus settings for compatibility but cannot add them.
+
 - Sill's RevenueCat products grant `sill_pro`. BillingKit and the webhook use that identifier so paid access, trial reminders and plan notices follow the same customer entitlement. The database keeps its internal `premium` tier. No schema change is needed.
 
 - DataKit does not depend on AccountKit. The app calls `SyncEngine.ownerChanged(account.userId)`. `SyncEngine.init` also takes `kinds: [String]`.

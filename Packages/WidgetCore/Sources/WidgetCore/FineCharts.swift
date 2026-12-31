@@ -79,7 +79,7 @@ extension NodeView {
                     .init(color: deep.opacity(0.42), location: 0.6),
                     .init(color: deep.opacity(0), location: 1),
                 ],
-                startPoint: UnitPoint(x: 0.5, y: 0), endPoint: UnitPoint(x: 0.5, y: 1)
+                startPoint: SwiftUI.UnitPoint(x: 0.5, y: 0), endPoint: SwiftUI.UnitPoint(x: 0.5, y: 1)
             ).in(CGRect(origin: .zero, size: size)))
             grid.stroke(Color.primary.opacity(0.2), style: StrokeStyle(lineWidth: 1.3, dash: [3.2, 4.8]))
             line.stroke(color, style: StrokeStyle(lineWidth: narrow ? 1.9 : 2.2, lineCap: .round, lineJoin: .round))
@@ -135,7 +135,7 @@ extension NodeView {
             // shows only the low ones.
             bars.fill(LinearGradient(
                 colors: colors.count > 1 ? colors : [colors[0], colors[0]],
-                startPoint: UnitPoint(x: 0.5, y: 1), endPoint: UnitPoint(x: 0.5, y: 0)
+                startPoint: SwiftUI.UnitPoint(x: 0.5, y: 1), endPoint: SwiftUI.UnitPoint(x: 0.5, y: 0)
             ).in(CGRect(origin: .zero, size: size)))
                 // A tinted Home Screen drops the colours, so the marked bar
                 // has to differ by strength.

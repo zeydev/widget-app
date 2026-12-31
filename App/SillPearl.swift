@@ -69,7 +69,7 @@ struct SillWorkingMark: View {
                 }
             }
         }
-        .frame(width: 28, height: 24)
+        .frame(width: 40, height: 26)
         .accessibilityHidden(true)
     }
 

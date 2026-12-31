@@ -81,6 +81,24 @@ final class SillOnboardingUITests: XCTestCase {
         assertLocked(app)
     }
 
+    func testFirstOfferAndTrialTimelineShowTheSelectedPlan() {
+        let app = sillLaunchApp()
+        sillTap(app, SillID.openSettings)
+        sillTap(app, "open-developer")
+        sillWaitForButton(app, "Onboarding: trial timeline").tap()
+        let action = sillWaitFor(app, SillID.paywallPurchase)
+        XCTAssertEqual(action.label, "Start 7-day free trial")
+        sillAttachScreenshot("pearl-trial")
+        sillTap(app, "paywall-close")
+        let annual = sillWaitFor(app, SillID.paywallPlanAnnual)
+        let monthly = sillWaitFor(app, SillID.paywallPlanMonthly)
+        XCTAssertTrue(app.staticTexts["Your widget is ready."].waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(annual.frame.maxY, monthly.frame.minY)
+        XCTAssertTrue(annual.isSelected)
+        XCTAssertFalse(monthly.isSelected)
+        sillAttachScreenshot("pearl-offer")
+    }
+
     func testRestoreMessageStaysVisibleAbovePlansAndTrialUsesDuration() {
         let app = sillLaunchApp()
         sillTap(app, SillID.openSettings)

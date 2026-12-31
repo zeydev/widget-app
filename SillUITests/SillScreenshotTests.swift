@@ -104,10 +104,10 @@ final class SillScreenshotTests: XCTestCase {
 
         sillWaitFor(app, SillID.widgetPreview)
         if name == "widget-preview-dark" {
-            let large = app.segmentedControls.buttons["Large"]
-            XCTAssertTrue(large.waitForExistence(timeout: 5))
-            large.tap()
+            let large = sillWaitFor(app, "preview-size-large")
+            sillTap(app, "preview-size-large")
             XCTAssertTrue(large.isSelected)
+            XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Large")
         }
         sillAttachScreenshot(name)
     }

@@ -106,6 +106,11 @@ final class SillUITests: XCTestCase {
         sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
         sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
         sillWaitForPreviewReady(app)
+        let bubble = app.staticTexts["A sunrise forecast for Mount Tam, with the next few hours."].firstMatch
+        XCTAssertTrue(bubble.waitForExistence(timeout: 5))
+        if app.frame.width <= 440 {
+            XCTAssertGreaterThan(bubble.frame.height, 30, "The request should wrap instead of truncating to one line.")
+        }
         sillAttachScreenshot("chat-built")
         sillOpenPreview(app)
 

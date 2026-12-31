@@ -443,6 +443,8 @@ struct SillChatScreen: View {
                     }
                     Text(turn.prompt)
                         .font(theme.body(size: 17))
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(theme.text)
                         .lineSpacing(2)
                         .padding(.horizontal, 16)
@@ -615,36 +617,44 @@ struct SillChatScreen: View {
     private var buildSteps: some View {
         let title = session.isGenerating ? "Working" : "Build steps"
         return VStack(alignment: .leading, spacing: 10) {
-            Button {
-                withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
-                    stepsExpanded.toggle()
+            let label = HStack(spacing: 10) {
+                if session.isGenerating { SillWorkingMark() }
+                Text(title).font(theme.body(size: session.isGenerating ? 16 : 14).weight(.medium))
+                if !session.steps.isEmpty {
+                    Image(systemName: stepsExpanded ? "chevron.up" : "chevron.down")
+                        .font(.caption)
                 }
-            } label: {
-                HStack(spacing: 10) {
-                    if session.isGenerating { SillWorkingMark() }
-                    Text(title).font(theme.body(size: session.isGenerating ? 16 : 14).weight(.medium))
-                    if !session.steps.isEmpty {
-                        Image(systemName: stepsExpanded ? "chevron.up" : "chevron.down")
-                            .font(.caption)
-                    }
-                }
-                .foregroundStyle(theme.textMuted)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .disabled(session.steps.isEmpty)
-            .accessibilityLabel(title)
-            .accessibilityValue(stepsExpanded ? "Expanded" : "Collapsed")
-            .accessibilityIdentifier("build-steps")
+            .foregroundStyle(theme.textMuted)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+
+            if session.steps.isEmpty {
+                label
+            } else {
+                Button {
+                    withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
+                        stepsExpanded.toggle()
+                    }
+                } label: { label }
+                .buttonStyle(.plain)
+                .accessibilityLabel(title)
+                .accessibilityValue(stepsExpanded ? "Expanded" : "Collapsed")
+                .accessibilityIdentifier("build-steps")
+            }
             if stepsExpanded {
                 ForEach(session.steps) { step in
-                    Label(step.label, systemImage: step.status == .running ? "clock" :
-                        (step.status == .done ? "checkmark" : "minus"))
-                        .font(theme.body(size: 15))
-                        .foregroundStyle(theme.textMuted)
-                        .accessibilityValue(step.status == .running ? "In progress" :
-                            (step.status == .done ? "Done" : "No result"))
+                    Label {
+                        Text(step.label)
+                    } icon: {
+                        Image(systemName: step.status == .running ? "clock" :
+                            (step.status == .done ? "checkmark" : "minus"))
+                            .foregroundStyle(step.status == .done ? theme.positive : theme.textMuted)
+                    }
+                    .font(theme.body(size: 15))
+                    .foregroundStyle(theme.textMuted)
+                    .accessibilityValue(step.status == .running ? "In progress" :
+                        (step.status == .done ? "Done" : "No result"))
                 }
             }
         }

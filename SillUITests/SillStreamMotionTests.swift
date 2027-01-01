@@ -1,4 +1,4 @@
-import Darwin
+import CoreFoundation
 import UIKit
 import XCTest
 
@@ -119,6 +119,8 @@ final class SillStreamMotionTests: XCTestCase {
     }
 
     private func advance() {
-        XCTAssertEqual(notify_post("com.zeydev.sill.ui-test.stream.advance"), 0)
+        // VERIFY: delivery from the simulator test runner to the DEBUG app.
+        let name = CFNotificationName(rawValue: "com.zeydev.sill.ui-test.stream.advance" as CFString)
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), name, nil, nil, true)
     }
 }

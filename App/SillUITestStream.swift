@@ -1,5 +1,5 @@
 #if DEBUG
-import Darwin
+import CoreFoundation
 import Foundation
 import WidgetCore
 
@@ -8,6 +8,11 @@ import WidgetCore
 struct SillUITestStream: AsyncWidgetGenerating {
     let samples: SampleGenerationService
 
+    private final class Signal: Sendable {
+        let channel = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+    }
+
+    @MainActor
     func generate(
         request: ChatRequest, sizes: [WidgetSize], existing: WidgetDesign?,
         onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
@@ -16,18 +21,24 @@ struct SillUITestStream: AsyncWidgetGenerating {
             prompt: request.prompt, sizes: sizes, existing: existing, now: .now, calendar: .current
         ) else { throw CocoaError(.fileReadCorruptFile) }
 
-        let (signals, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
-        var token: Int32 = 0
-        // VERIFY: Darwin notification delivery from the simulator's UI test runner.
-        guard notify_register_dispatch("com.zeydev.sill.ui-test.stream.advance", &token, .main, { _ in
-            continuation.yield(())
-        }) == 0 else { throw CocoaError(.featureUnsupported) }
+        // Darwin delivers on the main run loop. Keep the observer alive
+        // until removal on that same loop, including when Stop cancels us.
+        let signal = Signal()
+        let observer = Unmanaged.passUnretained(signal).toOpaque()
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        CFNotificationCenterAddObserver(center, observer, { _, pointer, _, _, _ in
+            guard let pointer else { return }
+            let signal = Unmanaged<Signal>.fromOpaque(pointer).takeUnretainedValue()
+            signal.channel.continuation.yield(())
+        }, "com.zeydev.sill.ui-test.stream.advance" as CFString, nil, .deliverImmediately)
         defer {
-            notify_cancel(token)
-            continuation.finish()
+            withExtendedLifetime(signal) {
+                CFNotificationCenterRemoveEveryObserver(center, observer)
+            }
+            signal.channel.continuation.finish()
         }
 
-        var advances = signals.makeAsyncIterator()
+        var advances = signal.channel.stream.makeAsyncIterator()
         await onEvent(.step(id: "design", label: "Designing the widget", status: .running))
         guard await advances.next() != nil else { throw CancellationError() }
         try Task.checkCancellation()

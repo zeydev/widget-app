@@ -147,6 +147,7 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
     earlier?: string[];
     timeZone?: string;
     canAsk?: boolean;
+    connectorCards?: boolean;
     pictures?: boolean;
     drawings?: boolean;
     pen?: boolean;
@@ -157,6 +158,7 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
     return await prepareLiveData({
       ...input,
       model: options.toolModel,
+      connectionLibrary: input.connectorCards ? () => service.library(BRIDGE_USER) : undefined,
       connectorTools: await service.tools(BRIDGE_USER, input.signal),
       callConnector: (connectionId, tool, args, signal) => service.call(BRIDGE_USER, connectionId, tool, args, signal),
       web,

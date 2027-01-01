@@ -389,6 +389,42 @@ Deno.test("refunds the credit when generation fails before any output", async ()
   assert.deepEqual(store.usageMarks, [{ usageId: 1, ok: false }]);
 });
 
+Deno.test("connector pause refunds before design and a verified connection resumes one build", async () => {
+  const store = new FakeStore();
+  const model = recordingProvider(JSON.stringify(fakeDesign(["small"])));
+  let connected = false;
+  const provider = {
+    ...model,
+    respond: async () => connected ? { text: "none", calls: [] } : {
+      text: "", calls: [{ callId: "1", name: "finish_data", arguments: JSON.stringify({
+        facts: [{ need: "tasks", from: "missing", ref: "connect:todoist" }],
+      }) }],
+    },
+  };
+  const owners: string[] = [];
+  const connectors = {
+    urls: {}, service: {
+      tools: async () => [],
+      library: async (id: string) => {
+        owners.push(id);
+        return [{ id: "todoist", name: "Todoist", kind: "ready" }];
+      },
+    },
+  } as unknown as import("./connector-env.ts").ConnectorEnv;
+  const handler = createGenerationHandler("generate", { store, provider, connectors });
+  const body = { prompt: "My Todoist tasks", sizes: ["small"], canAsk: true, supports: ["connectorCards"] };
+  const ask = parseSse(await (await handler(makeRequest(body))).text()).at(-1)?.data;
+  assert.deepEqual(ask, { type: "ask", question: "Connect Todoist?", connectorId: "todoist", options: ["Use sample data"] });
+  assert.deepEqual(owners, [USER_ID]);
+  assert.equal(model.requests.length, 0);
+  assert.deepEqual(store.refunds, [USER_ID]);
+  connected = true;
+  const response = await handler(makeRequest({ ...body, answers: [{ question: "Connect Todoist?", answer: "Todoist connected" }] }));
+  assert.equal(parseSse(await response.text()).at(-1)?.event, "done");
+  assert.equal(model.requests.length, 1);
+  assert.equal(store.consumeCalls.length - store.refunds.length, 1);
+});
+
 Deno.test("a question ends the stream, costs nothing, and its answer builds the widget", async () => {
   const store = new FakeStore();
   const inputs: string[] = [];

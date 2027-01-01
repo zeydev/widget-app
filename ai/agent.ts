@@ -262,6 +262,8 @@ export async function gatherData(input: {
   timeZone?: string;
   /** The app can show a question, and the user was not asked too often. */
   canAsk?: boolean;
+  /** Available only to clients that can pause for a connection. */
+  connectorCards?: boolean;
   /** The app can also show drawings. */
   drawings?: boolean;
   /** The app draws every widget from code, so a photo is only for someone who asks. */
@@ -273,10 +275,15 @@ export async function gatherData(input: {
   onEvent?: (event: DataStepEvent) => void;
 }): Promise<Gathered> {
   const gathered: GatheredCall[] = [];
-  if (input.tools.length === 0) return { calls: gathered };
+  if (input.tools.length === 0 && !(input.connectorCards && input.canAsk)) return { calls: gathered };
   const web = input.tools.filter((tool) => tool.web);
   const pictures = input.tools.some((tool) => tool.tool === PICTURE_TOOL.name) ? input.pen ? `\n${PEN_PICTURE_RULE}` : `\n${PICTURE_RULE}${input.drawings ? `\n${DRAWING_RULE}` : ""}` : NO_PICTURES;
-  const instructions = INSTRUCTIONS + pictures + (input.canAsk ? ASK_RULES : "") + (web.length > 0 ? webInstructions(web.some((tool) => tool.tool === "web_search")) : "");
+  const connectionRule = input.connectorCards && input.canAsk
+    ? "\nIf private data from an explicitly requested app is unavailable because it needs sign-in, call finish_data with from=missing and ref=connect:<id> for that fact. Use only these ids: " +
+      CONNECTORS.filter(app => app.url).map(app => app.name + "=" + app.id).join(", ") +
+      ". Never request a connection for styling, examples, public information, device data, an already connected app or a failed lookup. If the source is ambiguous ask_user first."
+    : "";
+  const instructions = INSTRUCTIONS + pictures + (input.canAsk ? ASK_RULES : "") + connectionRule + (web.length > 0 ? webInstructions(web.some((tool) => tool.tool === "web_search")) : "");
   // True from the first moment. Lookups are listed only when one really runs.
   const label = "Working out what this needs";
   let readPrivate = false;

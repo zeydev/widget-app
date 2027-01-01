@@ -17,8 +17,8 @@ import { json, readLimited, UUID_PATTERN } from "./http.ts";
 import { createKeptBuildStore, type KeptBuildStore } from "./kept-builds.ts";
 import { keepEvent, type KeptEvent } from "../../../ai/kept-events.ts";
 import { selectProvider } from "./providers.ts";
-import { knownTimeZone, prepareLiveData, type LiveData } from "../../../ai/live-data.ts";
-import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture } from "../../../ai/ask.ts";
+import { knownTimeZone, prepareLiveData, sampleIssues, type LiveData } from "../../../ai/live-data.ts";
+import { MAX_QUESTIONS, parseAnswers, wantsSample, parseEarlier, parseSupports, withAnswers, withPicture } from "../../../ai/ask.ts";
 import { withFallback, type MuseProvider } from "../../../ai/providers/muse.ts";
 import { connectorEnv, createServerWebTools, type ConnectorEnv } from "./connector-env.ts";
 import { createRenderStore, phonePen, phoneRenderer, type RenderStore, type RenderWait } from "./render-review.ts";
@@ -66,7 +66,7 @@ export type HandlerOptions = {
   buildMs?: number;
 };
 
-type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; supports: ReturnType<typeof parseSupports> };
+type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; sample?: boolean; supports: ReturnType<typeof parseSupports> };
 
 /** Whether the app that asked answers `render-request`. Older builds say nothing. */
 const canRender = (supports: unknown): boolean => Array.isArray(supports) && supports.includes("renders");
@@ -134,10 +134,10 @@ function validate(kind: GenerationKind, raw: unknown, now: Date): Validation {
     if (!isRecord(current)) return invalid(400, "invalid_design", "current must be a design object.");
     const result = check(current, { now });
     if (!result.ok) return { ok: false, response: json(400, { error: "invalid_design", issues: result.errors }) };
-    return { ok: true, body: { prompt, sizes, current, earlier: parseEarlier(raw["earlier"]), timeZone, canAsk, supports: parseSupports(raw["supports"]) } };
+    return { ok: true, body: { prompt, sizes, current, earlier: parseEarlier(raw["earlier"]), timeZone, canAsk, ...(wantsSample(answers) ? { sample: true } : {}), supports: parseSupports(raw["supports"]) } };
   }
 
-  return { ok: true, body: { prompt, sizes, timeZone, canAsk, supports: parseSupports(raw["supports"]) } };
+  return { ok: true, body: { prompt, sizes, timeZone, canAsk, ...(wantsSample(answers) ? { sample: true } : {}), supports: parseSupports(raw["supports"]) } };
 }
 
 function createStoreFromEnv(env: (name: string) => string | undefined): GenerationStore | null {
@@ -221,7 +221,7 @@ type StreamInput = {
   current?: unknown;
   earlier?: string[];
   timeZone?: string;
-  canAsk: boolean;
+  canAsk: boolean; sample?: boolean;
   supports: ReturnType<typeof parseSupports>;
   provider: Provider;
   /** The same model at a quicker setting. */
@@ -391,7 +391,7 @@ function streamGeneration(input: StreamInput): Response {
         // made-up facts also run when no apps can be connected.
         let live: LiveData | undefined;
         const toolModel = (input.provider as Partial<MuseProvider>).respond ? input.provider as MuseProvider : undefined;
-        if (toolModel && !sizeEdit({ ...input, extraLarge: input.supports.extraLarge })) {
+        if (!input.sample && toolModel && !sizeEdit({ ...input, extraLarge: input.supports.extraLarge })) {
           const connectors = input.connectors;
           try {
             live = await prepareLiveData({
@@ -402,6 +402,7 @@ function streamGeneration(input: StreamInput): Response {
               earlier: input.earlier,
               timeZone: input.timeZone,
               canAsk: input.canAsk,
+              connectionLibrary: input.supports.connectorCards && connectors ? () => connectors.service.library(input.userId) : undefined,
               pictures: input.supports.pictures,
               drawings: input.supports.art,
               pen: input.supports.pen,
@@ -453,7 +454,7 @@ function streamGeneration(input: StreamInput): Response {
           combined: true,
           art: input.supports.art,
           context: live?.context,
-          extraCheck: live?.check,
+          extraCheck: input.sample ? sampleIssues : live?.check,
           fonts: input.supports.fonts,
           fineCharts: input.supports.fineCharts,
           extraLarge: input.supports.extraLarge,
@@ -630,6 +631,7 @@ export function createGenerationHandler(
       earlier: validation.body.earlier,
       timeZone: validation.body.timeZone,
       canAsk: validation.body.canAsk,
+      sample: validation.body.sample,
       supports: validation.body.supports,
       provider,
       thinker: options.provider === undefined ? selectProvider(env, validation.body.sizes, "high") ?? undefined : undefined,

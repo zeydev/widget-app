@@ -8,7 +8,7 @@ import type { ToolSpec } from "./providers/muse.ts";
 /** Questions per widget. After that the model works with what it has. */
 export const MAX_QUESTIONS = 2;
 
-export type Question = { question: string; options: string[] };
+export type Question = { question: string; options: string[]; connectorId?: string };
 export type Answer = { question: string; answer: string };
 
 export const ASK_TOOL: ToolSpec = {
@@ -89,9 +89,18 @@ export function earlierText(earlier: string[] | undefined): string {
 /** Goes with every edit. A short request is about the widget on screen, whatever its wording or language. */
 export const EDIT_RULE = "The request changes the widget the user is looking at, so first read it as being about something already on it: a part to keep, drop, swap, move or restyle. When it keeps only some parts, every other value, row, chart, icon and small print goes, with its mapping. When it removes or swaps a part, that part goes everywhere. \"A instead of B\" swaps B alone: when B is one item in a list, only that item changes, and the title, place, picture and other items stay word for word. Words that name colours, a style, a mood or a font, such as \"the team's colours\" or \"like an old terminal\", say how this widget should look: restyle it and keep its content, and never list or name the colours on it. Asked-for colours are plain to see at once: the main one fills the background or another large part, the second one marks what matters. A new topic starts only when nothing on the widget fits the words.";
 
+/** A sample preview is an explicit choice, never a fallback for failed authorization. */
+export function wantsSample(answers: Answer[]): boolean {
+  const last = answers.at(-1);
+  return last?.answer === "Use sample data" && CONNECTORS.some(app => last.question === `Connect ${app.name}?`);
+}
+
 /** The request as every later step reads it, with what the user added. */
 export function withAnswers(prompt: string, answers: Answer[]): string {
   if (answers.length === 0) return prompt;
+  if (wantsSample(answers)) {
+    return [prompt, ...answers.map(a => a.answer), "This is a static sample preview. Use realistic fictional examples for the requested app. Clearly label the widget Sample data. Never claim these examples are live or use a remote binding."].join("\n");
+  }
   return [prompt, "", ...answers.map((a) => `Sill asked: ${a.question}\nThe user answered: ${a.answer}`), "Use the answer. If it does not settle the question, pick the most common meaning and name it on the widget. If the answer is a new request, follow that instead."].join("\n");
 }
 
@@ -120,7 +129,7 @@ export const hasAttachment = (prompt: string): boolean => prompt.includes(`\n\n$
 /** What the app that asked can do. Older builds say nothing. */
 export function parseSupports(raw: unknown) {
   const has = (name: string): boolean => Array.isArray(raw) && raw.includes(name);
-  return { fonts: has("fonts"), pictures: has("pictures"), art: has("art"), fineCharts: has("fineCharts"), pen: has("pen"), extraLarge: has("extraLarge") };
+  return { ...(has("connectorCards") ? { connectorCards: true } : {}), fonts: has("fonts"), pictures: has("pictures"), art: has("art"), fineCharts: has("fineCharts"), pen: has("pen"), extraLarge: has("extraLarge") };
 }
 
 /** Keeps an attached picture in the design: asks once when it is missing, and always when a later draft loses it. */

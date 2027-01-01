@@ -14,6 +14,7 @@ import { buildContext } from "../lang/context.ts";
 import { evaluate, isTruthy } from "../lang/expr.ts";
 import { onlyAdds, finishedText, inventedFacts, shownText } from "./invented.ts";
 import { gatherData, truncate, unitsText, type DataStepEvent, type DataTool, type GatheredCall } from "./agent.ts";
+import type { Connector } from "./connectors/catalog.ts";
 import { randomToken } from "./connectors/oauth.ts";
 import { boundRefreshMinutes, newSource, snapshotOf, sourceUrl, type SourceRecord } from "./connectors/sources.ts";
 import type { ToolModel } from "./providers/muse.ts";
@@ -116,6 +117,7 @@ type PrepareInput = {
   now?: () => number;
   timeZone?: string;
   canAsk?: boolean;
+  connectionLibrary?: () => Promise<Array<Pick<Connector, "id" | "name" | "kind"> & { status?: string }>>;
   /** The app that asked can download a picture and put it where the design says "attached". */
   pictures?: boolean;
   /** The app can also show drawings, which are planned after this step. */
@@ -309,6 +311,19 @@ export function pictureLost(prompt: string, current: unknown): (design: unknown)
   };
 }
 
+/** The sample route never reads a connector or creates a refresh source. */
+export function sampleIssues(design: unknown): Issue[] {
+  const issues: Issue[] = [];
+  if (webBinding(design)) issues.push({ code: "sample-source", path: "bindings.web", message: "Remove the remote source. Use static sample data." });
+  const layouts = (design as { layouts?: Record<string, unknown> })?.layouts ?? {};
+  for (const [size, layout] of Object.entries(layouts)) {
+    if (!shownText({ layouts: { [size]: layout } }).some(line => /\bsample data\b/i.test(line))) {
+      issues.push({ code: "sample-label", path: "layouts." + size, message: "Show the words Sample data on this preview." });
+    }
+  }
+  return issues;
+}
+
 /** Live data plus the last check: no design may show a fact nobody supplied. */
 export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   let picture: FoundPicture | undefined;
@@ -402,6 +417,7 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
     now: new Date(now()),
     timeZone: input.timeZone,
     canAsk: input.canAsk,
+    connectorCards: !!input.connectionLibrary,
     editing: input.current !== undefined,
     drawings: input.drawings,
     pen: input.pen,
@@ -410,6 +426,24 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
     call: (tool, args, signal) => tool.tool === PICTURE_TOOL.name ? picture(args, signal) : tool.web ? input.web!.call(tool.tool, dated(args), signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),
   });
 
+  // Only the authenticated catalog can authorize an offer. Never take a URL
+  // or an app name from the model, and ignore references in old widget data.
+  if (!ask && input.canAsk && input.connectionLibrary && facts.some(f => f.from === "missing")) {
+    const library = await input.connectionLibrary().catch(() => []);
+    const words = [input.prompt.split("\n\nSill asked:")[0], ...input.prompt.matchAll(/^The user answered: (.*)$/gm)].map(
+      part => typeof part === "string" ? part : part[1]
+    ).join(" ");
+    const app = library.find(item => {
+      if (item.kind !== "ready" || item.status === "connected" || item.id === "custom") return false;
+      const name = item.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const named = new RegExp(`\\b${name}\\b`, "i");
+      return named.test(words) && !new RegExp(`\\b${name}[- ](?:inspired|style|themed|like)\\b`, "i").test(words)
+        && !input.prompt.includes(`Sill asked: Connect ${item.name}?`)
+        && facts.some(f => f.from === "missing" && (f.ref === "connect:" + item.id || named.test(f.ref)));
+    });
+    if (app) return { context: "", check: () => [], finalize: async () => {}, calls: [], values: () => undefined,
+      ask: { question: `Connect ${app.name}?`, options: ["Use sample data"], connectorId: app.id } };
+  }
   if (ask) return { context: "", check: () => [], finalize: async () => {}, calls: [], values: () => undefined, ask };
 
   const calls = made.map((call) => call.connectionId === WEB_CONNECTION ? { ...call, args: dated(call.args) } : call);

@@ -19,8 +19,8 @@ import { withoutArt } from "../ai/art.ts";
 import { generateWithPen, withoutPen, type PenDrawn, type PenJob } from "../ai/pen.ts";
 import { literalCard } from "../ai/invented.ts";
 import { plainFailure, sizeEdit } from "../ai/generate.ts";
-import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture, type Question } from "../ai/ask.ts";
-import { knownTimeZone } from "../ai/live-data.ts";
+import { MAX_QUESTIONS, parseAnswers, wantsSample, parseEarlier, parseSupports, withAnswers, withPicture, type Question } from "../ai/ask.ts";
+import { knownTimeZone, sampleIssues } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, ReviewImage, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
 import { createProviderForSelector, liveModelGroups } from "../ai/providers/index.ts";
@@ -131,6 +131,7 @@ type ParsedRequest = {
   model: string;
   timeZone?: string;
   canAsk?: boolean;
+  sample?: boolean;
   supports: ReturnType<typeof parseSupports>;
 };
 
@@ -244,9 +245,9 @@ function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
   if (mode === "edit") {
     const current = body["current"];
     if (!isObject(current)) throw new Error("An edit request needs the current design.");
-    return { mode, prompt, sizes, current, earlier: parseEarlier(body["earlier"]), model, timeZone: knownTimeZone(body["timeZone"]), canAsk, supports: parseSupports(body["supports"]) };
+    return { mode, prompt, sizes, current, earlier: parseEarlier(body["earlier"]), model, timeZone: knownTimeZone(body["timeZone"]), canAsk, ...(wantsSample(answers) ? { sample: true } : {}), supports: parseSupports(body["supports"]) };
   }
-  return { mode, prompt, sizes, model, timeZone: knownTimeZone(body["timeZone"]), canAsk, supports: parseSupports(body["supports"]) };
+  return { mode, prompt, sizes, model, timeZone: knownTimeZone(body["timeZone"]), canAsk, ...(wantsSample(answers) ? { sample: true } : {}), supports: parseSupports(body["supports"]) };
 }
 
 function timestampName(date: Date): string {
@@ -578,13 +579,14 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       // Connector routes also verify their own token.
       const connectors = bridge?.connectors;
       const card = literalCard(parsed);
-      const data = !card && connectors !== undefined && connectors.authorized(req) && !sizeEdit({ ...parsed, extraLarge: parsed.supports.extraLarge })
+      const data = !parsed.sample && !card && connectors !== undefined && connectors.authorized(req) && !sizeEdit({ ...parsed, extraLarge: parsed.supports.extraLarge })
         ? await connectors.dataStep({
           prompt: parsed.prompt,
           current: withoutPen(withoutArt(parsed.current)),
           earlier: parsed.earlier,
           timeZone: parsed.timeZone,
           canAsk: parsed.canAsk,
+          connectorCards: parsed.supports.connectorCards,
           pictures: parsed.supports.pictures,
           drawings: parsed.supports.art,
           pen: parsed.supports.pen,
@@ -615,7 +617,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         sizes: parsed.sizes,
         current: parsed.current,
         context: card?.context ?? data?.context,
-        extraCheck: card?.check ?? data?.check,
+        extraCheck: parsed.sample ? sampleIssues : card?.check ?? data?.check,
         fonts: parsed.supports.fonts,
         fineCharts: parsed.supports.fineCharts,
         extraLarge: parsed.supports.extraLarge,

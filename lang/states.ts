@@ -5,6 +5,8 @@
 
 import { buildContext, type CalendarSample, type HealthSample, type RemindersSample } from "./context.ts";
 import type { WidgetStateInput } from "./types.ts";
+import { evaluate, type Ctx } from "./expr.ts";
+import { MAX_LIST_ITEMS } from "./limits.ts";
 
 export type Moment = {
   label: string;
@@ -19,10 +21,13 @@ const isObj = (v: unknown): v is Obj => v !== null && typeof v === "object" && !
 function walk(value: unknown, visit: (node: Obj, lists: number[]) => void, data: Obj, lists: number[] = []): void {
   if (Array.isArray(value)) for (const item of value) walk(item, visit, data, lists);
   else if (isObj(value)) {
-    const source = typeof value["in"] === "string" && value["in"].startsWith("data.") ? data[value["in"].slice(5)] : value["in"] ?? value["items"];
-    const inside = Array.isArray(source) ? [...lists, source.length] : lists;
-    visit(value, inside);
-    for (const child of Object.values(value)) walk(child, visit, data, inside);
+    // Match renderForeach. A row count is meaningful only for the loop's
+    // child. An overlay lives outside the item and index scope.
+    const expression = value["type"] === "foreach" ? value["items"] : undefined;
+    const source = typeof expression === "string" ? evaluate(expression, { data } as Ctx) : undefined;
+    const inside = Array.isArray(source) ? [...lists, Math.min(source.length, MAX_LIST_ITEMS)] : lists;
+    visit(value, lists);
+    for (const [key,child] of Object.entries(value)) walk(child, visit, data, key === "child" ? inside : lists);
   }
 }
 

@@ -442,7 +442,8 @@ struct SillRootScreen: View {
                     onSaveMusic: { saveMusic($0, widget: widget) },
                     onSaveHome: { saveHomeEnabled($0, widget: widget) },
                     onSaveFeed: { saveFeed($0, widget: widget) },
-                    onResetState: { library.resetState(id: widget.id) }
+                    onResetState: { library.resetState(id: widget.id) },
+                    onSaveCode: { try saveCode($0, widget: widget) }
                 )
                 .sillScreen(.detail)
             } else {
@@ -1361,6 +1362,11 @@ struct SillRootScreen: View {
         } catch {
             failure = "The widget couldn't be reverted. Try again."
         }
+    }
+
+    private func saveCode(_ design: WidgetDesign, widget: SavedWidget) throws {
+        try library.update(id: widget.id, design: try encode(design), note: "Code changed", name: design.name)
+        reload()
     }
 
     private func setCountdown(_ widget: SavedWidget, target: Date) {

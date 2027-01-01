@@ -121,7 +121,7 @@ async function build(label: string, side: string, test: Prompt, run: number): Pr
       web, sourceBase: "https://bench.invalid/source", userId: "bench", saveSource: async () => {}, timeZone, canAsk: false,
     });
     result = await (generateWithArt ?? generateWidget)({
-      provider: timed(inner), planner: timed(planner), art: !card, fonts: true, mode: "create", prompt: test.prompt, sizes: test.sizes, context: live.context, extraCheck: live.check, liveValues: live.values,
+      provider: timed(inner), planner: timed(planner), art: !card, fonts: true, fineCharts: true, mode: "create", prompt: test.prompt, sizes: test.sizes, context: live.context, extraCheck: live.check, liveValues: live.values,
       visionRevise: true, visionRounds: 1, judgeSelect: true, judgeRounds: 1,
       renderForReview: (design: unknown, sizes: Size[]) => shoot(design, sizes, live.values?.(design)),
       onEvent: (event: any) => {

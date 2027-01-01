@@ -232,6 +232,28 @@ test("an unknown symbol renders the rounded square fallback", () => {
   assert.ok(!html.includes("undefined"), html);
 });
 
+test("single lines reserve space for wide glyphs before the ellipsis is drawn", () => {
+  const size = (value: string, width: number, more: object = {}) => {
+    const html = render(minimal({ type: "text", value, font: { size: 12.5, weight: "semibold" },
+      lineLimit: 1, minimumScaleFactor: 0.88, frame: { width }, ...more }), "small");
+    return Number(/font-size:([\d.]+)px/.exec(html)?.[1]);
+  };
+  assert.equal(size("WIDE", 75), 12.5);
+  // Measured in the local preview face at 13 and 17 points. Integer
+  // scroll widths missed both cuts by less than one CSS pixel.
+  assert.ok(size("Thu 12 Jun", 67.5, {font:{size:13,weight:"semibold"}}) <= 12.87);
+  assert.ok(size("365", 31, {font:{size:17,weight:"medium"}}) <= 16.77);
+  assert.ok(size("0", 13.5, {font:{size:27,design:"monospaced"},minimumScaleFactor:.45}) <= 22.5);
+  assert.ok(size("60", 40.5, {font:{size:32,weight:"semibold",design:"futura"}}) <= 31.5);
+  assert.ok(size("420", 36.5, {font:{size:20,weight:"semibold",design:"futura"}}) <= 18.8);
+  assert.equal(size("60", 56, {font:{size:32,weight:"semibold",design:"futura"}}),32);
+  assert.equal(size("iiiiiiii", 42), 12.5);
+  assert.equal(size("汉字汉字汉字", 40), 11);
+  assert.ok(size("tomorrow", 74, {uppercase:true}) <= 12);
+  assert.ok(size("Morning · paid → saved", 132, {font:{size:12,weight:"medium"}}) < 12);
+  assert.equal(size("MMMMMMMM", 74, { minimumScaleFactor: 1 }), 12.5);
+});
+
 test("minimumScaleFactor shrinks text by the width estimate", () => {
   const design = minimal({
     type: "vstack",

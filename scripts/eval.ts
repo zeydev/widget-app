@@ -187,6 +187,7 @@ async function runItem(input: {
     try {
       const result = await generateWidget({
         provider: input.provider,
+        fineCharts: true,
         mode: input.prompt.mode,
         prompt: input.prompt.prompt,
         sizes: input.prompt.sizes,

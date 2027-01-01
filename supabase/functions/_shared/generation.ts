@@ -7,12 +7,13 @@
 // they are never logged.
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { generateWithArt, withoutArt } from "../../../ai/art.ts";
+import { withoutArt } from "../../../ai/art.ts";
+import { generateWithPen, withoutPen } from "../../../ai/pen.ts";
 import { sizeEdit } from "../../../ai/generate.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../../../ai/generate.ts";
 import { check } from "../../../lang/checker.ts";
 import { WIDGET_SIZES, isWidgetSize } from "../../../lang/types.ts";
-import { json, UUID_PATTERN } from "./http.ts";
+import { json, readLimited, UUID_PATTERN } from "./http.ts";
 import { createKeptBuildStore, type KeptBuildStore } from "./kept-builds.ts";
 import { keepEvent, type KeptEvent } from "../../../ai/kept-events.ts";
 import { selectProvider } from "./providers.ts";
@@ -20,7 +21,7 @@ import { knownTimeZone, prepareLiveData, type LiveData } from "../../../ai/live-
 import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture } from "../../../ai/ask.ts";
 import { withFallback, type MuseProvider } from "../../../ai/providers/muse.ts";
 import { connectorEnv, createServerWebTools, type ConnectorEnv } from "./connector-env.ts";
-import { createRenderStore, phoneRenderer, type RenderStore, type RenderWait } from "./render-review.ts";
+import { createRenderStore, phonePen, phoneRenderer, type RenderStore, type RenderWait } from "./render-review.ts";
 
 export type GenerationKind = "generate" | "edit";
 
@@ -65,7 +66,7 @@ export type HandlerOptions = {
   buildMs?: number;
 };
 
-type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; supports: { fonts: boolean; pictures: boolean; art: boolean; extraLarge: boolean } };
+type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; supports: ReturnType<typeof parseSupports> };
 
 /** Whether the app that asked answers `render-request`. Older builds say nothing. */
 const canRender = (supports: unknown): boolean => Array.isArray(supports) && supports.includes("renders");
@@ -76,10 +77,17 @@ type Validation =
 
 const MAX_PROMPT = 500;
 const MAX_BODY_BYTES = 256 * 1024;
+// Four drawings of up to 60k characters each, plus samples and JSON escaping.
+// Only the checked drawing gets extra space. Ordinary requests keep their limit.
+const MAX_EDIT_BYTES = 2 * 1024 * 1024;
 const SIZES: readonly Size[] = WIDGET_SIZES;
 const RATE_LIMIT_FALLBACK_SECONDS = 60;
 /** Supabase stops a function after 150 seconds on the free plan. Raise SILL_BUILD_SECONDS on a paid one. */
 const BUILD_SECONDS = 140;
+/** No new drawing round starts after this, so the answer leaves before the function is stopped. */
+const PEN_BUDGET_MS = 240_000;
+/** A long silent wait for the model must not look like a dead connection. */
+const KEEP_ALIVE_MS = 15_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -214,8 +222,10 @@ type StreamInput = {
   earlier?: string[];
   timeZone?: string;
   canAsk: boolean;
-  supports: { fonts: boolean; pictures: boolean; art: boolean; extraLarge: boolean };
+  supports: ReturnType<typeof parseSupports>;
   provider: Provider;
+  /** The same model at a quicker setting. */
+  thinker?: Provider;
   now: Date;
   store: GenerationStore;
   userId: string;
@@ -345,6 +355,20 @@ function streamGeneration(input: StreamInput): Response {
       const timer = input.kept && setTimeout(() => late.abort(), input.buildMs);
       const work = AbortSignal.any([abort.signal, late.signal]);
 
+      // A kept build ends at buildMs. The drawing stops a little earlier, so its best version still counts.
+      const penMs = input.kept ? Math.min(PEN_BUDGET_MS, input.buildMs * 0.95) : PEN_BUDGET_MS;
+      const preparation = new AbortController();
+      const limit = input.renders && input.supports.pen ? setTimeout(() => preparation.abort(), penMs) : undefined;
+      const prepareSignal = AbortSignal.any([work, preparation.signal]);
+      const keepAlive = setInterval(() => {
+        if (closed || gone || abort.signal.aborted) return;
+        try {
+          controller?.enqueue(encoder.encode(": working\n\n"));
+        } catch {
+          // The next real event notices it.
+        }
+      }, KEEP_ALIVE_MS);
+
       try {
         if (input.requestSignal.aborted) onClientAbort();
         else input.requestSignal.addEventListener("abort", onClientAbort, { once: true });
@@ -374,14 +398,15 @@ function streamGeneration(input: StreamInput): Response {
               // The same model again: one retry when a turn hangs or fails.
               model: withFallback(toolModel, toolModel),
               prompt: input.prompt,
-              current: withoutArt(input.current),
+              current: withoutPen(withoutArt(input.current)),
               earlier: input.earlier,
               timeZone: input.timeZone,
               canAsk: input.canAsk,
               pictures: input.supports.pictures,
               drawings: input.supports.art,
+              pen: input.supports.pen,
               sizes: input.sizes,
-              connectorTools: await connectors?.service.tools(input.userId, work).catch(() => []) ?? [],
+              connectorTools: await connectors?.service.tools(input.userId, prepareSignal).catch(() => []) ?? [],
               callConnector: (connectionId, tool, args, signal) => connectors
                 ? connectors.service.call(input.userId, connectionId, tool, args, signal)
                 : Promise.reject(new Error("No apps are connected.")),
@@ -390,7 +415,7 @@ function streamGeneration(input: StreamInput): Response {
               userId: input.userId,
               saveSource: async (source) => { await connectors?.store.putSource(source); },
               readSource: async (token) => await connectors?.store.source(token),
-              signal: work,
+              signal: prepareSignal,
               onEvent: (event) => send(event as unknown as GenerateEvent),
             });
           } catch {
@@ -398,6 +423,9 @@ function streamGeneration(input: StreamInput): Response {
             console.error(`[generation] live data step failed for ${input.kind}`);
           }
         }
+
+        clearTimeout(limit);
+        if (preparation.signal.aborted) throw new Error("generation deadline");
 
         // A question costs nothing. The answer comes back as a new request.
         if (live?.ask) {
@@ -407,22 +435,27 @@ function streamGeneration(input: StreamInput): Response {
           return;
         }
 
-        const review = input.renders && phoneRenderer({
+        const phone = input.renders && {
           store: input.renders,
           userId: input.userId,
           signal: work,
           gone: () => gone,
-          send: (event) => send(event as unknown as GenerateEvent),
-          web: (design) => live?.values(design),
+          send: (event: Record<string, unknown>) => send(event as unknown as GenerateEvent),
           wait: input.renderWait,
-        });
+        };
+        const review = phone && phoneRenderer({ ...phone, web: (design) => live?.values(design) });
 
-        const building = generateWithArt({
+        const building = generateWithPen({
           provider: input.provider,
+          thinker: input.thinker,
+          drawPen: phone && input.supports.pen ? phonePen(phone) : undefined,
+          budgetMs: penMs - (Date.now() - startedMs),
+          combined: true,
           art: input.supports.art,
           context: live?.context,
           extraCheck: live?.check,
           fonts: input.supports.fonts,
+          fineCharts: input.supports.fineCharts,
           extraLarge: input.supports.extraLarge,
           liveValues: live?.values,
           mode: input.mode,
@@ -475,6 +508,8 @@ function streamGeneration(input: StreamInput): Response {
       } finally {
         over = true;
         clearTimeout(timer);
+        clearTimeout(limit);
+        clearInterval(keepAlive);
         if (outcome) {
           await save([...kept, outcome], true);
           write(outcome);
@@ -521,17 +556,27 @@ export function createGenerationHandler(
     }
     if (!caller) return json(401, { error: "unauthorized" });
 
-    const text = await request.text().catch(() => null);
-    if (text === null) return json(400, { error: "invalid_body" });
-    if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
-      return json(413, { error: "payload_too_large" });
+    let text: string | null;
+    try {
+      text = await readLimited(request, kind === "edit" ? MAX_EDIT_BYTES : MAX_BODY_BYTES);
+    } catch {
+      return json(400, { error: "invalid_body" });
     }
+    if (text === null) return json(413, { error: "payload_too_large" });
 
     let raw: unknown;
     try {
       raw = JSON.parse(text);
     } catch {
       return json(400, { error: "invalid_json" });
+    }
+
+    if (kind === "edit" && new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+      if (!isRecord(raw) || !isRecord(raw["current"]) || !isRecord(raw["current"]["pen"])) {
+        return json(413, { error: "payload_too_large" });
+      }
+      const ordinary = JSON.stringify({ ...raw, current: withoutPen(raw["current"]) });
+      if (new TextEncoder().encode(ordinary).length > MAX_BODY_BYTES) return json(413, { error: "payload_too_large" });
     }
 
     const clock = options.now ?? (() => new Date());
@@ -587,6 +632,7 @@ export function createGenerationHandler(
       canAsk: validation.body.canAsk,
       supports: validation.body.supports,
       provider,
+      thinker: options.provider === undefined ? selectProvider(env, validation.body.sizes, "high") ?? undefined : undefined,
       now,
       store,
       userId: caller.id,

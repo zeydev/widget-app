@@ -69,6 +69,18 @@ export const ART_STYLE_MD = ${JSON.stringify(readText("art-style.md"))};
 
 export const ART_DRAWINGS: { [name: string]: string } = ${JSON.stringify(art, null, 2)};
 
+export const PEN_GUIDE_MD = ${JSON.stringify(readText("pen/guide.md").replace("ICONS", KNOWN_SYMBOL_NAMES.join(" ")))};
+
+export const PEN_INPUTS_MD = ${JSON.stringify(readText("pen/inputs.md"))};
+
+export const PEN_PLANNER_MD = ${JSON.stringify(readText("pen/planner.md"))};
+
+export const PEN_CRITIC_MD = ${JSON.stringify(readText("pen/critic.md"))};
+
+export type PenExample = { id: string; w: number; h: number; ask: string; shape: string; data?: unknown; js: string };
+
+export const PEN_EXAMPLES: PenExample[] = ${JSON.stringify(JSON.parse(readText("pen/examples.json")), null, 1)};
+
 export const EXAMPLES: PromptExample[] = ${JSON.stringify(examples, null, 2)};
 
 export const PROMPT_FILES = ["system.md", "language.md", "edit.md", "repair.md", "revise.md", "judge.md", "art-plan.md", "art-style.md", "examples.json"] as const;

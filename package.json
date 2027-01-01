@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test \"lang/**/*.test.ts\" \"ai/**/*.test.ts\" \"studio/**/*.test.ts\" \"evals/**/*.test.ts\" \"scripts/**/*.test.ts\"",
+    "test": "node --test \"lang/**/*.test.ts\" \"ai/**/*.test.ts\" \"pen/**/*.test.ts\" \"studio/**/*.test.ts\" \"evals/**/*.test.ts\" \"scripts/**/*.test.ts\"",
     "check": "node scripts/widget-check.ts",
     "build-prompts": "node scripts/build-prompts.ts",
+    "build-pen": "node scripts/build-pen.mjs",
     "generate": "node scripts/generate.ts",
     "gallery": "node scripts/gallery.ts",
     "screenshots": "node scripts/screenshot.ts",

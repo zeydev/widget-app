@@ -91,6 +91,7 @@ enum SillID {
     static let generationError = "generation-error"
     static let widgetSaved = "widget-saved"
     static let widgetPreview = "widget-preview"
+    static let previewStyle = "preview-style"
     static let onboardingWelcome = "onboarding-welcome"
     static let onboardingBenefits = "onboarding-benefits"
     static let onboardingConsent = "onboarding-consent"

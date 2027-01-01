@@ -11,8 +11,10 @@ import type { Issue } from "../lang/checker.ts";
 import { moments } from "../lang/states.ts";
 import type { Moment } from "../lang/states.ts";
 import { validate } from "../lang/validator.ts";
+import { reviewAppearances } from "./render-images.ts";
+import { flexibleLines, prepareCopy } from "./typeset.ts";
 import type { ValidationResult } from "../lang/validator.ts";
-import { findingFor, groupFindings, isFitCode, resolveFinding } from "../lang/policy.ts";
+import { findingFor, GEOMETRY_CODES, groupFindings, isFitCode, resolveFinding } from "../lang/policy.ts";
 import type { Finding } from "../lang/policy.ts";
 import { EDIT_MD, EXAMPLES, JUDGE_MD, LANGUAGE_MD, REPAIR_MD, REVISE_MD, SYSTEM_MD } from "./prompts.gen.ts";
 import type { PromptExample } from "./prompts.gen.ts";
@@ -41,6 +43,7 @@ export type ReviewImage = {
   dark: boolean;
   mediaType: "image/png" | "image/jpeg";
   data: string;
+  preview?: "tinted" | "accessories";
   /** Set when the picture shows another moment than now, such as "everything done". */
   moment?: string;
 };
@@ -92,6 +95,8 @@ export type GenerateOptions = {
   liveValues?: (design: unknown) => Record<string, unknown> | undefined;
   /** The app that asked knows the named typefaces. Without it they become the closest basic one. */
   fonts?: boolean;
+  /** Client supports fine lines, dials and meters. Older clients reject unknown fields. */
+  fineCharts?: boolean;
   /** The app that asked can read the iOS 27 Extra Large layout. */
   extraLarge?: boolean;
   signal?: AbortSignal;
@@ -137,6 +142,7 @@ export type GenerateOptions = {
 
 const REPAIR_WORDS: [RegExp, string][] = [
   [/^output-not-json/, "Starting the design again, the last one was cut off"],
+  [/^widget-button-/, "Making widget buttons easier to use"],
   [/^leftover/, "Taking out what you removed"],
   [/^(invented-fact|dropped-fact|live-data-unverified)/, "Replacing facts that have no real source"],
   [/^(live-|fact-unused|data-|stuck-value|expr-|.*missing-binding|count-without-access|empty-not-handled|music-cover)/, "Fixing how live values are read"],
@@ -268,6 +274,26 @@ export function buttonFills(design: unknown): unknown {
     return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, key === "children" || key === "child" ? walk(value, here) : value]));
   };
   return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"]).map(([size, root]) => [size, walk(root, false)])) };
+}
+
+/** Degrade only layout nodes. A feed record with a "type" field is user data. */
+function basicCharts<T>(design: T): T {
+  if (!isObject(design) || !isObject(design["layouts"])) return design;
+  const visit = (node: unknown): unknown => {
+    if (!isObject(node)) return node;
+    const out = { ...node };
+    if (Array.isArray(out["children"])) out["children"] = out["children"].map(visit);
+    for (const key of ["child", "overlay"]) if (out[key]) out[key] = visit(out[key]);
+    if (!["ring", "bars", "meter"].includes(String(out["type"]))) return out;
+    if (out["color"] === undefined && Array.isArray(out["colors"])) out["color"] = out["colors"][0];
+    if (out["type"] === "meter") {
+      out["type"] = "ring";
+      delete out["cells"];
+    }
+    for (const key of ["detail", "colors", "scale", "minSpan"]) delete out[key];
+    return out;
+  };
+  return { ...design, layouts: Object.fromEntries(Object.entries(design["layouts"]).map(([k, n]) => [k, visit(n)])) };
 }
 
 /** What the person reads when the AI service fails. Its own words go to the log. */
@@ -441,7 +467,7 @@ function exampleMessages(sizes: Size[], now: Date): Message[] {
       role: "user",
       content: `Create a ${sizeList(kept)} Sill widget. Today is ${isoDay(now)}.\n\n${example.prompt}`,
     });
-    messages.push({ role: "assistant", content: JSON.stringify(pruned, null, 2) });
+    messages.push({ role: "assistant", content: JSON.stringify(pruned) });
   }
   return messages;
 }
@@ -470,7 +496,7 @@ export function buildRequest(input: {
         content: [
           "Current design:",
           "```json",
-          JSON.stringify(foldLogos(input.current), null, 2),
+          JSON.stringify(foldLogos(input.current)),
           "```",
           "",
           `Change request: ${trimmed}`,
@@ -526,7 +552,7 @@ export function buildRepairRequest(input: {
       content: [
         "The previous design:",
         "```json",
-        JSON.stringify(foldLogos(input.current), null, 2),
+        JSON.stringify(foldLogos(input.current)),
         "```",
         "",
         "Checker errors:",
@@ -540,6 +566,12 @@ export function buildRepairRequest(input: {
     },
   ];
   return { system, messages, sizes };
+}
+
+function previewLabel(image: ReviewImage): string {
+  if (image.preview === "tinted") return image.size + " simulated tinted Home Screen. Check legibility without the backdrop or hue.";
+  if (image.preview === "accessories") return "Experimental rectangular and circular Lock Screen summaries. Check that the main reading survives. Do not add new layouts or change the requested content to fill an empty summary.";
+  return image.size + (image.dark ? " dark" : " light") + " render";
 }
 
 export function buildVisionRevisionRequest(input: {
@@ -566,7 +598,7 @@ export function buildVisionRevisionRequest(input: {
         "",
         "Current design:",
         "```json",
-        JSON.stringify(foldLogos(input.current), null, 2),
+        JSON.stringify(foldLogos(input.current)),
         "```",
         "",
         `Requested sizes: ${sizeList(sizes)}.`,
@@ -579,7 +611,8 @@ export function buildVisionRevisionRequest(input: {
   // A picture reaches the model without its alt text, so the moments are named in words.
   const later = input.images.filter((image) => image.moment !== undefined);
   for (const image of input.images.filter((image) => image.moment === undefined)) {
-    parts.push({ type: "image", mediaType: image.mediaType, data: image.data, alt: `${image.size} ${image.dark ? "dark" : "light"} render` });
+    if (image.preview) parts.push({ type: "text", text: previewLabel(image) });
+    parts.push({ type: "image", mediaType: image.mediaType, data: image.data, alt: previewLabel(image) });
   }
   if (later.length > 0) parts.push({ type: "text", text: "The same design at other moments of its life, drawn with stand-in values. The design must work at each of them:" });
   for (const image of later) {
@@ -616,21 +649,18 @@ export function buildJudgeRequest(input: {
   input.versions.forEach((version, index) => {
     parts.push({ type: "text", text: `Version ${index}:` });
     for (const image of version.images) {
+      if (image.preview) parts.push({ type: "text", text: previewLabel(image) });
       if (image.moment !== undefined) parts.push({ type: "text", text: `Version ${index}, ${image.size}, ${image.moment}, with stand-in values:` });
       parts.push({
         type: "image",
         mediaType: image.mediaType,
         data: image.data,
-        alt: `version ${index} ${image.size} ${image.dark ? "dark" : "light"} render`,
+        alt: `version ${index} ${previewLabel(image)}`,
       });
     }
   });
   return { system, messages: [{ role: "user", content: parts }], sizes };
 }
-
-// Extracts the first complete JSON object from model text. Tolerates
-// markdown fences and prose before or after the object.
-const tooTall = (result: ValidationResult): boolean => result.warnings.some((issue) => issue.code === "content-too-tall");
 
 /** Where a reply stopped being JSON, for the log. */
 function jsonProblem(text: string): string {
@@ -789,17 +819,17 @@ function withSizeIssues(result: ValidationResult, sizes: Size[], design: unknown
   return { ...result, ok: false, errors, findings: [...result.findings, ...extraFindings] };
 }
 
-const CUT_CODES = ["text-overflow", "text-ellipsis", "text-clipped", "text-collision", "content-too-tall"];
+const CUT_CODES = new Set([...GEOMETRY_CODES, "text-overflow", "content-too-tall", "content-too-wide"]);
 
 /** Text that fits today and is cut off later, such as "Taken today" once it is tapped. */
-function laterFitIssues(design: unknown, result: ValidationResult, now: Date, web?: Record<string, unknown>): Finding[] {
+function laterFitIssues(design: unknown, result: ValidationResult, now: Date, web?: Record<string, unknown>, timeZone?: string): Finding[] {
   const key = (finding: Finding): string => `${finding.code}|${finding.path}`;
   const seen = new Set(result.findings.map(key));
   const out: Finding[] = [];
-  for (const moment of moments(design, now)) {
+  for (const moment of moments(design, now, timeZone)) {
     for (const finding of validate(moment.design, { now, web }).findings) {
-      if (!CUT_CODES.includes(finding.code) || finding.action !== "repair" || seen.has(key(finding))) continue;
-      if (moment.longNames && finding.code !== "content-too-tall") continue;
+      if (!CUT_CODES.has(finding.code) || finding.action !== "repair" || seen.has(key(finding))) continue;
+      if (moment.longNames && ["text-ellipsis", "text-overflow", "text-clipped"].includes(finding.code)) continue;
       seen.add(key(finding));
       out.push({ ...finding, message: `Fits now, but not at another moment (${moment.label}): ${finding.message}` });
     }
@@ -971,9 +1001,14 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let checked: ValidationResult | undefined;
   // A photo or bigger text does not make it another widget, so it keeps its name.
   const oldName = options.mode === "edit" && onlyAdds(options.prompt) && /\b(photo|picture|bigger|larger)/i.test(options.prompt) ? (options.current as { name?: unknown } | undefined)?.name : undefined;
+  const compatible = (request: BuiltRequest): BuiltRequest => options.fineCharts ? request : {
+    ...request,
+    system: request.system + "\nThis client supports ordinary bars, lines and rings only. Omit meter, detail, colors, scale and minSpan on charts. Use a ring with a square frame for a fraction.",
+  };
   const known = (design: unknown): unknown => {
     const named = keepRefs(typeof oldName === "string" && isObject(design) ? { ...design, name: oldName } : design, options.current);
-    const candidate = options.fonts ? named : basicFonts(named);
+    const supported = options.fineCharts ? named : basicCharts(named);
+    const candidate = options.fonts ? supported : basicFonts(supported);
     if (!edit || candidate === undefined) return candidate;
     // Apply the same boundary to streaming previews, repairs and vision revisions.
     const layouts = { ...edit.original };
@@ -994,6 +1029,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   let spare: { design: unknown; check: ValidationResult } | undefined;
   let spareIssues = Infinity;
   const versions: unknown[] = [];
+  const checks = new Map<unknown, ValidationResult>();
   let ahead: Ahead | undefined;
   /** A few light pictures of what the widget becomes. Without them the review still runs. */
   const renderLater = async (version: unknown): Promise<ReviewImage[]> => {
@@ -1001,7 +1037,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
     for (const moment of moments(version, now, options.timeZone).slice(0, sizes.length > 2 ? 1 : 2)) {
       if (options.signal?.aborted) break;
       const drawn = await Promise.resolve(options.renderForReview!(moment.design, sizes, moment)).catch(() => []);
-      images.push(...drawn.filter((image) => !image.dark).map((image) => ({ ...image, moment: moment.label })));
+      images.push(...drawn.filter((image) => !image.dark && !image.preview).map((image) => ({ ...image, moment: moment.label })));
     }
     return images;
   };
@@ -1010,7 +1046,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   const render = async (version: unknown): Promise<ReviewImage[]> => {
     const known = pictures.get(version);
     if (known) return known;
-    const current = await options.renderForReview!(version, sizes);
+    const current = reviewAppearances(await options.renderForReview!(version, sizes));
     const images = current.length === 0 ? [] : [...current, ...await renderLater(version).catch(() => [])];
     pictures.set(version, images);
     return images;
@@ -1018,9 +1054,11 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
   const startReview = async (version: unknown): Promise<Ahead | undefined> => {
     const images = await render(version).catch(() => []);
     if (images.length === 0 || options.signal?.aborted) return undefined;
-    return startAhead(options.provider, buildVisionRevisionRequest({ prompt: options.prompt, edit: options.mode === "edit", sizes, current: version, images, now, context: options.context }), images.length, options.signal);
+    return startAhead(options.provider, compatible(buildVisionRevisionRequest({ prompt: options.prompt, edit: options.mode === "edit", sizes, current: version, images, now, context: options.context })), images.length, options.signal);
   };
   const finish = (version: unknown, check: ValidationResult): GenerateResult => {
+    // The studio pairs the last check in the stream with the chosen design.
+    if (check !== checked) emit({ type: "checked", result: check });
     emit({ type: "done", design: version, attempts, ok: true });
     return { design: version, attempts, ok: true, check };
   };
@@ -1048,20 +1086,20 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
           emit({ type: "partial", design: known(blankLogos(partial)) });
         }
       };
-      lastText = await (started ? started.open(onDelta) : streamOnce(options.provider, request, onDelta, options.signal, options.silentMs));
+      lastText = await (started ? started.open(onDelta) : streamOnce(options.provider, compatible(request), onDelta, options.signal, options.silentMs));
 
       const reply = extractJsonObject(lastText);
       // The reviewer saw the pictures and found nothing to fix.
       if (fallback !== undefined && isObject(reply) && reply["keep"] === true) {
         const picked = await pickBest(versions);
         if (picked !== undefined) emit({ type: "judge", pick: picked.index, count: versions.length });
-        return finish(picked === undefined ? fallback.design : versions[picked.index], fallback.check);
+        const chosen = picked === undefined ? fallback.design : versions[picked.index];
+        return finish(chosen, checks.get(chosen) ?? fallback.check);
       }
-      const parsed = known(await drawLogos(alignFrames(buttonFills(softStrips(wholeDays(plainDashes(reply)))))));
+      let parsed = prepareCopy(known(await drawLogos(alignFrames(buttonFills(softStrips(wholeDays(plainDashes(reply))))))));
       // A broken revision never costs the user the design that already passed.
       if (parsed === undefined && fallback !== undefined) {
-        emit({ type: "done", design: fallback.design, attempts, ok: true });
-        return { design: fallback.design, attempts, ok: true, check: fallback.check };
+        return finish(fallback.design, fallback.check);
       }
       if (parsed === undefined) {
         const message = "The model did not return a complete JSON object.";
@@ -1099,32 +1137,56 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
         return { design: undefined, attempts, ok: false, error: message };
       }
 
+      const web = options.liveValues?.(parsed);
+      checked = withSizeIssues(validate(parsed, { now, web }), sizes, parsed);
+      let later = checked.ok ? laterFitIssues(parsed, checked, now, web, options.timeZone) : [];
+      if (checked.ok && options.mode === "create") {
+        const flexible = flexibleLines(parsed, [...checked.findings, ...later]);
+        if (flexible !== parsed) {
+          const check = withSizeIssues(validate(flexible, { now, web }), sizes, flexible);
+          // An automatic adjustment must fix every cut and introduce no
+          // new repair or error now or in the later sampled states.
+          if (check.ok && check.findings.every(f => f.action !== "repair") &&
+              laterFitIssues(flexible, check, now, web, options.timeZone).length === 0) {
+            parsed = flexible;
+            checked = check;
+            later = [];
+          }
+        }
+      }
       design = parsed;
       checked = withSizeIssues(validate(parsed, { now, web: options.liveValues?.(parsed) }), sizes, parsed, edit);
       const warningFindings = checked.findings.filter((finding) => finding.severity === "warning");
       const fitIssues = [
         ...warningFindings.filter((finding) => finding.action === "repair" && isFitCode(finding.code)),
-        ...(checked.ok ? laterFitIssues(parsed, checked, now, options.liveValues?.(parsed)) : []),
+        ...later,
       ];
       const faults = warningFindings.filter((finding) => finding.action === "repair" && !isFitCode(finding.code));
       // One fit repair per generation, or up to three while the content is
       // still cut off. It may land on a later attempt when checker errors came first.
-      const cutOff = tooTall(checked);
+      const cutOff = fitIssues.some((issue) => issue.code === "content-too-tall");
       const cutWord = checked.warnings.some((issue) => ["text-overflow", "text-ellipsis", "text-clipped", "text-collision"].includes(issue.code));
+      const losesContent = fitIssues.some((issue) => CUT_CODES.has(issue.code));
+      // Reject a regression before buying a repair, a visual review or a vote.
+      // A previous version only enters this pool after passing every sampled state.
+      if (losesContent && versions.length > 0) {
+        const previous = versions[versions.length - 1];
+        emit({ type: "checked", result: checked });
+        return finish(previous, checks.get(previous)!);
+      }
       const needsFit = (fitRepairs === 0 || (fitRepairs === 1 && cutWord) || (fitRepairs < 3 && cutOff)) && attempt < (cutOff ? MAX_ATTEMPTS : 4) && fitIssues.length > 0;
       // Harmless in a saved design, but a new one would show a dead value or a repairable fault.
       const mustFix = !checked.ok || (faults.length > 0 && (fallback !== undefined || (checkerRepairs < 2 && attempt < 4)));
       const maxVisionRounds = Math.max(0, Math.floor(options.visionRounds ?? 1));
-      const canReview = options.provider.supportsImages !== false && !mustFix && !needsFit && attempt < 4 && options.visionRevise === true && options.renderForReview !== undefined &&
-        visionRoundsDone < maxVisionRounds && !(fallback !== undefined && tooTall(checked) && !tooTall(fallback.check)) &&
-        // Keep optional visual work within the same budget as judging.
-        Date.now() - startedMs < 40_000;
+      const canReview = options.provider.supportsImages !== false && !mustFix && !needsFit && !losesContent && attempt < 4 && options.visionRevise === true && options.renderForReview !== undefined &&
+        visionRoundsDone < maxVisionRounds &&
+        // A second look is worth the wait only while the build is still quick.
+        (visionRoundsDone === 0 || Date.now() - startedMs < 40_000);
       // Most designs pass the fact check, so the review does not wait for it.
       const review = canReview ? startReview(parsed) : undefined;
       const same = JSON.stringify(parsed);
       // The judge goes by looks and would take back a draft that was refused for being cut off.
-      const candidates = cutOff || cutWord || versions.some((v) => JSON.stringify(v) === same) ? versions : [...versions, parsed];
-      const judging = checked.ok && !mustFix && !needsFit && !canReview ? pickBest(candidates) : undefined;
+      const candidates = losesContent || versions.some((v) => JSON.stringify(v) === same) ? versions : [...versions, parsed];
       let extra: (Issue | Finding)[] = [];
       try {
         extra = checked.ok ? [...(await options.extraCheck?.(parsed) ?? [])] : [];
@@ -1156,13 +1218,15 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       // A vision revision that breaks the checker falls back to the
       // checker-passing design it was asked to improve.
       if (fallback !== undefined && !checked.ok) {
-        emit({ type: "done", design: fallback.design, attempts, ok: true });
-        return { design: fallback.design, attempts, ok: true, check: fallback.check };
+        return finish(fallback.design, fallback.check);
       }
 
       if (checked.ok) {
         options.onUsable?.(parsed);
-        if (candidates !== versions) versions.push(parsed);
+        if (candidates !== versions) {
+          versions.push(parsed);
+          checks.set(parsed, checked);
+        }
         if (needsFit) {
           fitRepairs++;
           // It works, if tightly. A repair that comes back broken must not lose it.
@@ -1173,11 +1237,6 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
           request = buildRepairRequest({ sizes, current: parsed, errors: fitIssues, now, context: options.context });
           continue;
         }
-        // A revision that no longer fits is worse than the one it replaced.
-        if (fallback !== undefined && tooTall(checked) && !tooTall(fallback.check)) {
-          emit({ type: "done", design: fallback.design, attempts, ok: true });
-          return { design: fallback.design, attempts, ok: true, check: fallback.check };
-        }
         if (review !== undefined) {
           visionRoundsDone++;
           ahead = await review;
@@ -1187,10 +1246,10 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
             continue;
           }
         }
-        const picked = await (judging ?? pickBest(versions));
+        const picked = await pickBest(versions);
         if (picked !== undefined) {
           emit({ type: "judge", pick: picked.index, count: versions.length });
-          return finish(versions[picked.index], checked);
+          return finish(versions[picked.index], checks.get(versions[picked.index])!);
         }
         return finish(parsed, checked);
       }
@@ -1208,8 +1267,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
     }
   } catch (error) {
     if (fallback !== undefined && !options.signal?.aborted) {
-      emit({ type: "done", design: fallback.design, attempts, ok: true });
-      return { design: fallback.design, attempts, ok: true, check: fallback.check };
+      return finish(fallback.design, fallback.check);
     }
     const message = error instanceof Error ? error.message : String(error);
     emit({ type: "error", message: plainFailure(message) });

@@ -98,13 +98,39 @@ public enum DesignTimeline {
 
     static func usesMinuteDate(_ data: Data) -> Bool {
         guard let text = String(data: data, encoding: .utf8) else { return false }
-        return text.contains("date.minute") || text.contains("minutesUntil(")
-            || text.range(of: clockFormat, options: .regularExpression) != nil
+        if text.contains("date.minute") || text.contains("minutesUntil(") { return true }
+        guard text.contains("dateFormat") || text.contains("\"pen\""),
+              let design = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return false }
+        let pen = design["pen"] as? [String: Any]
+        if let code = pen?["code"] as? [String: String], code.values.contains(where: readsClock) { return true }
+        return containsMinuteClock(design["layouts"] ?? "") || containsMinuteClock(pen?["inputs"] ?? "")
     }
 
-    /// `dateFormat(date.now, "HH:mm")`: a pattern with an hour or a minute in
-    /// it. Months are a capital M. The quote may be escaped in the JSON.
-    private static let clockFormat = #"dateFormat\(\s*date\.now\s*,\s*\\?["'][^"'\\]*[hHm]"#
+    /// Drawing code that asks for the time itself, for a clock or a countdown.
+    private static func readsClock(_ code: String) -> Bool {
+        code.range(of: #"\bnew\s+Date\s*\(\s*\)|\bDate\s*\.\s*now\b"#, options: .regularExpression) != nil
+    }
+
+    // World clocks format date.now directly, including inside a hand's rotation.
+    // Match the hour or minute in that call's pattern only; months are a capital M. A fixed event time or a weekday
+    // next to one should keep the slower cadence.
+    private static func containsMinuteClock(_ value: Any) -> Bool {
+        if let text = value as? String {
+            guard text.contains("dateFormat") else { return false }
+            return text.range(
+                of: #"\bdateFormat\s*\(\s*date\s*\.\s*now\s*,\s*["'][^"']*[hHm]"#,
+                options: .regularExpression
+            ) != nil
+        }
+        if let fields = value as? [String: Any] {
+            return fields.values.contains(where: containsMinuteClock)
+        }
+        if let items = value as? [Any] {
+            return items.contains(where: containsMinuteClock)
+        }
+        return false
+    }
 
     static func countdownTarget(_ data: Data, timeZone: TimeZone) -> Date? {
         guard

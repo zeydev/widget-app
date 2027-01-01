@@ -22,6 +22,50 @@ final class RendererTests: XCTestCase {
         XCTAssertFalse(light.buttonLabelIsWhite(on: nil))
     }
 
+    func testLockScreenUsesTheSameClockAcrossFamiliesAndDropsMissingReadings() throws {
+        let clock = try XCTUnwrap(fixtureDesignCases().first { $0.slug == "world-clock" }?.design)
+        let context = WidgetContext.make(design: clock, now: now, timeZone: utc)
+        for family in LockScreenFamily.allCases {
+            XCTAssertEqual(clock.lockScreenContent(family, context: context)?.value, "09:30")
+        }
+        let engine = ExpressionEngine()
+        XCTAssertEqual(engine.interpolate("{{ web.missing }} km", context: context.values,
+                                          timeZone: utc, now: now, requireAllValues: true), "")
+        XCTAssertEqual(engine.interpolate("{{ web.missing }} km", context: context), " km")
+    }
+
+    @MainActor
+    func testSimulatedPreviewsDrawTheClockOnBothAccessorySurfacesAndEveryTintedSize() throws {
+        let clock = try XCTUnwrap(fixtureDesignCases().first { $0.slug == "world-clock" }?.design)
+        let context = WidgetContext.make(design: clock, now: now, timeZone: utc)
+        for size in WidgetSize.allCases {
+            let view = WidgetView(design: clock, size: size, context: context, colorScheme: .dark)
+            let renderer = ImageRenderer(content: view.previewTinted(true)
+                .frame(width: size.referenceWidth, height: size.referenceHeight))
+            renderer.scale = 1
+            let image = try XCTUnwrap(renderer.cgImage)
+            let pixels = try GoldenImageHarness.rgbaBytes(of: image)
+            XCTAssertEqual(pixels.width, Int(size.referenceWidth))
+            XCTAssertEqual(pixels.height, Int(size.referenceHeight))
+            // A blue ground remains after removing the original backdrop.
+            XCTAssertLessThan(pixels.bytes[0], 60)
+            XCTAssertGreaterThan(pixels.bytes[2], pixels.bytes[0])
+            XCTAssertTrue(stride(from: 0, to: pixels.bytes.count, by: 4).contains {
+                pixels.bytes[$0] > 120 && pixels.bytes[$0 + 2] > 180
+            }, "Tinted content vanished at \(size)")
+        }
+        let view = WidgetView(design: clock, size: .medium, context: context, colorScheme: .dark)
+        let strip = ImageRenderer(content: view.accessoryPreviews)
+        strip.scale = 1
+        let pixels = try GoldenImageHarness.rgbaBytes(of: XCTUnwrap(strip.cgImage))
+        // Both slots need bright glyphs above the muted background.
+        for columns in [8..<168, 180..<238] {
+            XCTAssertTrue(stride(from: 0, to: pixels.bytes.count, by: 4).contains {
+                columns.contains(($0 / 4) % pixels.width) && pixels.bytes[$0] > 180
+            })
+        }
+    }
+
     func testGlowKeepsTheWidgetsHue() {
         let navy = RGBA(red: 0.047, green: 0.078, blue: 0.141, alpha: 1).glow(dark: false)
         XCTAssertEqual(navy.hue, 0.61, accuracy: 0.02)

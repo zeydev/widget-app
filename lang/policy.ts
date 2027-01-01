@@ -35,6 +35,9 @@ export const STRUCTURAL_CODES: ReadonlySet<string> = new Set([
 
 /** Warnings that must be repaired but are not fit failures. */
 export const REPAIR_CODES: ReadonlySet<string> = new Set([
+  "widget-button-label",
+  "widget-button-nested",
+  "widget-button-target",
   "state-never-set",
   "state-not-daily",
   "zone-label",
@@ -92,6 +95,9 @@ export function isAdvisoryCode(code: string): boolean {
 }
 
 const FIXES: { [code: string]: string } = {
+  "widget-button-label": "Add a short, speakable label describing the action. Keep the symbol if it helps.",
+  "widget-button-nested": "Move the inner button beside the outer one in a stack so each action has its own tap target.",
+  "widget-button-target": "Remove the restrictive frame or enlarge the button and allow room for its label. Aim for 44 by 44 points.",
   // Layout geometry and fit.
   "text-clipped":
     "Shorten the flagged text, lower its font size, or give its frame and stack more vertical room so no line is cut off.",

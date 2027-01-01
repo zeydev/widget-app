@@ -141,6 +141,7 @@ struct SillPreviewScreen: View {
     @Environment(\.colorScheme) private var systemAppearance
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appearance: ColorScheme?
+    @State private var previewsTint = false
     @State private var size: WidgetSize
 
     init(
@@ -183,7 +184,7 @@ struct SillPreviewScreen: View {
                             .accessibilityAddTraits(.isHeader)
                     }
                     SillHomeScreenMock(
-                        design: design, size: size, isDark: isDark, weather: weather,
+                        design: design, size: size, isDark: isDark, previewsTint: previewsTint, weather: weather,
                         health: health, web: web, phone: phone, state: state,
                         settled: presented || reduceMotion
                     )
@@ -194,21 +195,24 @@ struct SillPreviewScreen: View {
 
                     SillPreviewSizePicker(design: design, size: $size, onRequestSize: onRequestSize)
                         .padding(.horizontal, 12)
-                    Picker("Preview appearance", selection: Binding(
-                        get: { appearance ?? systemAppearance },
-                        set: { value in
-                            withAnimation(Motion.out(0.26, reduceMotion: reduceMotion)) {
-                                appearance = value
+                    HStack(spacing: 8) {
+                        Picker("Preview appearance", selection: Binding(
+                            get: { appearance ?? systemAppearance },
+                            set: { value in
+                                withAnimation(Motion.out(0.26, reduceMotion: reduceMotion)) {
+                                    appearance = value
+                                }
                             }
+                        )) {
+                            Text("Light").tag(ColorScheme.light)
+                            Text("Dark").tag(ColorScheme.dark)
                         }
-                    )) {
-                        Text("Light").tag(ColorScheme.light)
-                        Text("Dark").tag(ColorScheme.dark)
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: textSize.isAccessibilitySize ? .infinity : 168)
+                        .accessibilityIdentifier("toggle-preview-appearance")
+                        previewStyleMenu
                     }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: textSize.isAccessibilitySize ? .infinity : 168)
                     .padding(.horizontal, 20)
-                    .accessibilityIdentifier("toggle-preview-appearance")
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
@@ -244,6 +248,24 @@ struct SillPreviewScreen: View {
         }
     }
 
+    private var previewStyleMenu: some View {
+        Menu {
+            Picker("Preview style", selection: $previewsTint) {
+                Text("Full color").tag(false)
+                Text("Tinted").tag(true)
+            }
+        } label: {
+            Image(systemName: previewsTint ? "paintpalette.fill" : "paintpalette")
+                .font(.system(size: 17))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+                .foregroundStyle(theme.text)
+        }
+        .accessibilityLabel("Preview style")
+        .accessibilityValue(previewsTint ? "Tinted" : "Full color")
+        .accessibilityIdentifier("preview-style")
+    }
+
     private var canPerformAction: Bool {
         actionEnabled && (actionTitle != "Add to Home Screen" || size.isAvailable)
     }
@@ -272,6 +294,7 @@ struct SillHomeScreenMock: View {
     let design: WidgetDesign
     let size: WidgetSize
     let isDark: Bool
+    var previewsTint = false
     var weather: WeatherData? = nil
     var health: HealthData? = nil
     var web: [String: JSONValue]? = nil
@@ -379,7 +402,8 @@ struct SillHomeScreenMock: View {
                 let startScale: CGFloat = size == .extraLarge ? 1.15 : 1.55
                 SillWidgetTile(
                     design: design, size: size, appearance: isDark ? .dark : .light,
-                    weather: weather, health: health, web: web, phone: phone, state: state
+                    weather: weather, health: health, web: web, phone: phone, state: state,
+                    previewsTint: previewsTint
                 )
                 .frame(width: tileWidth, height: tileHeight)
                 .shadow(color: .black.opacity(0.18), radius: 5, y: 2)

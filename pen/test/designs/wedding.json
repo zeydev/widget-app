@@ -1,0 +1,27 @@
+{
+ "w": 364,
+ "h": 170,
+ "ask": "Countdown to my sister's wedding in Tuscany",
+ "samples": [
+  {
+   "days": 112,
+   "date": "Sat 21 Apr",
+   "place": "Siena",
+   "time": "3 PM"
+  },
+  {
+   "days": 0,
+   "date": "Today",
+   "place": "Siena",
+   "time": "3 PM"
+  },
+  {
+   "days": 1,
+   "date": "Sat 21 Apr",
+   "place": "Siena",
+   "time": "3 PM"
+  }
+ ],
+ "hard": [],
+ "code": "function widget(d){voice(\"didot\");const go=d.days<=0;\nreturn card(364,{ground:[\"#4C5B32\",\"#37441F\"],ui:[layout({w:364,ink:\"#FFF9EC\",mute:\"#D3D9B4\",accent:\"#FFD9A0\",split:[1.3,1],art:{place:\"above\",draw:b=>land({box:b,kind:\"hills\",n:4,colors:[\"#D9B77C\",\"#4C5B32\"],sky:[\"#F7C79A\",\"#FDEBCB\"],light:{at:.74,color:\"#FFF8E3\"},seed:3})},cols:[[{label:go?\"The wedding is\":\"Until the wedding\",value:go?\"Today\":d.days,unit:go?null:d.days===1?\"day\":\"days\",size:\"hero\"}],[{label:d.place+\", \"+d.time,value:go?null:d.date,size:\"big\"}]]})]})\n}\n\n"
+}

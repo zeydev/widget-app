@@ -25,7 +25,7 @@ import {
   MAX_BLUR, MAX_CHILDREN, MAX_CORNER_RADIUS, MAX_DATA_ITEMS, MAX_DATA_KEYS,
   MAX_DEPTH, MAX_FEED_MAPPINGS, MAX_FEED_PATH_LENGTH, MAX_FEED_PATH_SEGMENTS,
   MAX_GRADIENT_STOPS, MAX_LIST_ITEMS, MAX_NODES,
-  MAX_PADDING, MAX_PALETTE_COLORS, MAX_PATH_COMMANDS, MAX_STRING, MAX_TEXT_SIZE,
+  MAX_PADDING, MAX_PALETTE_COLORS, MAX_PEN_CODE, MAX_PEN_INPUTS, MAX_PEN_SAMPLES, MAX_PEN_VALUES, MAX_PATH_COMMANDS, MAX_STRING, MAX_TEXT_SIZE,
   MAX_WEB_MAPPINGS, MAX_WEB_PATH_LENGTH, MAX_WEB_PATH_SEGMENTS, MAX_WEB_URL_LENGTH,
   MIN_TEXT_SIZE, WEB_MIN_REFRESH_MINUTES,
 } from "./limits.ts";
@@ -87,8 +87,9 @@ const NODE_FIELDS: { [k: string]: string[] } = {
   arc: ["center", "radius", "start", "end", "stroke", "strokeWidth", "marker"],
   gradient: ["gradient"],
   spacer: ["minLength"],
-  ring: ["progress", "lineWidth", "color", "track"],
-  bars: ["values", "style", "color", "highlightIndex", "gap", "radius"],
+  ring: ["progress", "lineWidth", "color", "track", "detail", "colors"],
+  meter: ["progress", "color", "track", "colors", "cells"],
+  bars: ["values", "style", "color", "highlightIndex", "gap", "radius", "detail", "colors", "scale", "minSpan"],
   divider: ["color"],
   button: ["label", "symbol", "action", "stateKey", "amount", "value"],
   scene: ["sky", "sun", "ridges", "water", "subjects"],
@@ -97,7 +98,7 @@ const NODE_REQUIRED: { [k: string]: string[] } = {
   vstack: ["children"], hstack: ["children"], zstack: ["children"],
   foreach: ["items", "child"], text: ["value", "font"], image: [],
   symbol: ["name"], shape: ["shape"], path: ["commands"], arc: ["center", "radius"],
-  gradient: ["gradient"], spacer: [], ring: ["progress"],
+  gradient: ["gradient"], spacer: [], ring: ["progress"], meter: ["progress"],
   bars: ["values"], divider: [], button: ["action", "stateKey"], scene: [],
 };
 
@@ -297,6 +298,29 @@ function blendOver(fg: Rgb, bg: Rgb): Rgb {
   };
 }
 
+/** Offsets in a ZStack share an alignment anchor. Only discard a fill when
+ * explicit frames prove separation on at least one axis. Intrinsic sizes,
+ * rotation and blur need the normal conservative contrast check. */
+function separateFrames(a: unknown, b: unknown, alignment: unknown): boolean {
+  if (!isObj(a) || !isObj(b) || a.rotation || b.rotation || a.blur || b.blur) return false;
+  const align = String(alignment ?? "center").toLowerCase();
+  const origin = (node: Record<string, unknown>, axis: "x" | "y", size: number) => {
+    const offset = isObj(node.offset) ? node.offset[axis] : 0;
+    const [start, end] = axis === "x" ? ["leading", "trailing"] : ["top", "bottom"];
+    const anchor = align.includes(start) ? 0 : align.includes(end) ? 1 : 0.5;
+    return (isNum(offset) ? offset : 0) - anchor * size;
+  };
+  if (!isObj(a.frame) || !isObj(b.frame)) return false;
+  for (const axis of ["x", "y"] as const) {
+    const key = axis === "x" ? "width" : "height";
+    const sizeA = a.frame[key], sizeB = b.frame[key];
+    if (!isNum(sizeA) || !isNum(sizeB)) continue;
+    const startA = origin(a, axis, sizeA), startB = origin(b, axis, sizeB);
+    if (startA + sizeA <= startB || startB + sizeB <= startA) return true;
+  }
+  return false;
+}
+
 class Checker {
   design: { [k: string]: unknown };
   errors: Issue[] = [];
@@ -379,7 +403,7 @@ class Checker {
 
   checkTop(): void {
     const d = this.design;
-    const allowed = ["version", "name", "data", "bindings", "palette", "paletteDark", "layouts", "art", "lockScreen"];
+    const allowed = ["version", "name", "data", "bindings", "palette", "paletteDark", "layouts", "art", "lockScreen", "pen"];
     for (const key of Object.keys(d)) {
       if (!allowed.includes(key)) this.error(key, "schema-unknown-field", `Unknown top level field "${key}".`);
     }
@@ -416,6 +440,31 @@ class Checker {
       }
     }
     if ("art" in d && d["art"] !== undefined) this.checkArt(d["art"]);
+  }
+
+  /** The drawing. Its code is read and run on the phone only, so here just its frame is checked. */
+  checkPen(v: unknown, layouts: { [k: string]: unknown }, scope: Scope): void {
+    if (!isObj(v)) { this.error("pen", "schema-wrong-type", "pen must be an object with inputs, samples and code."); return; }
+    for (const key of Object.keys(v)) if (!["inputs", "samples", "code", "fit"].includes(key)) this.error(`pen.${key}`, "schema-unknown-field", `Unknown pen field "${key}".`);
+    const inputs = v["inputs"], samples = v["samples"], code = v["code"], fit = v["fit"];
+    if (!isObj(inputs)) this.error("pen.inputs", "schema-wrong-type", "inputs must be an object of expressions.");
+    else {
+      if (Object.keys(inputs).length > MAX_PEN_INPUTS) this.error("pen.inputs", "pen-limit", `At most ${MAX_PEN_INPUTS} inputs.`);
+      for (const [name, expression] of Object.entries(inputs)) {
+        if (!WEB_ALIAS_RE.test(name)) this.error("pen.inputs", "schema-bad-value", `"${name}" is not a plain name.`);
+        else if (typeof expression !== "string") this.error(`pen.inputs.${name}`, "schema-wrong-type", "An input is one expression as text.");
+        else this.checkExpr(expression, `pen.inputs.${name}`, scope);
+      }
+    }
+    if (!Array.isArray(samples) || samples.length > MAX_PEN_SAMPLES || !samples.every(isObj)) this.error("pen.samples", "schema-wrong-type", `samples must be a list of at most ${MAX_PEN_SAMPLES} objects.`);
+    if (!isObj(code)) this.error("pen.code", "schema-wrong-type", "code must be an object with the code of each size.");
+    else for (const [size, text] of Object.entries(code)) {
+      if (!isWidgetSize(size)) this.error(`pen.code.${size}`, "schema-unknown-field", `Unknown size "${size}".`);
+      else if (typeof text !== "string" || text.length > MAX_PEN_CODE) this.error(`pen.code.${size}`, "pen-limit", `Code must be text of at most ${MAX_PEN_CODE} characters.`);
+      else if (layouts[size] === undefined) this.error(`pen.code.${size}`, "pen-no-backup", `The ${size} drawing needs a ${size} layout as its backup.`);
+    }
+    if (fit !== undefined && (!isObj(fit) || !Object.entries(fit).every(([size, sizes]) => isWidgetSize(size) && isObj(sizes)))) this.error("pen.fit", "schema-wrong-type", "fit must be an object with an object per size.");
+    if (JSON.stringify([samples ?? null, fit ?? null]).length > MAX_PEN_VALUES) this.error("pen", "pen-limit", "The samples and sizes are too large.");
   }
 
   checkArt(v: unknown): void {
@@ -928,7 +977,7 @@ class Checker {
     if (isObj(v)) {
       for (const k of Object.keys(v)) {
         // A drawing is long. checkArt has its own limits for it.
-        if (path === "" && k === "art") continue;
+        if (path === "" && (k === "art" || k === "pen")) continue;
         this.checkStringLengths(v[k], joinPath(path, k));
       }
     }
@@ -964,6 +1013,24 @@ class Checker {
     if (!allowed.includes(v)) {
       this.error(`${path}.${key}`, "schema-bad-value", `"${key}" value "${v}" is not valid. Known: ${allowed.join(", ")}.`);
     }
+  }
+
+  /** The fine chart settings, refused where they would do nothing. */
+  checkFine(node: { [k: string]: unknown }, path: string): void {
+    this.enumField(node, "detail", path, ["fine"]);
+    if (node["detail"] === undefined && node["type"] !== "meter") {
+      for (const key of ["colors", "scale", "minSpan"]) {
+        if (node[key] !== undefined) this.error(`${path}.${key}`, "schema-bad-value", `"${key}" needs "detail": "fine".`);
+      }
+      return;
+    }
+    const colors = node["colors"];
+    if (colors === undefined) return;
+    if (!Array.isArray(colors) || colors.length < 2 || colors.length > 5) {
+      this.error(`${path}.colors`, "schema-bad-value", "colors must be a list of 2 to 5 colours.");
+    } else if (node["style"] === "line") {
+      this.error(`${path}.colors`, "schema-bad-value", "A line has one colour. Use color.");
+    } else colors.forEach((c, i) => this.checkColorValue(c, `${path}.colors[${i}]`));
   }
 
   checkColorValue(v: unknown, path: string): void {
@@ -1251,7 +1318,7 @@ class Checker {
                   if (!isObj(n)) return;
                   if (n["type"] === "text") hasText = true;
                   if (n["type"] === "foreach") hasNestedForeach = true;
-                  if (n["type"] === "shape" || n["type"] === "path" || n["type"] === "arc" || n["type"] === "ring" || n["type"] === "bars") hasShape = true;
+                  if (["shape", "path", "arc", "ring", "bars", "meter"].includes(String(n["type"]))) hasShape = true;
                   Object.values(n).forEach(walk);
                 };
                 walk(c["child"]);
@@ -1413,11 +1480,19 @@ class Checker {
         this.numField(node, "minLength", path, 0);
         break;
       }
+      case "meter":
       case "ring": {
         this.checkExprString(node, "progress", path);
-        this.numField(node, "lineWidth", path, 0);
+        if (node["type"] === "ring") this.numField(node, "lineWidth", path, 0);
+        else {
+          this.numField(node, "cells", path, 1, 120);
+          if (isNum(node["cells"]) && !Number.isInteger(node["cells"])) {
+            this.error(`${path}.cells`, "schema-bad-value", "cells must be a whole number of units.");
+          }
+        }
         if (node["color"] !== undefined) this.checkColorValue(node["color"], `${path}.color`);
         if (node["track"] !== undefined) this.checkColorValue(node["track"], `${path}.track`);
+        this.checkFine(node, path);
         break;
       }
       case "bars": {
@@ -1436,6 +1511,9 @@ class Checker {
         }
         this.numField(node, "gap", path, 0);
         this.numField(node, "radius", path, 0, MAX_CORNER_RADIUS);
+        this.enumField(node, "scale", path, ["zero", "fit"]);
+        this.numField(node, "minSpan", path, 0);
+        this.checkFine(node, path);
         break;
       }
       case "divider": {
@@ -1778,7 +1856,7 @@ class Checker {
         this.checkExpr(inner, `${path}.label`, scope);
       }
     }
-    if (type === "ring" && typeof node["progress"] === "string") {
+    if ((type === "ring" || type === "meter") && typeof node["progress"] === "string") {
       this.checkExpr(node["progress"], `${path}.progress`, scope);
     }
     if (type === "arc" && isObj(node["marker"]) && typeof node["marker"]["at"] === "string") {
@@ -1913,13 +1991,15 @@ class Checker {
         // background and do not consume the pending fill, so a matching
         // variant listed after them still inherits it.
         let pendingBg: unknown = effBg;
+        let pendingShape: unknown;
         let pendingIf: unknown = undefined;
         let hasPending = false;
         node["children"].forEach((c, i) => {
           let useBg: unknown = effBg;
           if (hasPending) {
             const childIf = isObj(c) ? c["if"] : undefined;
-            if (pendingIf === undefined || childIf === undefined || childIf === pendingIf) {
+            if ((pendingIf === undefined || childIf === undefined || childIf === pendingIf) &&
+                !separateFrames(pendingShape, c, node["alignment"])) {
               useBg = pendingBg;
               hasPending = false;
             }
@@ -1929,6 +2009,7 @@ class Checker {
             const cand = c["fill"] !== undefined ? c["fill"] : c["background"];
             if (cand !== undefined && this.bgColor(cand, appearance) !== null) {
               pendingBg = cand;
+              pendingShape = c["type"] === "shape" && c["fill"] !== undefined ? c : undefined;
               pendingIf = c["if"];
               hasPending = true;
             }
@@ -2204,7 +2285,7 @@ class Checker {
       }
       case "zstack":
         // A picture layer may be larger than the widget on purpose.
-        height = Math.max(0, ...heights(children.filter((c) => isObj(c) && ["vstack", "hstack", "text", "ring", "button", "bars", "symbol"].includes(String(c["type"]))), ctx));
+        height = Math.max(0, ...heights(children.filter((c) => isObj(c) && ["vstack", "hstack", "text", "ring", "meter", "button", "bars", "symbol"].includes(String(c["type"]))), ctx));
         break;
       case "hstack":
         height = Math.max(0, ...heights(children, ctx));
@@ -2474,6 +2555,7 @@ class Checker {
         for (const s of v["stops"]) if (isObj(s) && typeof s["color"] === "string") out.add(s["color"]);
       }
     }
+    if (Array.isArray(node["colors"])) for (const c of node["colors"]) if (typeof c === "string") out.add(c);
     if (isObj(node["gradient"]) && Array.isArray(node["gradient"]["stops"])) {
       for (const s of node["gradient"]["stops"]) if (isObj(s) && typeof s["color"] === "string") out.add(s["color"]);
     }
@@ -2671,6 +2753,7 @@ class Checker {
       feedAliases: this.feedAliases(),
       itemFields: null,
     };
+    if ("pen" in this.design && this.design["pen"] !== undefined) this.checkPen(this.design["pen"], layouts, baseScope);
     for (const size of SIZES) {
       const node = layouts[size];
       if (node === undefined) continue;

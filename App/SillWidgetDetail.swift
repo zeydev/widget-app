@@ -44,6 +44,7 @@ struct SillWidgetDetail: View {
     let onSaveHome: (Bool) -> Void
     let onSaveFeed: (FeedBinding?) -> Void
     let onResetState: () -> Void
+    let onSaveCode: (WidgetDesign) throws -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.theme) private var theme
@@ -53,6 +54,7 @@ struct SillWidgetDetail: View {
     @State private var selectedSize: WidgetSize?
     @State private var showDeleteConfirmation = false
     @State private var showRenameAlert = false
+    @State private var showCode = false
     @State private var renameDraft = ""
     @State private var showCountdownEditor = false
     @State private var countdownDraft = Date.now
@@ -383,6 +385,11 @@ struct SillWidgetDetail: View {
                     + "You cannot undo it. If it is on your Home Screen, "
                     + "that spot will say the widget was removed."
             )
+        }
+        .sheet(isPresented: $showCode) {
+            if let design {
+                SillCodeSheet(design: design, initialSize: size, onSave: onSaveCode)
+            }
         }
         .sheet(isPresented: $showCalendarPrimer) {
             PermissionPrimer(kind: .calendar) { result in
@@ -808,6 +815,10 @@ struct SillWidgetDetail: View {
             if showsCalendarSettings {
                 divider
                 metaRow(title: "Calendar data", value: calendarFreshnessText)
+            }
+            if design?.pen != nil {
+                divider
+                codeRow
             }
         }
         .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -1844,6 +1855,27 @@ struct SillWidgetDetail: View {
         .padding(.vertical, 12)
         .frame(minHeight: 52)
         .accessibilityElement(children: .combine)
+    }
+
+    private var codeRow: some View {
+        Button { showCode = true } label: {
+            HStack(spacing: 12) {
+                Text("Widget code")
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.text)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(theme.textMuted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows the code this widget is drawn with")
+        .accessibilityIdentifier("open-widget-code")
     }
 
     private var deleteRow: some View {

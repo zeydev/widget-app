@@ -7,11 +7,11 @@
 //   snapshot  anything else: our private /source/<token> URL, refreshed by the
 //             server with the same calls (connected apps, pages, feeds)
 
-import type { Issue } from "../lang/checker.ts";
+import { chartValue, type Issue } from "../lang/checker.ts";
 import { EDIT_RULE, ON_PICTURE, earlierText, hasAttachment, pictureGuard, type Question } from "./ask.ts";
 import { factsText, factUseIssues } from "./facts.ts";
 import { buildContext } from "../lang/context.ts";
-import { evaluate } from "../lang/expr.ts";
+import { evaluate, isTruthy } from "../lang/expr.ts";
 import { onlyAdds, finishedText, inventedFacts, shownText } from "./invented.ts";
 import { gatherData, truncate, unitsText, type DataStepEvent, type DataTool, type GatheredCall } from "./agent.ts";
 import { randomToken } from "./connectors/oauth.ts";
@@ -120,6 +120,8 @@ type PrepareInput = {
   pictures?: boolean;
   /** The app can also show drawings, which are planned after this step. */
   drawings?: boolean;
+  /** The app draws every widget from code. */
+  pen?: boolean;
   /** The widget sizes being made. A picture has to survive their crop. */
   sizes?: string[];
 };
@@ -188,16 +190,23 @@ export function chartOrderIssues(design: unknown, value: unknown): Issue[] {
 }
 
 /** A chart of live data that gets no numbers draws nothing, under a heading that promises it. */
-export function chartIssues(design: unknown, web: Record<string, unknown> | undefined): Issue[] {
+export function chartIssues(design: unknown, web: Record<string, unknown> | undefined, now = new Date(), timeZone?: string): Issue[] {
+  if (web === undefined) return [];
   const issues: Issue[] = [];
+  const ctx = buildContext(design, { now, timeZone, web: web as Parameters<typeof buildContext>[1]["web"] });
   const walk = (node: unknown, path: string): void => {
     if (Array.isArray(node)) return node.forEach((item, i) => walk(item, `${path}[${i}]`));
     if (node === null || typeof node !== "object") return;
-    const { type, values } = node as { type?: unknown; values?: unknown };
-    if (type === "bars" && typeof values === "string" && /\bweb\./.test(values) && web !== undefined) {
-      const got = evaluate(values, buildContext(design, { now: new Date(), web: web as Parameters<typeof buildContext>[1]["web"] }));
-      const numbers = Array.isArray(got) ? got.filter((item) => typeof item === "number") : [];
-      if (numbers.length < 2) issues.push({ path: `${path}.values`, code: "chart-empty", message: `This chart draws nothing: ${values} is ${JSON.stringify(got)?.slice(0, 120)}, not a list of numbers. Map a plain list from the answer, such as rows[].price. If the answer has none, remove the chart with its heading and axis labels, and say in small text that there is no history.` });
+    const { type, values, if: condition } = node as { type?: unknown; values?: unknown; if?: unknown };
+    // Empty sources can legitimately show a fallback instead of a graph.
+    // Leave per-row conditions to the checker, which has the item context.
+    if (typeof condition === "string" && !/\b(item|index)\b/.test(condition) && !isTruthy(evaluate(condition, ctx))) return;
+    if (type === "bars" && typeof values === "string" && /\bweb\./.test(values)) {
+      const got = evaluate(values, ctx);
+      // Use the same interpretation of timestamps, single-value records and
+      // gaps as the widget. A second format check used to reject valid charts.
+      const count = Array.isArray(got) ? got.filter((item) => chartValue(item) !== null).length : 0;
+      if (count < 2) issues.push({ path: `${path}.values`, code: "chart-empty", message: `${values} has fewer than two usable readings. Map a numeric series, dated pairs or rows with one number. For several numbers select one column such as rows[].price. If there is no history, hide the chart and its labels and say so briefly.` });
     }
     for (const [key, value] of Object.entries(node)) walk(value, `${path}.${key}`);
   };
@@ -316,12 +325,14 @@ export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
     ...live,
     picture,
     check: async (design) => {
-      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, live.values(design)), ...pictureIssues(design), ...lostIssues(design), ...lookIssues(design), ...contentIssues(design), ...blankIssues(design), ...rawDateIssues(input.prompt, design, live.values(design)), ...shiftedTimeIssues(design, live.values(design))];
+      const web = live.values(design);
+      const now = new Date((input.now ?? Date.now)());
+      const issues = [...await live.check(design), ...fixedPlaceIssues(input.prompt, design), ...weatherFollowIssues(input.prompt, design, input.current), ...chartIssues(design, web, now, input.timeZone), ...pictureIssues(design), ...lostIssues(design), ...lookIssues(design), ...contentIssues(design), ...blankIssues(design), ...rawDateIssues(input.prompt, design, web), ...shiftedTimeIssues(design, web)];
       if (issues.length > 0) return issues;
       // A layout-only repair says nothing new, so it is not read again.
       const claims = shownText(design).join("\n");
       if (claims === accepted) return [];
-      const invented = await inventedFacts({ model: input.model, prompt: input.prompt, current: input.current, context: live.context, design, web: live.values(design), now: new Date((input.now ?? Date.now)()), timeZone: input.timeZone, signal: input.signal });
+      const invented = await inventedFacts({ model: input.model, prompt: input.prompt, current: input.current, context: live.context, design, web, now, timeZone: input.timeZone, signal: input.signal });
       if (invented.length === 0) accepted = claims;
       return invented;
     },
@@ -393,6 +404,7 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
     canAsk: input.canAsk,
     editing: input.current !== undefined,
     drawings: input.drawings,
+    pen: input.pen,
     signal: input.signal,
     onEvent: input.onEvent,
     call: (tool, args, signal) => tool.tool === PICTURE_TOOL.name ? picture(args, signal) : tool.web ? input.web!.call(tool.tool, dated(args), signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),

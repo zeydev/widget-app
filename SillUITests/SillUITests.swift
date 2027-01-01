@@ -124,6 +124,25 @@ final class SillUITests: XCTestCase {
         )
     }
 
+    func testPreviewStylesSwitchBackWithoutLosingTheDesign() {
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
+        sillWaitForPreviewReady(app)
+        sillOpenPreview(app)
+        for style in ["Tinted", "Full color"] {
+            sillTap(app, SillID.previewStyle)
+            let option = app.buttons[style].firstMatch
+            XCTAssertTrue(option.waitForExistence(timeout: 5))
+            option.tap()
+            sillWaitFor(app, SillID.widgetPreview)
+            let menu = sillWaitFor(app, SillID.previewStyle)
+            let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", style), object: menu)
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed)
+        }
+        sillWaitFor(app, SillID.saveWidget)
+    }
+
     /// Saving shows the confirmation, and dismissing it reveals the
     /// saved-widget row in the library.
     func testSaveShowsConfirmationAndSavedRow() {

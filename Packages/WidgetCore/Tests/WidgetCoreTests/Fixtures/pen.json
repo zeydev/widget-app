@@ -1,0 +1,305 @@
+{
+ "now": 1800000000000,
+ "design": {
+  "version": 1,
+  "name": "Water",
+  "data": {
+   "goal": 8,
+   "next": 1800003600000
+  },
+  "bindings": {},
+  "palette": {
+   "ground": "#12324A",
+   "ink": "#FFFFFF"
+  },
+  "layouts": {
+   "small": {
+    "type": "text",
+    "value": "{{ state.water > 0 ? state.water : 0 }} of {{ data.goal }}",
+    "font": {
+     "size": 17
+    },
+    "color": "ink",
+    "background": "ground"
+   }
+  },
+  "pen": {
+   "inputs": {
+    "water": "state.water > 0 ? state.water : 0",
+    "goal": "data.goal",
+    "next": "data.next"
+   },
+   "samples": [
+    {
+     "water": 3,
+     "goal": 8,
+     "next": 1800003600000
+    },
+    {
+     "water": 8,
+     "goal": 8,
+     "next": 1800007200000
+    }
+   ],
+   "code": {
+    "small": "function widget(d) {\n  const water = Math.max(0, d.water);\n  return tile(170, \"#12324A\", \"#0B2233\",\n    '<defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#7FD6FF\"/><stop offset=\"1\" stop-color=\"#2B8FD0\" stop-opacity=\".8\"/></linearGradient><clipPath id=\"c\"><circle cx=\"50\" cy=\"96\" r=\"30\"/></clipPath><mask id=\"m\"><rect x=\"20\" y=\"66\" width=\"60\" height=\"60\" fill=\"#fff\"/><circle cx=\"50\" cy=\"96\" r=\"8\" fill=\"#000\"/></mask></defs>'\n    + '<g mask=\"url(#m)\"><g clip-path=\"url(#c)\"><rect x=\"20\" y=\"' + (126 - Math.min(1, water / d.goal) * 60) + '\" width=\"60\" height=\"60\" fill=\"url(#g)\"/></g></g>'\n    + '<circle cx=\"50\" cy=\"96\" r=\"30\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2\" stroke-dasharray=\"4 3\" opacity=\".6\"/>'\n    + tx(16, 31, \"Water\", 13, \"#FFFFFF\") + tx(154, 104, String(water), 34, \"#FFFFFF\", { a: \"end\", w: 600 })\n    + timer(154, 31, 13, \"#FFFFFF\", { to: d.next, a: \"end\" })\n    + tapArea(110, 116, 44, 44, { key: \"water\", add: 1, say: \"Add a glass\" }));\n}"
+   },
+   "fit": {
+    "small": {}
+   }
+  }
+ },
+ "steps": {
+  "v": 1,
+  "w": 170,
+  "h": 170,
+  "bg": 993855,
+  "ground": [
+   [
+    "p",
+    "M0 0L170 0L170 170L0 170Z",
+    [
+     -1,
+     1,
+     0
+    ],
+    0,
+    0
+   ]
+  ],
+  "items": [
+   [
+    "g",
+    0,
+    1,
+    0,
+    [
+     [
+      "b",
+      0,
+      [
+       [
+        "p",
+        "M20 66L80 66L80 126L20 126Z",
+        [
+         16777215,
+         1
+        ],
+        0,
+        0
+       ]
+      ]
+     ],
+     [
+      "b",
+      1,
+      [
+       [
+        "p",
+        "M20 66L80 66L80 126L20 126Z",
+        [
+         16777215,
+         1
+        ],
+        0,
+        0
+       ]
+      ]
+     ],
+     [
+      "b",
+      0,
+      [
+       [
+        "o",
+        50,
+        96,
+        8,
+        8,
+        [
+         16777215,
+         1
+        ],
+        0,
+        0
+       ]
+      ]
+     ]
+    ],
+    [
+     [
+      "g",
+      0,
+      1,
+      [
+       "M80 96C80 112.57 66.57 126 50 126C33.43 126 20 112.57 20 96C20 79.43 33.43 66 50 66C66.57 66 80 79.43 80 96Z",
+       0
+      ],
+      0,
+      [
+       [
+        "p",
+        "M20 103.5L80 103.5L80 163.5L20 163.5Z",
+        [
+         -1,
+         1,
+         1
+        ],
+        0,
+        0
+       ]
+      ]
+     ]
+    ]
+   ],
+   [
+    "g",
+    0,
+    0.6,
+    0,
+    0,
+    [
+     [
+      "o",
+      50,
+      96,
+      30,
+      30,
+      0,
+      [
+       16777215,
+       1
+      ],
+      [
+       2,
+       0,
+       0,
+       4,
+       [
+        4,
+        3
+       ],
+       0
+      ]
+     ]
+    ]
+   ],
+   [
+    "t",
+    16,
+    31,
+    "Water",
+    0,
+    [
+     16777215,
+     1
+    ]
+   ],
+   [
+    "t",
+    134.348,
+    104,
+    "3",
+    1,
+    [
+     16777215,
+     1
+    ]
+   ]
+  ],
+  "grads": [
+   [
+    0,
+    [
+     0,
+     0,
+     0,
+     170
+    ],
+    [
+     [
+      0,
+      1192522,
+      1
+     ],
+     [
+      1,
+      729651,
+      1
+     ]
+    ],
+    0
+   ],
+   [
+    0,
+    [
+     20,
+     103.5,
+     20,
+     163.5
+    ],
+    [
+     [
+      0,
+      8378111,
+      1
+     ],
+     [
+      1,
+      2854864,
+      0.8
+     ]
+    ],
+    0
+   ]
+  ],
+  "fonts": [
+   [
+    "plain",
+    13,
+    600,
+    0
+   ],
+   [
+    "plain",
+    34,
+    600,
+    -1.19
+   ]
+  ],
+  "taps": [
+   [
+    110,
+    116,
+    44,
+    44,
+    {
+     "key": "water",
+     "say": "Add a glass",
+     "add": 1
+    }
+   ]
+  ],
+  "live": [
+   [
+    154,
+    31,
+    "1:00:00",
+    0,
+    [
+     16777215,
+     1
+    ],
+    2,
+    0,
+    1800003600000
+   ]
+  ],
+  "count": 13,
+  "say": [
+   "Water",
+   "3"
+  ],
+  "ticks": 43
+ }
+}

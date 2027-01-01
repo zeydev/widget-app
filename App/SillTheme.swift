@@ -271,6 +271,7 @@ struct SillWidgetTile: View {
     /// the soft shadow lifts the card in light mode. Preview and chat
     /// tiles keep the plain edge.
     var showsChrome: Bool = false
+    var previewsTint = false
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.theme) private var theme
@@ -281,6 +282,7 @@ struct SillWidgetTile: View {
             // Clocks and countdowns tick here as they do on the Home Screen.
             TimelineView(.everyMinute) { tick in
                 WidgetView(design: design, size: size, weather: weather, health: health, web: web, phone: phone, colorScheme: appearance ?? colorScheme, imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID), designID: designID, state: state, now: max(tick.date, .now))
+                    .previewTinted(previewsTint)
             }
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay {

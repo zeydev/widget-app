@@ -579,7 +579,10 @@ final class SillChatSession {
         let live = await DraftLiveValues.loadPublic(design.bindings)
         let picture = webPicture
         var images: [RemoteRenderImage] = []
+        var previews: [RemoteRenderImage] = []
+        var drewAccessories = false
         for widgetSize in sizes where design.layout(for: widgetSize) != nil {
+            var lightPNG: Data?
             for dark in [false, true] {
                 let view = WidgetView(
                     design: design,
@@ -593,14 +596,34 @@ final class SillChatSession {
                         ref == WidgetDesign.attachedRef ? picture.map { Image(uiImage: $0) } : nil
                     }
                 )
-                .frame(width: widgetSize.referenceWidth, height: widgetSize.referenceHeight)
-                let renderer = ImageRenderer(content: view)
+                let renderer = ImageRenderer(content: view
+                    .frame(width: widgetSize.referenceWidth, height: widgetSize.referenceHeight))
                 renderer.scale = 2
                 guard let png = renderer.uiImage?.pngData() else { continue }
                 images.append(RemoteRenderImage(size: widgetSize, dark: dark, data: png))
+                if !dark { lightPNG = png }
+
+                // The reviewer can replace a duplicate appearance with a
+                // simulation. Never pay for or replace a distinct appearance.
+                if dark, let lightPNG, png == lightPNG {
+                    let tint = ImageRenderer(content: view.previewTinted(true)
+                        .frame(width: widgetSize.referenceWidth, height: widgetSize.referenceHeight))
+                    tint.scale = 1
+                    if let png = tint.uiImage?.pngData() {
+                        previews.append(RemoteRenderImage(size: widgetSize, dark: true, data: png, preview: .tinted))
+                    }
+                    if !drewAccessories {
+                        drewAccessories = true
+                        let strip = ImageRenderer(content: view.accessoryPreviews)
+                        strip.scale = 2
+                        if let png = strip.uiImage?.pngData() {
+                            previews.append(RemoteRenderImage(size: widgetSize, dark: true, data: png, preview: .accessories))
+                        }
+                    }
+                }
             }
         }
-        return images
+        return images + previews
     }
 
     var canUndo: Bool { state.canUndo }

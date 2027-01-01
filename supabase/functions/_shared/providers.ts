@@ -67,6 +67,8 @@ export function createFakeProvider(sizes: Size[]): Provider {
 export function selectProvider(
   env: Env,
   sizes: Size[] = ["small", "medium", "large"],
+  /** For the steps that judge and fix, which need less thought than the first drawing. */
+  effort?: string,
 ): Provider | null {
   const name = env("SILL_PROVIDER");
   if (name === FAKE_PROVIDER_NAME) return createFakeProvider(sizes);
@@ -81,9 +83,11 @@ export function selectProvider(
       apiKey,
       baseURL: env("SILL_MUSE_URL") ?? MUSE_BASE_URL,
       model: env("SILL_MUSE_MODEL") ?? MUSE_MODEL,
-      effort: env("SILL_MUSE_EFFORT") ?? "max",
+      effort: effort ?? env("SILL_MUSE_EFFORT") ?? "max",
       // Lookups and fact checks are short. The bridge runs them at low too.
       dataEffort: env("SILL_MUSE_DATA_EFFORT") ?? "low",
+      // What each step costs. Token counts only.
+      onUsage: (usage) => console.log(`[usage] ${JSON.stringify(usage)}`),
     });
   }
 

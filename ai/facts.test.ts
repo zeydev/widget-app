@@ -243,3 +243,27 @@ test("amounts for more people follow from the ones on the page", () => {
   assert.match(page("flour 700 g (350 x 2 = 700)")!, /350/);
   assert.match(page("flour 400 g")!, /400/);
 });
+
+test("a date the user gave may be written in any normal form", () => {
+  const now = new Date("2026-12-31T09:00:00Z");
+  const problem = (prompt: string, ref: string) => factProblems([{ need: "countdown", from: "user", ref }], [], prompt, "", now)[0]?.problem;
+  const flight = "Countdown to my flight to Tokyo on January 14 at 10:25 in the morning";
+  for (const ref of ["January 14, 2027 at 10:25", "2027-01-14T10:25:00", "2027-01-14T10:25:00+08:00", "2027-01-14"]) assert.equal(problem(flight, ref), undefined, ref);
+  assert.equal(problem("Dinner on March 3 at 7 pm", "2027-03-03T19:00"), undefined);
+  assert.equal(problem("Days until 5/6/2027", "2027-06-05"), undefined);
+  assert.equal(problem("Countdown to Christmas", "2027-12-25T00:00:00"), undefined);
+  // A part they never gave is still made up.
+  assert.match(problem(flight, "2027-02-14T10:25:00")!, /did not say 02/);
+  assert.match(problem(flight, "2027-01-15T10:25:00")!, /did not say 15/);
+  assert.match(problem(flight, "2027-01-14T11:40:00")!, /did not say 11, 40/);
+  assert.match(problem(flight, "2031-01-14")!, /did not say 2031/);
+  assert.match(problem("Countdown to my exam", "2027-01-14")!, /did not say 2027, 01, 14/);
+  assert.match(problem("Drink water", "2000 ml")!, /did not say 2000/);
+});
+
+test("one fact may name several phone fields, and every one is still checked", () => {
+  for (const good of ["countdown.days, countdown.hours, countdown.minutes", "countdown.days, hours, minutes, targetLabel; next January 14 is January 14, 2027", "countdown: days, hours", "countdown.days, countdown.isPast (target 2027-01-14 10:25)", "countdown.days, countdown.isPast to 2027-01-14 10:25 Asia/Manila", "weather.hourly[0].temp and weather.temp"]) assert.equal(problem("phone", good), undefined, good);
+  assert.match(problem("phone", "weather.temp, rain chance")!, /not on the phone/);
+  assert.match(problem("phone", "health.steps, health.mood")!, /not on the phone/);
+  assert.match(problem("phone", "")!, /not a phone source/);
+});

@@ -5,6 +5,7 @@
 // meet in the review pictures, which the phone draws, and the picture gets one
 // fix after that. The design model never sees the SVG, only the plan.
 
+import { illustration, illustrationBrief, printIllustration } from "./illustration.ts";
 import { checkArt } from "../lang/art.ts";
 import { extractJsonObject, generateWidget, normalizeSizes, sizeEdit } from "./generate.ts";
 import type { ContentPart, GenerateOptions, GenerateResult, Provider, ReviewImage, Size } from "./generate.ts";
@@ -36,7 +37,7 @@ export type ArtOptions = GenerateOptions & {
 
 /** A new widget is judged by the planner, whose default is no picture. An edit of a plain one only when the words ask for a drawing. */
 const ASKS_FOR_DRAWING = /\b(draw|drawn|drawings?|illustrat\w*|art ?work|scenes?|scenery|sketch\w*|cartoons?|hand.?drawn|paint(?:ed|ing)s?|posters?|svg)\b/i;
-const REFUSES_DRAWING = /\b(?:no|not|without|don'?t|stop|never)\b[^.!?,;]{0,20}\b(?:draw\w*|illustrat\w*|art ?work|scenes?|sketch\w*|cartoons?|paint\w*|posters?|svg)\b/i;
+const REFUSES_DRAWING = /\b(?:no|not|without|don['’]?t|stop|never)\b[^.!?,;]{0,20}\b(?:draw\w*|illustrat\w*|art(?: ?work)?|pictures?|graphics?|scenes?|sketch\w*|cartoons?|paint\w*|posters?|svg)\b|\b(?:text|type|words)\s*[- ]?only\b/i;
 /** A photo is already on the widget. */
 const HAS_PHOTO = /"ref"\s*:\s*"attached"|The user attached a (picture|file)/;
 
@@ -145,6 +146,36 @@ export async function generateWithArt(options: ArtOptions): Promise<GenerateResu
     options.onEvent?.({ type: "step", id: "art-plan", label: "Choosing a look", state: "done" });
   }
   const change = planned?.["change"];
+  const print = planned && change !== "remove" && change !== "keep" && !REFUSES_DRAWING.test(options.prompt)
+    ? illustration(planned) : undefined;
+  if (print && (!hasArt || change === "draw")) {
+    // This is a finished picture. No per-size drawing, redraw or vision
+    // vote. The regular design review sees exactly the art we will save.
+    const context = [options.context, illustrationBrief(print, sizes)].filter(Boolean).join("\n\n");
+    const render = options.renderForReview;
+    const cache = new Map<unknown, Art>();
+    const place = (design: unknown): Art => {
+      const known = cache.get(design);
+      if (known) return known;
+      let found: Art;
+      try { found = printIllustration(print, design, sizes, options); }
+      catch { found = {}; } // Unmeasurable art must never break the widget.
+      cache.set(design, found);
+      return found;
+    };
+    const result = await generateWidget({
+      ...plain, context,
+      onEvent: (event) => { if (event.type !== "done") options.onEvent?.(event); },
+      renderForReview: render && ((design, requested, moment) => {
+        if (!moment) art = place(design);
+        return render(dress(design), requested, moment);
+      }),
+    });
+    if (!result.ok) return result;
+    const design = dress(result.design, place(result.design));
+    options.onEvent?.({ type: "done", design, attempts: result.attempts, ok: true });
+    return { ...result, design };
+  }
   // A plan that failed leaves an existing picture alone.
   if (hasArt && !photo && change !== "remove" && change !== "draw") art = old;
   const drawing = typeof planned?.["picture"] === "string" && change !== "keep" && change !== "remove" ? planned : undefined;
@@ -180,11 +211,11 @@ export async function generateWithArt(options: ArtOptions): Promise<GenerateResu
       // ponytail: drafts go out without the picture, or every one would repeat all of it.
       options.onEvent?.(event);
     },
-    renderForReview: render && (async (design, wanted) => {
+    renderForReview: render && (async (design, wanted, moment) => {
       await first;
       if (fixed) art = { ...art, ...await fixed };
       reviewed = art;
-      const images = await render(dress(design), wanted);
+      const images = await render(dress(design), wanted, moment);
       if (drawing && fixed === undefined && images.length > 0) {
         const drawn = art;
         fixed = all(async (size) => {

@@ -15,16 +15,17 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { withoutArt } from "../ai/art.ts";
+import { generateWithPen, withoutPen, type PenDrawn, type PenJob } from "../ai/pen.ts";
 import { literalCard } from "../ai/invented.ts";
-import { generateWithArt, withoutArt } from "../ai/art.ts";
 import { plainFailure, sizeEdit } from "../ai/generate.ts";
 import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture, type Question } from "../ai/ask.ts";
 import { knownTimeZone } from "../ai/live-data.ts";
-import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
+import type { GenerateEvent, Mode, Provider, ReviewImage, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
 import { createProviderForSelector, liveModelGroups } from "../ai/providers/index.ts";
 import { keepEvent, type KeptEvent } from "../ai/kept-events.ts";
-import { MAX_RENDER_BODY_BYTES, parseRenderImages } from "../ai/render-images.ts";
+import { MAX_RENDER_BODY_BYTES, parsePenDrawn, parseRenderAnswer } from "../ai/render-images.ts";
 import type { createConnectorBridge } from "./connectors.ts";
 import { validate as checkDesign } from "../lang/validator.ts";
 import type { ValidationResult } from "../lang/validator.ts";
@@ -34,7 +35,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(here, "..");
 const DEFAULT_PORT = 5178;
 const HOST = "127.0.0.1";
-const MAX_BODY_BYTES = 1024 * 1024;
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const MAX_PROMPT = 2000;
 const MAX_MODEL = 200;
 
@@ -45,17 +46,13 @@ const SIZE_ORDER: readonly Size[] = WIDGET_SIZES;
 const MAX_BRIDGE_BODY_BYTES = MAX_RENDER_BODY_BYTES;
 const RENDER_TIMEOUT_MS = 120_000;
 
-export type StudioRenderImage = {
-  size: string;
-  dark: boolean;
-  mediaType: "image/png" | "image/jpeg";
-  data: string;
-};
+export type StudioRenderImage = ReviewImage;
 
 type RenderPending = {
   design: unknown;
   sizes: Size[];
-  resolve: (images: StudioRenderImage[]) => void;
+  /** The pictures, and the whole answer when it was a drawing. */
+  resolve: (images: StudioRenderImage[], answer?: unknown) => void;
   timer: ReturnType<typeof setTimeout>;
 };
 
@@ -74,6 +71,7 @@ type BridgeOptions = {
 // without Node built-ins.
 const MODULE_FILES = new Set([
   "lang/render.ts",
+  "lang/chart.ts",
   "lang/art.ts",
   "lang/fonts.ts",
   "lang/expr.ts",
@@ -82,6 +80,7 @@ const MODULE_FILES = new Set([
   "lang/checker.ts",
   "lang/policy.ts",
   "lang/validator.ts",
+  "lang/widgetkit.ts",
   "lang/layout.ts",
   "lang/glyphs.ts",
   "lang/limits.ts",
@@ -132,7 +131,7 @@ type ParsedRequest = {
   model: string;
   timeZone?: string;
   canAsk?: boolean;
-  supports: { fonts: boolean; pictures: boolean; art: boolean; extraLarge: boolean };
+  supports: ReturnType<typeof parseSupports>;
 };
 
 function messageOf(error: unknown): string {
@@ -288,6 +287,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
   let renderCounter = 0;
   const renderPending = new Map<string, RenderPending>();
 
+  const saving = new Set<Promise<string>>();
   let busy = false;
   let closed = false;
   let active: AbortController | null = null;
@@ -399,6 +399,18 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     });
   }
 
+  /** Runs and measures a drawing in the app. The code never runs on this PC. */
+  function drawForBridge(res: ServerResponse, job: PenJob): Promise<PenDrawn | null> {
+    const id = `p${++renderCounter}-${Date.now().toString(36)}`;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        if (renderPending.delete(id)) resolve(null);
+      }, renderTimeoutMs * 2);
+      renderPending.set(id, { design: null, sizes: [job.size], resolve: (_, answer) => resolve(parsePenDrawn(answer)), timer });
+      sendRawEvent(res, { type: "pen-request", id, pen: job });
+    });
+  }
+
   function handleRenderBack(req: IncomingMessage, res: ServerResponse): void {
     if (bridge?.token === undefined || bridge.token.length === 0) {
       sendJson(res, 404, { error: "Not found." });
@@ -443,7 +455,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         sendJson(res, 400, { error: "The body needs a render id." });
         return;
       }
-      const images = parseRenderImages(body["images"]);
+      const images = parseRenderAnswer(body);
       if (images === null) {
         sendJson(res, 400, { error: "The images are invalid." });
         return;
@@ -455,7 +467,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       }
       renderPending.delete(id);
       clearTimeout(pending.timer);
-      pending.resolve(images);
+      pending.resolve(Array.isArray(images) ? images : images.images, images);
       sendJson(res, 200, { ok: true });
     })();
   }
@@ -486,6 +498,10 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
   }
 
   async function handleGenerate(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (bridge && (!bridge.token || req.headers.authorization !== `Bearer ${bridge.token}`)) {
+      sendJson(res, 401, { error: "unauthorized" });
+      return;
+    }
     let parsed: ParsedRequest;
     try {
       const raw = await readBody(req);
@@ -555,23 +571,23 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     res.write(": sill studio stream\n\n");
     res.socket?.setNoDelay(true);
 
-    let result: Awaited<ReturnType<typeof generateWithArt>> | undefined;
+    let result: Awaited<ReturnType<typeof generateWithPen>> | undefined;
     let capturedRunInfo: { variantRequested: string | null; variantObserved: string | null; providerIDObserved: string | null; modelIDObserved: string | null } | undefined;
     try {
       const provider = await providerFor(parsed.model);
-      // Connector data only for requests carrying the bridge token: the
-      // bridge listens on the network and connector data is private.
+      // Connector routes also verify their own token.
       const connectors = bridge?.connectors;
       const card = literalCard(parsed);
       const data = !card && connectors !== undefined && connectors.authorized(req) && !sizeEdit({ ...parsed, extraLarge: parsed.supports.extraLarge })
         ? await connectors.dataStep({
           prompt: parsed.prompt,
-          current: withoutArt(parsed.current),
+          current: withoutPen(withoutArt(parsed.current)),
           earlier: parsed.earlier,
           timeZone: parsed.timeZone,
           canAsk: parsed.canAsk,
           pictures: parsed.supports.pictures,
           drawings: parsed.supports.art,
+          pen: parsed.supports.pen,
           sizes: parsed.sizes,
           signal: controller.signal,
           onEvent: (event) => { keep(event); sendRawEvent(res, event); },
@@ -580,8 +596,18 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       const vision = provider.supportsImages !== false && bridge !== undefined && bridge.vision !== false;
       asked = data?.ask;
       if (asked) { keep({ type: "ask", ...asked }); sendEvent(res, { type: "ask", ...asked }); }
-      result = asked ? { design: undefined, attempts: 0, ok: true } : await generateWithArt({
+      result = asked ? { design: undefined, attempts: 0, ok: true } : await generateWithPen({
         provider,
+        combined: true,
+        thinker: /#(max|xhigh)$/.test(parsed.model) ? await providerFor(parsed.model.replace(/#\w+$/, "#high")).catch(() => provider) : provider,
+        drawPen: !card && vision && parsed.supports.pen ? async (job) => {
+          // Only the phone can draw. Once it left, the ordinary layout is the widget.
+          if (gone) return null;
+          const asked = Date.now(), drawn = await drawForBridge(res, job);
+          const faults = drawn?.draws.flatMap((draw) => draw.error ?? draw.facts) ?? [];
+          log.push(`${((asked - startedMs) / 1000).toFixed(1)}s ${job.size} drawn on the phone in ${((Date.now() - asked) / 1000).toFixed(1)}s: ${drawn === null ? "no answer" : drawn.error ?? `${faults.length} faults ${faults.join(" | ").slice(0, 400)}`}`);
+          return drawn;
+        } : undefined,
         art: !card && parsed.supports.art,
         planner: /#\w+$/.test(parsed.model) ? await providerFor(parsed.model.replace(/#\w+$/, "#low")).catch(() => provider) : provider,
         mode: parsed.mode,
@@ -591,6 +617,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         context: card?.context ?? data?.context,
         extraCheck: card?.check ?? data?.check,
         fonts: parsed.supports.fonts,
+        fineCharts: parsed.supports.fineCharts,
         extraLarge: parsed.supports.extraLarge,
         liveValues: data?.values,
         signal: controller.signal,
@@ -662,17 +689,21 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       attempts: result.attempts,
       ok: result.ok,
       design: result.design ?? null,
-      check: lastCheck ?? result.check,
+      check: result.check ?? lastCheck,
       error: result.error,
       timings: { firstDeltaMs, totalMs: Date.now() - startedMs },
       log,
       asked,
     };
+    const pending = saveSession(record);
+    saving.add(pending);
     try {
-      const path = await saveSession(record);
+      const path = await pending;
       console.log(`saved ${path}`);
     } catch (error) {
       console.error(`could not save the session: ${messageOf(error)}`);
+    } finally {
+      saving.delete(pending);
     }
     if (!res.writableEnded) res.end();
   }
@@ -695,6 +726,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       if (pathname === "/api/config") {
         sendJson(res, 200, {
           model: defaultModel,
+          requiresBridgeToken: bridge !== undefined,
           sizes: SIZE_ORDER,
           groups: (await liveModelGroups()).map((group) => {
             const bare = (model: string) => model.split("#")[0];
@@ -789,6 +821,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
   }
 
   async function close(): Promise<void> {
+    if (closed) return;
     closed = true;
     for (const [id, pending] of renderPending) {
       renderPending.delete(id);
@@ -802,6 +835,8 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       server.close(() => resolveClose());
       server.closeAllConnections();
     });
+    // A client may close as soon as it receives done, before the write completes.
+    await Promise.allSettled(saving);
     const disposals: Promise<void>[] = [];
     for (const provider of providers.values()) {
       const dispose = (provider as { dispose?: () => Promise<void> }).dispose;
@@ -876,8 +911,8 @@ if (invoked) {
       if (bridgeMode) {
         console.log("Personal bridge: the debug app posts renders to /api/render-back.");
         // A code that was given is known already, so it stays out of logs.
-        if (process.env["SILL_BRIDGE_TOKEN"]) console.log("Render-back token: the one in SILL_BRIDGE_TOKEN.");
-        else console.log(`Render-back token: ${token}\nSet SILL_GENERATION_TOKEN to this value in Config.xcconfig.`);
+        if (process.env["SILL_BRIDGE_TOKEN"]) console.log("Bridge token: the one in SILL_BRIDGE_TOKEN.");
+        else console.log(`Bridge token: ${token}\nSet SILL_GENERATION_TOKEN to this value in Config.xcconfig.`);
       }
       console.log("One generation at a time. Press Ctrl+C to stop.");
       let stopping = false;

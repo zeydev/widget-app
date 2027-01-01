@@ -94,7 +94,7 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertNotNil(sillHittable(app, SillID.saveChatWidget))
     }
 
-    func testJumpReturnsToLatestLargeAnswerWithReducedMotion() {
+    func testJumpReturnsToLatestLargeAnswerWithReducedMotion() throws {
         continueAfterFailure = false
         let app = sillLaunchApp(extraArguments: ["-sill-ui-reduce-motion"])
         sillDriveToPrompt(app, sizeID: SillID.sizeLarge)
@@ -110,13 +110,43 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertTrue(current.isHittable)
 
         XCTAssertTrue(app.staticTexts["Updated"].waitForExistence(timeout: 5))
+        let field = sillWaitFor(app, SillID.widgetPrompt)
+        let originalFrame = field.frame
+        let jumps = app.buttons.matching(identifier: "Jump to latest answer")
+        XCTAssertEqual(jumps.count, 0)
         app.swipeDown(velocity: .fast)
         let jump = sillWaitForButton(app, "Jump to latest answer")
+        XCTAssertEqual(jumps.count, 1)
         XCTAssertTrue(jump.isHittable)
+        let earlier = try XCTUnwrap(sillHittable(app, "preview-earlier-widget"))
+        XCTAssertTrue(earlier.label.contains("Large"))
+        XCTAssertLessThan(earlier.frame.minY, field.frame.minY)
+        XCTAssertFalse(earlier.frame.intersects(jump.frame))
+        XCTAssertEqual(field.frame, originalFrame)
+        XCTAssertGreaterThanOrEqual(jump.frame.minX, field.frame.maxX)
+        XCTAssertTrue((field.frame.minY...field.frame.maxY).contains(jump.frame.midY))
+        XCTAssertFalse(sillIsPresent(app, SillID.sendPrompt))
         jump.tap()
         XCTAssertNotNil(sillHittable(app, SillID.openPreview))
         XCTAssertFalse(jump.exists)
         XCTAssertTrue(current.label.contains("Winter holiday"))
+        XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
+
+        let draft = "Make it blue"
+        field.tap()
+        field.typeText(draft)
+        app.swipeDown(velocity: .fast)
+        let separateJump = sillWaitForButton(app, "Jump to latest answer")
+        let send = try XCTUnwrap(sillHittable(app, SillID.sendPrompt))
+        XCTAssertEqual(jumps.count, 1)
+        XCTAssertLessThanOrEqual(separateJump.frame.maxY, send.frame.minY)
+        XCTAssertTrue(separateJump.isHittable)
+        separateJump.tap()
+        XCTAssertFalse(separateJump.exists)
+        XCTAssertNotNil(sillHittable(app, SillID.openPreview))
+        XCTAssertTrue(current.label.contains("Winter holiday"))
+        XCTAssertEqual(field.value as? String, draft)
+        XCTAssertNotNil(sillHittable(app, SillID.sendPrompt))
         XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
     }
 

@@ -11,6 +11,37 @@ final class SillOnboardingUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testPrivacyAndConnectedAppsReturnToUsableLibrary() {
+        let app = sillLaunchApp()
+
+        func ready(_ element: XCUIElement, line: UInt = #line) -> XCUIElement {
+            let actionable = NSPredicate { object, _ in
+                guard let target = object as? XCUIElement else { return false }
+                return target.exists && target.isEnabled && target.isHittable
+            }
+            let expectation = XCTNSPredicateExpectation(predicate: actionable, object: element)
+            XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 10), .completed,
+                           "Expected an actionable \(element)", line: line)
+            return element
+        }
+
+        ready(app.buttons[SillID.openSettings]).tap()
+        ready(app.buttons[SillID.settingsPrivacy]).tap()
+        sillWaitFor(app, SillID.privacyPermissions)
+        ready(app.navigationBars["Privacy"].buttons.firstMatch).tap()
+
+        ready(app.buttons[SillID.settingsConnectedApps]).tap()
+        let offline = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Connected apps need Sill")
+        ).firstMatch
+        XCTAssertTrue(offline.waitForExistence(timeout: 10), "Expected the local, unconfigured screen")
+        ready(app.navigationBars["Connected apps"].buttons.firstMatch).tap()
+
+        ready(app.buttons[SillID.settingsDone]).tap()
+        sillWaitGone(app, SillID.settingsDone)
+        XCTAssertEqual(ready(app.buttons[SillID.createWidget]).label, "Add Widget")
+    }
+
     func testFirstWidgetCanPreviewBothSizesAfterChatAddsARectangle() {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-onboarding", "-sill-ui-reset-gates"])
         sillTap(app, SillID.firstRunGetStarted)

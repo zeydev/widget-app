@@ -91,59 +91,83 @@ struct SillWorkingMark: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
+    @State private var rippleStart: Date?
+
     private var landingDuration: Double {
         revision ? Motion.Duration.fast : Motion.Duration.standard
     }
 
     var body: some View {
-        Group {
-            if let start, !reduceMotion, scenePhase == .active,
-               committedAt.map({ -$0.timeIntervalSinceNow < landingDuration }) ?? true {
-                if let committedAt {
-                    // Sample each pane where the loop stopped, then gather it
-                    // into the logo. No clock continues after the last frame.
+        ZStack {
+            if let committedAt {
+                if let start, rippleStart == start, !reduceMotion, scenePhase == .active,
+                   -committedAt.timeIntervalSinceNow < landingDuration {
                     let duration = landingDuration
                     let count = Int(ceil(duration * 120))
                     let frames = (0...count).map { committedAt.addingTimeInterval(duration * Double($0) / Double(count)) }
                     TimelineView(.explicit(frames)) { tick in
                         panes(elapsed: committedAt.timeIntervalSince(start),
-                              finish: tick.date.timeIntervalSince(committedAt))
+                              progress: min(1, max(0, tick.date.timeIntervalSince(committedAt) / duration)))
                     }
                 } else {
-                    TimelineView(.animation) { tick in
-                        panes(elapsed: tick.date.timeIntervalSince(start), finish: nil)
-                    }
+                    panes(elapsed: 0, progress: 1)
+                }
+            } else if let start, !reduceMotion, scenePhase == .active {
+                TimelineView(.animation) { tick in
+                    panes(elapsed: tick.date.timeIntervalSince(start), progress: 0)
                 }
             } else {
                 Image("SillLogo").resizable().scaledToFit()
             }
         }
         .frame(width: width, height: width * 24 / 43)
+        // Only continue a ripple we saw. Returning during a landing stays still.
+        .onChange(of: start, initial: true) { _, value in
+            rippleStart = committedAt == nil ? value : nil
+        }
+        .onDisappear { rippleStart = nil }
+        .transaction { $0.animation = nil }
         .accessibilityHidden(true)
     }
 
-    private func panes(elapsed: Double, finish: Double?) -> some View {
-        ZStack {
-            layer("Opal", time: elapsed - 0.310, finish: finish)
-            layer("Periwinkle", time: elapsed - 0.155, finish: finish)
-            layer("Cobalt", time: elapsed, finish: finish)
+    private func panes(elapsed: Double, progress t: Double) -> some View {
+        // The three SVGs share a viewBox centered at (-3, 0.5). Rotate
+        // each face about its own center by the shortest turn to upright.
+        let gather = t * t * (3 - 2 * t)
+        return ZStack {
+            layer("Opal", time: elapsed - 0.310, x: 55.5531637, y: 1.8695549,
+                  turn: 21.6832, target: 12, progress: t, gather: gather)
+            layer("Periwinkle", time: elapsed - 0.155, x: 0.8314633, y: -3.5342817,
+                  turn: 41.6832, target: 0, progress: t, gather: gather)
+            layer("Cobalt", time: elapsed, x: -55.2861408, y: 3.0307681,
+                  turn: -28.3168, target: -12, progress: t, gather: gather)
         }
     }
 
-    private func layer(_ name: String, time: Double, finish: Double?) -> some View {
-        var y = Self.rise(time)
-        if let finish {
-            // Cubic Hermite to rest. Carry the ripple's velocity, capped
-            // so a descending pane cannot overshoot and rise a second time.
-            let duration = landingDuration
-            let t = min(1, max(0, finish / duration))
-            let velocity = (Self.rise(time + 1.0 / 120) - y) * 120
-            let tangent = y < 0 ? min(velocity * duration, -3 * y)
-                                : max(-3 * y, min(0, velocity * duration))
-            y = (1 - t) * (1 - t) * (y * (1 + 2 * t) + tangent * t)
+    private func layer(_ name: String, time: Double, x: Double, y: Double,
+                       turn: Double, target: Double, progress t: Double, gather: Double) -> some View {
+        var lift = Self.rise(time)
+        if t > 0 {
+            // Carry the ripple's velocity into the gather, then stop at rest.
+            let velocity = (Self.rise(time + 1.0 / 120) - lift) * 120
+            let tangent = lift < 0 ? min(velocity * landingDuration, -3 * lift)
+                                   : max(-3 * lift, min(0, velocity * landingDuration))
+            lift = (1 - t) * (1 - t) * (lift * (1 + 2 * t) + tangent * t)
         }
+        let unit = width / 242
+        let pivot = UnitPoint(x: 0.5 + x / 242, y: 0.5 + y / 135)
         return Image("SillLogo" + name).resizable().scaledToFit()
-            .offset(y: y * width / 242)
+            .rotationEffect(.degrees(turn * gather), anchor: pivot)
+            .overlay {
+                if name == "Cobalt", committedAt != nil {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 64 * unit, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .opacity(gather * gather)
+                        .offset(x: x * unit, y: (y + (revision ? 0 : 5 * (1 - gather))) * unit)
+                }
+            }
+            .offset(x: (target - x) * gather * unit, y: (lift - y * gather) * unit)
     }
 
     // Doop sillRipple in the SVG's 242-unit viewBox. Each pane dips,

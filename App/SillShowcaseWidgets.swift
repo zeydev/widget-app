@@ -103,7 +103,8 @@ struct SillShowcaseColumns: View {
         shadow.addFilter(.shadow(color: .black.opacity(0.07), radius: 5, y: 2))
         shadow.fill(path, with: .color(theme.background))
         tile.clip(to: path)
-        tile.draw(Image("PearlOnboarding\(index)"), in: face)
+        let artwork = index == 1 ? 14 : index
+        tile.draw(Image("PearlOnboarding\(artwork)"), in: face)
     }
 
     private static let palettes: [[UInt32]] = [

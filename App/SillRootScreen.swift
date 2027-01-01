@@ -180,8 +180,11 @@ struct SillRootScreen: View {
                     .overlay {
                         VStack(spacing: 0) {
                             theme.background.ignoresSafeArea(edges: .top).frame(height: 56)
-                            theme.background.ignoresSafeArea(edges: .bottom)
-                                .opacity(reduceTransparency ? 0 : 0.65)
+                            if reduceTransparency || reduceMotion {
+                                Color.clear
+                            } else {
+                                Rectangle().fill(.regularMaterial).ignoresSafeArea(edges: .bottom)
+                            }
                         }
                         .opacity(newChat != nil && !reduceMotion ? 1 : 0)
                         .animation(Motion.inOut(Motion.Duration.standard, reduceMotion: reduceMotion),

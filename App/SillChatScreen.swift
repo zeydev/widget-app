@@ -152,10 +152,12 @@ struct SillChatScreen: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            headerBar.accessibilityHidden(showAttachMenu)
-            chatContent.accessibilityHidden(showAttachMenu)
-            composerArea
+        ScrollViewReader { scrollProxy in
+            VStack(spacing: 0) {
+                headerBar.accessibilityHidden(showAttachMenu)
+                chatContent(scrollProxy).accessibilityHidden(showAttachMenu)
+                composerArea(scrollProxy)
+            }
         }
         .background(canvasBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -383,39 +385,53 @@ struct SillChatScreen: View {
 
     // MARK: Transcript
 
-    private var chatContent: some View {
+    private enum JumpPlacement { case composer, transcript }
+
+    private var jumpPlacement: JumpPlacement? {
+        guard (answerBelow || tilePosition == .below) && !session.turns.isEmpty else { return nil }
+        // Keep the target still through a drag and deceleration.
+        let idle = active && !composerFocused && !exhausted && !session.isGenerating
+            && session.prompt.isEmpty && session.attachment == nil && !session.isPhotoLoading
+            && !session.isLoadingLive && session.question == nil
+        return idle ? .composer : .transcript
+    }
+
+    private func jumpButton(_ scrollProxy: ScrollViewProxy, in placement: JumpPlacement) -> some View {
+        Button {
+            scrollProxy.scrollTo(tilePosition == .below ? Self.tileID : Self.answerID, anchor: .top)
+        } label: {
+            Image(systemName: placement == .composer ? "arrow.down.to.line" : "arrow.down")
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .accessibilityLabel("Jump to latest answer")
+        .transition(.identity)
+    }
+
+    private func chatContent(_ scrollProxy: ScrollViewProxy) -> some View {
         GeometryReader { proxy in
-            ScrollViewReader { scrollProxy in
-                ScrollView {
-                    transcript(proxyHeight: proxy.size.height)
-                }
-                .scrollIndicators(.hidden)
-                .modifier(ChatScrollActivity(scrolling: $scrolling))
-                .scrollDismissesKeyboard(.interactively)
-                .simultaneousGesture(TapGesture().onEnded {
-                    dismissComposerKeyboard()
-                    showAttachMenu = false
-                })
-                .onChange(of: transcriptEvent, initial: true) { old, event in
-                    follow(event, from: old, using: scrollProxy)
-                }
-                .onChange(of: canShowBuild) { _, visible in
-                    if !visible { watchedAttempt = nil }
-                }
-                .onDisappear { watchedAttempt = nil }
-                .overlay(alignment: .bottomTrailing) {
-                    if (answerBelow || tilePosition == .below) && !session.turns.isEmpty {
-                        Button {
-                            scrollProxy.scrollTo(tilePosition == .below ? Self.tileID : Self.answerID, anchor: .top)
-                        } label: {
-                            Image(systemName: "arrow.down")
-                                .frame(width: 44, height: 44)
-                                .contentShape(Circle())
-                        }
-                        .accessibilityLabel("Jump to latest answer")
+            ScrollView {
+                transcript(proxyHeight: proxy.size.height)
+            }
+            .scrollIndicators(.hidden)
+            .modifier(ChatScrollActivity(scrolling: $scrolling))
+            .scrollDismissesKeyboard(.interactively)
+            .simultaneousGesture(TapGesture().onEnded {
+                dismissComposerKeyboard()
+                showAttachMenu = false
+            })
+            .onChange(of: transcriptEvent, initial: true) { old, event in
+                follow(event, from: old, using: scrollProxy)
+            }
+            .onChange(of: canShowBuild) { _, visible in
+                if !visible { watchedAttempt = nil }
+            }
+            .onDisappear { watchedAttempt = nil }
+            .overlay(alignment: .bottomTrailing) {
+                if jumpPlacement == .transcript {
+                    jumpButton(scrollProxy, in: .transcript)
                         .background(theme.surface, in: Circle())
                         .padding(8)
-                    }
                 }
             }
         }
@@ -884,7 +900,8 @@ struct SillChatScreen: View {
             let label = HStack(spacing: 10) {
                 SillWorkingMark(
                     start: moving ? session.buildStarted : nil,
-                    committedAt: session.presentation?.committedAt,
+                    committedAt: result != nil && !session.isGenerating && markVisible && tilePosition == .visible
+                        ? session.presentation?.committedAt : nil,
                     revision: session.presentation?.revision == true
                 )
                 .onGeometryChange(for: Bool.self) { geometry in
@@ -1005,7 +1022,7 @@ struct SillChatScreen: View {
 
     // MARK: Composer
 
-    private var composerArea: some View {
+    private func composerArea(_ scrollProxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Group {
                 if !textSize.isAccessibilitySize && !suggestions.isEmpty {
@@ -1024,7 +1041,7 @@ struct SillChatScreen: View {
             }
             .allowsHitTesting(!showAttachMenu)
             .accessibilityHidden(showAttachMenu)
-            composerRow
+            composerRow(scrollProxy)
                 .padding(.horizontal, 16)
                 .zIndex(1)
         }
@@ -1181,11 +1198,11 @@ struct SillChatScreen: View {
         .padding(.horizontal, 16)
     }
 
-    @ViewBuilder private var composerRow: some View {
+    @ViewBuilder private func composerRow(_ scrollProxy: ScrollViewProxy) -> some View {
         if #available(iOS 26, *) {
-            GlassEffectContainer(spacing: 8) { composerInner }
+            GlassEffectContainer(spacing: 8) { composerInner(scrollProxy) }
         } else {
-            composerInner
+            composerInner(scrollProxy)
         }
     }
 
@@ -1310,21 +1327,21 @@ struct SillChatScreen: View {
         }
     }
 
-    @ViewBuilder private var composerInner: some View {
+    @ViewBuilder private func composerInner(_ scrollProxy: ScrollViewProxy) -> some View {
         // At accessibility sizes the field text is several times larger, so
         // the plus button stacks above the field and the field gets the
         // full width instead of truncating the placeholder sooner.
         if exhausted {
-            composerField
+            composerField(scrollProxy)
         } else if textSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 8) {
                 composerPlusButton
-                composerField
+                composerField(scrollProxy)
             }
         } else {
             HStack(alignment: .bottom, spacing: 8) {
                 composerPlusButton
-                composerField
+                composerField(scrollProxy)
             }
         }
     }
@@ -1394,7 +1411,7 @@ struct SillChatScreen: View {
         }
     }
 
-    private var composerField: some View {
+    private func composerField(_ scrollProxy: ScrollViewProxy) -> some View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField(
                 placeholderText, text: $session.prompt,
@@ -1411,14 +1428,14 @@ struct SillChatScreen: View {
                 .accessibilityLabel(placeholderText)
                 .accessibilityIdentifier("widget-prompt")
 
-            trailingButton
+            trailingButton(scrollProxy)
                 .padding(.trailing, 3)
                 .padding(.bottom, 3)
         }
         .sillGlass(in: RoundedRectangle(cornerRadius: 25, style: .continuous))
     }
 
-    @ViewBuilder private var trailingButton: some View {
+    @ViewBuilder private func trailingButton(_ scrollProxy: ScrollViewProxy) -> some View {
         if session.isGenerating {
             Button { session.stop() } label: {
                 RoundedRectangle(cornerRadius: 3, style: .continuous)
@@ -1431,6 +1448,8 @@ struct SillChatScreen: View {
             }
             .buttonStyle(PressButtonStyle(surface: .filled))
             .accessibilityLabel("Stop generating")
+        } else if jumpPlacement == .composer {
+            jumpButton(scrollProxy, in: .composer)
         } else if trimmedPrompt.isEmpty && session.attachment == nil && !exhausted {
             // Typing only. No mic button: dictation comes from the native
             // iOS keyboard when it is up. The clear slot keeps the field

@@ -1,6 +1,140 @@
 import XCTest
 
 final class SillImportUITests: XCTestCase {
+    #if targetEnvironment(simulator)
+    func testFilesPickerCancelThenImportMountTam() throws {
+        let app = sillLaunchApp(extraArguments: ["-sill-capture-files"])
+        let name = "Mount Tam sunrise"
+        let cancel = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Cancel", "Close")).firstMatch
+        let control = sillElement(app, "import-widget")
+
+        func ready(_ element: XCUIElement) -> Bool {
+            element.exists && !element.frame.isEmpty && element.frame.intersects(app.frame)
+                && element.isEnabled && element.isHittable
+        }
+
+        func require(_ stage: String, _ condition: () -> Bool) throws {
+            let deadline = ProcessInfo.processInfo.systemUptime + 12
+            repeat {
+                if condition() { return }
+                RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
+            } while ProcessInfo.processInfo.systemUptime < deadline
+            sillAttachFailureDiagnostics(app, name: "files-\(stage)")
+            throw NSError(domain: "FilesCapture", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "Timed out at \(stage)"
+            ])
+        }
+
+        try require("empty-library") { ready(control) && !sillIsPresent(app, SillID.savedWidget) }
+        control.tap()
+        try require("picker-cancel") { ready(cancel) }
+        cancel.tap()
+        try require("cancelled-library") {
+            !cancel.exists && ready(control) && control.label == "Import a widget"
+                && !app.alerts.firstMatch.exists && !sillIsPresent(app, SillID.savedWidget)
+                && !sillIsPresent(app, SillID.editWidget)
+        }
+        assertNoReceipt(in: app)
+        control.tap()
+        try require("picker-reopened") { ready(cancel) }
+
+        // VERIFY: Files exposes its rows or their child labels through the host.
+        // Match optional metadata and hidden extensions, excluding navigation titles.
+        let browse = app.tabBars.buttons.matching(identifier: "Browse").firstMatch
+        let back = app.navigationBars.buttons.matching(identifier: "Browse").firstMatch
+        let rowLabel = NSPredicate(format: "label MATCHES[c] %@",
+            #"(?s)(Mount Tam sunrise(\.json)?|On My iPhone|Sill)([,\n].*)?"#)
+        func nextRow(_ allowed: [String]) -> XCUIElement? {
+            // Prefer the deepest visible destination. A fresh picker may start
+            // in Recents, Browse, local storage or the app directory.
+            let rows = app.descendants(matching: .any).matching(rowLabel).allElementsBoundByIndex
+            for prefix in allowed {
+                for row in rows where row.label.hasPrefix(prefix) {
+                    switch row.elementType {
+                    case .cell, .button, .icon, .staticText, .other:
+                        // The library header and folder titles aren't Files items.
+                        guard ready(row) else { continue }
+                        if app.navigationBars.allElementsBoundByIndex.contains(where: {
+                            $0.frame.intersects(row.frame)
+                        }) { continue }
+                        if row.elementType == .staticText && row.label == "Sill" {
+                            let nested = app.cells.staticTexts.matching(identifier: "Sill").firstMatch
+                            if ready(nested) { return nested }
+                        } else {
+                            return row
+                        }
+                    default: continue
+                    }
+                }
+            }
+            return nil
+        }
+        let paths = [name, "Sill", "On My iPhone"]
+        try require("browse-or-location") {
+            ready(browse) || ready(back) || nextRow(paths) != nil
+        }
+        if ready(browse) && !browse.isSelected { browse.tap() }
+
+        var row: XCUIElement?
+        try require("browse-content") {
+            row = nextRow(paths)
+            return row != nil || ready(back)
+        }
+        if row == nil {
+            back.tap()
+            try require("local-storage") {
+                row = nextRow(paths)
+                return row != nil
+            }
+        }
+        if let local = row, local.label.hasPrefix("On My iPhone") {
+            local.tap()
+            try require("sill-folder") {
+                row = nextRow([name, "Sill"])
+                return row != nil
+            }
+        }
+        if let folder = row, folder.label.hasPrefix("Sill") {
+            folder.tap()
+            try require("mount-tam-json") {
+                row = nextRow([name])
+                return row != nil
+            }
+        }
+        // Icon Mode puts the cell midpoint below the thumbnail. Select the
+        // document image, then watch the receipt without querying stale Files UI.
+        let document = app.collectionViews["File View"].cells.matching(identifier: "\(name).json, json").firstMatch
+        let icon = document.images.firstMatch
+        try require("document-icon") {
+            ready(document) && document.label.hasPrefix(name) && ready(icon)
+                && document.frame.contains(icon.frame)
+        }
+        importWidget(in: app, named: name, size: "Medium") { icon.tap() }
+        func visiblePreview(_ size: String) -> Bool {
+            let tile = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label == %@", "\(name) preview, \(size)")).firstMatch
+            return tile.exists && !tile.frame.isEmpty && tile.frame.intersects(app.frame)
+                && !app.staticTexts["This widget could not be drawn."].exists
+        }
+        let small = app.segmentedControls["detail-size"].buttons["Small"]
+        try require("medium-detail") {
+            visiblePreview("Medium") && ready(small) && sillHittable(app, SillID.editWidget) != nil
+        }
+        small.tap()
+        try require("usable-detail") {
+            small.isSelected && visiblePreview("Small") && sillHittable(app, SillID.editWidget) != nil
+        }
+        let returnButton = app.navigationBars.firstMatch.buttons.firstMatch
+        try require("back-to-library") { ready(returnButton) }
+        returnButton.tap()
+        let saved = app.buttons.matching(identifier: SillID.savedWidget)
+        try require("one-saved-design") {
+            saved.count == 1 && ready(saved.firstMatch)
+                && saved.firstMatch.label.hasPrefix("\(name), Medium widget,")
+        }
+    }
+    #endif
+
     override func setUp() {
         super.setUp()
         continueAfterFailure = false
@@ -95,7 +229,7 @@ final class SillImportUITests: XCTestCase {
         assertNoReceipt(in: app)
     }
 
-    private func importWidget(in app: XCUIApplication, named name: String, size: String = "Small") {
+    private func importWidget(in app: XCUIApplication, named name: String, size: String = "Small", selectDocument: (() -> Void)? = nil) {
         // The same heading changes identifiers after three seconds. Inspect the
         // receipt and its bar in one snapshot, before asking for the settled title.
         let visible = NSPredicate { candidate, _ in
@@ -109,7 +243,7 @@ final class SillImportUITests: XCTestCase {
             }
             return containsReceipt(screen, bar: nil)
         }
-        sillTap(app, "import-widget")
+        if let selectDocument { selectDocument() } else { sillTap(app, "import-widget") }
         let receipt = XCTNSPredicateExpectation(predicate: visible, object: app.windows.firstMatch)
         XCTAssertEqual(XCTWaiter.wait(for: [receipt], timeout: 10), .completed,
                        "Expected a visible Imported \(name) receipt in the navigation bar")

@@ -165,3 +165,17 @@ test("print plans respect attached photos, explicit refusals, legacy clients and
   assert((await run(change,edit)).art!.small.includes("linearGradient"));
   assert.equal(change.count("draw"),0);
 });
+
+test("a stalled redraw is cancelled and leaves the original picture", async () => {
+  const f = fake({ plan: { ...PLAN, change: "draw" } });
+  const original = f.provider.stream.bind(f.provider);
+  let cancelled = false;
+  f.provider.stream = async function* (request) {
+    if (!request.system.startsWith("You draw")) return yield* original(request);
+    await new Promise<void>(resolve => request.signal!.addEventListener("abort", () => { cancelled = true; resolve(); }));
+  };
+  const current = { ...DESIGN, art: { small: svg("777777") } };
+  const { art } = await run(f, { current, mode: "edit", artBudgetMs: 50 });
+  assert.equal(cancelled, true);
+  assert.deepEqual(art, current.art);
+});

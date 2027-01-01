@@ -88,3 +88,14 @@ jobs:
               swift test --scratch-path /build; code=$?; chmod -R a+rwX /build; exit $code' 2>&1 | tee sync.log
           # A skipped test also exits 0, so require that it really ran.
           grep -q "SyncIntegrationTests.testPushPullAndConflict' passed" sync.log || { echo "::error::the sync test did not run"; exit 1; }
+
+  # Joining two devices' copies of a chat is pure logic, so it is tested here on
+  # every pull request. The rest of WidgetCore still needs a Mac.
+  chat-logic:
+    name: Chat, billing and analytics logic
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/test-chat-logic-linux.sh
+      - run: bash scripts/test-plan-logic-linux.sh

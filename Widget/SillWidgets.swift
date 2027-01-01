@@ -62,6 +62,10 @@ struct DesignEntry: TimelineEntry {
             placeholderPreviewID: nil
         )
     }
+
+    static func placeholder(for id: String?, at date: Date) -> DesignEntry {
+        DesignEntry(date: date, content: id == nil ? .noSelection : .removed, designID: id, placeholderPreviewID: nil)
+    }
 }
 
 /// Reads the chosen design from the App Group and plans the timeline with the
@@ -70,10 +74,8 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     typealias Entry = DesignEntry
 
     let size: WidgetSize
-    var accessory: LockScreenFamily? = nil
 
     private func supports(_ design: WidgetDesign) -> Bool {
-        if let accessory { return design.supports(accessory) }
         return design.layout(for: size) != nil
     }
 
@@ -85,7 +87,7 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
         // The gallery shows the first design that fits this family. This reads a
         // small file instead of decoding every design, and only ever for the
         // placeholder. `// ponytail:`
-        let first = accessory != nil || WidgetPause.hidesDesign
+        let first = WidgetPause.hidesDesign
             ? nil
             : store?.readIndex()?.designs.first { $0.sizes.contains(size.rawValue) }
         return DesignEntry(
@@ -99,36 +101,27 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
     // VERIFY: AppIntentTimelineProvider resolves Context to
     // AppIntentTimelineProviderContext and requires these async signatures.
     func snapshot(for configuration: Intent, in context: Context) async -> DesignEntry {
-        if let summary = chosenSummary(for: configuration), await WidgetPause.current().isPaused {
-            return .paused(summary, at: .now)
-        }
+        guard let summary = chosenSummary(for: configuration)
+        else { return .placeholder(for: configuration.designID, at: .now) }
+        guard (await WidgetPause.current()).allowsDesign(at: .now) else { return .paused(summary, at: .now) }
         return entry(for: configuration, at: .now)
     }
 
     func timeline(for configuration: Intent, in context: Context) async -> Timeline<DesignEntry> {
         let now = Date.now
+        let retry = now.addingTimeInterval(15 * 60)
+        guard let summary = chosenSummary(for: configuration) else {
+            return Timeline(entries: [.placeholder(for: configuration.designID, at: now)], policy: .after(retry))
+        }
+        let pause = await WidgetPause.current(now: now)
+        if case let .paused(checkAgainAt) = pause {
+            return Timeline(entries: [.paused(summary, at: now)], policy: .after(checkAgainAt))
+        }
         guard let designJSON = designJSON(for: configuration),
               let design = try? JSONDecoder().decode(WidgetDesign.self, from: designJSON),
               supports(design)
         else {
-            // No choice, deleted design, or an unreadable file. Re-check soon so a
-            // new publish heals without waiting an hour.
-            let retry = now.addingTimeInterval(15 * 60)
-            return Timeline(entries: [entry(for: configuration, at: now)], policy: .after(retry))
-        }
-
-        let summary = chosenSummary(for: configuration)
-        let pause = await WidgetPause.current(now: now)
-        if case let .paused(checkAgainAt) = pause {
-            // Before LiveRefresh, so a paused widget fetches nothing. A design
-            // deleted during the check shows as removed, never as the design.
-            let entry = summary.map { DesignEntry.paused($0, at: now) } ?? DesignEntry(
-                date: now,
-                content: .removed,
-                designID: configuration.designID,
-                placeholderPreviewID: nil
-            )
-            return Timeline(entries: [entry], policy: .after(checkAgainAt))
+            return Timeline(entries: [.placeholder(for: nil, at: now)], policy: .after(retry))
         }
 
         var nextLive: Date?
@@ -169,13 +162,17 @@ struct DesignTimelineProvider<Intent: WidgetConfigurationIntent & DesignSelectin
                 state: state
             )
         }
-        // A drawn widget is stored as whole pictures, so only moments that change it are kept.
-        // The Lock Screen shows the ordinary layout's facts instead.
-        let every = dates.map(\.date)
-        let moments: (dates: [Date], askAgain: Date?) = accessory != nil ? (every, nil) : PenTimeline.moments(
+        // Only render moments that change a drawing and still have access.
+        let every = dates.prefix { pause.allowsDesign(at: $0.date) }.map(\.date)
+        let moments = PenTimeline.moments(
             of: design, size: size, dates: every, designID: configuration.designID
         ) { made(at: $0).context(for: design) }
-        let entries = moments.dates.map(made(at:))
+        var entries = moments.dates.map(made(at:))
+        // Never leave a paid design as the last entry when iOS defers the
+        // next timeline request beyond the end of the trial or subscription.
+        if let expiry = pause.checkAgainAt {
+            entries.append(.paused(summary, at: expiry))
+        }
         let reload = DesignTimeline.reloadDate(designJSON: designJSON, now: now)
         let next = [reload, moments.askAgain, nextLive, pause.checkAgainAt].compactMap { $0 }.min() ?? reload
         return Timeline(entries: entries, policy: .after(next))
@@ -429,7 +426,6 @@ struct SillExtraLargeWidget: Widget {
 struct SillWidgetView: View {
     let entry: DesignEntry
     let size: WidgetSize
-    var accessory: LockScreenFamily? = nil
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -463,11 +459,7 @@ struct SillWidgetView: View {
             // into one solid block. Placeholder states get the system
             // background they were designed against.
             .containerBackground(for: .widget) {
-                if accessory != nil {
-                    Color.clear
-                } else {
-                    homeBackground
-                }
+                homeBackground
             }
     }
 
@@ -497,22 +489,14 @@ struct SillWidgetView: View {
                     imageResolver: { resolvedImage(id: $0) },
                     designID: entry.designID
                 )
-                if let accessory {
-                    widget.lockScreen(accessory)
-                } else {
-                    widget.drawingBackdrop(contentDrawsBackdrop)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
+                widget.drawingBackdrop(contentDrawsBackdrop)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .noSelection:
                 message("Choose a design in Edit Widget", systemImage: "square.grid.2x2")
             case .removed:
                 message("This widget was removed", systemImage: "trash")
             case let .paused(name):
-                if accessory != nil {
-                    message("Paused", systemImage: "lock.fill")
-                } else {
-                    PausedWidgetCard(name: name, size: size)
-                }
+                PausedWidgetCard(name: name, size: size)
             }
         }
     }
@@ -538,21 +522,7 @@ struct SillWidgetView: View {
         return UIImage(contentsOfFile: store.previewURL(id: id, size: size.rawValue).path)
     }
 
-    @ViewBuilder private func message(_ text: String, systemImage: String) -> some View {
-        if accessory == .circular {
-            Image(systemName: systemImage)
-                .font(.title3)
-                .accessibilityLabel(Text(text))
-        } else if accessory == .rectangular {
-            Label(text, systemImage: systemImage)
-                .font(.caption)
-                .multilineTextAlignment(.center)
-        } else {
-            homeMessage(text, systemImage: systemImage)
-        }
-    }
-
-    private func homeMessage(_ text: String, systemImage: String) -> some View {
+    private func message(_ text: String, systemImage: String) -> some View {
         VStack(spacing: 8) {
             Image(systemName: systemImage)
                 .font(.title3)
@@ -749,37 +719,5 @@ extension WidgetPhotoSnapshot {
             assetID: values.assetID, mode: values.mode,
             takenAt: values.takenAt, place: values.place
         )
-    }
-}
-
-struct SillRectangularWidget: Widget {
-    var body: some WidgetConfiguration {
-        AppIntentConfiguration(
-            kind: "SillRectangularWidget",
-            intent: SelectRectangularDesignIntent.self,
-            provider: DesignTimelineProvider<SelectRectangularDesignIntent>(size: .medium, accessory: .rectangular)
-        ) { entry in
-            SillWidgetView(entry: entry, size: .medium, accessory: .rectangular)
-        }
-        .configurationDisplayName("Sill, rectangular")
-        .description("Choose a saved widget with text, an icon or a ring.")
-        .supportedFamilies([.accessoryRectangular])
-        .contentMarginsDisabled()
-    }
-}
-
-struct SillCircularWidget: Widget {
-    var body: some WidgetConfiguration {
-        AppIntentConfiguration(
-            kind: "SillCircularWidget",
-            intent: SelectCircularDesignIntent.self,
-            provider: DesignTimelineProvider<SelectCircularDesignIntent>(size: .small, accessory: .circular)
-        ) { entry in
-            SillWidgetView(entry: entry, size: .small, accessory: .circular)
-        }
-        .configurationDisplayName("Sill, circular")
-        .description("Choose a saved widget with text, an icon or a ring.")
-        .supportedFamilies([.accessoryCircular])
-        .contentMarginsDisabled()
     }
 }

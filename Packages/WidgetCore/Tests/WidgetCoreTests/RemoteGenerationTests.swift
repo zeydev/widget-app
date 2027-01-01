@@ -20,7 +20,9 @@ final class RemoteGenerationTests: XCTestCase {
     func testCreditIsNamedOnlyWhenThePictureIsUsed() throws {
         let used = #"{"version":1,"name":"Mars","layouts":{"small":{"type":"image","ref":"attached","contentMode":"fill"}}}"#
         let unused = #"{"version":1,"name":"Mars","layouts":{"small":{"type":"text","value":"Mars","font":{"size":20,"design":"futura"}}}}"#
-        let decode = { try JSONDecoder().decode(WidgetDesign.self, from: Data($0.utf8)) }
+        let decode = { (text: String) throws -> WidgetDesign in
+            try JSONDecoder().decode(WidgetDesign.self, from: Data(text.utf8))
+        }
         XCTAssertTrue(BuildReply.text(design: try decode(used), isEdit: false, pictureCredit: "NASA").contains("Picture: NASA."))
         XCTAssertFalse(BuildReply.text(design: try decode(unused), isEdit: false, pictureCredit: "NASA").contains("NASA"))
     }

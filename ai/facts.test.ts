@@ -17,6 +17,18 @@ test("phone facts must be real phone fields", () => {
   assert.match(phoneFieldProblem("stocks.aapl")!, /not a phone source/);
 });
 
+test("phone facts may list several real fields for one need", () => {
+  const good = "date.weekdayName, date.day, date.monthName, date.year";
+  assert.equal(phoneFieldProblem(good), undefined);
+  assert.equal(phoneFieldProblem("date.weekdayName and date.day"), undefined);
+  assert.match(phoneFieldProblem("date.weekdayName, date.nope")!, /not on the phone/);
+  assert.equal(phoneFieldProblem("weather.temp and humidity") !== undefined, true);
+  assert.deepEqual(factProblems([{ need: "today's weekday and date", from: "phone", ref: good }], [], "Show today's weekday and date on a calendar page."), []);
+  const roots = factUseIssues({}, [{ need: "day and battery", from: "phone", ref: "date.day, battery.level" }]);
+  assert.equal(roots.length, 1);
+  assert.match(roots[0].message, /battery\.\*/);
+});
+
 test("an empty list for today is an answer, not a missing source", () => {
   const none = { count: 0, features: [] };
   assert.equal(factProblems([{ need: "strongest today", from: "live", ref: "s1.features[0].properties.mag" }], [{ ...call, value: none }], "x").length, 0);

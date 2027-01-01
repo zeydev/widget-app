@@ -58,6 +58,21 @@ public final class LocalStore: Sendable {
         t.primaryKey(["kind", "owner_id", "id"])
       }
     }
+    m.registerMigration("v2 folder state") { db in
+      // What this device last agreed on with the shared folder, per record.
+      try db.create(table: "folder_state") { t in
+        t.column("kind", .text).notNull()
+        t.column("owner_id", .text).notNull()
+        t.column("id", .text).notNull()
+        t.column("edits", .blob).notNull() // JSON EditVector
+        t.column("synced_clock", .integer).notNull()
+        t.primaryKey(["kind", "owner_id", "id"])
+      }
+      try db.create(table: "folder_accounts") { t in
+        t.column("id", .integer).primaryKey()
+        t.column("payload", .blob).notNull() // JSON FolderAccounts
+      }
+    }
     // Append new migrations here. Never edit a shipped one.
     return m
   }
@@ -97,6 +112,7 @@ public final class LocalStore: Sendable {
   public func deleteAll(owner: String) throws {
     try db.write { db in
       try db.execute(sql: "DELETE FROM records WHERE owner_id = ?", arguments: [owner])
+      try db.execute(sql: "DELETE FROM folder_state WHERE owner_id = ?", arguments: [owner])
     }
   }
 
@@ -105,6 +121,15 @@ public final class LocalStore: Sendable {
     guard ownerId != Self.localOwner else { return 0 }
     return try db.read {
       try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM records WHERE owner_id = ? AND deleted_at IS NULL", arguments: [Self.localOwner]) ?? 0
+    }
+  }
+
+  /// Whether another owner has rows here. Files shared by all owners must not be
+  /// cleaned up from what the current owner alone still uses.
+  public func hasRowsOfOtherOwners() throws -> Bool {
+    let owner = ownerId
+    return try db.read {
+      try Bool.fetchOne($0, sql: "SELECT EXISTS(SELECT 1 FROM records WHERE owner_id != ? AND deleted_at IS NULL)", arguments: [owner]) ?? false
     }
   }
 
@@ -159,7 +184,7 @@ public final class LocalStore: Sendable {
     }
   }
 
-  private func write(
+  func write(
     in db: Database, owner: String, kind: String, id: String, payload: Data?, deleted: Bool
   ) throws {
       let row = try Row.fetchOne(db, sql: "SELECT client_updated_at, payload FROM records WHERE kind = ? AND owner_id = ? AND id = ?", arguments: [kind, owner, id])

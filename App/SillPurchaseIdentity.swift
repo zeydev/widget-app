@@ -8,10 +8,12 @@ import BillingKit
 @MainActor
 enum SillPurchaseIdentity {
     /// Creates the invisible anonymous device session connected apps use, then
-    /// passes its Supabase user id to RevenueCat. Failures are left to surface
-    /// as the purchase error instead of hiding an identity mismatch here.
-    static func prepare(account: AccountService?, billing: BillingService) async {
-        guard billing.isConfigured, let account else { return }
+    /// passes its Supabase user id to RevenueCat. A failed login blocks checkout.
+    @discardableResult
+    static func prepare(account: AccountService?, billing: BillingService) async -> Bool {
+        guard billing.isConfigured else { return false }
+        if billing.standaloneTestStore { return await billing.identify(userId: nil) }
+        guard let account else { return false }
         var userId = account.userId
         if userId == nil {
             _ = try? await account.accessToken()
@@ -20,7 +22,7 @@ enum SillPurchaseIdentity {
             userId = account.userId
                 ?? account.client.auth.currentSession?.user.id.uuidString.lowercased()
         }
-        guard let userId else { return }
-        _ = await billing.identify(userId: userId)
+        guard let userId else { return false }
+        return await billing.identify(userId: userId)
     }
 }

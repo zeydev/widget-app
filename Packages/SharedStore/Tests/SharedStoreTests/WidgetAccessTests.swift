@@ -20,16 +20,38 @@ final class WidgetAccessTests: XCTestCase {
 
     // MARK: The rule
 
-    func testNothingPausesWhileTheSwitchIsOff() {
-        XCTAssertFalse(WidgetAccessRule.isEnforced, "Turn this on only when the paywall is live.")
+    func testWidgetProtectionIsOnByDefault() {
+        XCTAssertTrue(WidgetAccessRule.isEnforced)
         let state = WidgetAccessRule.state(record: inactive(until: end, checked: 90), store: .ended(end), now: day(90))
-        XCTAssertEqual(state, .running(checkAgainAt: nil))
+        XCTAssertTrue(state.isPaused)
     }
 
-    func testMissingInformationNeverPauses() {
-        for store in [StoreAccess.unknown, .ended(end), .revoked(end), .entitled(until: end)] {
-            XCTAssertFalse(paused(nil, store, on: 400))
+    func testMissingOrInactiveRevenueCatRecordAlwaysPauses() {
+        for store in [StoreAccess.unknown, .ended(end), .revoked(end), .entitled(until: day(2)), .entitled(until: nil)] {
+            XCTAssertTrue(paused(nil, store, on: 1))
+            XCTAssertTrue(paused(inactive(until: nil, checked: 1), store, on: 1))
+            XCTAssertTrue(paused(inactive(until: day(2), checked: 1), store, on: 1))
         }
+    }
+
+    func testOnlySillSubscriptionsCanExtendAnActiveGrant() {
+        for id in ["monthly", "yearly"] {
+            XCTAssertTrue(WidgetAccessRule.isSillSubscription(productID: id, groupID: "22761529"))
+            XCTAssertFalse(WidgetAccessRule.isSillSubscription(productID: id, groupID: nil))
+            XCTAssertFalse(WidgetAccessRule.isSillSubscription(productID: id, groupID: "another"))
+        }
+        for id in ["", "yearly.old", "lifetime", "unrelated"] {
+            XCTAssertFalse(WidgetAccessRule.isSillSubscription(productID: id, groupID: "22761529"))
+        }
+    }
+
+    func testTimelineStopsExactlyAtExpiryEvenIfRefreshIsDelayed() {
+        let paid = state(active(until: end), .unknown, on: -1)
+        XCTAssertTrue(paid.allowsDesign(at: end.addingTimeInterval(-1)))
+        XCTAssertFalse(paid.allowsDesign(at: end))
+        XCTAssertFalse(paid.allowsDesign(at: day(1)))
+        XCTAssertFalse(state(nil, .unknown, on: 0).allowsDesign(at: end))
+        XCTAssertTrue(state(active(until: nil), .unknown, on: 0).allowsDesign(at: day(1)))
     }
 
     func testPausesWhenAccessEndsAndNotBefore() {
@@ -38,25 +60,26 @@ final class WidgetAccessTests: XCTestCase {
     }
 
     func testAFailedPaymentKeepsRunningDuringApplesGracePeriod() {
-        XCTAssertFalse(paused(active(until: end), .entitled(until: end), on: 15))
+        XCTAssertFalse(paused(active(until: end), .entitled(until: day(16)), on: 15))
         XCTAssertTrue(paused(active(until: end), .ended(day(16)), on: 16))
     }
 
     func testRenewingWithoutOpeningTheAppNeverPauses() {
         XCTAssertFalse(paused(active(until: end), .entitled(until: day(210)), on: 200))
-        XCTAssertFalse(paused(inactive(until: end, checked: 10), .entitled(until: day(210)), on: 200))
+        XCTAssertTrue(paused(inactive(until: end, checked: 10), .entitled(until: day(210)), on: 200))
     }
 
-    func testAnOldDateWithNoStoreAnswerNeverPauses() {
-        XCTAssertFalse(paused(active(until: end), .unknown, on: 200))
-        // Paid again in the App Store after Sill last saw "not active".
-        XCTAssertFalse(paused(inactive(until: end, checked: 4), .unknown, on: 200))
+    func testAnOldDateNeedsAFreshRenewal() {
+        XCTAssertFalse(paused(active(until: end), .unknown, on: -1))
+        XCTAssertTrue(paused(active(until: end), .unknown, on: 0))
+        XCTAssertTrue(paused(active(until: end), .entitled(until: end), on: 200))
+        XCTAssertTrue(paused(active(until: end), .entitled(until: nil), on: 200))
     }
 
-    func testTheLaterEndWins() {
+    func testEndedStorePeriodCannotExtendRevenueCat() {
         XCTAssertFalse(paused(active(until: day(30)), .ended(end), on: 20))
         XCTAssertTrue(paused(active(until: day(30)), .ended(end), on: 30))
-        XCTAssertFalse(paused(active(until: end), .ended(day(30)), on: 29))
+        XCTAssertTrue(paused(active(until: end), .ended(day(30)), on: 29))
         XCTAssertTrue(paused(active(until: end), .ended(day(30)), on: 30))
     }
 
@@ -74,11 +97,11 @@ final class WidgetAccessTests: XCTestCase {
         XCTAssertFalse(paused(active(until: nil, checked: 2), .revoked(end), on: 10))
     }
 
-    func testLifetimeAndNeverSubscribedNeverPause() {
+    func testLifetimeNeedsAnActiveEntitlement() {
         for store in [StoreAccess.unknown, .ended(end), .entitled(until: nil)] {
             XCTAssertFalse(paused(active(until: nil), store, on: 900))
         }
-        XCTAssertFalse(paused(inactive(until: nil, checked: 800), .unknown, on: 900))
+        XCTAssertTrue(paused(inactive(until: nil, checked: 800), .unknown, on: 900))
     }
 
     func testAsksAgainWhenTheAnswerCanChange() {
@@ -95,9 +118,9 @@ final class WidgetAccessTests: XCTestCase {
         XCTAssertEqual(again(.ended(end), on: 50), anHourAfter(50))
         // Renewed without opening Sill: the store's date counts, not the old one.
         XCTAssertEqual(again(.entitled(until: day(60)), on: 50), day(60))
-        // Apple's grace period.
+        // A stale or missing StoreKit end date cannot keep a subscription alive.
         XCTAssertEqual(again(.entitled(until: end), on: 5), anHourAfter(5))
-        XCTAssertNil(again(.entitled(until: nil), on: 5))
+        XCTAssertEqual(again(.entitled(until: nil), on: 5), anHourAfter(5))
     }
 
     // MARK: Reading StoreKit
@@ -155,18 +178,20 @@ final class WidgetAccessTests: XCTestCase {
         XCTAssertFalse(try store.save(inactive(until: end, checked: 1)))
         XCTAssertTrue(store.simulatesPause)
 
-        // There but unreadable: reads mean "not paused", writes must not wipe it.
+        // There but unreadable: widgets pause and writes must not wipe the file.
         let blocked = folder.appendingPathComponent("blocked")
         try FileManager.default.createDirectory(
             at: blocked.appendingPathComponent("widget-access.json"), withIntermediateDirectories: true
         )
         let unreadable = WidgetAccessStore(directory: blocked)
         XCTAssertNil(unreadable.record)
+        XCTAssertTrue(paused(unreadable.record, .unknown, on: 0))
         XCTAssertThrowsError(try unreadable.save(active(until: end)))
         XCTAssertThrowsError(try unreadable.setSimulatesPause(true))
 
         try Data("not json".utf8).write(to: store.fileURL)
         XCTAssertNil(store.record)
+        XCTAssertTrue(paused(store.record, .entitled(until: day(2)), on: 1))
         XCTAssertFalse(store.simulatesPause)
         XCTAssertTrue(try store.save(active(until: end)))
     }

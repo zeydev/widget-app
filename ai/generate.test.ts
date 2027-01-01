@@ -1170,3 +1170,26 @@ test("the shared generator keeps the count and unit when a model tries to add te
   assert.deepEqual((result.design as any).data,design.data);
   assert.equal(provider.calls,1);
 });
+
+test("text-only providers never request screenshots or revisions", async () => {
+  let renders = 0;
+  const provider: Provider = { name: "cli", supportsImages: false, async *stream() { yield JSON.stringify(smallDesign()); } };
+  const result = await generateWidget({ provider, prompt: "note", mode: "create", sizes: ["small"], visionRevise: true,
+    judgeSelect: true, renderForReview: () => { renders++; return PICTURE(); } });
+  assert.deepEqual([result.ok, result.attempts, renders], [true, 1, 0]);
+});
+
+test("a fast Ember draft starts review while the fact checker is still working", async () => {
+  let reviewing!: () => void;
+  const started = new Promise<void>(resolve => { reviewing = resolve; });
+  const provider: Provider = {
+    name: "cliproxy",
+    async *stream(request) {
+      if (request.system.includes("# Revising")) { reviewing(); yield '{"keep":true}'; }
+      else yield JSON.stringify(smallDesign());
+    },
+  };
+  const result = await generateWidget({ provider, prompt: "note", mode: "create", sizes: ["small"],
+    visionRevise: true, renderForReview: PICTURE, extraCheck: async () => { await started; return []; } });
+  assert.deepEqual([result.ok, result.attempts], [true, 2]);
+});

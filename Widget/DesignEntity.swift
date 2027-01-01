@@ -105,7 +105,8 @@ private func resolveDesigns(ids: [String]) -> [(id: String, name: String)] {
     }
 }
 
-private func suggestedDesigns(size: WidgetSize) -> [(id: String, name: String)] {
+private func suggestedDesigns(size: WidgetSize) async -> [(id: String, name: String)] {
+    guard !(await WidgetPause.current()).isPaused else { return [] }
     guard let store = DesignStore(appGroup: Bundle.main.appGroupID) else {
         pickerLog.error("suggested \(size.rawValue, privacy: .public): no App Group store (appGroupID=\(Bundle.main.appGroupID ?? "nil", privacy: .public))")
         return []
@@ -127,7 +128,7 @@ struct SmallDesignQuery: EntityQuery {
     }
 
     func suggestedEntities() async throws -> [SmallDesignEntity] {
-        suggestedDesigns(size: .small).map { SmallDesignEntity(id: $0.id, name: $0.name) }
+        await suggestedDesigns(size: .small).map { SmallDesignEntity(id: $0.id, name: $0.name) }
     }
 
     /// Without a default the system cannot construct the configuration
@@ -145,7 +146,7 @@ struct MediumDesignQuery: EntityQuery {
     }
 
     func suggestedEntities() async throws -> [MediumDesignEntity] {
-        suggestedDesigns(size: .medium).map { MediumDesignEntity(id: $0.id, name: $0.name) }
+        await suggestedDesigns(size: .medium).map { MediumDesignEntity(id: $0.id, name: $0.name) }
     }
 
     func defaultResult() async -> MediumDesignEntity? {
@@ -159,7 +160,7 @@ struct LargeDesignQuery: EntityQuery {
     }
 
     func suggestedEntities() async throws -> [LargeDesignEntity] {
-        suggestedDesigns(size: .large).map { LargeDesignEntity(id: $0.id, name: $0.name) }
+        await suggestedDesigns(size: .large).map { LargeDesignEntity(id: $0.id, name: $0.name) }
     }
 
     func defaultResult() async -> LargeDesignEntity? {
@@ -173,7 +174,7 @@ struct ExtraLargeDesignQuery: EntityQuery {
     }
 
     func suggestedEntities() async throws -> [ExtraLargeDesignEntity] {
-        suggestedDesigns(size: .extraLarge).map { ExtraLargeDesignEntity(id: $0.id, name: $0.name) }
+        await suggestedDesigns(size: .extraLarge).map { ExtraLargeDesignEntity(id: $0.id, name: $0.name) }
     }
 
     func defaultResult() async -> ExtraLargeDesignEntity? {
@@ -243,80 +244,5 @@ struct SelectExtraLargeDesignIntent: WidgetConfigurationIntent, DesignSelecting 
 
     var designID: String? { design?.id }
 
-    init() {}
-}
-
-private let emptyChoice = (id: "sill.no-compatible-design", name: "Save a widget with text, an icon or a ring in Sill")
-
-private func lockScreenChoices(ids: [String]) -> [(id: String, name: String)] {
-    if ids == [emptyChoice.id] { return [emptyChoice] }
-    return resolveDesigns(ids: ids)
-}
-
-private func lockScreenSuggestions(_ family: LockScreenFamily) -> [(id: String, name: String)] {
-    if let store = DesignStore(appGroup: Bundle.main.appGroupID) {
-        let matches = family.suggestions(in: store)
-        if !matches.isEmpty { return matches.map { ($0.id, $0.name) } }
-    }
-    // AppEntity has no disabled or explanatory row. This choice maps to
-    // no selection and never reaches a store lookup or a deep link.
-    return [emptyChoice]
-}
-
-struct RectangularDesignEntity: AppEntity, Equatable, Sendable {
-    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Design")
-    static var defaultQuery = RectangularDesignQuery()
-    let id: String
-    let name: String
-    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
-}
-
-struct RectangularDesignQuery: EntityQuery {
-    func entities(for identifiers: [String]) async throws -> [RectangularDesignEntity] {
-        lockScreenChoices(ids: identifiers).map { RectangularDesignEntity(id: $0.id, name: $0.name) }
-    }
-
-    func suggestedEntities() async throws -> [RectangularDesignEntity] {
-        lockScreenSuggestions(.rectangular).map { RectangularDesignEntity(id: $0.id, name: $0.name) }
-    }
-
-    func defaultResult() async -> RectangularDesignEntity? {
-        try? await suggestedEntities().first
-    }
-}
-
-struct SelectRectangularDesignIntent: WidgetConfigurationIntent, DesignSelecting {
-    static var title: LocalizedStringResource { "Rectangular Lock Screen design" }
-    @Parameter(title: "Design") var design: RectangularDesignEntity?
-    var designID: String? { design.flatMap { $0.id == emptyChoice.id ? nil : $0.id } }
-    init() {}
-}
-
-struct CircularDesignEntity: AppEntity, Equatable, Sendable {
-    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Design")
-    static var defaultQuery = CircularDesignQuery()
-    let id: String
-    let name: String
-    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
-}
-
-struct CircularDesignQuery: EntityQuery {
-    func entities(for identifiers: [String]) async throws -> [CircularDesignEntity] {
-        lockScreenChoices(ids: identifiers).map { CircularDesignEntity(id: $0.id, name: $0.name) }
-    }
-
-    func suggestedEntities() async throws -> [CircularDesignEntity] {
-        lockScreenSuggestions(.circular).map { CircularDesignEntity(id: $0.id, name: $0.name) }
-    }
-
-    func defaultResult() async -> CircularDesignEntity? {
-        try? await suggestedEntities().first
-    }
-}
-
-struct SelectCircularDesignIntent: WidgetConfigurationIntent, DesignSelecting {
-    static var title: LocalizedStringResource { "Circular Lock Screen design" }
-    @Parameter(title: "Design") var design: CircularDesignEntity?
-    var designID: String? { design.flatMap { $0.id == emptyChoice.id ? nil : $0.id } }
     init() {}
 }

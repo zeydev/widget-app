@@ -42,6 +42,7 @@ const authenticate = async (token: string) => token === "owner" ? { id: OWNER } 
 function generationStore(renders?: RenderStore): GenerationStore {
   return {
     authenticate,
+    hasActivePlan: async () => true,
     consumeCredit: async () => ({ ok: true, reason: null, retryAfterSeconds: null, usageId: 1 }),
     refundCredit: async () => {},
     markUsage: async () => {},

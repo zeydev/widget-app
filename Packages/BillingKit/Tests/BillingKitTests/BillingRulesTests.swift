@@ -2,6 +2,19 @@ import XCTest
 @testable import BillingKit
 
 final class BillingRulesTests: XCTestCase {
+    func testSillEntitlementIdentifier() {
+        XCTAssertEqual(BillingService.entitlementId, "sill_pro")
+    }
+
+    @MainActor
+    func testStandaloneModeRejectsLiveKeysAndCannotCheckout() {
+        let appleFixture = "appl_" + UUID().uuidString
+        let service = BillingService(apiKey: appleFixture, standalone: true)
+        XCTAssertFalse(service.isConfigured)
+        XCTAssertFalse(service.checkoutReady)
+        XCTAssertFalse(service.isPremium)
+    }
+
     func testTestKeyBlockedOnlyInRelease() {
         XCTAssertTrue(BillingRules.isBlockedTestKey("test_abc", isDebugBuild: false))
         XCTAssertFalse(BillingRules.isBlockedTestKey("test_abc", isDebugBuild: true))

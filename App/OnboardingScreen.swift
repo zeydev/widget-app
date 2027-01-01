@@ -1,7 +1,6 @@
 import DesignKit
 import ShellKit
 import SwiftUI
-import TelemetryKit
 
 /// The first screen a new user sees. Three pages and a consent gate, then the app.
 ///
@@ -17,7 +16,6 @@ struct OnboardingScreen: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @AppStorage("analyticsConsent") private var analyticsConsent = false
     @State private var step = 0
     @State private var accepted = false
 
@@ -88,9 +86,6 @@ struct OnboardingScreen: View {
                 Text("Before you start")
                     .font(theme.display(size: 28))
                     .foregroundStyle(theme.text)
-                Text("Two choices. Both can be changed later in Settings.")
-                    .font(theme.body(size: 15))
-                    .foregroundStyle(theme.textMuted)
 
                 Toggle(isOn: $accepted) {
                     Text("I agree to the Terms and Privacy Policy.")
@@ -111,21 +106,6 @@ struct OnboardingScreen: View {
                 .font(theme.body(size: 14).weight(.semibold))
                 .foregroundStyle(theme.accent)
                 .frame(minHeight: 32)
-
-                Divider().overlay(theme.rule)
-
-                Toggle(isOn: $analyticsConsent) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Share anonymous usage analytics")
-                            .font(theme.body(size: 15))
-                            .foregroundStyle(theme.text)
-                        Text("Off by default. No content, no email, no advertising identifier.")
-                            .font(theme.body(size: 12))
-                            .foregroundStyle(theme.textMuted)
-                    }
-                }
-                .tint(theme.accent)
-                .accessibilityIdentifier("consent-analytics")
             }
             .padding(28)
         }
@@ -167,9 +147,6 @@ struct OnboardingScreen: View {
                     Spacer()
                     Button("Get started") {
                         gate.accept()
-                        // The analytics choice only takes effect once the legal
-                        // gate is accepted.
-                        Telemetry.setConsent(analyticsConsent)
                         onFinished()
                     }
                     .buttonStyle(PrimaryButtonStyle())

@@ -200,6 +200,7 @@ export function defaultModelGroups(): ModelGroup[] {
   const opencodeModels = [
     "opencode-go/muse-ember-1.1#max",
     "opencode-go/deepseek-v4.1-flash#max",
+    "vercel/deepseek/deepseek-v4.1-flash-1214#max",
     "opencode-go/claude-haiku-5-5",
   ];
   const claudeModels = ["sonnet", "opus", "haiku", "sonnet#high", "opus#high"];

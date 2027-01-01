@@ -14,7 +14,9 @@ struct SillDraftCell: View {
     @State private var confirming = false
 
     private var name: String {
-        draft.design?.name ?? draft.turns.last?.prompt ?? draft.title
+        if let name = draft.design?.name ?? draft.turns.last?.prompt { return name }
+        let typed = draft.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        return typed.isEmpty ? draft.title : typed
     }
 
     private var status: String {
@@ -23,7 +25,11 @@ struct SillDraftCell: View {
         }
         if draft.errorMessage != nil { return "Stopped. Tap to try again" }
         if draft.question != nil { return "Sill has a question for you" }
-        return draft.isEditing ? "Changes not saved yet" : "Almost ready"
+        if draft.isPhotoLoading { return "Adding your photo" }
+        if draft.photoProblem != nil { return "Your photo couldn't be added" }
+        if draft.hasUnsent { return "Message not sent yet" }
+        if draft.isEditing { return draft.hasChanges ? "Changes not saved yet" : "Chat not finished" }
+        return draft.isRecovered ? "Not saved yet" : "Almost ready"
     }
 
     var body: some View {
@@ -70,12 +76,17 @@ struct SillDraftCell: View {
                 if draft.isGenerating {
                     ProgressView().controlSize(.large).tint(theme.accent)
                 } else if draft.design == nil {
-                    Image(systemName: draft.errorMessage != nil ? "exclamationmark.triangle" : "questionmark.bubble")
+                    Image(systemName: emptySymbol)
                         .font(.system(size: 26, weight: .semibold))
                         .foregroundStyle(draft.errorMessage != nil ? theme.danger : theme.accent)
                 }
             }
             .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private var emptySymbol: String {
+        if draft.errorMessage != nil { return "exclamationmark.triangle" }
+        return draft.question != nil ? "questionmark.bubble" : "square.and.pencil"
     }
 
     @ViewBuilder private var tile: some View {
@@ -110,6 +121,7 @@ struct SillDraftCell: View {
         }
         .buttonStyle(PressButtonStyle())
         .accessibilityLabel("Discard \(name)")
+        .preference(key: SillPlanNoticeCovered.self, value: confirming)
         .confirmationDialog(
             draft.isEditing ? "Discard these changes?" : "Discard this widget?",
             isPresented: $confirming, titleVisibility: .visible

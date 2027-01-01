@@ -15,6 +15,8 @@ struct SettingsScreen: View {
     var onSimulate: (SillSimulationRequest) -> Void = { _ in }
     /// The first library widget, so a lapsed plan's paywall can show it.
     var planHero: PaywallScreen.Hero? = nil
+    /// Nil when this build does not use iCloud.
+    var cloud: SillCloudSync? = nil
 
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
@@ -49,19 +51,17 @@ struct SettingsScreen: View {
                     sectionNote(Text("Let your widgets read from apps like Notion, Todoist and Linear."))
                 }
 
-                Section {
-                    Button {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                    } label: {
-                        row("iPhone permissions", symbol: "hand.raised")
-                    }
-                } footer: {
-                    sectionNote(Text("Choose what Sill can read, such as Calendar, Health or Photos. Opens iPhone Settings."))
-                }
-
+                if let cloud { cloudSection(cloud) }
                 planSection
                 usageSection
-                privacySection
+                Section {
+                    NavigationLink {
+                        privacyScreen
+                    } label: {
+                        row("Privacy", symbol: "lock")
+                    }
+                    .accessibilityIdentifier("settings-privacy")
+                }
                 aboutSection
             }
             .font(theme.body(size: 17))
@@ -69,6 +69,7 @@ struct SettingsScreen: View {
             .scrollContentBackground(.hidden)
             .background(theme.background)
             .navigationTitle("Settings")
+            .sillScreen(.settings)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -132,6 +133,7 @@ struct SettingsScreen: View {
                     row(environment.billing.isPremium ? "Your plan" : "Get a plan or restore one", symbol: "creditcard")
                 }
                 .accessibilityIdentifier("settings-plan")
+                SillPlanSettingsRows()
             }
         }
     }
@@ -174,46 +176,116 @@ struct SettingsScreen: View {
         environment.allowance.refresh(billing: environment.billing)
     }
 
+    // MARK: iCloud
+
+    private func cloudSection(_ cloud: SillCloudSync) -> some View {
+        Section {
+            HStack {
+                row("iCloud", symbol: "icloud")
+                Spacer()
+                Text(Self.title(cloud.status)).foregroundStyle(theme.textMuted)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("settings-icloud")
+        } footer: {
+            sectionNote(Text(Self.note(cloud.status, skipped: cloud.skipped)))
+        }
+    }
+
+    private static func title(_ status: SillCloudSync.Status) -> String {
+        switch status {
+        case .off: "Off"
+        case .syncing: "Syncing"
+        case .waiting: "Downloading"
+        case .upToDate: "On"
+        case .missingPhotos: "Photos missing"
+        case .failed: "Not synced"
+        }
+    }
+
+    private static func note(_ status: SillCloudSync.Status, skipped: Int) -> String {
+        let note = switch status {
+        case .off:
+            "Your widgets and chats are saved on this device. To use them on your other devices, sign in to iCloud and turn on iCloud Drive for Sill."
+        case .syncing, .upToDate:
+            "Your widgets and chats are the same on every device that uses your iCloud account."
+        case .waiting(let count):
+            count == 1 ? "1 item is still downloading." : "\(count) items are still downloading."
+        case .missingPhotos(let count):
+            "\(count == 1 ? "1 photo isn't" : "\(count) photos aren't") in iCloud yet. Open Sill on the device where you added \(count == 1 ? "it" : "them")."
+        case .failed:
+            "Some changes couldn't be synced. They are saved on this device, and Sill will try again. Check that you have free iCloud storage."
+        }
+        guard skipped > 0 else { return note }
+        let items = skipped == 1 ? "1 item from iCloud can't" : "\(skipped) items from iCloud can't"
+        return "\(note) \(items) be opened here. Updating Sill may help."
+    }
+
     // MARK: Privacy
 
-    private var privacySection: some View {
-        Section {
-            if let url = Self.link("PRIVACY_POLICY_URL") {
-                Link(destination: url) { row("Privacy policy", symbol: "lock") }
-            }
-            if let url = Self.link("TERMS_OF_SERVICE_URL") {
-                Link(destination: url) { row("Terms of service", symbol: "doc.text") }
-            }
-            // The device session exists only after Connected apps was used.
-            if account?.userId != nil {
-                Button(role: .destructive) {
-                    confirmingDelete = true
+    private var privacyScreen: some View {
+        Form {
+            SillAnalyticsToggle()
+                .disabled(deleting)
+
+            Section {
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 } label: {
-                    HStack {
-                        Text("Delete server data").foregroundStyle(theme.danger)
-                        Spacer()
-                        if deleting { ProgressView() }
+                    row("iPhone permissions", symbol: "hand.raised")
+                }
+                .accessibilityIdentifier("privacy-iphone-permissions")
+            } footer: {
+                sectionNote(Text("Choose what Sill can read, such as Calendar, Health or Photos. Opens iPhone Settings."))
+            }
+
+            Section {
+                if let url = Self.link("PRIVACY_POLICY_URL") {
+                    Link(destination: url) { row("Privacy policy", symbol: "lock") }
+                }
+                if let url = Self.link("TERMS_OF_SERVICE_URL") {
+                    Link(destination: url) { row("Terms of service", symbol: "doc.text") }
+                }
+            }
+
+            Section {
+                // Analytics, billing and connected apps can establish a device session.
+                if account?.userId != nil {
+                    Button(role: .destructive) {
+                        confirmingDelete = true
+                    } label: {
+                        HStack {
+                            Text("Delete server data").foregroundStyle(theme.danger)
+                            Spacer()
+                            if deleting { ProgressView() }
+                        }
+                    }
+                    .disabled(deleting)
+                    .confirmationDialog(
+                        "Delete your server data?", isPresented: $confirmingDelete, titleVisibility: .visible
+                    ) {
+                        Button("Delete server data", role: .destructive) { deleteServerData() }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("This disconnects your apps and deletes what Sill's server stored for this iPhone. Widgets that use those apps stop updating. Your widgets stay on this iPhone.")
                     }
                 }
-                .disabled(deleting)
-                .confirmationDialog(
-                    "Delete your server data?", isPresented: $confirmingDelete, titleVisibility: .visible
-                ) {
-                    Button("Delete server data", role: .destructive) { deleteServerData() }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text("This disconnects your apps and deletes what Sill's server stored for this iPhone. Widgets that use those apps stop updating. Your widgets stay on this iPhone.")
+            } footer: {
+                if let deletionMessage {
+                    sectionNote(Text(deletionMessage))
+                } else {
+                    sectionNote(Text("Your widgets and chats are saved on this device\(cloud == nil ? "" : " and in your own iCloud, not on Sill's server")."))
                 }
             }
-        } header: {
-            sectionNote(Text("Privacy"))
-        } footer: {
-            if let deletionMessage {
-                sectionNote(Text(deletionMessage))
-            } else {
-                sectionNote(Text("Your widgets and chats are saved on this iPhone."))
-            }
         }
+        .font(theme.body(size: 17))
+        .foregroundStyle(theme.text)
+        .scrollContentBackground(.hidden)
+        .background(theme.background)
+        .navigationTitle("Privacy")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(deleting)
+        .sillScreen(.privacy)
     }
 
     private func deleteServerData() {

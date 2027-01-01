@@ -17,6 +17,7 @@ import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { withoutArt } from "../ai/art.ts";
 import { generateWithPen, withoutPen, type PenDrawn, type PenJob } from "../ai/pen.ts";
+import { literalCard } from "../ai/invented.ts";
 import { plainFailure, sizeEdit } from "../ai/generate.ts";
 import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture, type Question } from "../ai/ask.ts";
 import { knownTimeZone } from "../ai/live-data.ts";
@@ -534,7 +535,8 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       // Connector data only for requests carrying the bridge token: the
       // bridge listens on the network and connector data is private.
       const connectors = bridge?.connectors;
-      const data = connectors !== undefined && connectors.authorized(req) && !sizeEdit({ ...parsed, extraLarge: parsed.supports.extraLarge })
+      const card = literalCard(parsed);
+      const data = !card && connectors !== undefined && connectors.authorized(req) && !sizeEdit({ ...parsed, extraLarge: parsed.supports.extraLarge })
         ? await connectors.dataStep({
           prompt: parsed.prompt,
           current: withoutPen(withoutArt(parsed.current)),
@@ -549,27 +551,27 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
           onEvent: (event) => sendRawEvent(res, event),
         })
         : undefined;
-      const vision = bridge !== undefined && bridge.vision !== false;
+      const vision = provider.supportsImages !== false && bridge !== undefined && bridge.vision !== false;
       asked = data?.ask;
       if (asked) sendEvent(res, { type: "ask", ...asked });
       result = asked ? { design: undefined, attempts: 0, ok: true } : await generateWithPen({
         provider,
         combined: true,
         thinker: /#(max|xhigh)$/.test(parsed.model) ? await providerFor(parsed.model.replace(/#\w+$/, "#high")).catch(() => provider) : provider,
-        drawPen: vision && parsed.supports.pen ? async (job) => {
+        drawPen: !card && vision && parsed.supports.pen ? async (job) => {
           const asked = Date.now(), drawn = await drawForBridge(res, job);
           const faults = drawn?.draws.flatMap((draw) => draw.error ?? draw.facts) ?? [];
           log.push(`${((asked - startedMs) / 1000).toFixed(1)}s ${job.size} drawn on the phone in ${((Date.now() - asked) / 1000).toFixed(1)}s: ${drawn === null ? "no answer" : drawn.error ?? `${faults.length} faults ${faults.join(" | ").slice(0, 400)}`}`);
           return drawn;
         } : undefined,
-        art: parsed.supports.art,
+        art: !card && parsed.supports.art,
         planner: /#\w+$/.test(parsed.model) ? await providerFor(parsed.model.replace(/#\w+$/, "#low")).catch(() => provider) : provider,
         mode: parsed.mode,
         prompt: parsed.prompt,
         sizes: parsed.sizes,
         current: parsed.current,
-        context: data?.context,
-        extraCheck: data?.check,
+        context: card?.context ?? data?.context,
+        extraCheck: card?.check ?? data?.check,
         fonts: parsed.supports.fonts,
         fineCharts: parsed.supports.fineCharts,
         extraLarge: parsed.supports.extraLarge,

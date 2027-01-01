@@ -29,6 +29,7 @@ const USER = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 
 const store: GenerationStore = {
   authenticate: async () => ({ id: USER }),
+  hasActivePlan: async () => true,
   consumeCredit: async () => ({ ok: true, reason: null, retryAfterSeconds: null, usageId: 1 }),
   refundCredit: async () => {},
   markUsage: async () => {},

@@ -30,6 +30,7 @@ struct SillWidgetEntity: AppEntity, Equatable, Sendable {
 /// widget fails instead of writing an orphan feed file.
 struct SillWidgetQuery: EntityQuery {
     func entities(for identifiers: [String]) async throws -> [SillWidgetEntity] {
+        guard !(await WidgetPause.current()).isPaused else { return [] }
         guard let index = DesignStore(appGroup: Bundle.main.appGroupID)?.readIndex() else { return [] }
         return identifiers.compactMap { id in
             index.summary(id: id).map { SillWidgetEntity(id: $0.id, name: $0.name) }
@@ -37,18 +38,21 @@ struct SillWidgetQuery: EntityQuery {
     }
 
     func suggestedEntities() async throws -> [SillWidgetEntity] {
+        guard !(await WidgetPause.current()).isPaused else { return [] }
         guard let index = DesignStore(appGroup: Bundle.main.appGroupID)?.readIndex() else { return [] }
         return index.designs.map { SillWidgetEntity(id: $0.id, name: $0.name) }
     }
 }
 
 enum UpdateSillWidgetError: Error, CustomLocalizedStringResourceConvertible {
+    case planRequired
     case emptyKey
     case widgetNotFound
     case writeFailed
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
+        case .planRequired: return "Open Sill to check your Sill Pro subscription."
         case .emptyKey: return "Add a key so the widget knows which value this is."
         case .widgetNotFound: return "That Sill widget no longer exists."
         case .writeFailed: return "Sill couldn't save the value. Try again."
@@ -87,6 +91,7 @@ struct UpdateSillWidgetIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
+        guard !(await WidgetPause.current()).isPaused else { throw UpdateSillWidgetError.planRequired }
         guard !key.isEmpty else { throw UpdateSillWidgetError.emptyKey }
         let appGroup = Bundle.main.appGroupID
         guard let index = DesignStore(appGroup: appGroup)?.readIndex(),

@@ -4,6 +4,7 @@ import Foundation
 import SharedStore
 import ShellKit
 import SwiftUI
+import TelemetryKit
 import WidgetCore
 
 struct SillRootScreen: View {
@@ -17,6 +18,8 @@ struct SillRootScreen: View {
     var settingsEnvironment: AppEnvironment?
     /// Stable billing service even when Settings has no config environment.
     let billing: BillingService
+    /// Nil when this build does not use iCloud.
+    var cloud: SillCloudSync? = nil
 
     private enum Route: Hashable {
         case detail(String)
@@ -56,21 +59,29 @@ struct SillRootScreen: View {
     @State private var showingSizes = false
     @State private var showingSettings = false
     @State private var starter: String?
-    /// Typed for a new widget but never sent. The next new chat starts with it.
-    @State private var unsent: String?
     @State private var session: SillChatSession?
-    /// Chats left before saving, newest first. They keep building.
-    // ponytail: in memory only, so quitting Sill drops them. Store turns and
-    // design on disk if people lose drafts that way.
+    /// Chats left before saving, newest first. They keep building, and each one
+    /// is on disk, so they come back after Sill was closed.
     @State private var drafts: [SillChatSession] = []
     @State private var install: Install?
     @State private var returnToLibrary = false
     @State private var failure: String?
+    /// Said once, not after every letter typed on a full iPhone.
+    @State private var toldAboutAutosave = false
+    /// Drafts could not be read together with the library. The next good load
+    /// brings them back.
+    @State private var draftsNeedLoading = false
+    /// UI tests only.
+    @State private var loadFails: Bool
+    /// A save that would leave something unsent behind waits for an answer.
+    @State private var saveToConfirm: PendingSave?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var didLoadLibrary = false
     /// Goes up when new live values are stored, so previews are drawn again.
     @State private var valuesVersion = 0
     /// First-run onboarding replaces the library until the gate is completed.
     @State private var onboardingActive: Bool
+    private let replayRequested: Bool
     /// Developer menu: onboarding over the library, with nothing saved.
     @State private var simulatedOnboarding: PaywallSimulation?
     @State private var planRequest: PlanRequest?
@@ -81,24 +92,23 @@ struct SillRootScreen: View {
         pendingWidgetID: Binding<String?>,
         pausedWidgetID: Binding<String?>,
         settingsEnvironment: AppEnvironment?,
-        billing: BillingService
+        billing: BillingService,
+        cloud: SillCloudSync? = nil
     ) {
         self.library = library
         self.testOptions = testOptions
+        _loadFails = State(initialValue: testOptions.failLoad)
         self._pendingWidgetID = pendingWidgetID
         self._pausedWidgetID = pausedWidgetID
         self.settingsEnvironment = settingsEnvironment
         self.billing = billing
-        if testOptions.enabled {
-            _onboardingActive = State(initialValue: testOptions.forceOnboarding)
-        } else {
-            let gate = OnboardingGate()
-            // An install with widgets but no gate decision is migrated in
-            // `.task`. Starting in the library avoids flashing onboarding first.
-            let legacyLibrary = !gate.hasDecision
-                && UserDefaults.standard.bool(forKey: "sill.hasEverHadWidget")
-            _onboardingActive = State(initialValue: !gate.hasCompleted && !legacyLibrary)
-        }
+        self.cloud = cloud
+        let gate = OnboardingGate()
+        replayRequested = gate.hasDecision && !gate.hasCompleted
+        // Pre-billing builds marked existing libraries as onboarded. Treat them
+        // like a first run until RevenueCat confirms a plan. FirstRunRules
+        // resumes drafts and skips the intro for returning subscribers.
+        _onboardingActive = State(initialValue: !testOptions.enabled || testOptions.forceOnboarding)
     }
 
     /// Any live source stored new values. Detail listens to it too.
@@ -110,7 +120,40 @@ struct SillRootScreen: View {
         ].map { NotificationCenter.default.publisher(for: $0) }
     ).receive(on: DispatchQueue.main)
 
+    private var canUseLibrary: Bool {
+        testOptions.bypassSubscriptionForUITests ||
+            billing.allowsAccess(for: settingsEnvironment?.account.userId)
+    }
+
     var body: some View {
+        let ended = billing.entitlementStatus?.expiresAt != nil && !canUseLibrary
+        if canUseLibrary || (onboardingActive && !ended) {
+            content
+        } else {
+            // Keep the library and all its presentations out of the view tree
+            // after expiry. Use the same return screen as the merged paywall.
+            PaywallScreen(
+                billing: billing,
+                privacyURL: onboardingPrivacyURL,
+                termsURL: onboardingTermsURL,
+                onClose: nil,
+                hero: widgets.first.flatMap(planHero),
+                moment: ended ? .ended : .general,
+                preparePurchase: {
+                    await SillPurchaseIdentity.prepare(account: settingsEnvironment?.account, billing: billing)
+                }
+            )
+            .onAppear {
+                onboardingActive = false
+                closeSheets()
+                planRequest = nil
+                simulatedOnboarding = nil
+                path = []
+            }
+        }
+    }
+
+    private var content: some View {
         Group {
             if let simulatedOnboarding {
                 onboardingView(simulation: simulatedOnboarding)
@@ -126,17 +169,22 @@ struct SillRootScreen: View {
                 library.draftAssetIDs.formUnion(draft.design.referencedAssetIDs)
             }
             reload()
+            syncDraftsWithStore()
             library.publish()
-            if !testOptions.enabled, !OnboardingGate().hasDecision, hasEverHadWidget {
-                // The onboarding gate postdates an existing library. Treat
-                // that library as already onboarded instead of replaying it.
-                OnboardingGate().markCompleted()
-                onboardingActive = false
-            }
             openPendingWidget()
             openPausedWidget()
         }
+        .sillPlanNotice(isCovered: onboardingActive || simulatedOnboarding != nil || planRequest != nil
+            || !path.isEmpty || failure != nil || install != nil || showingSizes || showingSettings)
         .onChange(of: pausedWidgetID) { _, _ in openPausedWidget() }
+        .onDisappear {
+            // A presented sheet can also hide the root. Only cancel work
+            // when the current customer has actually lost access.
+            guard !testOptions.enabled,
+                  !billing.allowsAccess(for: settingsEnvironment?.account.userId) else { return }
+            session?.stop()
+            drafts.forEach { $0.stop() }
+        }
         .onChange(of: billing.hasLoadedEntitlement) { _, _ in openPausedWidget() }
         .fullScreenCover(item: $planRequest) { request in
             PaywallScreen(
@@ -158,6 +206,26 @@ struct SillRootScreen: View {
         .onChange(of: widgets) { _, _ in
             openPendingWidget()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .sillChatDraftsDidChange)) { _ in
+            reload()
+            syncDraftsWithStore()
+            openChats.forEach { $0.reloadPictures() }
+        }
+        .task(id: onboardingActive) {
+            guard !onboardingActive, let cloud else { return }
+            cloud.flushChats = { openChats.forEach { $0.autosave?.flush() } }
+            cloud.closeChats = closeAllChats
+            cloud.start()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Closing Sill always passes through here first.
+            guard phase != .active else {
+                cloud?.checkAccount()
+                return
+            }
+            openChats.forEach { $0.autosave?.flush() }
+            if phase == .background { cloud?.finishBeforeClosing() }
+        }
         .onReceive(Self.valuesDidChange) { _ in
             valuesVersion += 1
             reload()
@@ -165,18 +233,25 @@ struct SillRootScreen: View {
         .onChange(of: path) { _, newPath in
             guard !newPath.contains(.chat), let left = session else { return }
             session = nil
+            left.forgetSeenPhotoProblem()
             if left.isUnfinished {
                 drafts.removeAll { $0 === left }
                 drafts.insert(left, at: 0)
-                library.draftAssetIDs = drafts.reduce(into: []) { $0.formUnion($1.assetIDs) }
+                left.autosave?.flush()
+                protectDraftPhotos()
                 keepFinishedDrafts()
             } else {
-                if left.widgetID == nil, !left.isSaved,
-                   !left.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    unsent = left.prompt
-                }
                 discard(left)
             }
+        }
+        // A sync may have arrived while a photo was loading. Even a cancelled
+        // load must give that chat a chance to show the stored changes.
+        .onChange(of: openChats.filter(\.isPhotoLoading).map(\.draftID)) { before, after in
+            if before.contains(where: { !after.contains($0) }), cloud != nil { syncDraftsWithStore() }
+        }
+        // A chat kept only for a photo that then could not be loaded.
+        .onChange(of: drafts.filter { !$0.isUnfinished }.map(\.draftID)) { _, _ in
+            for draft in drafts where draft !== session && !draft.isUnfinished { discard(draft) }
         }
         // A build that ends after its chat was closed.
         .onChange(of: drafts.filter(\.isReadyToKeep).map(\.draftID)) { _, _ in
@@ -185,14 +260,16 @@ struct SillRootScreen: View {
         .sheet(isPresented: $showingSizes) {
             SillSizePicker { choice in
                 showingSizes = false
-                session = SillChatSession(
-                    choice: choice, prompt: starter ?? unsent, testOptions: testOptions,
-                    billing: settingsEnvironment?.billing,
+                let created = SillChatSession(
+                    choice: choice, prompt: starter, testOptions: testOptions,
+                    billing: billing,
                     allowance: settingsEnvironment?.allowance
                 )
-                unsent = nil
+                autosave(created)
+                session = created
                 path.append(.chat)
             }
+            .sillScreen(.sizePicker)
         }
         .sheet(item: $install, onDismiss: finishInstall) { item in
             SillInstallSheet(
@@ -211,8 +288,23 @@ struct SillRootScreen: View {
             SettingsScreen(
                 environment: settingsEnvironment,
                 onSimulate: simulate,
-                planHero: widgets.compactMap(planHero).first
+                planHero: widgets.compactMap(planHero).first,
+                cloud: cloud
             )
+        }
+        .alert("Save without finishing?", isPresented: Binding(
+            get: { saveToConfirm != nil },
+            set: { if !$0 { saveToConfirm = nil } }
+        ), presenting: saveToConfirm) { pending in
+            Button("Save anyway", role: .destructive) {
+                save(pending.session, size: pending.size, leavingRest: true)
+            }
+            Button("Keep editing", role: .cancel) {
+                // The composer is in the chat, not in the preview.
+                if path.last == .draftPreview { path.removeLast() }
+            }
+        } message: { pending in
+            Text(pending.session.leftOutOfSave ?? "")
         }
         .alert("Something went wrong", isPresented: Binding(
             get: { failure != nil },
@@ -232,7 +324,10 @@ struct SillRootScreen: View {
                 problem: problem,
                 valuesVersion: valuesVersion,
                 isFirstRun: !hasEverHadWidget,
-                onReload: reload,
+                onReload: {
+                    loadFails = false
+                    reload()
+                },
                 onCreate: { text in
                     withPlan {
                         starter = text
@@ -245,6 +340,7 @@ struct SillRootScreen: View {
                 onImport: { data in withPlan { importWidget(data: data) } },
                 onSettings: { showingSettings = true }
             )
+            .sillScreen(showingSettings ? nil : .library)
             .navigationDestination(for: Route.self) { route in
                 // Chat hides the system bar behind its custom header. Applying
                 // visible here would override that and stack a system back
@@ -266,7 +362,7 @@ struct SillRootScreen: View {
             allowance: settingsEnvironment?.allowance,
             privacyURL: onboardingPrivacyURL,
             termsURL: onboardingTermsURL,
-            isReplay: OnboardingGate().hasDecision,
+            isReplay: replayRequested,
             simulation: simulation,
             onDeveloper: developerEntry,
             onDraft: keepOnboardingDraft,
@@ -332,6 +428,7 @@ struct SillRootScreen: View {
                     onResetState: { library.resetState(id: widget.id) },
                     onSaveCode: { saveCode($0, widget: widget) }
                 )
+                .sillScreen(.detail)
             } else {
                 ContentUnavailableView("Widget unavailable", systemImage: "square.stack")
             }
@@ -343,6 +440,7 @@ struct SillRootScreen: View {
                     onPreview: { path.append(.draftPreview) },
                     onSave: { save(session, size: session.size) }
                 )
+                .sillScreen(session.isEditing ? .editWidget : .create)
             }
         case .draftPreview:
             if let session, let design = session.design {
@@ -370,6 +468,7 @@ struct SillRootScreen: View {
                         )
                     }
                 }
+                .sillScreen(.draftPreview)
             }
         case let .libraryPreview(id, size):
             if let widget = widgets.first(where: { $0.id == id }), let design = decoded(widget) {
@@ -383,12 +482,14 @@ struct SillRootScreen: View {
                 ) { size in
                     withPlan(for: widget) { openGuide(widget, size: size) }
                 }
+                .sillScreen(.libraryPreview)
             }
         }
     }
 
     private func reload() {
         do {
+            if loadFails { throw CocoaError(.fileReadUnknown) }
             widgets = try library.savedWidgets()
             if !widgets.isEmpty { hasEverHadWidget = true }
             problem = nil
@@ -396,6 +497,7 @@ struct SillRootScreen: View {
             problem = "Your widgets couldn't be loaded. Try again."
         }
         didLoadLibrary = true
+        if problem == nil, draftsNeedLoading { syncDraftsWithStore() }
     }
 
     private func keepOnboardingDraft(_ session: SillChatSession) {
@@ -406,7 +508,7 @@ struct SillRootScreen: View {
     /// Saves the first widget once a plan is active, or updates it after one
     /// more change. Only here does onboarding count as done.
     private func commitOnboardingWidget(_ session: SillChatSession, existingID: String?) -> SavedWidget? {
-        guard session.canSave, var design = session.design else { return nil }
+        guard canUseLibrary, session.canSave, var design = session.design else { return nil }
         // Saving sweeps unused photos. One attached to the next change is not
         // in any design yet.
         library.draftAssetIDs.formUnion(session.assetIDs)
@@ -428,21 +530,26 @@ struct SillRootScreen: View {
                 )
             }
             session.isSaved = true
+            if existingID != nil { Telemetry.capture(SillEvent.widgetEdited) }
+            Telemetry.capture(SillEvent.widgetSaved)
+            if !OnboardingGate().hasDecision { Telemetry.capture(SillEvent.onboardingCompleted) }
             SillOnboardingDraft.clear()
             OnboardingGate().markCompleted()
             reload()
             return saved
         } catch {
+            Telemetry.capture(SillEvent.saveFailed)
             failure = "Your widget couldn't be saved. Try again."
             return nil
         }
     }
 
     private func finishOnboarding() {
+        guard canUseLibrary else { return }
         OnboardingGate().markCompleted()
         SillOnboardingDraft.clear()
-        library.draftAssetIDs = []
         onboardingActive = false
+        protectDraftPhotos()
         path = []
         reload()
         openPendingWidget()
@@ -451,13 +558,12 @@ struct SillRootScreen: View {
 
     // MARK: Plan
 
-    /// Runs an action that needs a plan, or shows the paywall instead. Looking
-    /// at widgets, renaming and deleting stay free.
+    /// Recheck before starting a new action as an entitlement may just have expired.
     private func withPlan(for widget: SavedWidget? = nil, _ action: () -> Void) {
-        guard FirstRunRules.libraryNeedsPlan(
+        guard !testOptions.bypassSubscriptionForUITests, FirstRunRules.libraryNeedsPlan(
             isConfigured: billing.isConfigured,
             hasLoaded: billing.hasLoadedEntitlement,
-            isPremium: billing.isPremium
+            isPremium: canUseLibrary
         ) else {
             action()
             return
@@ -485,16 +591,27 @@ struct SillRootScreen: View {
     /// A paused widget was tapped: offer to turn it back on, or open it when
     /// the plan is already active again.
     private func openPausedWidget() {
-        guard didLoadLibrary, !onboardingActive, simulatedOnboarding == nil, let id = pausedWidgetID,
+        guard canUseLibrary, didLoadLibrary, !onboardingActive, simulatedOnboarding == nil, let id = pausedWidgetID,
               billing.hasLoadedEntitlement || !billing.isConfigured else { return }
         pausedWidgetID = nil
-        guard let widget = widgets.first(where: { $0.id == id }) else { return }
+        guard widgets.contains(where: { $0.id == id }) else { return }
         let sheetWasOpen = install != nil || showingSizes || showingSettings
         closeSheets()
-        // SwiftUI drops a screen that comes up while a sheet is still closing.
-        Task { @MainActor in
-            if sheetWasOpen { try? await Task.sleep(for: .milliseconds(600)) }
+        presentLater(waits: sheetWasOpen) {
+            // As it is now. It may have changed or gone in the meantime.
+            guard let widget = widgets.first(where: { $0.id == id }) else { return }
             withPlan(for: widget) { path = [.detail(id)] }
+        }
+    }
+
+    /// SwiftUI drops a screen that comes up while a sheet is still closing.
+    /// Nothing comes up when the library belongs to another iCloud account by then.
+    private func presentLater(waits: Bool = true, _ present: @escaping @MainActor () -> Void) {
+        let owner = library.store.ownerId
+        Task { @MainActor in
+            if waits { try? await Task.sleep(for: .milliseconds(600)) }
+            guard library.store.ownerId == owner else { return }
+            present()
         }
     }
 
@@ -514,17 +631,14 @@ struct SillRootScreen: View {
         case let .paywall(moment):
             let hero = widgets.first.flatMap(planHero)
                 ?? ExampleLibrary.design(kind: .countdown).map { PaywallScreen.Hero(design: $0, size: .medium) }
-            // The sheet has to be gone before the next screen can come up.
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(600))
+            presentLater {
                 planRequest = PlanRequest(
                     moment: moment, hero: hero, simulation: PaywallSimulation(trialUsed: moment == .ended)
                 )
             }
         case let .planSwitch(productId):
             let simulation = PaywallSimulation(activeProductId: productId)
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(600))
+            presentLater {
                 planRequest = PlanRequest(simulation: simulation)
             }
         }
@@ -533,7 +647,7 @@ struct SillRootScreen: View {
     /// Consumes a placed-widget tap once the library is loaded. An id that
     /// is not in the library (deleted since placement) is dropped quietly.
     private func openPendingWidget() {
-        guard didLoadLibrary, !onboardingActive, simulatedOnboarding == nil, let id = pendingWidgetID else { return }
+        guard canUseLibrary, didLoadLibrary, !onboardingActive, simulatedOnboarding == nil, let id = pendingWidgetID else { return }
         pendingWidgetID = nil
         if widgets.contains(where: { $0.id == id }) {
             planRequest = nil
@@ -563,7 +677,164 @@ struct SillRootScreen: View {
         WidgetStateStore(appGroup: library.appGroup)?.read(id: id)
     }
 
+    // MARK: Unfinished chats
+
+    private var openChats: [SillChatSession] {
+        drafts + [session].compactMap { chat in drafts.contains { $0 === chat } ? nil : chat }
+    }
+
+    private func autosave(_ chat: SillChatSession, stored: ChatDraft? = nil, written: ChatDraft? = nil) {
+        chat.autosave = SillDraftAutosave(session: chat, library: library, stored: stored, written: written) {
+            // No draft on disk names its photos, so the cleanup has to be told.
+            protectDraftPhotos()
+            guard !toldAboutAutosave else { return }
+            toldAboutAutosave = true
+            failure = "This chat couldn't be stored on your iPhone, so closing Sill could lose it. Free up some space, or save your widget now."
+        }
+    }
+
+    private func protectDraftPhotos() {
+        let photos = openChats.reduce(into: Set<String>()) { $0.formUnion($1.assetIDs) }
+        // The first widget's photos are not in any of these chats.
+        library.draftAssetIDs = onboardingActive ? library.draftAssetIDs.union(photos) : photos
+    }
+
+    /// Brings back chats left open when Sill was closed, and follows changes
+    /// made to stored drafts from outside. A chat that is still building is
+    /// never replaced. Nothing here uses the network.
+    private func syncDraftsWithStore() {
+        // Without a readable library an edit would look like its widget is gone.
+        guard problem == nil else {
+            draftsNeedLoading = true
+            return
+        }
+        followOpenChat()
+        for chat in drafts where chat !== session && !chat.isGenerating && !chat.isPhotoLoading {
+            // One that cannot be written stays as it is, or it would be lost.
+            guard let copy = try? storedCopy(of: chat) else { continue }
+            if case .same = copy, !hasLostItsWidget(chat.widgetID) { continue }
+            chat.autosave?.close()
+            chat.abandon()
+            drafts.removeAll { $0 === chat }
+        }
+        let stored: [ChatDraft]
+        do {
+            stored = try library.chatDrafts()
+            draftsNeedLoading = false
+        } catch {
+            draftsNeedLoading = true
+            failure = "Your unfinished chats couldn't be loaded. They are still on your iPhone. Close Sill and open it again."
+            return
+        }
+        let known = Set(openChats.map(\.draftID))
+        for draft in stored where !known.contains(draft.id) {
+            let isOrphan = hasLostItsWidget(draft.widgetID)
+            // Hidden is not gone. Its changes wait for a build that can read it.
+            if !isOrphan, let id = draft.widgetID, !widgets.contains(where: { $0.id == id }) { continue }
+            drafts.append(recover(isOrphan ? draft.detachedFromWidget() : draft, from: draft))
+        }
+        protectDraftPhotos()
+    }
+
+    private func hasLostItsWidget(_ id: String?) -> Bool {
+        guard let id else { return false }
+        return !widgets.contains { $0.id == id } && !library.hasUnreadableWidgets
+    }
+
+    private enum StoredCopy {
+        case same
+        /// Another device added to it. The chat is closed and this row has both sides.
+        case joined(ChatDraft)
+        case gone
+    }
+
+    /// Whether a chat is still what is on disk. Throws when it cannot tell.
+    private func storedCopy(of chat: SillChatSession) throws -> StoredCopy {
+        guard let autosave = chat.autosave else { return .same }
+        guard autosave.flush() else { throw CocoaError(.fileWriteUnknown) }
+        guard let row = try library.chatDraft(id: chat.draftID) else {
+            // Never written, or removed by another device.
+            return autosave.written == nil ? .same : .gone
+        }
+        if !autosave.hasArrivals, let written = autosave.written, written.hasSameContent(as: row) { return .same }
+        return try autosave.takeArrivals().map(StoredCopy.joined) ?? .gone
+    }
+
+    private func recover(_ draft: ChatDraft, from row: ChatDraft) -> SillChatSession {
+        let chat = SillChatSession(
+            recovering: draft, testOptions: testOptions,
+            billing: billing,
+            allowance: settingsEnvironment?.allowance
+        )
+        autosave(chat, stored: draft, written: row)
+        return chat
+    }
+
+    /// Another device changed the chat on screen: shows both sides joined.
+    /// What was typed stays, because it is joined with the stored copy first.
+    private func followOpenChat() {
+        guard let open = session, !open.isGenerating, !open.isPhotoLoading, !open.isSaved else { return }
+        // When it cannot tell, the chat stays. The next change tries again.
+        guard let copy = try? storedCopy(of: open) else { return }
+        switch copy {
+        case .same:
+            // Opened to edit, and nothing changed here yet.
+            guard !open.isUnfinished, let id = open.widgetID, let widget = widgets.first(where: { $0.id == id }),
+                  let design = decoded(widget),
+                  design != open.design || (widget.chat ?? []) != open.turns else { return }
+            replaceOpenChat(with: editSession(widget, design: design, size: open.size))
+        case .joined(let row):
+            // Without its widget the edit goes on as a new one, as for a closed chat.
+            let chat = recover(hasLostItsWidget(row.widgetID) ? row.detachedFromWidget() : row, from: row)
+            chat.reopen()
+            replaceOpenChat(with: chat)
+        case .gone:
+            open.autosave?.close()
+            open.abandon()
+            drafts.removeAll { $0 === open }
+            session = nil
+            saveToConfirm = nil
+            path = []
+            failure = "This chat was saved or removed on another device."
+        }
+    }
+
+    private func replaceOpenChat(with chat: SillChatSession) {
+        let old = session
+        old?.autosave?.close()
+        old?.abandon()
+        if chat.autosave == nil { autosave(chat) }
+        drafts.removeAll { $0 === old }
+        session = chat
+        saveToConfirm = nil
+        protectDraftPhotos()
+    }
+
+    /// The library is about to belong to another iCloud account.
+    private func closeAllChats() {
+        for chat in openChats {
+            chat.autosave?.flush()
+            chat.autosave?.close()
+            chat.abandon()
+        }
+        session = nil
+        saveToConfirm = nil
+        drafts = []
+        // Even when the next library cannot be read.
+        widgets = []
+        closeSheets()
+        // The paywall shows a widget with its values and photos.
+        planRequest = nil
+        pendingWidgetID = nil
+        pausedWidgetID = nil
+        starter = nil
+        failure = nil
+        path = []
+        library.draftAssetIDs = []
+    }
+
     private func resume(_ draft: SillChatSession) {
+        draft.reopen()
         session = draft
         path.append(.chat)
     }
@@ -571,27 +842,45 @@ struct SillRootScreen: View {
     /// Saves finished new widgets whose chat is closed. They then behave like
     /// any other: a tap opens them, ready for the Home Screen.
     private func keepFinishedDrafts() {
+        // A background build can finish just as the customer's plan expires.
+        guard canUseLibrary else { return }
         for draft in drafts where draft !== session && draft.isReadyToKeep {
             guard var design = draft.design else { continue }
             do {
+                if draft.autosave?.hasArrivals == true { throw WidgetLibrary.ChatChanged() }
                 design.name = try library.freeName(design.name)
                 try library.save(
                     design: try encode(design), name: design.name,
-                    chat: draft.completedTurns, live: draft.live
+                    chat: draft.completedTurns, live: draft.live,
+                    draftID: draft.draftID, draft: draft.autosave?.written
                 )
-                draft.isSaved = true
+                draft.markSaved()
+                Telemetry.capture(SillEvent.widgetSaved)
                 discard(draft)
                 reload()
+            } catch is WidgetLibrary.ChatChanged {
+                // Comes back joined with the other copy, for the person to decide.
+                syncDraftsWithStore()
             } catch {
+                Telemetry.capture(SillEvent.saveFailed)
                 failure = "Your widget couldn't be saved. Open it and tap Save to try again."
             }
         }
     }
 
     private func discard(_ draft: SillChatSession) {
-        draft.stop()
+        // First, because stopping puts the sentence back as unsent text.
+        draft.autosave?.close()
+        if !draft.isSaved, draft.autosave?.stored != nil {
+            do {
+                try draft.autosave?.clearLocalEdits()
+            } catch {
+                failure = "This chat couldn't be removed from your iPhone. It may come back the next time you open Sill."
+            }
+        }
+        draft.abandon()
         drafts.removeAll { $0 === draft }
-        library.draftAssetIDs = drafts.reduce(into: []) { $0.formUnion($1.assetIDs) }
+        protectDraftPhotos()
     }
 
     private func openEdit(_ widget: SavedWidget, size: WidgetSize) {
@@ -603,15 +892,22 @@ struct SillRootScreen: View {
             failure = "This design couldn't be opened for editing."
             return
         }
-        session = SillChatSession(
-            widget: widget, design: design, size: size, testOptions: testOptions,
-            billing: settingsEnvironment?.billing,
-            allowance: settingsEnvironment?.allowance
-        )
+        let created = editSession(widget, design: design, size: size)
+        autosave(created)
+        session = created
         path.append(.chat)
     }
 
+    private func editSession(_ widget: SavedWidget, design: WidgetDesign, size: WidgetSize) -> SillChatSession {
+        SillChatSession(
+            widget: widget, design: design, size: size, testOptions: testOptions,
+            billing: billing,
+            allowance: settingsEnvironment?.allowance
+        )
+    }
+
     private func openGuide(_ widget: SavedWidget, size: WidgetSize) {
+        guard canUseLibrary else { return }
         guard let design = decoded(widget) else {
             failure = "This design couldn't be opened."
             return
@@ -626,20 +922,46 @@ struct SillRootScreen: View {
         )
     }
 
-    private func save(_ session: SillChatSession, size: WidgetSize) {
+    private struct PendingSave {
+        let session: SillChatSession
+        let size: WidgetSize
+    }
+
+    /// Saving ends the chat, so it asks first when something is not in the
+    /// design yet. Both the chat and the preview save through here.
+    private func save(_ session: SillChatSession, size: WidgetSize, leavingRest: Bool = false) {
+        // A question left on screen may be about a chat that was replaced, or
+        // that belongs to another iCloud account.
+        guard canUseLibrary, session === self.session else { return }
         guard install == nil, session.canSave, var design = session.design else { return }
+        session.autosave?.flush()
+        guard leavingRest || session.leftOutOfSave == nil else {
+            saveToConfirm = PendingSave(session: session, size: size)
+            return
+        }
         do {
-            if session.widgetID == nil { design.name = try library.freeName(design.name) }
+            if session.autosave?.hasArrivals == true { throw WidgetLibrary.ChatChanged() }
+            // Deleted on another device while this chat was open: a new widget.
+            let widgetID = try session.widgetID.flatMap { id in
+                try library.widget(id: id) != nil || library.hasUnreadableWidgets ? id : nil
+            }
+            if widgetID == nil { design.name = try library.freeName(design.name) }
             let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
-            if let id = session.widgetID {
+            if let id = widgetID {
                 try library.update(
                     id: id, design: json, note: "Edited in chat",
-                    name: design.name, chat: session.completedTurns, live: session.live
+                    name: design.name, chat: session.completedTurns, live: session.live,
+                    draftID: session.draftID, draft: session.autosave?.written
                 )
             } else {
-                try library.save(design: json, name: design.name, chat: session.completedTurns, live: session.live)
+                try library.save(
+                    design: json, name: design.name, chat: session.completedTurns, live: session.live,
+                    draftID: session.draftID, draft: session.autosave?.written
+                )
             }
-            session.isSaved = true
+            session.markSaved()
+            if session.isEditing { Telemetry.capture(SillEvent.widgetEdited) }
+            Telemetry.capture(SillEvent.widgetSaved)
             reload()
             returnToLibrary = true
             install = Install(
@@ -650,7 +972,11 @@ struct SillRootScreen: View {
                 phone: session.phoneValues,
                 state: session.widgetID.map { snapshotState(id: $0) } ?? nil
             )
+        } catch is WidgetLibrary.ChatChanged {
+            syncDraftsWithStore()
+            failure = "This chat also changed on another device. Check the widget, then save it again."
         } catch {
+            Telemetry.capture(SillEvent.saveFailed)
             failure = "Your widget couldn't be saved. Your draft is still open."
         }
     }
@@ -658,7 +984,7 @@ struct SillRootScreen: View {
     private func finishInstall() {
         guard returnToLibrary else { return }
         returnToLibrary = false
-        if let id = session?.widgetID {
+        if let id = session?.widgetID, widgets.contains(where: { $0.id == id }) {
             path = [.detail(id)]
         } else {
             path = []
@@ -666,6 +992,8 @@ struct SillRootScreen: View {
     }
 
     private func saveWeather(_ binding: WeatherBinding, widget: SavedWidget) {
+        // The place was still being looked up when the library changed.
+        guard widgets.contains(where: { $0.id == widget.id }) else { return }
         guard var design = decoded(widget) else {
             failure = "This design couldn't be opened."
             return
@@ -893,6 +1221,7 @@ struct SillRootScreen: View {
     private func delete(_ widget: SavedWidget) {
         do {
             try library.deletePermanently(id: widget.id)
+            Telemetry.capture(SillEvent.widgetDeleted)
             drafts.filter { $0.widgetID == widget.id }.forEach(discard)
             path.removeAll()
             reload()
@@ -908,6 +1237,7 @@ struct SillRootScreen: View {
     }
 
     private func duplicate(_ widget: SavedWidget) {
+        guard canUseLibrary else { return }
         guard var design = decoded(widget) else {
             failure = "This design couldn't be copied."
             return
@@ -918,6 +1248,8 @@ struct SillRootScreen: View {
             let saved = try library.save(
                 design: try encode(design), name: name, chat: widget.chat
             )
+            Telemetry.capture(SillEvent.widgetDuplicated)
+            Telemetry.capture(SillEvent.widgetSaved)
             reload()
             path = [.detail(saved.id)]
         } catch {
@@ -935,6 +1267,7 @@ struct SillRootScreen: View {
             try library.update(
                 id: widget.id, design: try encode(design), note: "Renamed", name: name
             )
+            Telemetry.capture(SillEvent.widgetRenamed)
             reload()
         } catch {
             failure = "The widget couldn't be renamed. Try again."
@@ -957,6 +1290,7 @@ struct SillRootScreen: View {
         }
         do {
             try library.revert(id: widget.id, to: versionID)
+            Telemetry.capture(SillEvent.widgetReverted)
             if oldBinding != newBinding {
                 WeatherSnapshotStore(appGroup: library.appGroup)?.remove(id: widget.id)
                 library.refreshPublishedPreviews()
@@ -1006,6 +1340,7 @@ struct SillRootScreen: View {
     }
 
     private func importWidget(data: Data) {
+        guard canUseLibrary else { return }
         guard var design = try? JSONDecoder().decode(WidgetDesign.self, from: data) else {
             failure = "That file isn't a Sill widget design."
             return
@@ -1016,6 +1351,8 @@ struct SillRootScreen: View {
             // Only the person here can ask for weather that shares their location.
             design.bindings?.weather?.followsLocation = nil
             let saved = try library.save(design: try encode(design), name: name)
+            Telemetry.capture(SillEvent.widgetImported)
+            Telemetry.capture(SillEvent.widgetSaved)
             reload()
             path = [.detail(saved.id)]
         } catch {

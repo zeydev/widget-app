@@ -14,6 +14,7 @@ import UXKit
 @MainActor
 struct TemplateApp: App {
     private let library: WidgetLibrary?
+    private let cloud: SillCloudSync?
     private let weatherFetcher: WeatherFetcher?
     private let healthFetcher: HealthFetcher?
     private let webFetcher: WebFetcher?
@@ -32,13 +33,16 @@ struct TemplateApp: App {
 
     @Environment(\.scenePhase) private var scenePhase
 
+    @State private var analytics = SillAnalytics()
     @State private var account: AccountService?
     @State private var billing: BillingService?
+    @State private var ownerGeneration = 0
     /// Set by a placed-widget tap (`sill://widget/<id>`), consumed by the
     /// root screen once the library has loaded.
     @State private var pendingWidgetID: String?
     @State private var router = Router()
     @State private var network = NetworkMonitor()
+    @State private var plan = SillPlanCenter()
     private let loadedConfig: AppConfig?
 
     init() {
@@ -58,6 +62,7 @@ struct TemplateApp: App {
             defaults.removeObject(forKey: "legalConsentVersion")
             defaults.removeObject(forKey: "whatsNewSeenVersion")
             defaults.removeObject(forKey: "analyticsConsent")
+            defaults.removeObject(forKey: "sill.analytics.grant.v1")
             defaults.removeObject(forKey: OnboardingGate.key)
             SillOnboardingDraft.clear()
         }
@@ -79,10 +84,11 @@ struct TemplateApp: App {
 
         let appGroup = testOptions.enabled ? nil : Bundle.main.appGroupID
         library = store.map { WidgetLibrary(store: $0, appGroup: appGroup) }
-        // Allowance usage follows the local store's owner id (docs/LESSONS.md:
-        // local data is tagged by owner). Sill currently keeps local data under
-        // LocalStore.localOwner until accounts are wired.
-        allowance = BuildAllowanceController(ownerId: store?.ownerId ?? LocalStore.localOwner)
+        // Picks the signed-in iCloud account's part of the store, before the
+        // fetchers and screens below read it.
+        cloud = testOptions.enabled ? nil : library.flatMap { SillCloudSync(library: $0) }
+        // One allowance per device. Switching iCloud accounts must not renew it.
+        allowance = BuildAllowanceController(ownerId: LocalStore.localOwner)
 
         if !testOptions.enabled {
             // Foreground presentation per NotifyKit README; the center holds
@@ -198,6 +204,15 @@ struct TemplateApp: App {
 
         let config = testOptions.enabled ? nil : try? AppConfig.load()
         loadedConfig = config
+        #if DEBUG
+        if config == nil, !testOptions.enabled,
+           let key = Bundle.main.object(forInfoDictionaryKey: "REVENUECAT_API_KEY") as? String,
+           key.hasPrefix("test_") {
+            let billing = BillingService(apiKey: key, standalone: true)
+            _billing = State(initialValue: billing)
+            _plan = State(initialValue: SillPlanCenter(billing: billing))
+        }
+        #endif
         if let config {
             let account = AccountService(config: AccountConfig(
                 supabaseURL: config.supabaseURL,
@@ -207,10 +222,9 @@ struct TemplateApp: App {
             _account = State(initialValue: account)
             SillChatSession.account = account
             if !config.revenueCatAPIKey.isEmpty {
-                _billing = State(initialValue: BillingService(apiKey: config.revenueCatAPIKey))
-            }
-            if !config.postHogAPIKey.isEmpty {
-                Telemetry.configure(apiKey: config.postHogAPIKey, host: config.postHogHost)
+                let billing = BillingService(apiKey: config.revenueCatAPIKey)
+                _billing = State(initialValue: billing)
+                _plan = State(initialValue: SillPlanCenter(billing: billing))
             }
         }
     }
@@ -219,7 +233,10 @@ struct TemplateApp: App {
         WindowGroup {
             if let library {
                 libraryRoot(library)
+                    .id(ownerGeneration)
+                    .environment(analytics)
                     .environment(\.theme, SillTheme())
+                    .environment(plan)
                     .tint(SillTheme().accent)
                     .modifier(AccessibilityOverrides(
                         reduceTransparency: testOptions.reduceTransparency,
@@ -227,9 +244,16 @@ struct TemplateApp: App {
                     ))
                     .task { network.start() }
                     .onOpenURL { url in handleOpenURL(url) }
-                    .onChange(of: scenePhase) { _, phase in
+                    .onChange(of: scenePhase) { previous, phase in
+                        if phase == .background { billing?.verification.invalidate() }
+                        if previous == .background { Telemetry.capture(SillEvent.opened) }
                         if phase == .active {
+                            Task { @MainActor in
+                                await billing?.refreshCustomerInfo()
+                                await plan.update()
+                            }
                             Task {
+                                guard canUseApp else { return }
                                 // Location first: weather may follow it.
                                 await locationFetcher?.refreshAll()
                                 await weatherFetcher?.refreshAll()
@@ -246,14 +270,38 @@ struct TemplateApp: App {
                             }
                         }
                     }
-                    .onChange(of: account?.userId, initial: true) { _, userId in
-                        Task { @MainActor in _ = await billing?.identify(userId: userId) }
+                    .onChange(of: account?.userId, initial: true) { previous, userId in
+                        analytics.update(account: account, config: loadedConfig, owner: userId)
+                        // Creating the first anonymous session must not remount
+                        // the preview, its chat or the checkout in progress.
+                        if previous != userId {
+                            if previous != nil {
+                                ownerGeneration += 1
+                                pendingWidgetID = nil
+                                router.pausedWidgetID = nil
+                            }
+                            shareAccess(canUseApp ? billing?.entitlementStatus : nil)
+                        }
+                        if userId != nil || previous != nil || billing?.standaloneTestStore == true {
+                            Task { @MainActor in
+                                _ = await billing?.identify(userId: userId)
+                                await billing?.refreshCustomerInfo()
+                                await plan.update()
+                            }
+                        }
                     }
                     .onChange(of: billing?.entitlementStatus, initial: true) { _, status in
-                        shareAccess(status)
-                        dropTrialReminder(status)
+                        if status != nil || billing?.isConfigured != true || account?.userId == nil {
+                            shareAccess(status)
+                        }
+                        Task { @MainActor in await plan.update() }
+                    }
+                    .onChange(of: billing?.verification.phase) { _, _ in
+                        // The same answer can turn from stored to verified.
+                        Task { @MainActor in await plan.update() }
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sillAccessGranted)) { _ in
+                        guard canUseApp else { return }
                         Task { @MainActor in
                             await healthFetcher?.refreshAll()
                             await calendarFetcher?.refreshAll()
@@ -268,6 +316,7 @@ struct TemplateApp: App {
                         }
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sillHealthRefreshRequested)) { _ in
+                        guard canUseApp else { return }
                         Task { @MainActor in
                             let report = await healthFetcher?.refreshAll()
                             if report.map({ !$0.succeededWidgetIDs.isEmpty }) ?? false {
@@ -340,6 +389,11 @@ struct TemplateApp: App {
         #endif
     }
 
+    private var canUseApp: Bool {
+        // SillUITestOptions.enabled is compiled out in Release and TestFlight.
+        testOptions.bypassSubscriptionForUITests || billing?.allowsAccess(for: account?.userId) == true
+    }
+
     @ViewBuilder
     private func libraryRoot(_ library: WidgetLibrary) -> some View {
         #if DEBUG
@@ -352,7 +406,8 @@ struct TemplateApp: App {
                 pendingWidgetID: $pendingWidgetID,
                 pausedWidgetID: $router.pausedWidgetID,
                 settingsEnvironment: settingsEnvironment,
-                billing: billing ?? fallbackBilling
+                billing: billing ?? fallbackBilling,
+                cloud: cloud
             )
         }
         #else
@@ -362,7 +417,8 @@ struct TemplateApp: App {
             pendingWidgetID: $pendingWidgetID,
             pausedWidgetID: $router.pausedWidgetID,
             settingsEnvironment: settingsEnvironment,
-            billing: billing ?? fallbackBilling
+            billing: billing ?? fallbackBilling,
+            cloud: cloud
         )
         #endif
     }
@@ -385,25 +441,20 @@ struct TemplateApp: App {
         case let .paused(id):
             router.pausedWidgetID = id
         case let .feed(widgetID):
+            guard canUseApp else { return }
             handleFeedURL(url, widgetID: widgetID)
         case .library, .paywall:
             break
         }
     }
 
-    /// A trial that became a paid plan, or ended, needs no reminder. Without an
-    /// end date the answer only means "not signed in yet".
-    private func dropTrialReminder(_ status: EntitlementStatus?) {
-        guard let status, billing?.premiumPhase != .trial, status.expiresAt != nil || status.isActive else { return }
-        Task { _ = await Notify.cancel(ids: [SillTrialReminder.id]) }
-    }
-
     /// Tells the placed widgets what RevenueCat said. Nil means unknown, and
     /// unknown leaves the last answer alone.
     private func shareAccess(_ status: EntitlementStatus?) {
-        guard let status, let store = WidgetAccessStore(appGroup: Bundle.main.appGroupID) else { return }
+        guard !testOptions.enabled, let store = WidgetAccessStore(appGroup: Bundle.main.appGroupID) else { return }
         let changed = try? store.save(WidgetAccessRecord(
-            isActive: status.isActive, expiresAt: status.expiresAt, checkedAt: status.checkedAt
+            isActive: status?.isActive == true && canUseApp,
+            expiresAt: status?.expiresAt, checkedAt: status?.checkedAt ?? .now
         ))
         if changed == true { WidgetBridge.reload() }
     }

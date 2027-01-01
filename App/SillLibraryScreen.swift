@@ -131,6 +131,7 @@ struct SillLibraryScreen: View {
                 showingImporter = true
             }
             .accessibilityIdentifier("import-widget")
+            .preference(key: SillPlanNoticeCovered.self, value: showingImporter)
             SillRoundButton(symbol: "plus", label: "Create a widget", tinted: true) { onCreate(nil) }
                 .accessibilityIdentifier(widgets.isEmpty ? "create-widget-top-empty" : "create-widget")
         }
@@ -147,11 +148,12 @@ struct SillLibraryScreen: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(theme.accent)
                 .frame(minHeight: 44)
+                .accessibilityIdentifier("retry-library")
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: Empty state

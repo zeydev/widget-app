@@ -3,6 +3,22 @@ import XCTest
 @testable import WidgetCore
 
 final class WidgetChatStateTests: XCTestCase {
+    func testOnlyHostedOnboardingRequestsAskForPreviewAllowance() throws {
+        let url = try XCTUnwrap(URL(string: "https://example.com"))
+        let hosted = LocalBridgeGenerationService(functionsURL: url, accessToken: { "t" }) { _, _, _ in [] }
+        let bridge = LocalBridgeGenerationService(baseURL: url, token: "t") { _, _, _ in [] }
+        var chat = ChatRequest(prompt: "Countdown", answers: [])
+        func flag(_ service: LocalBridgeGenerationService) throws -> Bool? {
+            let data = try service.encodeBody(mode: "create", chat: chat, sizes: [.small], existing: nil)
+            let body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            return body["onboardingPreview"] as? Bool
+        }
+        XCTAssertNil(try flag(hosted))
+        chat.onboardingPreview = true
+        XCTAssertEqual(try flag(hosted), true)
+        XCTAssertNil(try flag(bridge))
+    }
+
     func testSizeChoiceSizing() {
         XCTAssertEqual(WidgetSizeChoice.all.sizes, [.small, .medium, .large])
         XCTAssertEqual(WidgetSizeChoice.extraLarge.sizes, [.extraLarge])
@@ -121,6 +137,20 @@ final class WidgetChatStateTests: XCTestCase {
         state.fail("boom")
         state.setPartialDesign(fixture)
         XCTAssertNil(state.design, "A failed build must not leave a half-built design behind.")
+    }
+
+    func testStreamAndThrownErrorsCountOncePerBuildAttempt() throws {
+        var state = WidgetChatState()
+        let turn = try XCTUnwrap(state.send("A blue card"))
+        state.begin(turn)
+        state.note(.error("Offline"))
+        XCTAssertTrue(state.failActiveBuild("Offline"))
+        XCTAssertFalse(state.failActiveBuild("Duplicate error"))
+        XCTAssertEqual(state.errorMessage, "Offline")
+        let retry = try XCTUnwrap(state.retry())
+        state.begin(retry)
+        XCTAssertTrue(state.failActiveBuild("Retry failed"))
+        XCTAssertEqual(state.errorMessage, "Retry failed")
     }
 
     func testFailRetryAndEditFailedPrompt() throws {

@@ -48,6 +48,8 @@ final class WebFetcher {
                 WidgetDesign.self, from: Data(widget.designJSON.utf8)
             ), let web = design.bindings?.web
             else { return nil }
+            // Its key stayed on the device that made the widget.
+            guard !LinkSecrets.needsReconnect(web.url) else { return nil }
             guard WebFetchDue.isDue(
                 snapshot: snapshotStore?.read(id: widget.id),
                 refreshMinutes: web.refreshMinutes,

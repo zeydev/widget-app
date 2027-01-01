@@ -71,7 +71,7 @@ Set these with `supabase secrets set NAME=value` (or Edge Functions, then Secret
 | `APPLE_PRIVATE_KEY` | delete-account | Contents of the `.p8` file, including the BEGIN and END lines. |
 | `APPLE_CLIENT_ID` | delete-account | Your bundle ID. |
 | `DELETION_BUCKETS` | delete-account | Optional. Comma-separated storage buckets to empty under `<userId>/` when an account is deleted. Unset means the app has no storage. |
-| `REVENUECAT_SECRET_API_KEY` | revenuecat-webhook | RevenueCat secret API key (v1, starts with `sk_`). The webhook re-reads the subscriber with it so the latest state always wins. |
+| `REVENUECAT_SECRET_API_KEY` | revenuecat-webhook | Historical setting name. Sill uses its Apple public SDK key for the [v1 subscriber lookup](https://www.revenuecat.com/docs/customers/customer-info#getting-subscription-status-via-the-rest-api). Webhook authentication uses a separate secret. |
 | `CRON_SECRET` | purge-unverified-accounts | A long random string you make. Sent by the pg_cron job in a header (see `supabase/README.md`). |
 | `PURGE_AFTER_DAYS` | purge-unverified-accounts | Optional. Days before an unconfirmed account is deleted. Default 7. |
 | `DELETION_LOG_RETENTION_DAYS` | purge-unverified-accounts | Optional. Days to keep `account_deletion_operations` rows. Default 30. |

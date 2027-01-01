@@ -16,16 +16,22 @@ final class FirstRunRulesTests: XCTestCase {
         XCTAssertEqual(FirstRunRules.chatExit(hasWidget: true, isSaved: true), .library)
     }
 
-    func testThreeChangesAreFree() {
-        XCTAssertFalse(FirstRunRules.changeNeedsPlan(changes: 2, isPremium: false))
-        XCTAssertTrue(FirstRunRules.changeNeedsPlan(changes: 3, isPremium: false))
-        XCTAssertFalse(FirstRunRules.changeNeedsPlan(changes: 30, isPremium: true))
+    func testFirstWidgetAndThreeChangesAreFreeThenRequireAPlan() {
+        for changes in 0...30 {
+            XCTAssertEqual(FirstRunRules.changeNeedsPlan(changes: changes, isPremium: false), changes >= 3)
+            XCTAssertFalse(FirstRunRules.changeNeedsPlan(changes: changes, isPremium: true))
+        }
     }
 
-    func testLibraryLocksOnlyOnAClearNo() {
-        XCTAssertTrue(FirstRunRules.libraryNeedsPlan(isConfigured: true, hasLoaded: true, isPremium: false))
-        XCTAssertFalse(FirstRunRules.libraryNeedsPlan(isConfigured: true, hasLoaded: false, isPremium: false))
-        XCTAssertFalse(FirstRunRules.libraryNeedsPlan(isConfigured: true, hasLoaded: true, isPremium: true))
-        XCTAssertFalse(FirstRunRules.libraryNeedsPlan(isConfigured: false, hasLoaded: true, isPremium: false))
+    func testLibraryRequiresLoadedActivePlanAndValidConfiguration() {
+        for configured in [false, true] {
+            for loaded in [false, true] {
+                for active in [false, true] {
+                    XCTAssertEqual(FirstRunRules.libraryNeedsPlan(
+                        isConfigured: configured, hasLoaded: loaded, isPremium: active
+                    ), !(configured && loaded && active))
+                }
+            }
+        }
     }
 }

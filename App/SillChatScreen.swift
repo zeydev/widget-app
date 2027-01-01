@@ -54,14 +54,8 @@ struct SillChatScreen: View {
     // until real image input lands. There is no mic button: dictation
     // comes from the native iOS keyboard.
     @State private var showAttachMenu = false
-    @State private var attachmentName: String?
-    @State private var attachmentAssetID: String?
-    @State private var attachmentJPEG: Data?
-    @State private var attachmentThumbnail: UIImage?
     @State private var showPhotoPicker = false
     @State private var photoItem: PhotosPickerItem?
-    @State private var photoLoadTask: Task<Void, Never>?
-    @State private var photoLoadGeneration = 0
     @State private var showCameraPicker = false
     @State private var cameraUnavailable = false
     @State private var showFileImporter = false
@@ -134,7 +128,7 @@ struct SillChatScreen: View {
     }
 
     private var canSend: Bool {
-        (!trimmedPrompt.isEmpty || attachmentName != nil) && !session.isGenerating
+        (!trimmedPrompt.isEmpty || session.attachment != nil) && !session.isGenerating && !session.isPhotoLoading
     }
 
     private var placeholderText: String {
@@ -158,10 +152,15 @@ struct SillChatScreen: View {
             return []
         }
         if session.design != nil {
-            return (session.canUndo ? [Self.undoStarter] : []) + Self.editStarters
+            return (session.canUndo ? [Self.undoStarter] : []) + unlessTyped(Self.editStarters)
         }
-        if session.turns.isEmpty { return Self.createStarters }
+        if session.turns.isEmpty { return unlessTyped(Self.createStarters) }
         return []
+    }
+
+    /// A starter fills the message box, so it must not replace the person's own words.
+    private func unlessTyped(_ starters: [String]) -> [String] {
+        session.hasTyped && !starters.contains(session.prompt) ? [] : starters
     }
 
     private var buildingStatusText: String {
@@ -196,39 +195,16 @@ struct SillChatScreen: View {
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
-            photoLoadGeneration += 1
-            let generation = photoLoadGeneration
-            photoLoadTask?.cancel()
-            // @MainActor keeps the generation checks and the state writes
-            // below atomic against removeAttachment() on the main actor.
-            // The downsample itself runs detached: it is the expensive
-            // part and must not block the main actor.
-            photoLoadTask = Task { @MainActor in
-                let data: Data?
-                do {
-                    data = try await item.loadTransferable(type: Data.self)
-                } catch {
-                    data = nil
+            // Cleared at once, so picking the same photo again works too.
+            photoItem = nil
+            session.loadPhoto(name: "Photo") {
+                guard let data = try await item.loadTransferable(type: Data.self), !data.isEmpty else {
+                    throw CocoaError(.fileReadUnknown)
                 }
-                // A newer pick or removing the chip superseded this load.
-                // That path already cleared or replaced the selection, so
-                // a stale load must not set the chip back or clear the
-                // newer pick.
-                guard generation == photoLoadGeneration, !Task.isCancelled else { return }
-                // Clear the selection when the load completes so picking
-                // the same asset again fires this handler again.
-                photoItem = nil
-                photoLoadTask = nil
-                guard let data, !data.isEmpty else { return }
-                let jpeg = await Task.detached(priority: .userInitiated) {
+                // The expensive part, so never on the main actor.
+                return await Task.detached(priority: .userInitiated) {
                     PhotoEncoding.downsampledJPEG(from: data)
                 }.value
-                guard generation == photoLoadGeneration, !Task.isCancelled else { return }
-                if let jpeg {
-                    applyAdoption(jpeg: jpeg, id: UUID().uuidString.lowercased(), name: "Photo")
-                } else {
-                    applyUnadopted(name: "Photo")
-                }
             }
         }
         .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.data, .image]) { result in
@@ -239,7 +215,7 @@ struct SillChatScreen: View {
                 // whole into memory: ImageIO opens it by URL.
                 let accessing = url.startAccessingSecurityScopedResource()
                 let name = url.lastPathComponent
-                adoptJPEG(name: name) {
+                adoptJPEG(name: name, allowsNameOnly: true) {
                     defer {
                         if accessing { url.stopAccessingSecurityScopedResource() }
                     }
@@ -254,6 +230,26 @@ struct SillChatScreen: View {
                     PhotoEncoding.downsampledJPEG(from: data)
                 }
             }
+        }
+        .alert("Sill makes Home Screen widgets only", isPresented: $session.showsHomeScreenOnly) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Update your request to describe a Home Screen widget.")
+        }
+        .alert("Replace what you typed?", isPresented: $session.isAskingToReplace) {
+            Button("Replace", role: .destructive) {
+                session.editFailedPrompt(replacing: true)
+                DispatchQueue.main.async { composerFocused = true }
+            }
+            Button("Keep what I typed", role: .cancel) {}
+        } message: {
+            Text("Editing the earlier sentence removes the message or photo you haven't sent.")
+        }
+        .alert("Send with your earlier photo?", isPresented: $session.isAskingToSendEarlierPhoto) {
+            Button("Send earlier photo") { session.sendComposer(withEarlierPhoto: true) }
+            Button("Not yet", role: .cancel) {}
+        } message: {
+            Text("The new photo couldn't be added, so the earlier one is still attached.")
         }
         .alert("Camera is not available", isPresented: $cameraUnavailable) {
             Button("OK", role: .cancel) {}
@@ -555,8 +551,7 @@ struct SillChatScreen: View {
             ForEach(question.options, id: \.self) { option in
                 Button {
                     composerFocused = false
-                    session.prompt = option
-                    session.send()
+                    session.sendTapped(option)
                 } label: {
                     Text(option)
                         .font(theme.body(size: 17).weight(.medium))
@@ -835,7 +830,7 @@ struct SillChatScreen: View {
 
         Button {
             session.editFailedPrompt()
-            DispatchQueue.main.async { composerFocused = true }
+            if !session.isAskingToReplace { DispatchQueue.main.async { composerFocused = true } }
         } label: {
             Text("Edit sentence")
                 .font(theme.body(size: 15).weight(.medium))
@@ -855,9 +850,15 @@ struct SillChatScreen: View {
                 suggestionsRow
                     .transition(.opacity)
             }
-            if let attachmentName {
-                attachmentChip(attachmentName)
+            if session.isPhotoLoading {
+                photoLoadingChip
                     .transition(.opacity)
+            } else if let attachment = session.attachment {
+                attachmentChip(attachment.name)
+                    .transition(.opacity)
+            }
+            if let problem = session.photoProblem {
+                allowanceNotice(problem, blocked: true)
             }
             if let blocked = session.allowanceBlockMessage {
                 allowanceNotice(blocked, blocked: true)
@@ -876,7 +877,11 @@ struct SillChatScreen: View {
         )
         .animation(
             Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
-            value: attachmentName != nil
+            value: session.attachment != nil
+        )
+        .animation(
+            Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
+            value: session.isPhotoLoading
         )
         .animation(
             Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
@@ -901,83 +906,51 @@ struct SillChatScreen: View {
         .accessibilityIdentifier(blocked ? "allowance-blocked" : "allowance-warning")
     }
 
-    /// Runs a downsample off the main actor, then applies the result on
-    /// the main actor unless a newer pick or chip removal superseded it.
-    /// Bumping the generation here also supersedes any photo load still
-    /// in flight, so the newest attach always wins.
-    private func adoptJPEG(name: String, downsample: @escaping @Sendable () -> Data?) {
-        photoLoadGeneration += 1
-        let generation = photoLoadGeneration
-        photoLoadTask?.cancel()
-        photoLoadTask = Task { @MainActor in
-            let jpeg = await Task.detached(priority: .userInitiated) { downsample() }.value
-            guard generation == photoLoadGeneration, !Task.isCancelled else { return }
-            photoLoadTask = nil
-            if let jpeg {
-                applyAdoption(jpeg: jpeg, id: UUID().uuidString.lowercased(), name: name)
-            } else {
-                applyUnadopted(name: name)
-            }
+    /// Runs a downsample off the main actor. It always runs, even after a newer
+    /// pick, because the file importer's access ends inside it.
+    private func adoptJPEG(
+        name: String, allowsNameOnly: Bool = false, downsample: @escaping @Sendable () -> Data?
+    ) {
+        session.loadPhoto(name: name, allowsNameOnly: allowsNameOnly) {
+            await Task.detached(priority: .userInitiated) { downsample() }.value
         }
     }
 
-    /// Stages a downsampled photo as the chip. No file is written here:
-    /// removing the chip or picking a different photo before send never
-    /// writes anything, so there is nothing to clean up. The file write
-    /// happens at send time (see `trailingButton`), and the JPEG bytes
-    /// plus id wait in state until then. The chip thumbnail is decoded
-    /// once here and stored, so rendering the chip never re-decodes.
-    private func applyAdoption(jpeg: Data, id: String, name: String) {
-        attachmentName = name
-        attachmentAssetID = id
-        attachmentJPEG = jpeg
-        attachmentThumbnail = thumbnailImage(fromJPEG: jpeg)
-    }
-
-    /// Fallback chip for bytes that could not be downsampled: the name
-    /// still shows and the send still prompts from it, but no photo is
-    /// featured. This is the text-only path, unchanged.
-    private func applyUnadopted(name: String) {
-        attachmentName = name
-        attachmentAssetID = nil
-        attachmentJPEG = nil
-        attachmentThumbnail = nil
-    }
-
-    /// One bounded decode for the chip thumbnail, shrunk to at most 112px
-    /// so the chip never holds a full-size decoded bitmap.
-    private func thumbnailImage(fromJPEG jpeg: Data) -> UIImage? {
-        guard let image = UIImage(data: jpeg) else { return nil }
-        let maxSide: CGFloat = 112
-        let longest = max(image.size.width, image.size.height)
-        guard longest > maxSide else { return image }
-        let scale = maxSide / longest
-        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        let renderer = UIGraphicsImageRenderer(size: size)
-        return renderer.image { _ in
-            image.draw(in: CGRect(origin: .zero, size: size))
+    /// Shown instead of the photo it replaces. Cancelling brings that one back.
+    private var photoLoadingChip: some View {
+        HStack(spacing: 8) {
+            ProgressView()
+                .accessibilityHidden(true)
+            Text("Adding photo")
+                .font(theme.body(size: 15).weight(.medium))
+                .foregroundStyle(theme.text)
+                .lineLimit(1)
+                .accessibilityIdentifier("photo-loading")
+            chipRemoveButton("Cancel adding photo") { session.cancelPhotoLoad() }
+                .accessibilityIdentifier("cancel-photo")
         }
+        .padding(.leading, 14)
+        .padding(.trailing, 2)
+        .background(fillColor, in: Capsule())
+        .padding(.horizontal, 16)
     }
 
-    /// Removes the chip and cancels any photo load still in flight, so it
-    /// cannot bring the chip back when it finishes. Bumping the generation
-    /// also makes the load's completion check fail even if the underlying
-    /// transfer ignores cancellation.
-    private func removeAttachment() {
-        photoLoadGeneration += 1
-        photoLoadTask?.cancel()
-        photoLoadTask = nil
-        photoItem = nil
-        attachmentName = nil
-        attachmentAssetID = nil
-        attachmentJPEG = nil
-        attachmentThumbnail = nil
+    private func chipRemoveButton(_ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(theme.textMuted)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressButtonStyle())
+        .accessibilityLabel(label)
     }
 
     private func attachmentChip(_ name: String) -> some View {
         HStack(spacing: 8) {
-            if let attachmentThumbnail {
-                Image(uiImage: attachmentThumbnail)
+            if let thumbnail = session.attachmentThumbnail {
+                Image(uiImage: thumbnail)
                     .resizable()
                     .scaledToFill()
                     .frame(width: 28, height: 28)
@@ -991,18 +964,8 @@ struct SillChatScreen: View {
                 .font(theme.body(size: 15).weight(.medium))
                 .foregroundStyle(theme.text)
                 .lineLimit(1)
-            Button {
-                removeAttachment()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(theme.textMuted)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(PressButtonStyle())
-            .accessibilityLabel("Remove attachment")
-            .accessibilityIdentifier("remove-attachment")
+            chipRemoveButton("Remove attachment") { session.removeAttachment() }
+                .accessibilityIdentifier("remove-attachment")
         }
         .padding(.leading, 14)
         .padding(.trailing, 2)
@@ -1015,10 +978,10 @@ struct SillChatScreen: View {
             HStack(spacing: 8) {
                 ForEach(suggestions, id: \.self) { suggestion in
                     Button {
-                        session.prompt = suggestion
                         if suggestion == Self.undoStarter {
-                            session.send()
+                            session.sendTapped(suggestion)
                         } else {
+                            session.prompt = suggestion
                             composerFocused = true
                         }
                     } label: {
@@ -1065,7 +1028,7 @@ struct SillChatScreen: View {
     private var attachMenu: some View {
         VStack(alignment: .leading, spacing: 2) {
             attachRow(symbol: "camera", title: "Camera") { openCamera() }
-            attachRow(symbol: "photo", title: "Photos") { showPhotoPicker = true }
+            attachRow(symbol: "photo", title: "Photos") { openPhotos() }
             attachRow(symbol: "folder", title: "Files") { showFileImporter = true }
         }
         .frame(width: 264, alignment: .leading)
@@ -1099,6 +1062,27 @@ struct SillChatScreen: View {
         }
         .buttonStyle(PressButtonStyle())
         .accessibilityIdentifier("attach-\(title.lowercased())")
+    }
+
+    private func openPhotos() {
+        if session.spoilsSecondPhotoForTests {
+            let isFirst = session.attachment == nil
+            let bounds = CGRect(x: 0, y: 0, width: 40, height: 40)
+            let sample = UIGraphicsImageRenderer(bounds: bounds).jpegData(withCompressionQuality: 0.8) { context in
+                UIColor.orange.setFill()
+                context.fill(bounds)
+            }
+            session.loadPhoto(name: "Photo") { isFirst ? sample : nil }
+            return
+        }
+        guard session.holdsPhotoForTests else {
+            showPhotoPicker = true
+            return
+        }
+        session.loadPhoto(name: "Photo") {
+            try await Task.sleep(for: .seconds(3600))
+            return nil
+        }
     }
 
     private func openCamera() {
@@ -1184,7 +1168,7 @@ struct SillChatScreen: View {
             }
             .buttonStyle(PressButtonStyle())
             .accessibilityLabel("Stop generating")
-        } else if trimmedPrompt.isEmpty && attachmentName == nil {
+        } else if trimmedPrompt.isEmpty && session.attachment == nil {
             // Typing only. No mic button: dictation comes from the native
             // iOS keyboard when it is up. The clear slot keeps the field
             // trailing padding stable.
@@ -1196,32 +1180,8 @@ struct SillChatScreen: View {
             Button {
                 composerFocused = false
                 showAttachMenu = false
-                if trimmedPrompt.isEmpty, let attachmentName {
-                    session.prompt = "Make a widget from \(attachmentName)"
-                }
-                // Write-at-send: adopting a photo only staged its bytes
-                // in memory, so removing the chip or re-picking before
-                // send never wrote a file. Write now, and feature the
-                // photo only when the write succeeds; on failure the
-                // retained featured id is left untouched and the send
-                // proceeds without featuring a photo that was never
-                // stored. A file written here whose generation is then
-                // stopped is swept as an orphan at next publish.
-                if let attachmentAssetID, let attachmentJPEG,
-                   let assetStore = AssetStore(appGroup: Bundle.main.appGroupID) {
-                    do {
-                        try assetStore.writeAsset(id: attachmentAssetID, jpeg: attachmentJPEG)
-                        session.featuredAssetID = attachmentAssetID
-                        session.attachedThumbnail = attachmentThumbnail
-                    } catch {
-                        // Text-only send: nothing was stored, nothing is featured.
-                    }
-                }
-                if attachmentName != nil { session.attachedUnreadable = attachmentAssetID == nil }
-                // Sending consumes the chip; cancel any load still in
-                // flight so it cannot bring the chip back afterwards.
-                removeAttachment()
-                session.send()
+                // Sending consumes the chip.
+                session.sendComposer()
             } label: {
                 Image(systemName: "arrow.up")
                     .font(.system(size: 17, weight: .bold))
@@ -1232,7 +1192,10 @@ struct SillChatScreen: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(PressButtonStyle())
+            .disabled(!canSend)
+            .opacity(canSend ? 1 : 0.35)
             .accessibilityLabel("Send prompt")
+            .accessibilityHint(session.isPhotoLoading ? "Available once the photo is added." : "")
             .accessibilityIdentifier("send-prompt")
         }
     }

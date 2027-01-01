@@ -56,7 +56,7 @@ public struct WidgetChatTurn: Identifiable, Codable, Equatable, Sendable {
 }
 
 /// What the user said to a question from Sill.
-public struct ChatAnswer: Equatable, Sendable {
+public struct ChatAnswer: Codable, Equatable, Sendable {
     public let question: String
     public let answer: String
 
@@ -68,7 +68,7 @@ public struct ChatAnswer: Equatable, Sendable {
 
 /// A question Sill asks when it is not sure what the user means. The service
 /// throws it, because the build ends without a design.
-public struct ChatQuestion: Error, Equatable, Sendable {
+public struct ChatQuestion: Error, Codable, Equatable, Sendable {
     public let text: String
     /// Likely answers to tap. Empty when only the user can know.
     public let options: [String]
@@ -82,7 +82,7 @@ public struct ChatQuestion: Error, Equatable, Sendable {
 /// An attached picture as the generator learns about it: its main colors
 /// and its shape. The picture itself stays on the phone. No colors means a
 /// file Sill could not open.
-public struct ChatPicture: Equatable, Sendable {
+public struct ChatPicture: Codable, Equatable, Sendable {
     public let colors: [String]
     public let shape: String
 
@@ -93,7 +93,7 @@ public struct ChatPicture: Equatable, Sendable {
 }
 
 /// One request to the generator: the sentence and what was answered since.
-public struct ChatRequest: Equatable, Sendable {
+public struct ChatRequest: Codable, Equatable, Sendable {
     public let prompt: String
     public let answers: [ChatAnswer]
     /// What was asked before in this chat, oldest first, so an edit
@@ -101,6 +101,8 @@ public struct ChatRequest: Equatable, Sendable {
     public let earlier: [String]
     /// What the phone tells about an attached picture.
     public var picture: ChatPicture?
+    /// Requests the server's limited first-widget allowance. Never authorizes access.
+    public var onboardingPreview: Bool?
 
     public init(prompt: String, answers: [ChatAnswer], earlier: [String] = []) {
         self.prompt = prompt
@@ -117,6 +119,12 @@ public struct ChatRequest: Equatable, Sendable {
 public enum ChatCompletion {
     public static let interruptedMessage =
         "The sample build was interrupted. Your sentence is kept, so you can try again."
+    /// Shown for a build that was running when Sill was closed.
+    public static let closedMessage =
+        "Sill was closed before this was finished. Your sentence is kept, so you can try again."
+    /// Shown when the person stopped a build while another message was waiting.
+    public static let stoppedMessage =
+        "You stopped this one. Your sentence is kept, so you can try again."
     public static let missingSampleMessage =
         "Sill couldn't load this sample. Your sentence is kept."
 }
@@ -131,9 +139,14 @@ public struct WidgetChatState {
     public private(set) var isGenerating = false
     public private(set) var errorMessage: String?
     public private(set) var inFlightTurnID: UUID?
+    /// The try at the unfinished turn that may still answer. Try again keeps
+    /// the turn and gets a new one; Stop leaves none.
+    private var attempt: UUID?
     /// The open question. It stays while its answer is being worked on, so
     /// a retry sends the same thing, and goes away once a design lands.
     public private(set) var question: ChatQuestion?
+    /// Kept separately because an answer can bring a different photo.
+    public private(set) var questionPhoto: ChatDraft.Attachment?
     /// The request that led to the question, with earlier answers.
     private var asked: ChatRequest?
     /// The request behind the newest turn.
@@ -162,6 +175,9 @@ public struct WidgetChatState {
         self.turns = turns
     }
 
+    /// Longer messages are cut when they are sent.
+    static let promptLimit = 500
+
     public var hasChanges: Bool { design != nil && design != original }
     /// A partial must never change the next request or the selected canvas.
     public var settledSizes: [WidgetSize] {
@@ -179,6 +195,16 @@ public struct WidgetChatState {
         if settledSizes.contains(size) { selection = size }
     }
 
+    /// An answer may be stopped or reworded without ending the question.
+    public var keepsTurnPhoto: Bool { inFlightTurnID != nil || question != nil }
+
+    /// A fresh text reply drops the failed turn's attachment. If there is no
+    /// open question, restoring its photo simply clears the failed photo.
+    public func shouldRestoreQuestionPhoto(hasNewAttachment: Bool) -> Bool {
+        errorMessage != nil && !hasNewAttachment
+    }
+
+
     public var canSave: Bool { hasChanges && !isGenerating && errorMessage == nil }
     /// Leaving the chat now would lose something, so it has to stay reachable.
     public var isUnfinished: Bool {
@@ -193,13 +219,14 @@ public struct WidgetChatState {
         let sentence = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !isGenerating, !sentence.isEmpty else { return nil }
         if errorMessage != nil { _ = removeUnfinishedTurn() }
-        let turn = WidgetChatTurn(prompt: String(sentence.prefix(500)))
+        let turn = WidgetChatTurn(prompt: String(sentence.prefix(Self.promptLimit)))
         turns.append(turn)
         return turn
     }
 
+    /// Retained for legacy transcript tests. The v1 app cannot apply accessory edits.
     @discardableResult
-    public mutating func applyLockScreenEdit(_ prompt: String) -> Bool {
+    mutating func applyLockScreenEdit(_ prompt: String) -> Bool {
         guard !isGenerating, let result = design?.lockScreenEdit(prompt),
               let turn = send(prompt) else { return false }
         turns[turns.count - 1].isLockScreenEdit = true
@@ -234,18 +261,30 @@ public struct WidgetChatState {
         settledDesign = design
         errorMessage = nil
         question = nil
+        questionPhoto = nil
         asked = nil
         progress = BuildProgress()
         return true
     }
 
-    public mutating func begin(_ turn: WidgetChatTurn) {
-        guard turns.last?.id == turn.id else { return }
+    /// Starts a new attempt at the turn. Whatever arrives for it has to pass
+    /// `isCurrent` first. Nil when the turn is not the newest one.
+    @discardableResult
+    public mutating func begin(_ turn: WidgetChatTurn) -> UUID? {
+        guard turns.last?.id == turn.id else { return nil }
+        let attempt = UUID()
+        self.attempt = attempt
         inFlightTurnID = turn.id
         lastRequest = request(for: turn)
         isGenerating = true
         errorMessage = nil
         progress = BuildProgress()
+        return attempt
+    }
+
+    /// False once the attempt was stopped, finished or replaced.
+    public func isCurrent(_ attempt: UUID) -> Bool {
+        self.attempt == attempt && inFlightTurnID != nil
     }
 
     public mutating func note(_ event: RemoteGenerationEvent) {
@@ -273,14 +312,16 @@ public struct WidgetChatState {
     }
 
     /// Ends a build with a question instead of a design.
-    public mutating func ask(_ turnID: UUID, _ question: ChatQuestion) {
+    public mutating func ask(_ turnID: UUID, _ question: ChatQuestion, photo: ChatDraft.Attachment? = nil) {
         guard turns.last?.id == turnID, inFlightTurnID == turnID else { return }
         asked = lastRequest
+        questionPhoto = photo
         self.question = question
         turns[turns.count - 1].reply = question.text
         design = settledDesign
         isGenerating = false
         inFlightTurnID = nil
+        attempt = nil
         errorMessage = nil
         progress = BuildProgress()
     }
@@ -310,6 +351,13 @@ public struct WidgetChatState {
         return removeUnfinishedTurn()
     }
 
+    /// Stops the build but keeps its sentence in the chat, with Try again.
+    public mutating func stopKeepingTurn() {
+        guard isGenerating else { return }
+        attempt = nil
+        fail(ChatCompletion.stoppedMessage)
+    }
+
     public mutating func setStreamingReply(_ reply: String, to turnID: UUID) {
         guard let index = turns.firstIndex(where: { $0.id == turnID }) else { return }
         turns[index].reply = reply
@@ -320,6 +368,7 @@ public struct WidgetChatState {
     public mutating func setPartialDesign(_ design: WidgetDesign) {
         guard isGenerating else { return }
         self.design = design
+        self.design?.lockScreen = settledDesign?.lockScreen
     }
 
     /// Charge only for changes that actually landed, after restoring local focus
@@ -333,8 +382,8 @@ public struct WidgetChatState {
         // reply and design or clear a later error.
         guard let turn = turns.last, turn.id == turnID, inFlightTurnID == turnID else { return false }
         var finished = result.design
-        if turn.isLockScreenEdit != true, let previous = settledDesign {
-            finished.lockScreen = previous.lockScreen
+        if turn.isLockScreenEdit != true {
+            finished.lockScreen = settledDesign?.lockScreen
         }
         let changed = settledDesign != finished
         if changed, let settledDesign {
@@ -346,13 +395,23 @@ public struct WidgetChatState {
         design = finished
         settledDesign = finished
         question = nil
+        questionPhoto = nil
         asked = nil
         turns[turns.count - 1].reply = result.reply
         turns[turns.count - 1].source = result.design.bindings?.web?.url
         isGenerating = false
         inFlightTurnID = nil
+        attempt = nil
         errorMessage = nil
         return changed
+    }
+
+    /// A stream error and a thrown error can describe the same attempt.
+    /// Only the first transition out of generation counts as a failure.
+    public mutating func failActiveBuild(_ message: String) -> Bool {
+        guard isGenerating else { return false }
+        fail(message)
+        return true
     }
 
     public mutating func fail(_ message: String) {
@@ -366,9 +425,75 @@ public struct WidgetChatState {
 
     @discardableResult
     private mutating func removeUnfinishedTurn() -> String? {
+        attempt = nil
         guard let last = turns.last, last.id == inFlightTurnID else { return nil }
         inFlightTurnID = nil
         return turns.removeLast().prompt
+    }
+}
+
+// MARK: - Keeping a chat for later
+
+extension WidgetChatState {
+    /// Everything needed to continue this chat after Sill was closed. A build
+    /// that is running is kept as its sentence only: neither the half-built
+    /// design nor the half-written reply is part of it.
+    public struct Snapshot: Codable, Equatable, Sendable {
+        /// A finished design an undo can go back to.
+        public struct Earlier: Codable, Equatable, Sendable {
+            public var design: WidgetDesign
+            public var selection: WidgetSize?
+        }
+
+        public var turns: [WidgetChatTurn]
+        /// The last finished design.
+        public var design: WidgetDesign?
+        /// The saved widget's design when an edit began. Nil for a new widget.
+        public var original: WidgetDesign?
+        public var changes: Int
+        public var selection: WidgetSize?
+        public var question: ChatQuestion?
+        public var questionPhoto: ChatDraft.Attachment?
+        var asked: ChatRequest?
+        var lastRequest: ChatRequest?
+        var earlier: [Earlier]
+        /// The newest turn when it has no result: still building, or failed.
+        public var unfinishedTurnID: UUID?
+        /// Nil while the build was still running.
+        public var errorMessage: String?
+    }
+
+    /// Undo steps worth keeping on disk.
+    private static let keptEarlier = 10
+
+    public var snapshot: Snapshot {
+        var turns = turns
+        if let last = turns.last, last.id == inFlightTurnID { turns[turns.count - 1].reply = nil }
+        return Snapshot(
+            turns: turns, design: settledDesign, original: original, changes: changes,
+            selection: selection, question: question, questionPhoto: questionPhoto, asked: asked, lastRequest: lastRequest,
+            earlier: earlier.suffix(Self.keptEarlier).map { .init(design: $0.design, selection: $0.selection) },
+            unfinishedTurnID: inFlightTurnID, errorMessage: errorMessage
+        )
+    }
+
+    /// Continues a kept chat. Nothing is sent: a build that was running comes
+    /// back as one that failed, and only the person can start it again.
+    public init(restoring snapshot: Snapshot) {
+        self.init(
+            original: snapshot.original, design: snapshot.design,
+            turns: snapshot.turns, changes: snapshot.changes
+        )
+        selection = snapshot.selection
+        question = snapshot.question
+        questionPhoto = snapshot.questionPhoto
+        asked = snapshot.asked
+        lastRequest = snapshot.lastRequest
+        earlier = snapshot.earlier.map { ($0.design, $0.selection) }
+        if let unfinished = snapshot.unfinishedTurnID, unfinished == turns.last?.id {
+            inFlightTurnID = unfinished
+            errorMessage = snapshot.errorMessage ?? ChatCompletion.closedMessage
+        }
     }
 }
 
@@ -570,7 +695,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         return "Those sizes are already in the preview."
     }
 
-    private func encodeBody(
+    func encodeBody(
         mode: String, chat: ChatRequest, sizes: [WidgetSize], existing: WidgetDesign?
     ) throws -> Data {
         var object: [String: Any] = [
@@ -584,6 +709,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
             // "Today" in a request means the user's day, not the server's.
             "timeZone": TimeZone.current.identifier,
         ]
+        if isHosted, chat.onboardingPreview == true { object["onboardingPreview"] = true }
         if let model, !model.isEmpty { object["model"] = model }
         if let picture = chat.picture {
             object["picture"] = ["colors": picture.colors, "shape": picture.shape] as [String: Any]

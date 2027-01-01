@@ -6,8 +6,7 @@ let package = Package(
     platforms: [.iOS(.v17)],
     products: [.library(name: "BillingKit", targets: ["BillingKit"])],
     dependencies: [
-        // VERIFY: pin to the current 5.x release when the template is first built.
-        .package(url: "https://github.com/RevenueCat/purchases-ios-spm.git", from: "5.0.0"),
+        .package(url: "https://github.com/RevenueCat/purchases-ios-spm.git", from: "5.108.1"),
     ],
     targets: [
         .target(

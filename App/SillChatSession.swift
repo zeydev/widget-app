@@ -1231,20 +1231,38 @@ final class SillChatSession {
     }
 
     /// Live values, or what the widget being edited last stored.
-    var shownWeather: WeatherData? {
-        live.weather ?? widgetID.flatMap {
+    var shownWeather: WeatherData? { live.weather ?? savedWeather }
+    var shownHealth: HealthData? { live.health ?? savedHealth }
+    var shownWeb: [String: JSONValue]? { live.web ?? savedWeb }
+
+    private var savedWeather: WeatherData? {
+        widgetID.flatMap {
             WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: $0)?.values?.weatherData
         }
     }
-    var shownHealth: HealthData? {
-        live.health ?? widgetID.flatMap {
+    private var savedHealth: HealthData? {
+        widgetID.flatMap {
             HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: $0)?.healthData(at: .now, calendar: .current)
         }
     }
-    var shownWeb: [String: JSONValue]? {
-        live.web ?? widgetID.flatMap {
+    private var savedWeb: [String: JSONValue]? {
+        widgetID.flatMap {
             WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: $0)?.values?.widgetCoreFields
         }
+    }
+
+    /// What an earlier version shows in the chat. An edit can start before its
+    /// values were read, so gaps fill from the same source or the last save.
+    /// For display only: `Revision.live` stays as read, because saving an
+    /// earlier version stores those values as new.
+    func shownLive(for revision: Revision) -> DraftLiveValues {
+        let same = revision.design.bindings == state.design?.bindings ? currentLive : DraftLiveValues()
+        return DraftLiveValues(
+            weather: revision.live.weather ?? same.weather ?? savedWeather,
+            web: revision.live.web ?? same.web ?? savedWeb,
+            health: revision.live.health ?? same.health ?? savedHealth,
+            phone: revision.live.phone ?? same.phone ?? widgetID.map { PhoneValues.saved(id: $0) }
+        )
     }
     var shownState: WidgetInteractionState? {
         widgetID.flatMap { WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: $0) }

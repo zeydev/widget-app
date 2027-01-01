@@ -106,11 +106,15 @@ struct SillChatScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             session.preview(nil)
-            if session.focusSizeRequest {
-                composerFocused = true
-                session.focusSizeRequest = false
-            }
             session.refreshAllowance()
+        }
+        // The preview is still sliding away when the chat appears. A keyboard
+        // that opens during that slide covers the composer and stays there.
+        .task {
+            guard session.focusSizeRequest else { return }
+            do { try await Task.sleep(for: .milliseconds(700)) } catch { return }
+            session.focusSizeRequest = false
+            composerFocused = true
         }
         // UTC midnight and local midnight can be hours apart. A fresh
         // status schedules the next reset, even if the chat stays open.
@@ -514,6 +518,7 @@ struct SillChatScreen: View {
 
     private func revisionTile(_ revision: SillChatSession.Revision) -> some View {
         let isCurrent = !session.isGenerating && revision.turnID == session.latestDesignTurn
+        let live = session.shownLive(for: revision)
         return Group {
             if isCurrent {
                 buildCard(design: revision.design)
@@ -524,8 +529,8 @@ struct SillChatScreen: View {
                 } label: {
                     SillWidgetTile(
                         design: revision.design, size: revision.size, appearance: widgetAppearance,
-                        weather: revision.live.weather, health: revision.live.health,
-                        web: revision.live.web, phone: revision.live.phone ?? PhoneValues()
+                        weather: live.weather, health: live.health,
+                        web: live.web, phone: live.phone ?? PhoneValues()
                     )
                     .frame(maxWidth: tileWidth(revision.size))
                     .shadow(color: .black.opacity(0.08), radius: 5, y: 3)

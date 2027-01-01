@@ -139,6 +139,15 @@ struct SillLibraryScreen: View {
             SillRoundButton(symbol: "gearshape", label: "Settings") { onSettings() }
                 .accessibilityIdentifier("open-settings")
             SillRoundButton(symbol: "square.and.arrow.down", label: "Import a widget") {
+                #if DEBUG
+                let flags = ProcessInfo.processInfo.arguments
+                if flags.contains("-sill-ui-testing"), flags.contains("-sill-ui-import-valid") {
+                    // Capture-only fixture at the original Files data boundary.
+                    let json = #"{"version":1,"name":"Dawn","layouts":{"small":{"type":"text","value":"Dawn","font":{"size":20}}}}"#
+                    onImport(Data(json.utf8))
+                    return
+                }
+                #endif
                 showingImporter = true
             }
             .accessibilityIdentifier("import-widget")

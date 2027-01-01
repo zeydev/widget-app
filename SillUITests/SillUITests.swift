@@ -12,6 +12,20 @@ final class SillUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testBaselineFileImportAndNameCollision() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-import-valid"])
+        for name in ["Dawn", "Dawn 2"] {
+            sillTap(app, "import-widget")
+            let heading = app.navigationBars[name]
+            XCTAssertTrue(heading.waitForExistence(timeout: 8))
+            XCTAssertTrue(sillWaitFor(app, SillID.editWidget).isHittable)
+            XCTAssertFalse(sillIsPresent(app, "import-receipt"))
+            heading.buttons.firstMatch.tap()
+            XCTAssertTrue(sillWaitFor(app, SillID.savedWidget).exists)
+        }
+        XCTAssertEqual(app.buttons.matching(identifier: SillID.savedWidget).count, 2)
+    }
+
     /// A fresh launch lands on the empty state: the create entry point is
     /// there and no saved widget row exists yet.
     func testEmptyStateShowsCreateWidget() {

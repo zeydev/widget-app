@@ -8,17 +8,24 @@ struct SillShowcaseColumns: View {
     let still: Bool
     let includeTitle: Bool
     @Environment(\.theme) private var theme
+    /// Room around the layout for the flying panes and their shadows, which
+    /// would otherwise end in a straight line at the canvas edge.
+    private let overflow = 80.0
 
     var body: some View {
         TimelineView(.animation(paused: still)) { tick in
             let time = still ? Flick.rolling : max(0, tick.date.timeIntervalSince(start) - Flick.hold)
-            Canvas { context, size in
+            Canvas { context, canvas in
+                let size = CGSize(width: canvas.width - 2 * overflow, height: canvas.height - 2 * overflow)
+                context.translateBy(x: overflow, y: overflow)
                 let height = includeTitle ? 642.0 : 551.0
                 let scale = min(size.width / 393, size.height / height)
                 context.translateBy(x: (size.width - 393 * scale) / 2, y: size.height - height * scale)
                 context.scaleBy(x: scale, y: scale)
                 paint(context, time: time)
             }
+            .padding(-overflow)
+            .allowsHitTesting(false)
         }
         .accessibilityHidden(true)
     }
@@ -53,8 +60,10 @@ struct SillShowcaseColumns: View {
             floor.opacity = 0.16 * (1 - Flick.ramp(t, 0.005, 0.46))
             floor.addFilter(.blur(radius: 13))
             floor.fill(Path(ellipseIn: CGRect(x: 106, y: 402, width: 181, height: 14)), with: .color(.blue))
+            // The front pane swings below the columns' clip on its way in, so
+            // the panes fly on the unclipped canvas.
             for flight in Flick.flights {
-                pane(flight, in: scene, time: t)
+                pane(flight, in: context, time: t)
             }
         }
         let color = theme.background

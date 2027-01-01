@@ -26,7 +26,6 @@ struct SillOnboardingWelcomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var start = Date.now
-    @State private var finished = false
     @State private var skipped = false
     @State private var showStart = false
     @State private var showRestore = false
@@ -44,7 +43,7 @@ struct SillOnboardingWelcomeView: View {
                             .font(theme.display(size: 38))
                             .accessibilityAddTraits(.isHeader)
                             .onLongPressGesture(minimumDuration: 2) { onDeveloper?() }
-                        subtitle
+                        restoreNote
                     }
                     .padding(.horizontal, 20)
                     .multilineTextAlignment(.center)
@@ -52,9 +51,7 @@ struct SillOnboardingWelcomeView: View {
             } else {
                 VStack(spacing: 8) {
                     showcase
-                    subtitle
-                        .offset(y: ready || finished ? 0 : -16)
-                        .animation(ready ? nil : .easeInOut(duration: 0.355), value: finished)
+                    restoreNote
                 }
                 .ignoresSafeArea(edges: .top)
             }
@@ -66,9 +63,7 @@ struct SillOnboardingWelcomeView: View {
         .task(id: start) {
             guard !ready else { return }
             do {
-                try await Task.sleep(for: .seconds(SillOnboardingFlick.hold + 0.64))
-                finished = true
-                try await Task.sleep(for: .seconds(SillOnboardingFlick.actions - 0.64))
+                try await Task.sleep(for: .seconds(SillOnboardingFlick.hold + SillOnboardingFlick.actions))
                 showStart = true
                 try await Task.sleep(for: .milliseconds(55))
                 showRestore = true
@@ -109,7 +104,6 @@ struct SillOnboardingWelcomeView: View {
         if skipped || showRestore {
             start = .now
             skipped = false
-            finished = false
             showStart = false
             showRestore = false
         } else {
@@ -122,11 +116,8 @@ struct SillOnboardingWelcomeView: View {
         skipped = true
     }
 
-    private var subtitle: some View {
-        VStack(spacing: 8) {
-            Text("Make your first one free. No account.")
-                .font(theme.body(size: 17))
-                .foregroundStyle(theme.textMuted)
+    private var restoreNote: some View {
+        VStack(spacing: 0) {
             if let note {
                 Text(note)
                     .font(theme.body(size: 13))

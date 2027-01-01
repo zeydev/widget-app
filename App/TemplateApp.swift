@@ -48,6 +48,19 @@ struct TemplateApp: App {
     init() {
         let testOptions = SillUITestOptions()
         self.testOptions = testOptions
+        #if DEBUG && targetEnvironment(simulator)
+        if testOptions.enabled && ProcessInfo.processInfo.arguments.contains("-sill-capture-files") {
+            guard let sample = Bundle.main.url(forResource: "mount-tam", withExtension: "json") else {
+                fatalError("Files capture requires the bundled Mount Tam sample")
+            }
+            do {
+                let target = URL.documentsDirectory.appending(path: "Mount Tam sunrise.json")
+                try Data(contentsOf: sample).write(to: target, options: .withoutOverwriting)
+            } catch {
+                fatalError("Files capture requires fresh simulator Documents. \(error)")
+            }
+        }
+        #endif
         let fallbackBilling = BillingService(apiKey: "")
         self.fallbackBilling = fallbackBilling
         if testOptions.enabled,

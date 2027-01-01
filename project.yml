@@ -77,6 +77,8 @@ targets:
       path: App/Info.generated.plist
       properties:
         CFBundleDisplayName: Sill
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
         ITSAppUsesNonExemptEncryption: false
         # App Store Connect validation requires orientations for iPad
         # multitasking. The upload rejects a bundle with none specified.
@@ -261,4 +263,3 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.zeydev.sill.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: App
-

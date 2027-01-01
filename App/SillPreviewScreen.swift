@@ -130,9 +130,11 @@ struct SillPreviewSizePicker: View {
                 .padding(.horizontal, 11)
                 .frame(minWidth: 44, minHeight: 44)
                 .background {
+                    // The row already has a surface. Leave the path under
+                    // missing sizes clear for the moving selection.
+                    if !inRow { Capsule().fill(theme.surface) }
                     if !inRow || missing {
-                        Capsule().fill(theme.surface)
-                            .overlay { Capsule().strokeBorder(theme.rule, lineWidth: 0.5) }
+                        Capsule().strokeBorder(theme.rule, lineWidth: 0.5)
                     }
                     if !missing && (!inRow || reduceMotion) {
                         selection
@@ -336,6 +338,41 @@ struct SillPreviewScreen: View {
     }
 }
 
+private struct SillPreviewWallpaper: View {
+    let isDark: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var initialDark: Bool
+
+    init(isDark: Bool) {
+        self.isDark = isDark
+        _initialDark = State(initialValue: isDark)
+    }
+
+    var body: some View {
+        if reduceMotion || reduceTransparency {
+            wallpaper(dark: isDark)
+        } else {
+            // Keep an opaque base. Load the other full-size asset only on
+            // demand and reverse the same overlay when the user switches back.
+            wallpaper(dark: initialDark)
+                .overlay {
+                    if isDark != initialDark {
+                        wallpaper(dark: !initialDark)
+                            .transition(.opacity)
+                    }
+                }
+                .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: isDark)
+        }
+    }
+
+    private func wallpaper(dark: Bool) -> some View {
+        Image(decorative: dark ? "celosia-dark" : "celosia-light")
+            .resizable()
+            .scaledToFill()
+    }
+}
+
 /// An illustration of the Home Screen. The widget inside it uses the same
 /// renderer as the installed widget. Shared with onboarding's preview step.
 struct SillHomeScreenMock: View {
@@ -416,9 +453,7 @@ struct SillHomeScreenMock: View {
                 .padding(.bottom, width * 0.05)
                 .frame(width: width, height: outerHeight * 0.95, alignment: .top)
                 .background {
-                    Image(decorative: isDark ? "celosia-dark" : "celosia-light")
-                        .resizable()
-                        .scaledToFill()
+                    SillPreviewWallpaper(isDark: isDark)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: width * 0.145, style: .continuous))
                 .overlay(alignment: .top) {
@@ -448,6 +483,10 @@ struct SillHomeScreenMock: View {
                     previewsTint: previewsTint
                 )
                 .frame(width: tileWidth, height: tileHeight)
+                // The combined element can extend beyond the clipped artwork.
+                // VERIFY: VoiceOver and XCTest use the tile bounds for Mount Tam
+                // Medium while retaining the combined forecast label.
+                .contentShape(.accessibility, Rectangle())
                 .shadow(color: .black.opacity(0.18), radius: 5, y: 2)
                 .accessibilityIdentifier("preview-tile")
                 .offset(

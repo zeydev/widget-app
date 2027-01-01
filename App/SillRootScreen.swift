@@ -190,7 +190,7 @@ struct SillRootScreen: View {
             || !path.isEmpty || failure != nil || install != nil || newChat != nil || showingSettings)
         .onChange(of: pausedWidgetID) { _, _ in openPausedWidget() }
         .onDisappear {
-            importRead?.cancel()
+            if importRead != nil { cancelImport() }
             // A presented sheet can also hide the root. Only cancel work
             // when the current customer has actually lost access.
             guard !testOptions.enabled,
@@ -383,6 +383,7 @@ struct SillRootScreen: View {
                 },
                 onResume: { draft in withPlan { resume(draft) } },
                 onDiscard: { discard($0) },
+                readingImport: importRead != nil,
                 onStartImport: {
                     cancelImport()
                     importOwner = library.store.ownerId
@@ -1448,11 +1449,17 @@ struct SillRootScreen: View {
     }
 
     #if DEBUG
-    // Replace only the Files choice. The regular reader owns the URL until it finishes.
+    // Replace only the Files result. The regular reader owns the URL until it finishes.
     private func supplyImportFixture() -> Bool {
         let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-sill-ui-import-picker-error") {
+            readImport(.failure(CocoaError(.fileReadNoPermission)))
+            return true
+        }
         let json: String
-        if arguments.contains("-sill-ui-import-valid") {
+        if arguments.contains("-sill-ui-import-long") {
+            json = #"{"version":1,"name":"Dawn over the mountains by the sea","layouts":{"small":{"type":"text","value":"Dawn","font":{"size":20}}}}"#
+        } else if arguments.contains("-sill-ui-import-valid") {
             json = #"{"version":1,"name":"Dawn","layouts":{"small":{"type":"text","value":"Dawn","font":{"size":20}}}}"#
         } else if arguments.contains("-sill-ui-import-invalid") {
             json = #"{"version":1,"name":"Dawn","layouts":{}}"#
@@ -1462,7 +1469,7 @@ struct SillRootScreen: View {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
         do {
             try Data(json.utf8).write(to: url, options: .atomic)
-            readImport(url)
+            readImport(.success(url))
             Task { [read = importRead] in
                 await read?.value
                 try? FileManager.default.removeItem(at: url)
@@ -1475,9 +1482,19 @@ struct SillRootScreen: View {
     }
     #endif
 
-    private func readImport(_ url: URL) {
-        guard let owner = importOwner, owner == library.store.ownerId, canUseLibrary, path.isEmpty else { return }
+    private func readImport(_ selection: Result<URL, Error>) {
+        guard let owner = importOwner, owner == library.store.ownerId, canUseLibrary, path.isEmpty,
+              !showingSettings, newChat == nil, planRequest == nil else { return }
         importOwner = nil
+        let url: URL
+        switch selection {
+        case .success(let selected):
+            url = selected
+        case .failure(let error):
+            guard !(error is CancellationError), (error as? CocoaError)?.code != .userCancelled else { return }
+            failure = "That file couldn't be read. Try choosing it again."
+            return
+        }
         importRead = Task { @MainActor in
             let data = await Task.detached(priority: .userInitiated) {
                 let scoped = url.startAccessingSecurityScopedResource()

@@ -91,18 +91,23 @@ struct SillWorkingMark: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
+    private var landingDuration: Double {
+        revision ? Motion.Duration.fast : Motion.Duration.standard
+    }
+
     var body: some View {
         Group {
-            if let start, !reduceMotion, scenePhase == .active {
+            if let start, !reduceMotion, scenePhase == .active,
+               committedAt.map({ -$0.timeIntervalSinceNow < landingDuration }) ?? true {
                 if let committedAt {
                     // Sample each pane where the loop stopped, then gather it
                     // into the logo. No clock continues after the last frame.
-                    let duration = revision ? Motion.Duration.fast : Motion.Duration.standard
+                    let duration = landingDuration
                     let count = Int(ceil(duration * 120))
                     let frames = (0...count).map { committedAt.addingTimeInterval(duration * Double($0) / Double(count)) }
                     TimelineView(.explicit(frames)) { tick in
-                        let progress = tick.date.timeIntervalSince(committedAt) / duration
-                        panes(elapsed: committedAt.timeIntervalSince(start), finish: progress)
+                        panes(elapsed: committedAt.timeIntervalSince(start),
+                              finish: tick.date.timeIntervalSince(committedAt))
                     }
                 } else {
                     TimelineView(.animation) { tick in
@@ -119,19 +124,23 @@ struct SillWorkingMark: View {
 
     private func panes(elapsed: Double, finish: Double?) -> some View {
         ZStack {
-            layer("Opal", time: elapsed - 0.310, finish: finish, delay: 0.18)
-            layer("Periwinkle", time: elapsed - 0.155, finish: finish, delay: 0.09)
-            layer("Cobalt", time: elapsed, finish: finish, delay: 0)
+            layer("Opal", time: elapsed - 0.310, finish: finish)
+            layer("Periwinkle", time: elapsed - 0.155, finish: finish)
+            layer("Cobalt", time: elapsed, finish: finish)
         }
     }
 
-    private func layer(_ name: String, time: Double, finish: Double?, delay: Double) -> some View {
+    private func layer(_ name: String, time: Double, finish: Double?) -> some View {
         var y = Self.rise(time)
         if let finish {
-            let t = min(1, max(0, (finish - delay) / (1 - delay)))
-            let lift = revision ? 12.0 : 23.0
-            let arc = 4 * t * (1 - t)
-            y = y * (1 - UnitCurve.easeInOut.value(at: t)) - lift * arc * arc
+            // Cubic Hermite to rest. Carry the ripple's velocity, capped
+            // so a descending pane cannot overshoot and rise a second time.
+            let duration = landingDuration
+            let t = min(1, max(0, finish / duration))
+            let velocity = (Self.rise(time + 1.0 / 120) - y) * 120
+            let tangent = y < 0 ? min(velocity * duration, -3 * y)
+                                : max(-3 * y, min(0, velocity * duration))
+            y = (1 - t) * (1 - t) * (y * (1 + 2 * t) + tangent * t)
         }
         return Image("SillLogo" + name).resizable().scaledToFit()
             .offset(y: y * width / 242)

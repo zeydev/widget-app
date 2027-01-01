@@ -10,6 +10,28 @@ final class SillStreamMotionTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testPreviewBecomesUsableWhenTheArtworkDoesNotChange() throws {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-stream"])
+        sillDriveToPrompt(app)
+        let footprint = reachPartial(app, prompt: "A focus timer", sameArtwork: true)
+        let partial = try artwork(sillElement(app, SillID.generationLoading))
+        let label = finish(app, phase: "Ready", footprint: footprint)
+        XCTAssertTrue(label.contains("Focus timer"))
+        let committed = try artwork(sillElement(app, SillID.openPreview))
+        // Reject an empty placeholder on both sides. Allow minor raster
+        // differences from pixel rounding when the tile becomes a button.
+        let brightest = try XCTUnwrap(partial.max())
+        let darkest = try XCTUnwrap(partial.min())
+        XCTAssertGreaterThan(Int(brightest) - Int(darkest), 40)
+        let difference = zip(partial, committed).reduce(0) { sum, pair in
+            sum + abs(Int(pair.0) - Int(pair.1))
+        }
+        XCTAssertLessThan(Double(difference) / Double(partial.count), 3)
+        sillTap(app, "chat-preview-action")
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
+        XCTAssertNotNil(sillHittable(app, SillID.saveWidget))
+    }
+
     func testPartialKeepsItsFootprintUntilReadyThenUpdates() {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-stream"])
         sillDriveToPrompt(app)
@@ -22,6 +44,12 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertTrue(updated.contains("Winter holiday"))
         XCTAssertTrue(sillWaitFor(app, "preview-earlier-widget").label.contains("Countdown"))
         XCTAssertTrue(app.staticTexts["I renamed it to Winter holiday."].exists)
+
+        status(app, "Updated").tap()
+        XCTAssertTrue(status(app, "Updated", expanded: true).waitForExistence(timeout: 5))
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
+        sillTap(app, "chat-preview-action")
+        sillWaitFor(app, SillID.widgetPreview)
     }
 
     func testStoppingPartialRevisionRestoresOriginalAndPrompt() {
@@ -42,24 +70,27 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
         XCTAssertFalse(app.buttons["Stop generating"].exists)
         XCTAssertFalse(status(app, "Updated").exists)
+        XCTAssertEqual(app.buttons.matching(identifier: "chat-preview-action").count, 1)
         XCTAssertNotNil(sillHittable(app, SillID.saveChatWidget))
     }
 
-    private func reachPartial(_ app: XCUIApplication, prompt: String) -> CGRect {
+    private func reachPartial(_ app: XCUIApplication, prompt: String, sameArtwork: Bool = false) -> CGRect {
         sillSendPrompt(app, prompt)
         waitForStatus(app, "Designing")
         let loading = sillWaitFor(app, SillID.generationLoading)
         let placeholder = loading.frame
         XCTAssertGreaterThan(placeholder.height, 0)
+        XCTAssertFalse(sillIsPresent(app, "chat-preview-action"))
         XCTAssertTrue(sillWaitForButton(app, "Stop generating").isEnabled)
         advance()
         waitForStatus(app, "Refining")
-        XCTAssertTrue(app.staticTexts["Kyoto draft"].waitForExistence(timeout: 5))
-        assertDraftColor(loading, visible: true)
+        let title = sameArtwork ? "Focus timer" : "Kyoto draft"
+        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
+        assertDraftColor(loading, visible: !sameArtwork)
         let partial = loading.frame
-        XCTAssertEqual(partial.minY, placeholder.minY, accuracy: 2)
         assertFootprint(partial, matches: placeholder)
         XCTAssertFalse(sillIsPresent(app, SillID.openPreview))
+        XCTAssertFalse(sillIsPresent(app, "chat-preview-action"))
         XCTAssertFalse(sillIsPresent(app, SillID.saveChatWidget))
         XCTAssertTrue(sillWaitForButton(app, "Stop generating").isHittable)
         return partial
@@ -71,6 +102,12 @@ final class SillStreamMotionTests: XCTestCase {
         waitForStatus(app, phase)
         let current = sillWaitFor(app, SillID.openPreview)
         assertFootprint(current.frame, matches: footprint)
+        let preview = sillWaitFor(app, "chat-preview-action")
+        XCTAssertEqual(app.buttons.matching(identifier: "chat-preview-action").count, 1)
+        XCTAssertEqual(preview.label, "Preview")
+        XCTAssertTrue(preview.isHittable)
+        XCTAssertFalse(preview.frame.intersects(status(app, phase).frame))
+        XCTAssertLessThanOrEqual(preview.frame.maxY, current.frame.minY)
         XCTAssertTrue(current.isHittable)
         assertDraftColor(current, visible: false)
         XCTAssertFalse(app.staticTexts["Kyoto draft"].exists)
@@ -82,11 +119,30 @@ final class SillStreamMotionTests: XCTestCase {
 
     private func assertFootprint(_ frame: CGRect, matches previous: CGRect) {
         XCTAssertEqual(frame.minX, previous.minX, accuracy: 2)
+        XCTAssertEqual(frame.minY, previous.minY, accuracy: 2)
         XCTAssertEqual(frame.width, previous.width, accuracy: 2)
         XCTAssertEqual(frame.height, previous.height, accuracy: 2)
     }
 
-    // Sample the medium countdown's empty top padding. The title alone
+    // Compare the interior, excluding the rounded edge and committed shadow.
+    private func artwork(_ tile: XCUIElement) throws -> [UInt8] {
+        let image = try XCTUnwrap(tile.screenshot().image.cgImage)
+        let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        let inset = bounds.height * 0.1
+        let interior = try XCTUnwrap(image.cropping(to: bounds.insetBy(dx: inset, dy: inset)))
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: 64, height: 32, bitsPerComponent: 8, bytesPerRow: 64,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ))
+        context.interpolationQuality = .high
+        context.draw(interior, in: CGRect(x: 0, y: 0, width: 64, height: 32))
+        return try withExtendedLifetime(context) {
+            let pixels = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+            return Array(UnsafeBufferPointer(start: pixels, count: 64 * 32))
+        }
+    }
+
+    // Sample the medium tile's empty top padding. The title alone
     // could change even if the tile were still showing its placeholder.
     private func assertDraftColor(_ tile: XCUIElement, visible: Bool) {
         guard let image = tile.screenshot().image.cgImage,
@@ -106,9 +162,9 @@ final class SillStreamMotionTests: XCTestCase {
         }
     }
 
-    private func status(_ app: XCUIApplication, _ phase: String) -> XCUIElement {
+    private func status(_ app: XCUIApplication, _ phase: String, expanded: Bool = false) -> XCUIElement {
         app.buttons.matching(NSPredicate(
-            format: "identifier == %@ AND value == %@", "build-steps", "\(phase), Collapsed"
+            format: "identifier == %@ AND value == %@", "build-steps", "\(phase), \(expanded ? "Expanded" : "Collapsed")"
         )).firstMatch
     }
 

@@ -11,16 +11,27 @@ final class SillPearlOnboardingUITests: XCTestCase {
         XCTAssertEqual(artwork.label, "Replay the glass animation")
         XCTAssertNotNil(sillHittable(app, SillID.firstRunGetStarted))
         XCTAssertNotNil(sillHittable(app, "first-run-restore"))
+        let restore = sillElement(app, "first-run-restore")
         artwork.tap()
+        XCTAssertTrue(restore.isEnabled)
+        XCTAssertTrue(restore.isHittable)
         XCTAssertEqual(artwork.label, "Skip animation")
-        let actions = app.buttons.matching(NSPredicate(
-            format: "identifier IN %@", [SillID.firstRunGetStarted, "first-run-restore"] as NSArray
-        ))
-        XCTAssertEqual(actions.count, 0)
         artwork.tap()
+        XCTAssertEqual(artwork.label, "Replay the glass animation")
         XCTAssertNotNil(sillHittable(app, SillID.firstRunGetStarted))
         XCTAssertNotNil(sillHittable(app, "first-run-restore"))
         XCTAssertFalse(sillElement(app, SillID.firstRunBuildFirst).exists)
+
+        let start = sillElement(app, SillID.firstRunGetStarted)
+        artwork.tap()
+        XCTAssertTrue(start.isHittable)
+        XCTAssertEqual(artwork.label, "Skip animation")
+        start.tap()
+        sillWaitFor(app, SillID.firstRunBuildFirst)
+        sillTap(app, "first-run-back")
+        XCTAssertEqual(sillWaitFor(app, "first-run-animation").label, "Replay the glass animation")
+        XCTAssertNotNil(sillHittable(app, SillID.firstRunGetStarted))
+        XCTAssertNotNil(sillHittable(app, "first-run-restore"))
     }
 
     func testReducedMotionStartsReadyAndSizeChangesKeepTheDraft() {

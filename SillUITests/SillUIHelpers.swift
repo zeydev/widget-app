@@ -359,15 +359,42 @@ extension XCTestCase {
         sillWaitFor(app, SillID.widgetPrompt)
     }
 
-    func sillSendPrompt(_ app: XCUIApplication, _ text: String) {
-        let field = sillWaitFor(app, SillID.widgetPrompt)
+    /// Each part is typed once. Event synthesis can finish while the
+    /// composer still contains only a prefix, even with Send enabled.
+    func sillSendPrompt(
+        _ app: XCUIApplication, _ text: String, _ remaining: String...,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let field = sillWaitFor(app, SillID.widgetPrompt, file: file, line: line)
         if sillIsHittable(field, in: app) {
             field.tap()
         } else {
-            sillTap(app, SillID.widgetPrompt, timeout: 10)
+            sillTap(app, SillID.widgetPrompt, timeout: 10, file: file, line: line)
         }
-        field.typeText(text)
-        sillTap(app, SillID.sendPrompt)
+        let initial = field.value as? String ?? ""
+        guard initial.isEmpty || (initial == field.placeholderValue && !sillIsPresent(app, SillID.sendPrompt)) else {
+            sillAttachFailureDiagnostics(app, name: "failure-existing-prompt")
+            XCTFail("Refusing to type over an existing prompt", file: file, line: line)
+            return
+        }
+        var expected = ""
+        for part in [text] + remaining {
+            expected += part
+            field.typeText(part)
+            if field.value as? String == expected { continue }
+            let complete = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value == %@", expected), object: field
+            )
+            _ = XCTWaiter.wait(for: [complete], timeout: 5)
+            let actual = field.value as? String
+            guard actual == expected else {
+                sillAttachFailureDiagnostics(app, name: "failure-incomplete-prompt")
+                XCTFail("Expected \(expected.debugDescription) before Send, got \(String(describing: actual))",
+                        file: file, line: line)
+                return
+            }
+        }
+        sillTap(app, SillID.sendPrompt, file: file, line: line)
     }
 
     /// Waits until generation finishes: a preview affordance appears and

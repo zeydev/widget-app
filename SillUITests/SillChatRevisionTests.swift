@@ -1,6 +1,30 @@
 import XCTest
 
 final class SillChatRevisionTests: XCTestCase {
+    func testOnboardingPreviewAtLargeTextReturnsToTheSameResult() {
+        let app = sillLaunchApp(extraArguments: [
+            "-sill-ui-onboarding", "-sill-ui-reset-gates", "-sill-ui-reduce-motion",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"
+        ])
+        sillTap(app, SillID.firstRunGetStarted)
+        sillTap(app, SillID.firstRunBuildFirst)
+        sillTap(app, "first-run-suggestion-0")
+        sillTap(app, SillID.firstRunPromptSend)
+        sillWaitForPreviewReady(app)
+        let original = sillWaitFor(app, SillID.openPreview).label
+        let preview = sillWaitFor(app, "chat-preview-action")
+        XCTAssertEqual(preview.label, "Preview")
+        XCTAssertEqual(app.buttons.matching(identifier: "chat-preview-action").count, 1)
+        XCTAssertLessThanOrEqual(preview.frame.maxY, sillElement(app, SillID.openPreview).frame.minY)
+        sillTap(app, "chat-preview-action")
+        sillWaitFor(app, "toggle-preview-appearance")
+        sillTap(app, "first-run-preview-back")
+        XCTAssertEqual(sillWaitFor(app, SillID.openPreview).label, original)
+        XCTAssertFalse(app.staticTexts["Ready"].exists)
+        XCTAssertNotNil(sillHittable(app, "chat-preview-action"))
+        XCTAssertNotNil(sillHittable(app, "preview-chat-widget"))
+    }
+
     func testEarlierPreviewKeepsNewestReplyAndUnsentTextWhenCancelled() {
         let app = sillLaunchApp()
         sillDriveToPrompt(app)
@@ -13,6 +37,8 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertTrue(current.label.contains("Winter holiday"))
         XCTAssertNotEqual(current.label, originalLabel)
         XCTAssertTrue(app.staticTexts["Updated"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(identifier: "chat-preview-action").count, 1)
+        XCTAssertNotNil(sillHittable(app, "chat-preview-action"))
         XCTAssertFalse(app.staticTexts["Ready"].exists)
         XCTAssertTrue(current.isHittable)
         XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
@@ -34,6 +60,7 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertTrue(sillWaitFor(app, SillID.openPreview).label.contains("Winter holiday"))
         XCTAssertTrue(app.staticTexts["I renamed it to Winter holiday."].exists)
         XCTAssertFalse(app.staticTexts["Updated"].exists)
+        XCTAssertEqual(app.buttons.matching(identifier: "chat-preview-action").count, 1)
         XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))
 
         // The same draft can still be selected and explicitly saved.
@@ -61,18 +88,23 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertTrue(app.staticTexts[unchanged].waitForExistence(timeout: 15))
         sillWaitForPreviewReady(app)
         XCTAssertEqual(sillWaitFor(app, SillID.openPreview).label, original)
+        XCTAssertEqual(app.buttons.matching(identifier: "chat-preview-action").count, 1)
         XCTAssertFalse(app.staticTexts["Updated"].exists)
         XCTAssertFalse(app.staticTexts["Ready"].exists)
         XCTAssertNotNil(sillHittable(app, SillID.saveChatWidget))
     }
 
     func testJumpReturnsToLatestLargeAnswerWithReducedMotion() {
+        continueAfterFailure = false
         let app = sillLaunchApp(extraArguments: ["-sill-ui-reduce-motion"])
         sillDriveToPrompt(app, sizeID: SillID.sizeLarge)
-        for sentence in ["A countdown to Kyoto", "Call it Holidays", "Call it Winter holiday"] {
-            sillSendPrompt(app, sentence)
-            sillWaitForPreviewReady(app)
-        }
+        sillSendPrompt(app, "A countdown", " to Kyoto")
+        sillWaitForPreviewReady(app)
+        sillSendPrompt(app, "Call it", " Holidays")
+        sillWaitForPreviewReady(app)
+        sillSendPrompt(app, "Call it", " Winter", " holiday")
+        sillWaitForPreviewReady(app)
+        XCTAssertTrue(app.staticTexts["Call it Winter holiday"].exists)
         let current = sillWaitFor(app, SillID.openPreview)
         XCTAssertTrue(current.label.contains("Winter holiday"))
         XCTAssertTrue(current.isHittable)

@@ -30,6 +30,18 @@ final class SillImportUITests: XCTestCase {
         }
     }
 
+    func testLongDuplicateNameSurvivesTheReceiptAtLargeText() {
+        let app = sillLaunchApp(extraArguments: [
+            "-sill-ui-import-long", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"
+        ])
+        let name = "Dawn over the mountains by the sea"
+        importWidget(in: app, named: name)
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        XCTAssertEqual(sillWaitFor(app, "import-widget").label, "Import a widget")
+        importWidget(in: app, named: "\(name) 2")
+        XCTAssertEqual(sillWaitFor(app, "imported-widget-title").label, "Imported \(name) 2")
+    }
+
     func testReducedMotionReceiptSettlesAndRenameClearsTheImportHeading() throws {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-import-valid", "-sill-ui-reduce-motion"])
         importWidget(in: app, named: "Dawn")
@@ -49,12 +61,22 @@ final class SillImportUITests: XCTestCase {
     }
 
     func testInvalidDesignShowsAnErrorAndLeavesTheLibraryEmpty() {
-        let app = sillLaunchApp(extraArguments: ["-sill-ui-import-invalid"])
+        assertImportFailure("-sill-ui-import-invalid", message: "That file isn't a Sill widget design.")
+    }
+
+    func testPickerFailureLeavesImportAvailableWithoutAReceipt() {
+        assertImportFailure("-sill-ui-import-picker-error", message: "That file couldn't be read. Try choosing it again.")
+    }
+
+    private func assertImportFailure(_ argument: String, message: String) {
+        let app = sillLaunchApp(extraArguments: [argument])
         sillTap(app, "import-widget")
         let alert = app.alerts["Something went wrong"]
-        XCTAssertTrue(alert.staticTexts["That file isn't a Sill widget design."].waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.staticTexts[message].waitForExistence(timeout: 5))
         alert.buttons["OK"].tap()
-        XCTAssertTrue(sillWaitFor(app, "import-widget").isHittable)
+        let control = sillWaitFor(app, "import-widget")
+        XCTAssertTrue(control.isHittable)
+        XCTAssertEqual(control.label, "Import a widget")
         XCTAssertFalse(sillIsPresent(app, SillID.savedWidget))
         XCTAssertFalse(sillIsPresent(app, SillID.editWidget))
         assertNoReceipt(in: app)

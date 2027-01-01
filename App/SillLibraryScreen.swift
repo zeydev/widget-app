@@ -26,15 +26,17 @@ struct SillLibraryScreen: View {
     let onOpen: (SavedWidget, Bool) -> Void
     var onResume: (SillChatSession) -> Void = { _ in }
     var onDiscard: (SillChatSession) -> Void = { _ in }
+    var readingImport = false
     /// True when Files should supply the URL.
     var onStartImport: () -> Bool = { true }
-    var onImport: (URL) -> Void = { _ in }
+    var onImport: (Result<URL, Error>) -> Void = { _ in }
     var onSettings: () -> Void = {}
 
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var designsByID: [String: (json: String, design: WidgetDesign)] = [:]
     @State private var showingImporter = false
+    @State private var showReadActivity = false
 
     private let suggestions = [
         "A countdown to the weekend",
@@ -107,7 +109,7 @@ struct SillLibraryScreen: View {
             isPresented: $showingImporter,
             allowedContentTypes: [.json, .data]
         ) { result in
-            if case let .success(url) = result { onImport(url) }
+            onImport(result)
         }
         .onAppear { rebuildDesigns(widgets) }
         .onChange(of: widgets) { _, newWidgets in
@@ -134,11 +136,23 @@ struct SillLibraryScreen: View {
             Spacer(minLength: 0)
             SillRoundButton(symbol: "gearshape", label: "Settings") { onSettings() }
                 .accessibilityIdentifier("open-settings")
-            SillRoundButton(symbol: "square.and.arrow.down", label: "Import a widget") {
+            let busy = readingImport && showReadActivity
+            SillRoundButton(
+                symbol: busy ? "hourglass" : "square.and.arrow.down",
+                label: busy ? "Reading widget file. Choose another file" : "Import a widget"
+            ) {
                 showingImporter = onStartImport()
             }
             .accessibilityIdentifier("import-widget")
             .preference(key: SillPlanNoticeCovered.self, value: showingImporter)
+            .task(id: readingImport) {
+                showReadActivity = false
+                guard readingImport else { return }
+                // Delay only the glyph change. A quick read can finish immediately.
+                do { try await Task.sleep(for: .seconds(Motion.Duration.standard)) } catch { return }
+                guard !Task.isCancelled else { return }
+                showReadActivity = true
+            }
         }
         .frame(minHeight: 44)
     }

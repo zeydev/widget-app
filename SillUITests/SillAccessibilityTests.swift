@@ -153,8 +153,13 @@ final class SillAccessibilityTests: XCTestCase {
         checkMix("2 selected", small: true, medium: true)
         sillTap(app, SillID.sizeMedium)
         checkMix("1 selected", small: true, medium: false)
+        sillTap(app, SillID.sizeMedium)
+        sillTap(app, SillID.sizeLarge)
+        checkMix("3 selected", small: true, medium: true)
+        assertSelectedState(app, SillID.sizeLarge, expected: true, screen: "size picker")
         sillTap(app, SillID.sizeAll)
         checkMix("Off", small: true, medium: false)
+        assertSelectedState(app, SillID.sizeLarge, expected: false, screen: "size picker")
     }
 
     // MARK: - Largest accessibility content size

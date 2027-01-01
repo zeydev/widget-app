@@ -54,6 +54,7 @@ struct SillWidgetDetail: View {
     @State private var design: WidgetDesign?
     @State private var hasLoadedDesign = false
     @State private var importFinished = false
+    @ScaledMetric(relativeTo: .headline) private var importNameWidth: CGFloat = 64
     @State private var selectedSize: WidgetSize?
     @State private var showDeleteConfirmation = false
     @State private var showRenameAlert = false
@@ -486,23 +487,29 @@ struct SillWidgetDetail: View {
         return parseISODate(text, timeZone: .current)
     }
 
-    // Balance the qualifier so the name stays centered when the check fades.
     private var importTitle: some View {
         let qualifier = Label("Imported", systemImage: "checkmark.circle.fill")
             .font(theme.body(size: 13).weight(.semibold))
             .foregroundStyle(theme.positive)
+        let name = Text(widget.name).truncationMode(.middle)
         return ViewThatFits(in: .horizontal) {
+            // Balance short names so the check can fade in place.
             HStack(spacing: 6) {
                 qualifier.opacity(importFinished ? 0 : 1)
-                Text(widget.name)
+                name
                 qualifier.hidden()
             }
             .labelStyle(.titleAndIcon)
             .fixedSize()
+            // Keep the word if there's room for both ends of the name, including " 2".
             HStack(spacing: 5) {
-                qualifier.opacity(importFinished ? 0 : 1)
-                Text(widget.name)
-                qualifier.hidden()
+                if !importFinished { qualifier.fixedSize() }
+                name.frame(minWidth: 0, idealWidth: importNameWidth, maxWidth: .infinity)
+            }
+            .labelStyle(.titleOnly)
+            HStack(spacing: 5) {
+                if !importFinished { qualifier.fixedSize() }
+                name
             }
             .labelStyle(.iconOnly)
         }

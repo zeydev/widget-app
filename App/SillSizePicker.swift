@@ -27,6 +27,7 @@ struct SillSizePicker: View {
                         .accessibilityAddTraits(.isHeader)
                         .padding(.top, 12)
                     Text(selection.isMixing ? "Tap each size you want to build." : "Choose a size for your Home Screen.")
+                        .contentTransition(.identity)
                         .font(theme.body(size: 16))
                         .foregroundStyle(theme.textMuted)
                         .padding(.top, 6)
@@ -85,7 +86,7 @@ struct SillSizePicker: View {
                 ? AnyLayout(HStackLayout(alignment: .center, spacing: 14))
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: 7))
             layout {
-                sizeDiagram(choice)
+                sizeDiagram(choice, selected: isSelected)
                     .frame(height: 54, alignment: .bottomLeading)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(choice.title)
@@ -146,6 +147,10 @@ struct SillSizePicker: View {
                     Text("\(selection.sizes.count) selected")
                         .font(theme.body(size: 14))
                         .foregroundStyle(theme.textMuted)
+                        // Press release can supply an animation on the same update.
+                        .contentTransition(.identity)
+                        .transition(.identity)
+                        .transaction { $0.animation = nil }
                 }
                 ZStack {
                     Image(systemName: "circle")
@@ -197,13 +202,13 @@ struct SillSizePicker: View {
         }
     }
 
-    /// A plain box in each size's proportions.
-    private func sizeDiagram(_ choice: WidgetSizeChoice) -> some View {
+    private func sizeDiagram(_ choice: WidgetSizeChoice, selected: Bool) -> some View {
         let size = choice.initialSize
         let height: CGFloat = size == .small || size == .medium ? 32 : 54
         let width = height * CGFloat(size.referenceWidth / size.referenceHeight)
         return RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(theme.textMuted.opacity(0.18))
+            .fill(selected ? theme.accent.opacity(0.42) : theme.textMuted.opacity(0.18))
+            .animation(selectionAnimation, value: selected)
             .frame(width: width, height: height)
             .accessibilityHidden(true)
     }

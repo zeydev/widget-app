@@ -42,17 +42,26 @@ struct SillUITestStream: AsyncWidgetGenerating {
         await onEvent(.step(id: "design", label: "Designing the widget", status: .running))
         guard await advances.next() != nil else { throw CancellationError() }
         try Task.checkCancellation()
-        var draft = result.design
-        draft.name = "Kyoto draft"
-        draft.palette?["ground"] = "#204FA0"
-        draft.paletteDark?["ground"] = "#204FA0"
+        // The bundled Focus timer draws a fixed 18:24. Keep its first
+        // partial identical to the result, even across a minute boundary.
+        let finalData = try JSONEncoder().encode(result.design)
+        let partialData: Data
+        if existing == nil, SampleWidgetGeneration.sampleKind(for: request.prompt) == .focus {
+            partialData = finalData
+        } else {
+            var draft = result.design
+            draft.name = "Kyoto draft"
+            draft.palette?["ground"] = "#204FA0"
+            draft.paletteDark?["ground"] = "#204FA0"
+            partialData = try JSONEncoder().encode(draft)
+        }
         await onEvent(.checked(true))
-        await onEvent(.partial(try JSONEncoder().encode(draft)))
+        await onEvent(.partial(partialData))
         await onEvent(.revise(images: 1))
 
         guard await advances.next() != nil else { throw CancellationError() }
         try Task.checkCancellation()
-        await onEvent(.done(design: try JSONEncoder().encode(result.design), ok: true))
+        await onEvent(.done(design: finalData, ok: true))
         return result
     }
 }

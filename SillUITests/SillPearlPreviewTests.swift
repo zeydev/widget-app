@@ -38,7 +38,13 @@ final class SillPearlPreviewTests: XCTestCase {
         sillOpenPreview(app)
         let preview = sillWaitFor(app, SillID.widgetPreview)
         let phone = preview.frame
-        let origin = tileInPhone(app).origin
+        // Mix starts on Medium. Check its focus bounds both before any
+        // selection motion and after returning from the other layouts.
+        XCTAssertEqual(preview.value as? String, "Medium")
+        let medium = tileInPhone(app)
+        XCTAssertGreaterThan(medium.width, 0)
+        XCTAssertEqual(medium.height, medium.width * 170 / 364, accuracy: 2)
+        let origin = medium.origin
         for size in ["Small", "Large", "Small", "Medium"] {
             if sillIsPresent(app, "preview-size-menu") {
                 sillTap(app, "preview-size-menu")
@@ -61,10 +67,61 @@ final class SillPearlPreviewTests: XCTestCase {
             let aspect: CGFloat = size == "Small" ? 1 : (size == "Large" ? 364 / 382 : 364 / 170)
             XCTAssertGreaterThan(tile.width, 0)
             XCTAssertEqual(tile.height, tile.width / aspect, accuracy: 2)
+            if size == "Small" {
+                XCTAssertEqual(tile.width, medium.height, accuracy: 1)
+            } else {
+                XCTAssertEqual(tile.width, medium.width, accuracy: 1)
+            }
             XCTAssertFalse(sillIsPresent(app, "generate-preview-size"))
             XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
         }
         sillSaveCurrentPreview(app)
+    }
+
+    func testCrossingMissingSizeAndReversingAppearanceKeepsPreviewAnchored() {
+        let app = sillLaunchApp()
+        sillTap(app, SillID.createWidget)
+        sillTap(app, SillID.sizeSmall)
+        sillTap(app, SillID.sizeAll)
+        sillTap(app, SillID.sizeLarge)
+        sillTap(app, SillID.continueSize)
+        sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
+        sillOpenPreview(app)
+        let preview = sillWaitFor(app, SillID.widgetPreview)
+        let origin = tileInPhone(app).origin
+        for size in ["Large", "Small"] {
+            if sillIsPresent(app, "preview-size-menu") {
+                sillTap(app, "preview-size-menu")
+                sillWaitForButton(app, "Add Medium")
+                sillWaitForButton(app, size).tap()
+            } else {
+                let missing = sillWaitFor(app, "preview-size-medium")
+                XCTAssertEqual(missing.label, "Add Medium")
+                let frame = missing.frame
+                sillTap(app, "preview-size-" + size.lowercased())
+                XCTAssertFalse(missing.isSelected)
+                XCTAssertEqual(missing.frame.midX, frame.midX, accuracy: 1)
+                XCTAssertEqual(missing.frame.width, frame.width, accuracy: 1)
+            }
+            XCTAssertEqual(preview.value as? String, size)
+            let current = tileInPhone(app)
+            XCTAssertEqual(current.minX, origin.x, accuracy: 1)
+            XCTAssertEqual(current.minY, origin.y, accuracy: 1)
+            XCTAssertFalse(sillIsPresent(app, "generate-preview-size"))
+        }
+
+        let tile = tileInPhone(app)
+        for appearance in ["Light", "Dark", "Light"] {
+            let segment = sillWaitForButton(app, appearance)
+            segment.tap()
+            XCTAssertTrue(segment.isSelected)
+            XCTAssertEqual(preview.value as? String, "Small")
+            let current = tileInPhone(app)
+            XCTAssertEqual(current.minX, tile.minX, accuracy: 1)
+            XCTAssertEqual(current.minY, tile.minY, accuracy: 1)
+            XCTAssertEqual(current.width, tile.width, accuracy: 1)
+            XCTAssertEqual(current.height, tile.height, accuracy: 1)
+        }
     }
 
     func testCancelMissingSizeKeepsOriginalPreview() {

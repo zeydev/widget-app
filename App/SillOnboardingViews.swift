@@ -30,9 +30,11 @@ struct SillOnboardingWelcomeView: View {
     @State private var start = ContinuousClock().now
     @State private var showStart = false
     @State private var showRestore = false
+    @State private var hasReplayed = false
 
     private var still: Bool { reduceMotion || voiceOver || textSize > .large }
     private var ready: Bool { still || settled }
+    private var actionsReady: Bool { ready || hasReplayed }
 
     var body: some View {
         Group {
@@ -111,6 +113,8 @@ struct SillOnboardingWelcomeView: View {
 
     private func toggleMotion() {
         if settled || showRestore {
+            // Replay the artwork only. A skip or Back may have bypassed both reveals.
+            hasReplayed = true
             start = .now
             settled = false
             showStart = false
@@ -138,7 +142,7 @@ struct SillOnboardingWelcomeView: View {
         VStack(spacing: 0) {
             SillPrimaryButton(title: "Get started", action: onContinue)
                 .accessibilityIdentifier("first-run-get-started")
-                .modifier(WelcomeReveal(visible: ready || showStart, immediate: ready))
+                .modifier(WelcomeReveal(visible: actionsReady || showStart, immediate: actionsReady))
             Button(restoring ? "Restoring..." : "Restore purchases") {
                 Task {
                     restoring = true
@@ -150,7 +154,7 @@ struct SillOnboardingWelcomeView: View {
             .foregroundStyle(theme.textMuted)
             .frame(minHeight: 44)
             .accessibilityIdentifier("first-run-restore")
-            .modifier(WelcomeReveal(visible: ready || showRestore, immediate: ready))
+            .modifier(WelcomeReveal(visible: actionsReady || showRestore, immediate: actionsReady))
         }
         .disabled(restoring)
         .padding(.horizontal, 20)

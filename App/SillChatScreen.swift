@@ -296,10 +296,15 @@ struct SillChatScreen: View {
                 .font(theme.body(size: 17).weight(.semibold))
                 .foregroundStyle(theme.text)
                 .multilineTextAlignment(.center)
-                .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
+                .lineLimit(textSize.isAccessibilitySize ? 2 : 1,
+                           reservesSpace: session.isGenerating || session.design != nil)
                 .minimumScaleFactor(0.85)
                 .accessibilityAddTraits(.isHeader)
-            if !isOnboarding, session.design != nil, !session.isGenerating {
+            if !isOnboarding, session.isGenerating {
+                // The size subtitle replaces this space at commit.
+                Text((session.presentation?.size ?? session.size).title)
+                    .font(theme.body(size: 13)).hidden()
+            } else if !isOnboarding, session.design != nil {
                 if session.availableSizes.count > 1 {
                     Menu {
                         Picker("Showing", selection: $session.size) {
@@ -353,6 +358,10 @@ struct SillChatScreen: View {
                 .buttonStyle(PressButtonStyle(surface: .filled))
                 .accessibilityLabel(isOnboarding ? "Continue" : "Save widget")
                 .accessibilityIdentifier(isOnboarding ? "preview-chat-widget" : "save-chat-widget")
+            } else if session.isGenerating && textSize.isAccessibilitySize {
+                Text(isOnboarding ? "Continue" : "Save")
+                    .font(theme.body(size: 15).weight(.semibold))
+                    .hidden()
             } else if isEmptyState {
                 Text(session.requestedSizeLabel)
                     .font(theme.body(size: 15).weight(.medium))
@@ -502,7 +511,7 @@ struct SillChatScreen: View {
         VStack(alignment: .leading, spacing: 10) {
             if session.isGenerating || !session.steps.isEmpty || resultTitle != nil {
                 buildSteps
-            } else if session.design != nil && !currentAlreadyShown {
+            } else if canPreviewCurrent && !currentAlreadyShown {
                 previewLink
             }
             if session.isGenerating || (session.design != nil && !currentAlreadyShown) {
@@ -643,7 +652,10 @@ struct SillChatScreen: View {
         let live = session.shownLive(for: revision)
         return Group {
             if isCurrent {
-                buildCard(design: revision.design)
+                VStack(alignment: .leading, spacing: 10) {
+                    if canPreviewCurrent { previewLink }
+                    buildCard(design: revision.design)
+                }
             } else {
                 Button {
                     session.preview(revision)
@@ -671,18 +683,33 @@ struct SillChatScreen: View {
         size == .small ? 165 : min(size.tileWidth, 440)
     }
 
+    private var canPreviewCurrent: Bool {
+        !session.isGenerating && session.design != nil && (!isOnboarding || session.canSave)
+    }
+
+    private var previewLabel: some View {
+        HStack(spacing: 5) {
+            Text("Preview").font(theme.body(size: 15).weight(.semibold))
+            Image(systemName: "chevron.right").font(.caption2).accessibilityHidden(true)
+        }
+        .foregroundStyle(SillTheme().pearlLabel)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+
     private var previewLink: some View {
         Button(action: onPreview) {
-            HStack(spacing: 8) {
-                Text(isOnboarding ? "Preview" : "Preview & sizes")
-                    .font(theme.body(size: 15).weight(.medium))
-                Image(systemName: "chevron.right").font(.caption2)
-            }
-            .foregroundStyle(theme.textMuted)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            previewLabel
+                .modifier(SillChatArrival(
+                    direct: resultTitle != nil && markVisible && tilePosition == .visible
+                        && !voiceOver && !scrolling && !stepsExpanded,
+                    preview: true
+                ))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressButtonStyle())
+        .accessibilityIdentifier("chat-preview-action")
+        .fixedSize(horizontal: true, vertical: false)
+        .frame(maxWidth: .infinity, alignment: .trailing)
     }
 
     private func buildCard(design: WidgetDesign) -> some View {
@@ -702,6 +729,7 @@ struct SillChatScreen: View {
                 .shadow(color: .black.opacity(0.08), radius: 5, y: 3)
             }
             .buttonStyle(PressButtonStyle(surface: .card))
+            .disabled(!canPreviewCurrent)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Open preview, \(design.name), \(session.size.title)")
             .accessibilityIdentifier("open-preview")
@@ -720,9 +748,6 @@ struct SillChatScreen: View {
                         session.sendTapped("Undo that")
                     }
                 }
-            }
-            if !isOnboarding && !session.steps.isEmpty && session.revisions.isEmpty {
-                previewLink
             }
             exampleNote(design)
         }
@@ -786,8 +811,11 @@ struct SillChatScreen: View {
     private var buildSteps: some View {
         let result = resultTitle
         let title = session.isGenerating ? phaseTitle : result ?? "Build steps"
-        let moving = active && markVisible && !voiceOver && !scrolling
+        let moving = active && watchedAttempt != nil && markVisible && !voiceOver && !scrolling
             && (session.isGenerating || (result != nil && !stepsExpanded))
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: 8))
         return VStack(alignment: .leading, spacing: 10) {
             let label = HStack(spacing: 10) {
                 SillWorkingMark(
@@ -809,29 +837,30 @@ struct SillChatScreen: View {
                         .font(.caption)
                         .foregroundStyle(theme.textMuted)
                         .accessibilityHidden(true)
-                } else if result != nil && !isOnboarding && !textSize.isAccessibilitySize {
-                    Spacer(minLength: 8)
-                    ViewThatFits(in: .horizontal) {
-                        previewLink.fixedSize()
-                        Color.clear.frame(width: 0, height: 0)
-                    }
                 }
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
 
-            if session.steps.isEmpty {
-                label
-            } else {
-                Button {
-                    withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
-                        stepsExpanded.toggle()
-                    }
-                } label: { label }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Build steps")
-                .accessibilityValue((title == "Build steps" ? "" : title + ", ") + (stepsExpanded ? "Expanded" : "Collapsed"))
-                .accessibilityIdentifier("build-steps")
+            layout {
+                if session.steps.isEmpty {
+                    label
+                } else {
+                    Button {
+                        withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
+                            stepsExpanded.toggle()
+                        }
+                    } label: { label }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Build steps")
+                    .accessibilityValue((title == "Build steps" ? "" : title + ", ") + (stepsExpanded ? "Expanded" : "Collapsed"))
+                    .accessibilityIdentifier("build-steps")
+                }
+                if canPreviewCurrent && !currentAlreadyShown {
+                    previewLink
+                } else if session.isGenerating && textSize.isAccessibilitySize {
+                    previewLabel.hidden()
+                }
             }
             if stepsExpanded {
                 ForEach(session.steps) { step in
@@ -1112,7 +1141,7 @@ struct SillChatScreen: View {
         // menu height. The center is just below the menu's bottom edge.
         let radius = Self.attachButtonSize / 2
         let anchor = UnitPoint(x: radius / Self.attachMenuWidth, y: 1)
-        let scale: CGFloat = 0.84
+        let scale: CGFloat = 0.92
         return .scale(scale: scale, anchor: anchor)
             .combined(with: .offset(y: (radius + Self.attachGap) * (1 - scale)))
             .combined(with: .opacity)

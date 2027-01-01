@@ -211,6 +211,8 @@ final class SillUITests: XCTestCase {
         start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 35)),
                     withVelocity: .slow, thenHoldForDuration: 0.2)
         XCTAssertEqual(sillWaitFor(app, SillID.widgetSaved).label, "Saved")
+        XCTAssertEqual(sillWaitFor(app, "saved-widget-name").label, "Mount Tam sunrise")
+        XCTAssertTrue(sillWaitFor(app, SillID.dismissSaved).isHittable)
         sillTap(app, SillID.addToHomeScreen)
         sillWaitFor(app, SillID.finishGuide)
         XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))

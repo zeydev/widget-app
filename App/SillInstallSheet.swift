@@ -43,6 +43,22 @@ struct SillInstallSheet: View {
                 .frame(maxWidth: thumbnailWidth)
                 .contentShape(.accessibility, Rectangle())
                 .accessibilityIdentifier("install-thumbnail")
+                .overlay(alignment: .topTrailing) {
+                    // Ride in with the sheet. Keep the tile's layout and hit area
+                    // unchanged when Add removes the check.
+                    if isNew && !showingGuide {
+                        Image(systemName: "checkmark.circle.fill")
+                            .resizable()
+                            .foregroundStyle(theme.positive)
+                            .frame(width: 36, height: 36)
+                            .padding(3)
+                            .background(theme.surface, in: Circle())
+                            .padding(.top, -18)
+                            .padding(.trailing, -16)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
                 if showingGuide {
                     SillInstallGuide(design: design, size: size, designStepTitle: "Choose \(design.name)")
                 } else {
@@ -132,14 +148,16 @@ struct SillInstallSheet: View {
 
     private var savedStatus: some View {
         HStack(spacing: 5) {
-            InstallAccent(isCheck: true) { amount in
-                Image(systemName: "checkmark")
-                    .font(theme.body(size: 15).weight(.bold))
-                    .foregroundStyle(theme.positive)
-                    .scaleEffect(1 - 0.1 * amount)
-                    .opacity(1 - 0.5 * amount)
+            if !isNew {
+                InstallAccent(isCheck: true) { amount in
+                    Image(systemName: "checkmark")
+                        .font(theme.body(size: 15).weight(.bold))
+                        .foregroundStyle(theme.positive)
+                        .scaleEffect(1 - 0.1 * amount)
+                        .opacity(1 - 0.5 * amount)
+                }
+                .accessibilityHidden(true)
             }
-            .accessibilityHidden(true)
             Text(isNew ? "Saved" : "Changes saved")
                 .font(theme.body(size: 17).weight(.semibold))
                 .foregroundStyle(theme.text)

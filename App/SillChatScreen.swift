@@ -34,7 +34,7 @@ struct SillChatScreen: View {
     /// Light or dark for the widget only. Nil follows the phone.
     @State private var widgetAppearance: ColorScheme?
 
-    // Attach flow. The plus button toggles a glass pop-up with Camera,
+    // Attach flow. The plus button toggles a menu with Camera,
     // Photos, and Files. A picked item becomes a chip above the composer;
     // sending with a chip and no typed prompt uses the chip as the prompt
     // until real image input lands. There is no mic button: dictation
@@ -919,19 +919,23 @@ struct SillChatScreen: View {
 
     private var composerArea: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if !textSize.isAccessibilitySize && !suggestions.isEmpty {
-                suggestionsRow
+            Group {
+                if !textSize.isAccessibilitySize && !suggestions.isEmpty {
+                    suggestionsRow
+                }
+                if session.isPhotoLoading {
+                    photoLoadingChip
+                } else if let attachment = session.attachment {
+                    attachmentChip(attachment.name)
+                }
+                if let problem = session.photoProblem {
+                    Text(problem).font(theme.body(size: 13)).foregroundStyle(theme.warning)
+                        .accessibilityIdentifier("photo-error")
+                        .padding(.horizontal, 16)
+                }
             }
-            if session.isPhotoLoading {
-                photoLoadingChip
-            } else if let attachment = session.attachment {
-                attachmentChip(attachment.name)
-            }
-            if let problem = session.photoProblem {
-                Text(problem).font(theme.body(size: 13)).foregroundStyle(theme.warning)
-                    .accessibilityIdentifier("photo-error")
-                    .padding(.horizontal, 16)
-            }
+            .allowsHitTesting(!showAttachMenu)
+            .accessibilityHidden(showAttachMenu)
             composerRow
                 .padding(.horizontal, 16)
                 .zIndex(1)
@@ -1094,15 +1098,38 @@ struct SillChatScreen: View {
         }
     }
 
+    private static let attachMenuWidth: CGFloat = 280
+    private static let attachButtonSize: CGFloat = 50
+    private static let attachGap: CGFloat = 6
+
+    private var attachAnimation: Animation? {
+        Motion.out(showAttachMenu ? Motion.Duration.standard : Motion.Duration.exit, reduceMotion: reduceMotion)
+    }
+
+    private var attachTransition: AnyTransition {
+        guard !reduceMotion else { return .identity }
+        // Pivot through the button center, even as Dynamic Type changes the
+        // menu height. The center is just below the menu's bottom edge.
+        let radius = Self.attachButtonSize / 2
+        let anchor = UnitPoint(x: radius / Self.attachMenuWidth, y: 1)
+        let scale: CGFloat = 0.84
+        return .scale(scale: scale, anchor: anchor)
+            .combined(with: .offset(y: (radius + Self.attachGap) * (1 - scale)))
+            .combined(with: .opacity)
+    }
+
     private var attachMenu: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        return VStack(alignment: .leading, spacing: 2) {
             attachRow(symbol: "camera", title: "Camera") { openCamera() }
             attachRow(symbol: "photo", title: "Photos") { openPhotos() }
             attachRow(symbol: "folder", title: "Files") { showFileImporter = true }
         }
-        .frame(width: 264, alignment: .leading)
         .padding(8)
-        .sillGlass(in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .frame(width: Self.attachMenuWidth, alignment: .leading)
+        // Keep this surface out of the composer's glass merge animation.
+        .background(theme.surface, in: shape)
+        .overlay { shape.strokeBorder(theme.rule, lineWidth: 0.5).allowsHitTesting(false) }
         .shadow(color: .black.opacity(0.18), radius: 24, x: 0, y: 10)
         // No identifier on the container: SwiftUI cascades it into every
         // child element, overriding the row buttons' own identifiers in
@@ -1192,32 +1219,35 @@ struct SillChatScreen: View {
 
     private var composerPlusButton: some View {
         Button(action: toggleAttachMenu) {
-            Image(systemName: showAttachMenu ? "xmark" : "plus")
+            Image(systemName: "plus")
                 .font(.system(size: 19, weight: .medium))
                 .foregroundStyle(theme.text)
-                .frame(width: 50, height: 50)
+                .rotationEffect(.degrees(showAttachMenu ? 45 : 0))
+                .animation(attachAnimation, value: showAttachMenu)
+                .frame(width: Self.attachButtonSize, height: Self.attachButtonSize)
                 .sillGlass(in: Circle(), interactive: true)
         }
         .buttonStyle(PressButtonStyle())
         .accessibilityLabel(showAttachMenu ? "Close attachments" : "Attach a photo or file")
         .accessibilityIdentifier("composer-plus")
         .accessibilityFocused($plusFocused)
-        .overlay(alignment: .bottomLeading) {
-            ZStack(alignment: .bottomLeading) {
-                if showAttachMenu {
-                    attachMenu
-                        .fixedSize()
-                        .padding(.bottom, 56)
-                        .transition(reduceMotion ? .identity : .scale(
-                            scale: 0.97, anchor: UnitPoint(x: 25.0 / 280, y: 0.9)
-                        ).combined(with: .opacity))
-                        .accessibilityElement(children: .contain)
-                        .accessibilityAddTraits(.isModal)
-                        .accessibilityAction(.escape) { showAttachMenu = false }
+        .overlay {
+            // This host always matches the button. Inserting the menu
+            // cannot animate a stack from zero size to the panel's size.
+            Color.clear
+                .allowsHitTesting(false)
+                .overlay(alignment: .bottomLeading) {
+                    if showAttachMenu {
+                        attachMenu
+                            .fixedSize()
+                            .transition(attachTransition)
+                            .accessibilityElement(children: .contain)
+                            .accessibilityAddTraits(.isModal)
+                            .accessibilityAction(.escape) { showAttachMenu = false }
+                    }
                 }
-            }
-            .animation(Motion.out(showAttachMenu ? Motion.Duration.fast : Motion.Duration.exit,
-                                  reduceMotion: reduceMotion), value: showAttachMenu)
+                .offset(y: -(Self.attachButtonSize + Self.attachGap))
+                .animation(attachAnimation, value: showAttachMenu)
         }
         .onChange(of: attaching) { _, shown in
             if !shown && !composerFocused && voiceOver { plusFocused = true }

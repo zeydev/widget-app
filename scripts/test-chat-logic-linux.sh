@@ -8,9 +8,12 @@ for package in SharedStore WidgetCore; do
   mkdir -p "$work/$package/Sources/$package"
   cp "$root/Packages/$package/Package.swift" "$work/$package/"
   for file in "$root/Packages/$package/Sources/$package"/*.swift; do
-    grep -qE '^import (SwiftUI|UIKit|CoreGraphics|ImageIO|AppIntents|StoreKit)' "$file" || cp "$file" "$work/$package/Sources/$package/"
+    # PenRunner owns the Apple-only PenEngine and PenScene.
+    [[ ${file##*/} == PenRunner.swift ]] && continue
+    grep -qE '^import (SwiftUI|UIKit|CoreGraphics|ImageIO|AppIntents|StoreKit|JavaScriptCore)' "$file" || cp "$file" "$work/$package/Sources/$package/"
   done
 done
+cp -r "$root/Packages/WidgetCore/Sources/WidgetCore/Resources" "$work/WidgetCore/Sources/WidgetCore/"
 sed -i 's/^import Darwin$/import Glibc/' "$work"/SharedStore/Sources/SharedStore/*.swift
 # Stand-ins for what those files and iOS provide. The chat tests use neither.
 cat > "$work/SharedStore/Sources/SharedStore/Linux.swift" <<'SWIFT'
@@ -23,6 +26,11 @@ SWIFT
 cat > "$work/WidgetCore/Sources/WidgetCore/Linux.swift" <<'SWIFT'
 @_exported import FoundationNetworking
 import Foundation
+enum PenReview {
+    static func run(_ job: PenJob) async -> (report: PenReport, images: [RemoteRenderImage]) {
+        fatalError("Pen rendering needs an Apple platform")
+    }
+}
 enum ListFormatter {
     static func localizedString(byJoining items: [String]) -> String { items.joined(separator: ", ") }
 }

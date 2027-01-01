@@ -19,9 +19,7 @@ final class SillImportUITests: XCTestCase {
 
     func testBackDuringReceiptDoesNotReplayItOnReopen() {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-import-valid"])
-        sillTap(app, "import-widget")
-        let receipt = XCTNSPredicateExpectation(predicate: visibleReceipt("Imported Dawn"), object: app.windows.firstMatch)
-        XCTAssertEqual(XCTWaiter.wait(for: [receipt], timeout: 10), .completed)
+        tapImportAndCheckReceipt(in: app, label: "Imported Dawn")
         app.navigationBars.firstMatch.buttons.firstMatch.tap()
         assertReopensWithoutReceipt(in: app, names: ["Dawn"], size: "Small")
     }
@@ -72,17 +70,26 @@ final class SillImportUITests: XCTestCase {
         importCopy(in: app, named: "\(name) 2")
     }
 
-    func testReducedMotionReceiptSettlesAndRenameClearsTheImportHeading() throws {
+    func testReducedMotionReceiptSettlesAndRenameClearsTheImportHeading() {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-import-valid", "-sill-ui-reduce-motion"])
         importWidget(in: app, named: "Dawn")
         sillTap(app, "rename-widget")
         let alert = app.alerts["Rename widget"]
         let field = alert.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        field.typeText("Sky")
-        let renamed = try XCTUnwrap(field.value as? String)
-        XCTAssertTrue(renamed.contains("Sky"))
+        XCTAssertEqual(field.value as? String, "Dawn")
+        // The alert focuses the field at the end of Dawn. Tapping again
+        // opens the edit menu over Save. Replace the name in one input.
+        let renamed = "Sky"
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "Dawn".count) + renamed)
+        let complete = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", renamed), object: field
+        )
+        guard XCTWaiter.wait(for: [complete], timeout: 30) == .completed else {
+            sillAttachFailureDiagnostics(app, name: "failure-import-rename")
+            XCTFail("Expected Sky before Save, got \(String(describing: field.value))")
+            return
+        }
         alert.buttons["Save"].tap()
         XCTAssertTrue(app.navigationBars[renamed].waitForExistence(timeout: 5))
         assertNoReceipt(in: app)
@@ -111,17 +118,27 @@ final class SillImportUITests: XCTestCase {
     }
 
     private func importWidget(in app: XCUIApplication, named name: String, size: String = "Small") {
-        let visible = visibleReceipt("Imported \(name)")
-        sillTap(app, "import-widget")
-        let receipt = XCTNSPredicateExpectation(predicate: visible, object: app.windows.firstMatch)
-        assertImport(receipt, in: app, named: name, size: size)
+        tapImportAndCheckReceipt(in: app, label: "Imported \(name)")
+        assertImport(in: app, named: name, size: size)
     }
 
     private func importCopy(in app: XCUIApplication, named name: String, size: String = "Small") {
+        tapImportAndCheckReceipt(in: app, label: "Imported a copy, \(name)")
+        assertImport(in: app, named: name, size: size)
+    }
+
+    private func tapImportAndCheckReceipt(in app: XCUIApplication, label: String) {
+        let visible = visibleReceipt(label)
+        let window = app.windows.firstMatch
         sillTap(app, "import-widget")
-        let visible = visibleReceipt("Imported a copy, \(name)")
-        let receipt = XCTNSPredicateExpectation(predicate: visible, object: app.windows.firstMatch)
-        assertImport(receipt, in: app, named: name, size: size)
+        // Sample as soon as tap returns, before the waiter's first poll.
+        // If the push is still underway, each evaluation takes a fresh snapshot.
+        if visible.evaluate(with: window) { return }
+        let receipt = XCTNSPredicateExpectation(predicate: visible, object: window)
+        if XCTWaiter.wait(for: [receipt], timeout: 10) != .completed {
+            sillAttachFailureDiagnostics(app, name: "failure-import-receipt")
+            XCTFail("Did not observe '\(label)' in the visible navigation bar")
+        }
     }
 
     private func visibleReceipt(_ label: String) -> NSPredicate {
@@ -140,9 +157,7 @@ final class SillImportUITests: XCTestCase {
         }
     }
 
-    private func assertImport(_ receipt: XCTNSPredicateExpectation, in app: XCUIApplication, named name: String, size: String) {
-        XCTAssertEqual(XCTWaiter.wait(for: [receipt], timeout: 10), .completed,
-                       "Expected a visible import receipt for \(name) in the navigation bar")
+    private func assertImport(in app: XCUIApplication, named name: String, size: String) {
         XCTAssertTrue(app.navigationBars.firstMatch.buttons.firstMatch.isHittable)
         let preview = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@", "\(name) preview, \(size)")).firstMatch

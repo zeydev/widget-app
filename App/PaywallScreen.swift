@@ -299,19 +299,20 @@ struct PaywallScreen: View {
         }
     }
 
+    /// Takes the height the text leaves free, up to `maxWidth`, and never
+    /// gets shorter than `minHeight`; a short screen scrolls instead.
     private func heroTile(_ hero: Hero, isLarge: Bool) -> some View {
-        let width: CGFloat = switch hero.size {
-        case .small: isLarge ? 190 : 156
-        case .medium: isLarge ? 345 : 304
-        // The same height as small, so every size keeps room for three lines.
-        case .large: isLarge ? 182 : 149
-        case .extraLarge: isLarge ? 117 : 96
+        let maxWidth: CGFloat = switch hero.size {
+        case .small: 240
+        case .medium: 360
+        case .large: 270
+        case .extraLarge: 190
         }
+        let minHeight: CGFloat = hero.size == .medium ? (isLarge ? 161 : 142) : (isLarge ? 190 : 156)
         return SillWidgetTile(
             design: hero.design, size: hero.size, weather: hero.weather,
             health: hero.health, web: hero.web, phone: hero.phone, state: hero.state
         )
-        .frame(maxWidth: width)
         .overlay {
             // In dark mode a black widget disappears into the background.
             // Match the approved hairline ring plus a faint edge light.
@@ -334,6 +335,8 @@ struct PaywallScreen: View {
             }
         }
         .shadow(color: .black.opacity(0.13), radius: 10, x: 0, y: 6)
+        .frame(maxWidth: maxWidth)
+        .frame(minHeight: minHeight, idealHeight: minHeight)
     }
 
     private func headline(_ text: String, size: CGFloat = 38) -> some View {
@@ -351,9 +354,12 @@ struct PaywallScreen: View {
         let compact = message != nil && !textSize.isAccessibilitySize
         return VStack(spacing: 0) {
             if let hero {
+                // Medium spans the page. The others fit beside the back
+                // button, so they start level with it.
+                let besideButton = hero.size != .medium
                 heroTile(hero, isLarge: false)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 2)
+                    .padding(.horizontal, besideButton ? 52 : 0)
+                    .padding(.top, besideButton ? -44 : 2)
             }
             headline(moment == .keepChanging ? "Want more changes?"
                 : moment == .ready ? "Your widget is ready." : "Make any widget.", size: 34)
@@ -376,7 +382,8 @@ struct PaywallScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
             .padding(.top, compact ? 8 : 16)
-            Spacer(minLength: 0)
+            // The widget gets the spare height first.
+            Spacer(minLength: 0).layoutPriority(-1)
         }
     }
 
@@ -390,10 +397,10 @@ struct PaywallScreen: View {
     private var returnSection: some View {
         VStack(spacing: 0) {
             if let hero {
-                Spacer(minLength: 10)
+                Spacer(minLength: 10).layoutPriority(-1)
                 heroTile(hero, isLarge: true)
             }
-            Spacer(minLength: 28)
+            Spacer(minLength: 28).layoutPriority(-1)
             headline(returnTitle, size: 40)
             Text(returnDetail)
                 .font(theme.body(size: 17))
@@ -401,7 +408,7 @@ struct PaywallScreen: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 300)
                 .padding(.top, 8)
-            Spacer(minLength: 0)
+            Spacer(minLength: 0).layoutPriority(-1)
         }
     }
 

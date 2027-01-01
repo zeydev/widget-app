@@ -733,7 +733,7 @@ struct SillOnboardingPlacementView: View {
                     showsHeader: false,
                     designStepTitle: "Choose \(design.name)"
                 )
-                .padding(.top, 4)
+                .padding(.top, 12)
 
                 Button("Sill isn't in the list") {
                     showingInstallHelp = true

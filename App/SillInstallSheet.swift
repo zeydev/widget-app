@@ -82,7 +82,7 @@ struct SillInstallSheet: View {
             // steps plus the button zone). Accessibility sizes keep large
             // and scroll inside it.
             showingGuide
-                ? (textSize.isAccessibilitySize ? [.large] : [.height(640), .large])
+                ? (textSize.isAccessibilitySize ? [.large] : [.height(670), .large])
                 : (size == .large || size == .extraLarge || textSize.isAccessibilitySize ? [.large] : [.height(500), .large])
         )
     }
@@ -143,7 +143,7 @@ struct SillInstallGuide: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        VStack(alignment: .leading, spacing: 14) {
             if showsHeader {
                 VStack(spacing: 7) {
                     Text(title)
@@ -166,12 +166,14 @@ struct SillInstallGuide: View {
                         .foregroundStyle(theme.accent)
                 }
             }
+            stepDivider
             step(2, "Tap Edit, then Add Widget", "On iOS 17, tap the plus button. Search for Sill and add the \(size.title.lowercased()) size.") {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) { guideChip("Edit"); guideChip("Add Widget"); guideChip("Sill") }
                     VStack(alignment: .leading, spacing: 6) { guideChip("Edit"); guideChip("Add Widget"); guideChip("Sill") }
                 }
             }
+            stepDivider
             step(3, designStepTitle ?? "Choose your design", "Touch and hold the new widget, tap Edit Widget, then choose \(design.name).") {
                 ViewThatFits(in: .horizontal) {
                     HStack { Text("Design"); Spacer(minLength: 12); Text(design.name).foregroundStyle(theme.accent) }
@@ -179,11 +181,21 @@ struct SillInstallGuide: View {
                 }
                 .font(theme.body(size: 15).weight(.medium))
                 .padding(.horizontal, 12)
-                .padding(.vertical, 6)
+                .padding(.vertical, 7)
+                .background(theme.text.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
         }
         .foregroundStyle(theme.text)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Starts under the step text: 28 for the number, 12 for the gap.
+    private var stepDivider: some View {
+        Rectangle()
+            .fill(theme.rule)
+            .frame(height: 1)
+            .padding(.leading, 40)
+            .accessibilityHidden(true)
     }
 
     private func step<Illustration: View>(

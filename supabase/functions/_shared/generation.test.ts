@@ -389,6 +389,49 @@ Deno.test("refunds the credit when generation fails before any output", async ()
   assert.deepEqual(store.usageMarks, [{ usageId: 1, ok: false }]);
 });
 
+Deno.test("sample choice skips live preparation and produces a visibly labeled static widget", async () => {
+  const store = new FakeStore();
+  const model = recordingProvider(JSON.stringify(fakeDesign(["small"])).replaceAll("Fake widget", "Sample data"));
+  let lookups = 0;
+  const provider = { ...model, respond: async () => { lookups++; return { text: "none", calls: [] }; } };
+  const handler = createGenerationHandler("generate", { store, provider, connectors: null });
+  const body = { prompt: "My Todoist tasks", sizes: ["small"], canAsk: true, supports: ["connectorCards", "pen"],
+    answers: [{ question: "Connect Todoist?", answer: "Use sample data", sampleConnectorId: "todoist" }] };
+  const result = parseSse(await (await handler(makeRequest(body))).text()).at(-1)?.data;
+  assert.equal(lookups, 0);
+  assert.ok(result?.type === "done" && result.ok);
+  assert.match(JSON.stringify(result.design), /Sample data/);
+  assert.equal(store.consumeCalls.length - store.refunds.length, 1);
+});
+
+Deno.test("free previews and paid onboarding never consult private apps, even with conflicting capabilities", async () => {
+  for (const mode of ["free", "paid", "replay"]) {
+    const store = new FakeStore();
+    store.hasActivePlan = async () => mode !== "free";
+    const accesses: string[] = [];
+    const connectors = {
+      urls: {}, service: {
+        tools: async () => { accesses.push("tools"); return []; },
+        library: async () => { accesses.push("library"); return []; },
+      },
+    } as unknown as import("./connector-env.ts").ConnectorEnv;
+    const provider = {
+      ...recordingProvider(JSON.stringify(fakeDesign(["small"]))),
+      respond: async () => ({ text: "", calls: [{ callId: "1", name: "finish_data", arguments: JSON.stringify({
+        facts: [{ need: "tasks", from: "missing", ref: "connect:todoist" }],
+      }) }] }),
+    };
+    const handler = createGenerationHandler("generate", { store, provider, connectors });
+    const body = { prompt: "My Todoist tasks", sizes: ["small"], canAsk: true,
+      onboardingPreview: mode !== "replay", supports: mode === "replay" ? ["connectorCards", "noConnectors"] : ["connectorCards"] };
+    const result = parseSse(await (await handler(makeRequest(body))).text()).at(-1)?.data;
+    assert.deepEqual(accesses, [], mode);
+    assert.ok(result?.type === "ask" && !result.connectorId && result.question.includes("instead"), mode);
+    assert.deepEqual(store.refunds, mode === "free" ? [] : [USER_ID]);
+    assert.deepEqual(store.released, mode === "free" ? [1] : []);
+  }
+});
+
 Deno.test("connector pause refunds before design and a verified connection resumes one build", async () => {
   const store = new FakeStore();
   const model = recordingProvider(JSON.stringify(fakeDesign(["small"])));

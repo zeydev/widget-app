@@ -16,6 +16,25 @@ test("questions from the model are tidied, never trusted", () => {
   assert.equal(parseQuestion(undefined), undefined);
 });
 
+test("onboarding replaces model sign-in suggestions and skips old snapshot bindings", async () => {
+  const reads: string[] = [];
+  const url = "https://example.com/functions/v1/widget-source/token";
+  for (const ask of [false, true]) {
+    const live = await prepareLiveData({
+      prompt: "My tasks", canAsk: true, noConnectors: true, userId: "u", connectorTools: [],
+      current: { bindings: { web: { url } } },
+      web: { tools: [{ ...tool, explore: false }], phoneReadable: () => false,
+        call: async () => { reads.push("web"); return {}; } },
+      model: { respond: async () => ask ? { text: "", calls: [{ callId: "x", name: "ask_user",
+        arguments: JSON.stringify({ question: "Which list?", options: ["Connect Todoist", "Manual"] }) }] }
+        : { text: "none", calls: [] } },
+      callConnector: async () => assert.fail(), saveSource: async () => assert.fail(),
+    });
+    if (ask) assert.match(live.ask?.question ?? "", /instead/);
+  }
+  assert.deepEqual(reads, []);
+});
+
 test("answers join the request, and malformed ones are dropped", () => {
   const good = parseAnswers([{ question: "Which team?", answer: "Ginebra" }, { question: "x" }]);
   assert.deepEqual(good, [{ question: "Which team?", answer: "Ginebra" }]);
@@ -220,6 +239,7 @@ test("connection question requires a missing fact, a named source and an availab
   assert.equal(await run(prompt, undefined, "connect:todoist", false), undefined);
   assert.equal(await run(prompt, undefined, "connect:todoist", true, false), undefined);
   assert.equal(await run("Todoist-inspired design"), undefined);
+  assert.equal(await run(prompt, undefined, "Todoist timed out"), undefined);
   assert.equal(await run(prompt, undefined, "another data source"), undefined);
   assert.equal((await run("Show my calendar"))?.connectorId, undefined);
   assert.equal((await run("My tasks"))?.connectorId, undefined);
@@ -228,12 +248,16 @@ test("connection question requires a missing fact, a named source and an availab
 });
 
 test("sample permission is explicit and every preview size needs a label without a remote source", () => {
-  const answers = [{ question: "Connect Todoist?", answer: "Use sample data" }];
+  const answers = parseAnswers([{ question: "Connect Todoist?", answer: "Use sample data", sampleConnectorId: "todoist" }]);
+  assert.equal(wantsSample([{ question: "Connect Todoist?", answer: "Use sample data" }]), false);
+  assert.equal(wantsSample(parseAnswers([{ ...answers[0], sampleConnectorId: "linear" }])), false);
   assert.equal(wantsSample(answers), true);
   assert.equal(wantsSample([{ question: "Which tasks?", answer: "Use sample data" }]), false);
   assert.match(withAnswers("My tasks", answers), /static sample preview/);
   const small = { type: "text", value: "Sample data" };
   assert.deepEqual(sampleIssues({ layouts: { small } }), []);
+  assert.equal(sampleIssues({ layouts: { small }, bindings: { calendar: {} } })[0]?.code, "sample-source");
+  assert.equal(sampleIssues({ layouts: { small: { type: "vstack", children: [{ ...small, if: "false" }] } } })[0]?.code, "sample-label");
   assert.deepEqual(sampleIssues({ bindings: { web: {} }, layouts: { small, medium: { type: "text", value: "My tasks" } } })
     .map(issue => issue.code), ["sample-source", "sample-label"]);
 });

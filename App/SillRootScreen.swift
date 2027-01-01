@@ -746,6 +746,9 @@ struct SillRootScreen: View {
             failure = "Your unfinished chats couldn't be loaded. They are still on your iPhone. Close Sill and open it again."
             return
         }
+        if let previous = stored.first(where: { $0.widgetID == nil }) {
+            CreationChatHistory.open(previous.id, testing: testOptions.enabled, existing: true)
+        }
         let known = Set(openChats.map(\.draftID))
         for draft in stored where !known.contains(draft.id) {
             let isOrphan = hasLostItsWidget(draft.widgetID)

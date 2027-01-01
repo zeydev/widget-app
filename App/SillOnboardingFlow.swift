@@ -171,8 +171,8 @@ struct SillOnboardingFlow: View {
                 onSend: startBuild
             )
             .onAppear {
-                showsStarters = simulation != nil || (!isReplay && SillChatSession.claimStarters(
-                    for: promptID, testing: testOptions.enabled
+                showsStarters = simulation != nil || (!isReplay && CreationChatHistory.open(
+                    promptID, testing: testOptions.enabled
                 ))
             }
 
@@ -180,7 +180,6 @@ struct SillOnboardingFlow: View {
             if let session {
                 SillChatScreen(
                     session: session,
-                    account: account,
                     onPreview: { if session.canSave { go(.preview) } },
                     onSave: putOnHomeScreen,
                     titleWhenEmpty: "Your first widget",
@@ -319,6 +318,9 @@ struct SillOnboardingFlow: View {
             return
         }
         let draft = simulation == nil ? SillOnboardingDraft.load() : nil
+        if draft != nil && !testOptions.enabled {
+            CreationChatHistory.open(promptID, testing: false, existing: true)
+        }
         switch FirstRunRules.start(hasDraft: draft != nil, isPremium: isPremium, isReplay: isReplay || simulation != nil) {
         case .intro:
             break
@@ -334,6 +336,7 @@ struct SillOnboardingFlow: View {
     }
 
     private func adopt(_ next: SillChatSession) {
+        next.isOnboarding = true
         next.isOnboardingSimulation = simulation != nil
         next.onNeedsPlan = {
             moment = .keepChanging
@@ -374,7 +377,7 @@ struct SillOnboardingFlow: View {
         case .library:
             onComplete()
         case .prompt:
-            session?.cancelPhotoLoad()
+            session?.abandon()
             session = nil
             go(.prompt)
         }

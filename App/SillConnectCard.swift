@@ -18,7 +18,7 @@ struct SillConnectCard: View {
     @State private var failure: String?
     @State private var consent = false
     @State private var action = Action.load
-    private enum Action { case load, idle, authorize }
+    private enum Action { case load, idle, authorize, resume }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -29,7 +29,7 @@ struct SillConnectCard: View {
             }
             .accessibilityHidden(true)
             if let app {
-                Text("Connect \(app.name)?")
+                Text(app.isConnected ? "\(app.name) connected" : "Connect \(app.name)?")
                     .font(theme.body(size: 23).bold())
                     .accessibilityAddTraits(.isHeader)
                 Text(explanation(for: app))
@@ -45,6 +45,7 @@ struct SillConnectCard: View {
             Button {
                 guard action == .idle else { return }
                 if app == nil { action = .load }
+                else if app?.isConnected == true { action = .resume }
                 else if app?.id == "athletedata" { consent = true }
                 else { action = .authorize }
             } label: {
@@ -68,7 +69,7 @@ struct SillConnectCard: View {
                     .font(theme.body(size: 16).weight(.medium))
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .disabled(action == .authorize)
+            .disabled(action != .idle)
         }
         .buttonStyle(PressButtonStyle())
         .font(theme.body(size: 17))
@@ -92,6 +93,8 @@ struct SillConnectCard: View {
         } message: {
             Text("This app holds health information such as sleep and recovery. If you connect it, Sill stores what your widgets show, and the AI provider receives it when you make a widget. Disconnect at any time to stop.")
         }
+        // Returning to a stopped build must never reopen Safari or spend another credit.
+        .onDisappear { action = .load }
         .task(id: action) {
             guard action != .idle else { return }
             await perform(action)
@@ -99,9 +102,10 @@ struct SillConnectCard: View {
     }
 
     private var buttonTitle: String {
-        if action == .load { return "Checking connection" }
+        if action == .load || action == .resume { return "Checking connection" }
         if action == .authorize { return "Connecting" }
         if failure != nil { return "Try again" }
+        if app?.isConnected == true { return "Continue building" }
         return app.map { "Connect \($0.name)" } ?? "Retry"
     }
 
@@ -147,9 +151,9 @@ struct SillConnectCard: View {
                 return
             }
             app = row
-            if row.isConnected {
+            if row.isConnected && operation != .load {
                 answer("\(row.name) connected", true)
-            } else if operation == .authorize {
+            } else if !row.isConnected && operation == .authorize {
                 failure = "The connection couldn't be confirmed. Try again."
             }
         } catch {

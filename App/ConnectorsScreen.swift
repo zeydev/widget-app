@@ -352,6 +352,7 @@ struct ConnectorsScreen: View {
         Telemetry.capture(SillEvent.connectionStarted)
         do {
             let start = try await client.start(target)
+            try Task.checkCancellation()
             let callback: URL
             do {
                 callback = try await authenticate(start.authorizeUrl)
@@ -360,8 +361,12 @@ struct ConnectorsScreen: View {
                 Telemetry.capture(SillEvent.connectionCancelled)
                 return .cancelled
             }
+            try Task.checkCancellation()
             switch ConnectorCallback.parse(callback) {
             case .code(let code, let state):
+                let expected = URLComponents(url: start.authorizeUrl, resolvingAgainstBaseURL: false)?
+                    .queryItems?.first(where: { $0.name == "state" })?.value
+                guard state == expected else { throw ConnectorsError.invalidCallback }
                 let completed = try await client.complete(code: code, state: state)
                 guard completed == start.connectionId else { throw ConnectorsError.invalidCallback }
             case .denied:

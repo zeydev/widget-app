@@ -40,12 +40,7 @@ Deno.serve(async (request) => {
         }));
       }
       if (typeof body.code !== "string" || typeof body.state !== "string") return json(400, { error: "invalid_body" });
-      const done = await ctx.service.complete({ code: body.code, state: body.state });
-      // The state names its owner; a code relayed by another account is refused.
-      if (done.userId !== userId) {
-        await ctx.service.disconnect(done.userId, done.connectionId);
-        return json(403, { error: "forbidden" });
-      }
+      const done = await ctx.service.complete({ code: body.code, state: body.state }, userId);
       return json(200, { connectionId: done.connectionId });
     }
     if (request.method === "DELETE" && path.startsWith("/")) {

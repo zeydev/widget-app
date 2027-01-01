@@ -12,7 +12,7 @@
 
 import { emptyNote, withoutTraps } from "./web/tools.ts";
 import { CONNECTORS } from "./connectors/catalog.ts";
-import { ASK_RULES, ASK_TOOL, needlessQuestion, parseQuestion, type Question } from "./ask.ts";
+import { askRules, ASK_TOOL, needlessQuestion, parseQuestion, type Question } from "./ask.ts";
 import { phoneCatalogText } from "../lang/capabilities.ts";
 import { factProblems, FINISH_TOOL, parseFacts, parseNote, type Fact } from "./facts.ts";
 import { catalogText } from "./web/catalog.ts";
@@ -264,6 +264,7 @@ export async function gatherData(input: {
   canAsk?: boolean;
   /** Available only to clients that can pause for a connection. */
   connectorCards?: boolean;
+  noConnectors?: boolean;
   /** The app can also show drawings. */
   drawings?: boolean;
   /** The app draws every widget from code, so a photo is only for someone who asks. */
@@ -283,7 +284,7 @@ export async function gatherData(input: {
       CONNECTORS.filter(app => app.url).map(app => app.name + "=" + app.id).join(", ") +
       ". Never request a connection for styling, examples, public information, device data, an already connected app or a failed lookup. If the source is ambiguous ask_user first."
     : "";
-  const instructions = INSTRUCTIONS + pictures + (input.canAsk ? ASK_RULES : "") + connectionRule + (web.length > 0 ? webInstructions(web.some((tool) => tool.tool === "web_search")) : "");
+  const instructions = INSTRUCTIONS + pictures + (input.canAsk ? askRules(input.noConnectors) : "") + connectionRule + (web.length > 0 ? webInstructions(web.some((tool) => tool.tool === "web_search")) : "");
   // True from the first moment. Lookups are listed only when one really runs.
   const label = "Working out what this needs";
   let readPrivate = false;
@@ -344,6 +345,10 @@ export async function gatherData(input: {
       }
       const asked = input.canAsk ? turn.calls.find((call) => call.name === ASK_TOOL.name) : undefined;
       const ask = asked && parseQuestion(parseArgs(asked.arguments));
+      if (ask && input.noConnectors && [ask.question, ...ask.options].some(text =>
+        /\b(?:connect|reconnect|sign in|log in|link (?:your|my) account|authorize)\b/i.test(text))) {
+        return { calls: [], ask: { question: "What would you like to show instead?", options: ["Today's weather", "My next calendar event"] } };
+      }
       if (ask && !needlessQuestion(ask.question, input.prompt.split("\n")[0], input.editing === true)) return { calls: [], ask };
       if (ask) {
         items.push({ type: "function_call", call_id: asked!.callId, name: asked!.name, arguments: asked!.arguments },
@@ -384,10 +389,10 @@ export async function gatherData(input: {
           const listed = parseFacts(args)?.map(fact => resolveCalendarSource(fact, input.prompt));
           const problems = listed ? factProblems(listed, gathered, input.prompt, read, input.now) : [];
           const barren = input.canAsk && !nudged && listed !== undefined && nothingToShow(listed)
-            && !CONNECTORS.some((app) => input.prompt.toLowerCase().includes(app.name.toLowerCase()));
+            && (input.noConnectors || !CONNECTORS.some((app) => input.prompt.toLowerCase().includes(app.name.toLowerCase())));
           if (barren) {
             nudged = true;
-            output = "Most of what this widget would show has no source, and rows of \"--\" help nobody. Is there a value you already have that it follows from? Otherwise call ask_user: say in a few words what cannot be shown, and offer close things that do work. Only call finish_data again if what is left still answers the request, or if an app Sill can connect would solve it.";
+            output = "Most of what this widget would show has no source, and rows of \"--\" help nobody. Is there a value you already have that it follows from? Otherwise call ask_user: say in a few words what cannot be shown, and offer close things that do work. Only call finish_data again if what is left still answers the request" + (input.noConnectors ? "." : ", or if an app Sill can connect would solve it.");
           } else if (listed && (problems.length === 0 || last || rejections >= MAX_REJECTIONS)) {
             note = parseNote(args);
             const bad = new Map(problems.map((p) => [p.fact, p.problem]));
@@ -433,7 +438,7 @@ export async function gatherData(input: {
     const missing = facts.filter((f) => f.from === "missing").map((f) => plainNeed(f.need)).filter(Boolean).join(", ");
     // Rows of "--" help nobody, so a new widget with no source for anything becomes a question.
     if (missing && input.canAsk && !input.editing && nothingToShow(facts) && !facts.some((f) => f.from === "live" || f.from === "tap" || (f.from === "phone" && !f.ref.startsWith("date.")))
-      && !CONNECTORS.some((app) => input.prompt.toLowerCase().includes(app.name.toLowerCase()))) {
+      && (input.noConnectors || !CONNECTORS.some((app) => input.prompt.toLowerCase().includes(app.name.toLowerCase())))) {
       return { calls: [], ask: { question: `I couldn't find a live source for ${missing.slice(0, 120)}. What should I show instead?`, options: [] } };
     }
     return { calls: gathered.filter((call) => used.has(call.alias)), facts, ...(missing ? { missing } : {}), ...(note ? { note } : {}) };

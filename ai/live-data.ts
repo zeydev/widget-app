@@ -117,6 +117,7 @@ type PrepareInput = {
   now?: () => number;
   timeZone?: string;
   canAsk?: boolean;
+  noConnectors?: boolean;
   connectionLibrary?: () => Promise<Array<Pick<Connector, "id" | "name" | "kind"> & { status?: string }>>;
   /** The app that asked can download a picture and put it where the design says "attached". */
   pictures?: boolean;
@@ -314,10 +315,13 @@ export function pictureLost(prompt: string, current: unknown): (design: unknown)
 /** The sample route never reads a connector or creates a refresh source. */
 export function sampleIssues(design: unknown): Issue[] {
   const issues: Issue[] = [];
-  if (webBinding(design)) issues.push({ code: "sample-source", path: "bindings.web", message: "Remove the remote source. Use static sample data." });
-  const layouts = (design as { layouts?: Record<string, unknown> })?.layouts ?? {};
+  const widget = design as { layouts?: Record<string, unknown>; bindings?: Record<string, unknown> };
+  if (Object.keys(widget?.bindings ?? {}).length > 0) {
+    issues.push({ code: "sample-source", path: "bindings", message: "Remove all bindings. Use static sample data." });
+  }
+  const layouts = widget?.layouts ?? {};
   for (const [size, layout] of Object.entries(layouts)) {
-    if (!shownText({ layouts: { [size]: layout } }).some(line => /\bsample data\b/i.test(line))) {
+    if (!/\bsample data\b/i.test(finishedText({ ...widget, layouts: { [size]: layout } }))) {
       issues.push({ code: "sample-label", path: "layouts." + size, message: "Show the words Sample data on this preview." });
     }
   }
@@ -377,7 +381,12 @@ async function boundValue(input: PrepareInput, url: unknown): Promise<Record<str
 
 async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPicture) => void): Promise<LiveData> {
   const now = input.now ?? Date.now;
-  const bound = webBinding(input.current);
+  // A restored snapshot must not fall back to a public fetch when the
+  // private source store is unavailable during onboarding.
+  const snapshotURL = (url: unknown) => input.noConnectors && typeof url === "string"
+    && (/\/functions\/v1\/widget-source\//i.test(url) || /^https?:\/\/[^/]+\/source\/[\w-]{32}(?:[?#]|$)/i.test(url));
+  const binding = webBinding(input.current);
+  const bound = snapshotURL(binding?.url) ? undefined : binding;
   // Without these an edit repeats a lookup with other settings, and a value the user did not touch changes.
   const before: Pick<GatheredCall, "connectionId" | "tool" | "args">[] = (await savedSource(input, bound?.url))?.calls
     ?? (typeof bound?.url === "string" && input.web ? [{ connectionId: WEB_CONNECTION, tool: "fetch_source", args: { url: bound.url } }] : []);
@@ -418,12 +427,14 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
     timeZone: input.timeZone,
     canAsk: input.canAsk,
     connectorCards: !!input.connectionLibrary,
+    noConnectors: input.noConnectors,
     editing: input.current !== undefined,
     drawings: input.drawings,
     pen: input.pen,
     signal: input.signal,
     onEvent: input.onEvent,
-    call: (tool, args, signal) => tool.tool === PICTURE_TOOL.name ? picture(args, signal) : tool.web ? input.web!.call(tool.tool, dated(args), signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),
+    call: (tool, args, signal) => snapshotURL(args["url"]) ? Promise.reject(new Error("Private source unavailable")) :
+      tool.tool === PICTURE_TOOL.name ? picture(args, signal) : tool.web ? input.web!.call(tool.tool, dated(args), signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),
   });
 
   // Only the authenticated catalog can authorize an offer. Never take a URL
@@ -437,9 +448,9 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
       if (item.kind !== "ready" || item.status === "connected" || item.id === "custom") return false;
       const name = item.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const named = new RegExp(`\\b${name}\\b`, "i");
-      return named.test(words) && !new RegExp(`\\b${name}[- ](?:inspired|style|themed|like)\\b`, "i").test(words)
+      return named.test(words) && !new RegExp(`\\b${name}[- ](?:inspired|style|themed|like|gradient)\\b`, "i").test(words)
         && !input.prompt.includes(`Sill asked: Connect ${item.name}?`)
-        && facts.some(f => f.from === "missing" && (f.ref === "connect:" + item.id || named.test(f.ref)));
+        && facts.some(f => f.from === "missing" && f.ref === "connect:" + item.id);
     });
     if (app) return { context: "", check: () => [], finalize: async () => {}, calls: [], values: () => undefined,
       ask: { question: `Connect ${app.name}?`, options: ["Use sample data"], connectorId: app.id } };
@@ -463,7 +474,7 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
 
   if (note) input.onEvent?.({ type: "step", id: "data-note", label: note, state: "done" });
   if (missing) input.onEvent?.({ type: "step", id: "data-missing", label: `No live source: ${missing}`, state: "failed" });
-  const missingText = missing ? `No live source was found for this: ${missing}. ${MISSING_RULE}` : "";
+  const missingText = missing ? `No live source was found for this: ${missing}. ${input.noConnectors ? "Omit unavailable values. Never invent private data or suggest connecting an app." : MISSING_RULE}` : "";
   const base = { calls, missing, finalize: async () => {}, values: () => undefined };
   const kept = calls.length === 0 ? await boundValue(input, bound?.url) : undefined;
   if (kept !== undefined) {

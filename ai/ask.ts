@@ -9,7 +9,7 @@ import type { ToolSpec } from "./providers/muse.ts";
 export const MAX_QUESTIONS = 2;
 
 export type Question = { question: string; options: string[]; connectorId?: string };
-export type Answer = { question: string; answer: string };
+export type Answer = { question: string; answer: string; sampleConnectorId?: string };
 
 export const ASK_TOOL: ToolSpec = {
   name: "ask_user",
@@ -24,17 +24,17 @@ export const ASK_TOOL: ToolSpec = {
   },
 };
 
-export const ASK_RULES = `
+export const askRules = (noConnectors = false) => `
 
 When you are not sure, ask. Call ask_user instead of guessing when the request can mean different things and the answer changes which facts the widget shows:
 - One particular thing they did not name: my team, my flight, my gym, the game, the exam.
 - A name that fits several things, such as a city, a coin or a team that exists twice.
-- Personal records that could be typed in or read from an app, such as "my workouts" or "my tasks", when more than one way would work. Not when they name the app: "my Todoist tasks" means the open ones, the soonest first.
+- Personal records that could be typed in or read from an app, such as "my workouts" or "my tasks", when more than one way would work. ${noConnectors ? "Offer manual or phone-based options only." : 'Not when they name the app: "my Todoist tasks" means the open ones, the soonest first.'}
 - No topic at all, such as "make me a widget": ask what it should show, with four different everyday ideas.
-- Nothing they asked for can be shown: no app may read it (WhatsApp, Screen Time, bank balance, another app's notifications), or every source you tried failed. An empty widget is no answer. Say so in the question and offer close things that do work, for example: "Apps can't read WhatsApp. What should I show instead?" Not for a part of a request, and not for an app Sill can connect: ${CONNECTORS.map((c) => c.name).join(", ")}.
+- Nothing they asked for can be shown: no app may read it (WhatsApp, Screen Time, bank balance, another app's notifications), or every source you tried failed. An empty widget is no answer. Say so in the question and offer close things that do work, for example: "Apps can't read WhatsApp. What should I show instead?" Not for a part of a request.${noConnectors ? "" : " This exception also applies to apps Sill can connect: " + CONNECTORS.map((c) => c.name).join(", ") + "."}
 - A list or checklist of their own people or things without the names, such as "4 people I owe a text": ask for the names in one question, with no options. Not for a list anyone could write, such as what to pack, a tent, a first aid kit, cleaning or moving house: write the usual items yourself.
 - A vague topic with very different widgets behind it, such as "sports" or "something for work".
-Do not ask when a lookup, a connected app or the phone settles it, or when the widget works without the answer (a countdown, trip, flight or event with its date needs no place, airport or year: a date without a year is the next time it comes around), or when there is an obvious default: weather, rain or air quality without a place (use the city of their time zone), a price in US dollars, the current season. "The next flight", "the latest" and "tonight" already say which one: the first that fits. "Everything" and "all" mean everything the phone or app has. If they name an app from that list that is not connected, such as Notion, mark it missing without asking: Sill then offers to connect it. Never ask for a detail no source could use: drive time with live traffic has none, so do not ask for an address. Never ask about size, colours, layout or units, for permission, or for passwords and other secrets. "Surprise me" and "something for my desk" ask you to choose, so choose.
+Do not ask when a lookup, a connected app or the phone settles it, or when the widget works without the answer (a countdown, trip, flight or event with its date needs no place, airport or year: a date without a year is the next time it comes around), or when there is an obvious default: weather, rain or air quality without a place (use the city of their time zone), a price in US dollars, the current season. "The next flight", "the latest" and "tonight" already say which one: the first that fits. "Everything" and "all" mean everything the phone or app has. ${noConnectors ? "Private apps are unavailable. Never suggest signing in or connecting an app. Offer an alternative using phone data or a manual list." : "If they name an app from that list that is not connected, such as Notion, mark it missing without asking: Sill then offers to connect it."} Never ask for a detail no source could use: drive time with live traffic has none, so do not ask for an address. Never ask about size, colours, layout or units, for permission, or for passwords and other secrets. "Surprise me" and "something for my desk" ask you to choose, so choose.
 When there is a widget already and the words describe a subject, a mood or a picture for it, such as "about the sea" for a poem, change that widget and do not ask.
 Ask before you look things up. This replaces marking a fact missing only because the user did not say which one they mean.`;
 
@@ -66,11 +66,12 @@ export function needlessQuestion(question: string, prompt: string, editing: bool
 }
 
 /** Reads the answers an app sent. Anything malformed is dropped. */
-export function parseAnswers(raw: unknown): Answer[] {
+export function parseAnswers(raw: unknown, noConnectors = false): Answer[] {
   if (!Array.isArray(raw)) return [];
   return raw.slice(-MAX_QUESTIONS).flatMap((item) => {
     const question = clean(item?.question, 200), answer = clean(item?.answer, 500);
-    return question && answer ? [{ question, answer }] : [];
+    const sampleConnectorId = !noConnectors && clean(item?.sampleConnectorId, 64);
+    return question && answer ? [{ question, answer, ...(sampleConnectorId ? { sampleConnectorId } : {}) }] : [];
   });
 }
 
@@ -92,14 +93,14 @@ export const EDIT_RULE = "The request changes the widget the user is looking at,
 /** A sample preview is an explicit choice, never a fallback for failed authorization. */
 export function wantsSample(answers: Answer[]): boolean {
   const last = answers.at(-1);
-  return last?.answer === "Use sample data" && CONNECTORS.some(app => last.question === `Connect ${app.name}?`);
+  return last?.answer === "Use sample data" && CONNECTORS.some(app => app.id === last.sampleConnectorId && last.question === `Connect ${app.name}?`);
 }
 
 /** The request as every later step reads it, with what the user added. */
 export function withAnswers(prompt: string, answers: Answer[]): string {
   if (answers.length === 0) return prompt;
   if (wantsSample(answers)) {
-    return [prompt, ...answers.map(a => a.answer), "This is a static sample preview. Use realistic fictional examples for the requested app. Clearly label the widget Sample data. Never claim these examples are live or use a remote binding."].join("\n");
+    return [prompt, ...answers.map(a => a.answer), "This is a static sample preview. Use realistic fictional examples for the requested app. Show the literal words Sample data in a visible text node on every layout. Use static values only. Do not include bindings or claim the examples are live."].join("\n");
   }
   return [prompt, "", ...answers.map((a) => `Sill asked: ${a.question}\nThe user answered: ${a.answer}`), "Use the answer. If it does not settle the question, pick the most common meaning and name it on the widget. If the answer is a new request, follow that instead."].join("\n");
 }
@@ -127,9 +128,12 @@ ${ON_PICTURE}`;
 export const hasAttachment = (prompt: string): boolean => prompt.includes(`\n\n${PICTURE}`);
 
 /** What the app that asked can do. Older builds say nothing. */
-export function parseSupports(raw: unknown) {
+export function parseSupports(raw: unknown, preview = false) {
   const has = (name: string): boolean => Array.isArray(raw) && raw.includes(name);
-  return { ...(has("connectorCards") ? { connectorCards: true } : {}), fonts: has("fonts"), pictures: has("pictures"), art: has("art"), fineCharts: has("fineCharts"), pen: has("pen"), extraLarge: has("extraLarge") };
+  const connectors: { noConnectors?: boolean; connectorCards?: boolean } = {};
+  if (preview || has("noConnectors")) connectors.noConnectors = true;
+  else if (has("connectorCards")) connectors.connectorCards = true;
+  return { ...connectors, fonts: has("fonts"), pictures: has("pictures"), art: has("art"), fineCharts: has("fineCharts"), pen: has("pen"), extraLarge: has("extraLarge") };
 }
 
 /** Keeps an attached picture in the design: asks once when it is missing, and always when a later draft loses it. */

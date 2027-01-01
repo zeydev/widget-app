@@ -125,7 +125,8 @@ function validate(kind: GenerationKind, raw: unknown, now: Date): Validation {
   if (!sizes) return invalid(400, "invalid_sizes", "sizes must be 1 to 4 unique values from small, medium, large, extraLarge.");
 
   const timeZone = knownTimeZone(raw["timeZone"]);
-  const answers = parseAnswers(raw["answers"]);
+  const supports = parseSupports(raw["supports"], raw["onboardingPreview"] === true);
+  const answers = parseAnswers(raw["answers"], supports.noConnectors);
   const prompt = withPicture(withAnswers(rawPrompt, answers), raw["picture"]);
   const canAsk = raw["canAsk"] === true && answers.length < MAX_QUESTIONS;
 
@@ -134,10 +135,10 @@ function validate(kind: GenerationKind, raw: unknown, now: Date): Validation {
     if (!isRecord(current)) return invalid(400, "invalid_design", "current must be a design object.");
     const result = check(current, { now });
     if (!result.ok) return { ok: false, response: json(400, { error: "invalid_design", issues: result.errors }) };
-    return { ok: true, body: { prompt, sizes, current, earlier: parseEarlier(raw["earlier"]), timeZone, canAsk, ...(wantsSample(answers) ? { sample: true } : {}), supports: parseSupports(raw["supports"]) } };
+    return { ok: true, body: { prompt, sizes, current, earlier: parseEarlier(raw["earlier"]), timeZone, canAsk, ...(wantsSample(answers) ? { sample: true } : {}), supports } };
   }
 
-  return { ok: true, body: { prompt, sizes, timeZone, canAsk, ...(wantsSample(answers) ? { sample: true } : {}), supports: parseSupports(raw["supports"]) } };
+  return { ok: true, body: { prompt, sizes, timeZone, canAsk, ...(wantsSample(answers) ? { sample: true } : {}), supports } };
 }
 
 function createStoreFromEnv(env: (name: string) => string | undefined): GenerationStore | null {
@@ -402,6 +403,7 @@ function streamGeneration(input: StreamInput): Response {
               earlier: input.earlier,
               timeZone: input.timeZone,
               canAsk: input.canAsk,
+              noConnectors: input.supports.noConnectors,
               connectionLibrary: input.supports.connectorCards && connectors ? () => connectors.service.library(input.userId) : undefined,
               pictures: input.supports.pictures,
               drawings: input.supports.art,
@@ -449,10 +451,10 @@ function streamGeneration(input: StreamInput): Response {
         const building = generateWithPen({
           provider: input.provider,
           thinker: input.thinker,
-          drawPen: phone && input.supports.pen ? phonePen(phone) : undefined,
+          drawPen: !input.sample && phone && input.supports.pen ? phonePen(phone) : undefined,
           budgetMs: penMs - (Date.now() - startedMs),
-          combined: true,
-          art: input.supports.art,
+          combined: !input.sample,
+          art: !input.sample && input.supports.art,
           context: live?.context,
           extraCheck: input.sample ? sampleIssues : live?.check,
           fonts: input.supports.fonts,
@@ -646,7 +648,7 @@ export function createGenerationHandler(
       kept: store.builds && typeof buildId === "string" && UUID_PATTERN.test(buildId) ? { id: buildId.toLowerCase(), store: store.builds } : undefined,
       buildMs: options.buildMs ?? (Number(env("SILL_BUILD_SECONDS")) || BUILD_SECONDS) * 1000,
       stopPollMs: options.stopPollMs ?? 5_000,
-      connectors: options.connectors !== undefined ? options.connectors : await connectorEnv(env).catch(() => null),
+      connectors: validation.body.supports.noConnectors ? null : options.connectors !== undefined ? options.connectors : await connectorEnv(env).catch(() => null),
     });
   };
 }

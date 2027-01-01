@@ -473,11 +473,10 @@ struct SillChatScreen: View {
                 }
             }
 
-            if turn.id == session.turns.last?.id, let id = session.question?.connectorID {
+            if !isOnboarding, turn.id == session.turns.last?.id, let id = session.question?.connectorID {
                 SillConnectCard(connectorID: id, account: account) { answer, connected in
-                    guard session.turns.last?.id == turn.id, session.question?.connectorID == id else { return }
                     composerFocused = false
-                    session.sendTapped(answer, connectionConfirmed: connected)
+                    session.answerConnector(answer, connected: connected, id: id, turnID: turn.id)
                 }
                 .id(turn.id)
                 .disabled(exhausted)

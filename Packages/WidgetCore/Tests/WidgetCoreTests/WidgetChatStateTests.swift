@@ -3,6 +3,41 @@ import XCTest
 @testable import WidgetCore
 
 final class WidgetChatStateTests: XCTestCase {
+    @MainActor
+    func testFirstPresentationClaimsStartersEvenIfAbandoned() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertTrue(CreationChatHistory.open("first", testing: false, defaults: defaults))
+        XCTAssertTrue(CreationChatHistory.open("first", testing: false, defaults: defaults))
+        let reopened = try XCTUnwrap(UserDefaults(suiteName: suite))
+        XCTAssertFalse(CreationChatHistory.open("second", testing: false, defaults: reopened))
+        XCTAssertTrue(CreationChatHistory.open("fixture", testing: true, defaults: reopened))
+        XCTAssertFalse(CreationChatHistory.open("third", testing: false, defaults: reopened))
+    }
+
+    @MainActor
+    func testExistingWidgetOrRecoveredDraftConsumesStartersOnUpgrade() throws {
+        for hasWidget in [true, false] {
+            let suite = UUID().uuidString
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            defaults.set(hasWidget, forKey: "sill.hasEverHadWidget")
+            XCTAssertFalse(CreationChatHistory.open("existing", testing: false, existing: !hasWidget, defaults: defaults))
+            defaults.removeObject(forKey: "sill.hasEverHadWidget")
+            XCTAssertFalse(CreationChatHistory.open("new", testing: false, defaults: defaults))
+        }
+    }
+
+    func testOnboardingRecognizesHostedAndBridgeSnapshotsWithoutBlockingPublicData() {
+        func snapshot(_ url: String) -> Bool {
+            WebBinding(url: url, mappings: [:], refreshMinutes: 30).isSillSnapshot
+        }
+        XCTAssertTrue(snapshot("https://example.com/functions/v1/widget-source/token"))
+        XCTAssertTrue(snapshot("https://bridge.test/source/01234567890123456789012345678901"))
+        XCTAssertFalse(snapshot("https://example.com/source/weather"))
+    }
+
     func testOnlyHostedOnboardingRequestsAskForPreviewAllowance() throws {
         let url = try XCTUnwrap(URL(string: "https://example.com"))
         let hosted = LocalBridgeGenerationService(functionsURL: url, accessToken: { "t" }) { _, _, _ in [] }
@@ -11,9 +46,18 @@ final class WidgetChatStateTests: XCTestCase {
         func flag(_ service: LocalBridgeGenerationService) throws -> Bool? {
             let data = try service.encodeBody(mode: "create", chat: chat, sizes: [.small], existing: nil)
             let body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            let supports = try XCTUnwrap(body["supports"] as? [String])
+            let onboarding = chat.isOnboarding == true || chat.onboardingPreview == true
+            XCTAssertEqual(supports.contains("connectorCards"), !onboarding)
+            XCTAssertEqual(supports.contains("noConnectors"), onboarding)
             return body["onboardingPreview"] as? Bool
         }
         XCTAssertNil(try flag(hosted))
+        XCTAssertNil(try flag(bridge))
+        chat.isOnboarding = true
+        XCTAssertNil(try flag(hosted))
+        XCTAssertNil(try flag(bridge))
+        chat.isOnboarding = nil
         chat.onboardingPreview = true
         XCTAssertEqual(try flag(hosted), true)
         XCTAssertNil(try flag(bridge))
@@ -268,8 +312,39 @@ final class WidgetChatStateTests: XCTestCase {
         XCTAssertEqual(next.isConnectionConfirmation, true)
         state.begin(next)
         XCTAssertNil(state.send("Todoist connected"))
+        var stopped = state
+        XCTAssertEqual(stopped.stop(), "")
+        XCTAssertEqual(stopped.question, question)
+        XCTAssertFalse(stopped.isGenerating)
+        XCTAssertEqual(stopped.turns.last?.id, first.id)
         XCTAssertEqual(state.lastRequest?.prompt, first.prompt)
         XCTAssertEqual(state.lastRequest?.answers, [.init(question: question.text, answer: next.prompt)])
+    }
+
+    func testSampleChoiceSurvivesRetryWithoutTreatingTypedTextAsConsent() throws {
+        var state = WidgetChatState()
+        let first = try XCTUnwrap(state.send("My Todoist tasks"))
+        state.begin(first)
+        state.ask(first.id, ChatQuestion(text: "Connect Todoist?", options: [], connectorID: "todoist"))
+        var typed = state
+        let plain = try XCTUnwrap(typed.send("Use sample data"))
+        typed.begin(plain)
+        XCTAssertNil(typed.lastRequest?.answers.last?.sampleConnectorID)
+        let sample = try XCTUnwrap(state.send("Use sample data", sampleConnectorID: "todoist"))
+        state.begin(sample)
+        state.fail("offline")
+        let saved = try JSONEncoder().encode(state.snapshot)
+        state = WidgetChatState(restoring: try JSONDecoder().decode(WidgetChatState.Snapshot.self, from: saved))
+        let retry = try XCTUnwrap(state.retry())
+        state.begin(retry)
+        let request = try XCTUnwrap(state.lastRequest)
+        let url = try XCTUnwrap(URL(string: "https://example.com"))
+        let bridge = LocalBridgeGenerationService(baseURL: url, token: "t") { _, _, _ in [] }
+        let data = try bridge.encodeBody(mode: "create", chat: request, sizes: [.small], existing: nil)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual((json["answers"] as? [[String: String]])?.last?["sampleConnectorId"], "todoist")
+        XCTAssertTrue((json["supports"] as? [String])?.contains("connectorCards") == true)
+        XCTAssertEqual(json["prompt"] as? String, first.prompt)
     }
 
     func testAnswerGoesOutWithTheFirstSentence() throws {

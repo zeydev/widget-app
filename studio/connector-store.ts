@@ -82,10 +82,10 @@ export class FileConnectorStore implements ConnectionStore {
     });
   }
 
-  takePending(state: string): Promise<PendingAuth | undefined> {
+  takePending(state: string, userId: string): Promise<PendingAuth | undefined> {
     return this.update((data) => {
-      const found = data.pending.find((p) => p.state === state);
-      data.pending = data.pending.filter((p) => p.state !== state);
+      const found = data.pending.find((p) => p.state === state && p.userId === userId);
+      data.pending = data.pending.filter((p) => p !== found);
       return found;
     });
   }

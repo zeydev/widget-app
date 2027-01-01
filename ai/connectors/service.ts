@@ -53,8 +53,8 @@ export interface ConnectionStore {
   put(userId: string, record: ConnectionRecord): Promise<void>;
   remove(userId: string, id: string): Promise<void>;
   putPending(pending: PendingAuth): Promise<void>;
-  /** Returns and deletes the pending sign-in for `state`. */
-  takePending(state: string): Promise<PendingAuth | undefined>;
+  /** Atomically consumes only this owner's pending sign-in. */
+  takePending(state: string, userId: string): Promise<PendingAuth | undefined>;
 }
 
 export type ServiceOptions = {
@@ -291,9 +291,9 @@ export class ConnectorService {
   }
 
   /** Finishes a sign-in from the callback's `code` and `state`. */
-  async complete(input: { code: string; state: string }): Promise<{ userId: string; connectionId: string }> {
-    const pending = await this.options.store.takePending(input.state);
-    if (pending === undefined || this.now() - pending.createdAt > PENDING_TTL_MS) {
+  async complete(input: { code: string; state: string }, userId: string): Promise<{ userId: string; connectionId: string }> {
+    const pending = await this.options.store.takePending(input.state, userId);
+    if (pending === undefined || pending.userId !== userId || this.now() - pending.createdAt > PENDING_TTL_MS) {
       throw new OAuthError("This sign-in expired. Start again.", "expired_state");
     }
     const record = await this.options.store.get(pending.userId, pending.connectionId);

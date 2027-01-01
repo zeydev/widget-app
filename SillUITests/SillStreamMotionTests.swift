@@ -15,7 +15,12 @@ final class SillStreamMotionTests: XCTestCase {
         sillDriveToPrompt(app)
         let footprint = reachPartial(app, prompt: "A focus timer", sameArtwork: true)
         let partial = try artwork(sillElement(app, SillID.generationLoading))
+        tapArtwork(footprint, in: app)
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
+        XCTAssertTrue(status(app, "Refining").isHittable)
+        let refining = status(app, "Refining").frame
         let label = finish(app, phase: "Ready", footprint: footprint)
+        assertFootprint(status(app, "Ready").frame, matches: refining)
         XCTAssertTrue(label.contains("Focus timer"))
         let committed = try artwork(sillElement(app, SillID.openPreview))
         // Reject an empty placeholder on both sides. Allow minor raster
@@ -48,6 +53,8 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertEqual(sillWaitFor(app, SillID.openPreview).label, original)
         XCTAssertEqual(sillWaitFor(app, "build-steps").value as? String, "Collapsed")
         XCTAssertNotNil(sillHittable(app, "chat-preview-action"))
+        app.buttons[SillID.openPreview].tap()
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Small")
     }
 
     func testBuildFinishedInLibraryReopensWithoutReplayingReady() {
@@ -86,13 +93,7 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertTrue(earlier.waitForExistence(timeout: 5))
         let priorFrame = earlier.frame
         XCTAssertFalse(earlier.isEnabled)
-        // Touch the artwork directly. XCTest can refuse an element tap on
-        // a disabled button before the app gets the event.
-        let window = app.frame
-        XCTAssertTrue(window.contains(priorFrame))
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
-            dx: priorFrame.midX - window.minX, dy: priorFrame.midY - window.minY
-        )).tap()
+        tapArtwork(priorFrame, in: app)
         XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
         XCTAssertTrue(status(app, "Refining").isHittable)
         let draft = try artwork(sillElement(app, SillID.generationLoading))
@@ -129,7 +130,9 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertNotNil(sillHittable(app, "chat-preview-action"))
 
         let second = reachPartial(app, prompt: revision)
+        let refining = status(app, "Refining").frame
         let updated = finish(app, phase: "Updated", footprint: second)
+        assertFootprint(status(app, "Updated").frame, matches: refining)
         XCTAssertTrue(updated.contains("Winter holiday"))
         XCTAssertTrue(sillWaitFor(app, "preview-earlier-widget").label.contains("Countdown"))
         XCTAssertTrue(app.staticTexts["I renamed it to Winter holiday."].exists)
@@ -137,6 +140,10 @@ final class SillStreamMotionTests: XCTestCase {
         status(app, "Updated").tap()
         XCTAssertTrue(status(app, "Updated", expanded: true).waitForExistence(timeout: 5))
         XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
+        status(app, "Updated", expanded: true).tap()
+        waitForStatus(app, "Updated")
+        status(app, "Updated").tap()
+        XCTAssertTrue(status(app, "Updated", expanded: true).waitForExistence(timeout: 5))
         sillTap(app, "chat-preview-action")
         sillWaitFor(app, SillID.widgetPreview)
     }
@@ -152,6 +159,7 @@ final class SillStreamMotionTests: XCTestCase {
         sillWaitForPreviewReady(app)
         let restored = sillWaitFor(app, SillID.openPreview)
         XCTAssertEqual(restored.label, original)
+        XCTAssertTrue(app.buttons[SillID.openPreview].isEnabled)
         assertDraftColor(restored, visible: false)
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, revision)
         XCTAssertFalse(app.staticTexts["Kyoto draft"].exists)
@@ -178,6 +186,7 @@ final class SillStreamMotionTests: XCTestCase {
         assertDraftColor(loading, visible: !sameArtwork)
         let partial = loading.frame
         assertFootprint(partial, matches: placeholder)
+        XCTAssertFalse(app.buttons[SillID.generationLoading].exists)
         XCTAssertFalse(sillIsPresent(app, SillID.openPreview))
         XCTAssertFalse(sillIsPresent(app, "chat-preview-action"))
         XCTAssertFalse(sillIsPresent(app, SillID.saveChatWidget))
@@ -190,6 +199,8 @@ final class SillStreamMotionTests: XCTestCase {
         sillWaitForPreviewReady(app)
         waitForStatus(app, phase)
         let current = sillWaitFor(app, SillID.openPreview)
+        XCTAssertEqual(app.buttons.matching(identifier: SillID.openPreview).count, 1)
+        XCTAssertTrue(app.buttons[SillID.openPreview].isEnabled)
         assertFootprint(current.frame, matches: footprint)
         let preview = sillWaitFor(app, "chat-preview-action")
         XCTAssertEqual(app.buttons.matching(identifier: "chat-preview-action").count, 1)
@@ -204,6 +215,16 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertFalse(app.buttons["Stop generating"].exists)
         XCTAssertNotNil(sillHittable(app, SillID.saveChatWidget))
         return current.label
+    }
+
+    // XCTest can refuse an element tap on a disabled button before the
+    // app gets the event. Touch the actual artwork for inactive states.
+    private func tapArtwork(_ frame: CGRect, in app: XCUIApplication) {
+        let window = app.frame
+        XCTAssertTrue(window.contains(frame))
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+            dx: frame.midX - window.minX, dy: frame.midY - window.minY
+        )).tap()
     }
 
     private func assertFootprint(_ frame: CGRect, matches previous: CGRect) {

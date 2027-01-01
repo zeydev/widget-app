@@ -393,7 +393,7 @@ struct SillChatScreen: View {
                 .modifier(ChatScrollActivity(scrolling: $scrolling))
                 .scrollDismissesKeyboard(.interactively)
                 .simultaneousGesture(TapGesture().onEnded {
-                    composerFocused = false
+                    dismissComposerKeyboard()
                     showAttachMenu = false
                 })
                 .onChange(of: transcriptEvent, initial: true) { old, event in
@@ -651,7 +651,7 @@ struct SillChatScreen: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(question.options, id: \.self) { option in
                 Button {
-                    composerFocused = false
+                    dismissComposerKeyboard()
                     session.sendTapped(option)
                 } label: {
                     Text(option)
@@ -725,7 +725,7 @@ struct SillChatScreen: View {
     }
 
     private var canAnimateAnswer: Bool {
-        canShowBuild && !reduceMotion && !voiceOver && !scrolling && !stepsExpanded
+        active && !reduceMotion && !voiceOver && !scrolling && !stepsExpanded
             && markVisible && tilePosition == .visible && watchedAttempt != nil
             && watchedAttempt == session.presentation?.attempt
     }
@@ -761,7 +761,10 @@ struct SillChatScreen: View {
         let loading = session.isGenerating
         let size = answerSize
         return VStack(alignment: .leading, spacing: 0) {
-            Button(action: onPreview) {
+            Button {
+                guard canPreviewCurrent else { return }
+                onPreview()
+            } label: {
                 SillWidgetTile(
                     design: design, size: size, appearance: widgetAppearance,
                     weather: session.shownWeather, health: session.shownHealth, web: session.shownWeb,
@@ -769,13 +772,13 @@ struct SillChatScreen: View {
                 )
                 .frame(maxWidth: tileWidth(size))
                 .shadow(color: .black.opacity(loading ? 0 : 0.08), radius: 5, y: 3)
+                .contentShape(Rectangle())
             }
             .buttonStyle(PressButtonStyle(surface: .card))
-            .disabled(!canPreviewCurrent)
-            .accessibilityElement(children: .ignore)
             .accessibilityLabel(loading ? loadingLabel : "Open preview, \(design.name), \(size.title)")
             .accessibilityIdentifier(loading ? "generation-loading" : "open-preview")
             .accessibilityRemoveTraits(loading ? .isButton : [])
+            .disabled(!canPreviewCurrent)
             .contextMenu {
                 if !loading { appearanceToggle }
                 if !loading, !session.hasUnsent, session.question == nil, session.errorMessage == nil {
@@ -880,11 +883,8 @@ struct SillChatScreen: View {
                     guard let bounds = geometry.bounds(of: .scrollView) else { return false }
                     return bounds.intersects(CGRect(origin: .zero, size: geometry.size))
                 } action: { markVisible = $0 }
-                Text(title)
-                    .font(theme.body(size: 16).weight(.medium))
-                    .lineLimit(textSize.isAccessibilitySize ? 2 : 1, reservesSpace: true)
-                    .minimumScaleFactor(0.8)
-                    .foregroundStyle(result == nil ? theme.textMuted : theme.text)
+                SillBuildWord(title: title, committed: result != nil,
+                              revision: session.presentation?.revision == true, animate: moving)
                 if !session.steps.isEmpty {
                     Image(systemName: stepsExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption)
@@ -1285,11 +1285,21 @@ struct SillChatScreen: View {
         }
     }
 
+    private func dismissComposerKeyboard() {
+        guard composerFocused else { return }
+        // Start keyboard travel before SwiftUI lays out the new menu or message.
+        // Resigning the field updates its FocusState through the normal binding.
+        if !UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
+                                            to: nil, from: nil, for: nil) {
+            composerFocused = false
+        }
+    }
+
     private func toggleAttachMenu() {
         if showAttachMenu {
             showAttachMenu = false
         } else {
-            composerFocused = false
+            dismissComposerKeyboard()
             showAttachMenu = true
         }
     }
@@ -1398,7 +1408,7 @@ struct SillChatScreen: View {
                 .accessibilityHidden(true)
         } else {
             Button {
-                composerFocused = false
+                dismissComposerKeyboard()
                 showAttachMenu = false
                 // Sending consumes the chip.
                 session.sendComposer()

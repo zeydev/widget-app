@@ -1,6 +1,39 @@
 import XCTest
 
 final class SillAttachmentMotionTests: XCTestCase {
+    func testRefocusingDraftDismissesAttachmentsWithReducedEffects() {
+        let app = sillLaunchApp(extraArguments: [
+            "-sill-ui-reduce-motion", "-sill-ui-reduce-transparency"
+        ])
+        sillDriveToPrompt(app)
+        let draft = "Mount Tam at sunrise"
+        sillWaitForButton(app, draft).tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        let plus = sillWaitFor(app, SillID.composerPlus)
+        let field = sillWaitFor(app, SillID.widgetPrompt)
+        let send = sillWaitFor(app, SillID.sendPrompt)
+
+        plus.tap()
+        let files = sillWaitFor(app, "attach-files")
+        let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
+                                               object: keyboard)
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 5), .completed)
+        XCTAssertTrue(files.isHittable)
+        XCTAssertEqual(plus.label, "Close attachments")
+        XCTAssertTrue(field.isHittable)
+
+        field.tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        XCTAssertFalse(files.exists)
+        XCTAssertEqual(plus.label, "Attach a photo or file")
+        XCTAssertEqual(field.value as? String, draft)
+        XCTAssertTrue(send.isHittable && send.isEnabled)
+        for control in [plus, field, send] {
+            XCTAssertLessThanOrEqual(control.frame.maxY, keyboard.frame.minY + 1)
+        }
+    }
+
     func testRapidToggleAtLargeTextReleasesTheCoveredAttachment() {
         let app = sillLaunchApp(extraArguments: [
             "-sill-ui-spoil-second-photo",

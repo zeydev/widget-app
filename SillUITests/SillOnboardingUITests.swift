@@ -145,27 +145,58 @@ final class SillOnboardingUITests: XCTestCase {
         XCTAssertFalse(monthly.isSelected)
     }
 
+    private func checkRestoreTwice(in app: XCUIApplication) {
+        let yearly = sillWaitFor(app, SillID.paywallPlanAnnual)
+        let monthly = sillWaitFor(app, SillID.paywallPlanMonthly)
+        let restore = sillWaitFor(app, "paywall-restore")
+        let purchase = sillWaitFor(app, SillID.paywallPurchase)
+        XCTAssertEqual(app.buttons.matching(identifier: "paywall-restore").count, 1)
+        let scroll = app.scrollViews.containing(.button, identifier: "paywall-restore").firstMatch
+        if sillScreenshotVariant == "accessibility" { XCTAssertTrue(scroll.exists) }
+        let scrolling = scroll.exists
+        if scrolling {
+            // Leave space below the tap for the full answer. Small drags cannot skip Restore.
+            let viewport = scroll.frame.intersection(app.frame)
+            for _ in 0..<10 {
+                if restore.frame.midY <= viewport.midY { break }
+                let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                let end = start.withOffset(CGVector(dx: 0, dy: -viewport.height * 0.35))
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            }
+        }
+        for _ in 0..<2 {
+            XCTAssertTrue(restore.isHittable)
+            let frame = restore.frame
+            let tap = CGPoint(x: frame.midX, y: frame.midY)
+            restore.tap()
+            let message = sillWaitFor(app, "paywall-message")
+            XCTAssertEqual(message.label, "No previous purchase was found.")
+            XCTAssertTrue(app.frame.contains(message.frame))
+            XCTAssertLessThanOrEqual(message.frame.maxY, yearly.frame.minY)
+            XCTAssertLessThanOrEqual(yearly.frame.maxY, monthly.frame.minY)
+            XCTAssertTrue(yearly.isSelected)
+            if scrolling {
+                XCTAssertTrue(scroll.frame.contains(message.frame))
+                XCTAssertLessThanOrEqual(restore.frame.maxY, message.frame.minY)
+                XCTAssertEqual(restore.frame.midX, tap.x, accuracy: 1)
+                XCTAssertEqual(restore.frame.midY, tap.y, accuracy: 1)
+                XCTAssertTrue(restore.isHittable)
+                for action in [yearly, monthly, purchase] {
+                    XCTAssertFalse(action.frame.contains(tap), "\(action.identifier) replaced Restore")
+                }
+            }
+        }
+    }
+
     func testRestoreMessageStaysVisibleAbovePlansAndTrialUsesDuration() {
         let app = openSimulation("simulate-waiting-paywall")
         sillWaitFor(app, SillID.paywallPlanAnnual)
         sillAttachScreenshot("pearl-plans")
-        sillTap(app, "paywall-restore")
-        let message = sillWaitFor(app, "paywall-message")
-        let yearly = sillWaitFor(app, SillID.paywallPlanAnnual)
+        checkRestoreTwice(in: app)
         let monthly = sillWaitFor(app, SillID.paywallPlanMonthly)
-        XCTAssertLessThanOrEqual(yearly.frame.maxY, monthly.frame.minY)
-        XCTAssertEqual(message.label, "No previous purchase was found.")
-        XCTAssertTrue(app.frame.contains(message.frame))
-        XCTAssertLessThanOrEqual(message.frame.maxY, yearly.frame.minY)
-        // Returning to Restore can scroll the first result out of view.
-        // The same response must be revealed again even when its text is unchanged.
-        sillTap(app, "paywall-restore")
-        XCTAssertEqual(message.label, "No previous purchase was found.")
-        XCTAssertTrue(app.frame.contains(message.frame))
-        XCTAssertLessThanOrEqual(message.frame.maxY, yearly.frame.minY)
         sillTap(app, SillID.paywallPlanMonthly)
         XCTAssertTrue(monthly.isSelected)
-        XCTAssertFalse(message.exists)
+        XCTAssertFalse(sillIsPresent(app, "paywall-message"))
         sillTap(app, SillID.paywallPurchase)
         let renewal = app.descendants(matching: .any).matching(
             NSPredicate(format: "label BEGINSWITH %@", "After 7 days")
@@ -177,11 +208,8 @@ final class SillOnboardingUITests: XCTestCase {
     func testRestoreAfterFreeEditsKeepsTheErrorAndPlansSeparate() {
         let app = openSimulation("simulate-changes-paywall")
         XCTAssertTrue(app.staticTexts["Want more changes?"].waitForExistence(timeout: 10))
-        sillTap(app, "paywall-restore")
+        checkRestoreTwice(in: app)
         let message = sillWaitFor(app, "paywall-message")
-        let yearly = sillWaitFor(app, SillID.paywallPlanAnnual)
-        XCTAssertTrue(app.frame.contains(message.frame))
-        XCTAssertLessThanOrEqual(message.frame.maxY, yearly.frame.minY)
         // On a tall phone the entire combined benefit must fit above the error.
         // Smaller screens and accessibility sizes intentionally scroll.
         if app.frame.height >= 926, app.frame.width >= 428, sillScreenshotVariant != "accessibility" {

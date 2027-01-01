@@ -115,6 +115,21 @@ final class SillPearlLibraryTests: XCTestCase {
         XCTAssertTrue(tiles.element(boundBy: 2).waitForExistence(timeout: 5))
         let first = tiles.element(boundBy: 0)
         let second = tiles.element(boundBy: 1)
+        // Large cards each occupy a row. Identify the bottom one by its
+        // position, then follow its name even if navigation reorders the list.
+        let rows = tiles.allElementsBoundByIndex
+        XCTAssertEqual(rows.count, 3)
+        XCTAssertTrue(rows.allSatisfy { !$0.frame.isEmpty })
+        guard let bottom = rows.max(by: { $0.frame.maxY < $1.frame.maxY }) else {
+            return XCTFail("Missing saved cards")
+        }
+        let lastName = bottom.label.components(separatedBy: ", Large widget,")[0]
+        let last = tiles.matching(NSPredicate(format: "label BEGINSWITH %@", "\(lastName), Large widget,"))
+        XCTAssertEqual(last.count, 1)
+        let card = last.firstMatch
+        let add = sillWaitFor(app, SillID.createWidget)
+        let fixedAdd = add.frame
+        XCTAssertGreaterThan(card.frame.maxY, fixedAdd.minY)
         let originalY = second.frame.minY
         let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
         let end = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
@@ -130,6 +145,33 @@ final class SillPearlLibraryTests: XCTestCase {
         bar.buttons.firstMatch.tap()
         XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
         XCTAssertTrue(second.isHittable)
+
+        // Only a pull that returns to the same position proves the end.
+        // Stop on the first plateau, even if the caption is still covered.
+        var settled = card.frame
+        var reachedEnd = false
+        for _ in 0..<(2 * rows.count) {
+            let next = pullLibraryUp(app, tracking: card)
+            XCTAssertEqual(add.frame, fixedAdd)
+            if next == settled {
+                reachedEnd = true
+                break
+            }
+            XCTAssertLessThan(next.maxY, settled.maxY)
+            settled = next
+        }
+        XCTAssertTrue(reachedEnd, "Library never settled at its lower limit")
+        XCTAssertTrue(rows.allSatisfy { $0.frame.maxY <= settled.maxY })
+        XCTAssertLessThan(settled.maxY, fixedAdd.minY)
+        XCTAssertTrue(card.isHittable)
+        card.tap()
+        let detail = app.navigationBars[lastName]
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        detail.buttons.firstMatch.tap()
+        XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
+        XCTAssertEqual(add.frame, fixedAdd)
+        XCTAssertTrue(card.isHittable)
+        XCTAssertEqual(card.frame, settled)
     }
 
     func testCancelledEdgeSwipeKeepsDetailTitleBackButtonAndPreviewInPlace() {
@@ -195,7 +237,32 @@ final class SillPearlLibraryTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["No saved widgets"].exists)
         XCTAssertEqual(add.label, "Add Widget")
         XCTAssertGreaterThan(add.frame.midY, saved.frame.midY)
+        let original = saved.frame
+        XCTAssertLessThan(original.maxY, add.frame.minY)
+        XCTAssertEqual(pullLibraryUp(app, tracking: saved), original,
+                       "A single medium card should not scroll into empty space")
         sillTap(app, SillID.createWidget)
         sillWaitFor(app, SillID.sizeMedium)
+    }
+
+    private func pullLibraryUp(_ app: XCUIApplication, tracking card: XCUIElement) -> CGRect {
+        let top = sillElement(app, SillID.openSettings).frame.maxY
+        let bottom = sillElement(app, SillID.createWidget).frame.minY
+        XCTAssertGreaterThan(bottom, top)
+        let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+        let margin = (bottom - top) * 0.15
+        let start = origin.withOffset(CGVector(dx: 0, dy: bottom - margin))
+        let end = origin.withOffset(CGVector(dx: 0, dy: top + margin))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+
+        // A frame sampled during rubber-banding can falsely clear Add.
+        var previous = CGRect.zero
+        let stable = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let current = card.frame
+            defer { previous = current }
+            return !current.isEmpty && current == previous
+        }, object: card)
+        XCTAssertEqual(XCTWaiter.wait(for: [stable], timeout: 5), .completed)
+        return card.frame
     }
 }

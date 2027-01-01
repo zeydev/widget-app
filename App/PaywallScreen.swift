@@ -94,6 +94,7 @@ struct PaywallScreen: View {
     @State private var working = false
     @State private var restoring = false
     @State private var message: String?
+    @State private var previousRestoreMessage: String?
     @State private var restoreResultCount = 0
     @AccessibilityFocusState(for: .voiceOver) private var restoreMessageFocused: Bool
     private static let restoreMessageID = "paywall-restore-result"
@@ -125,6 +126,8 @@ struct PaywallScreen: View {
     /// screen flashing in between.
     private var showsPremium: Bool { simulation == nil && billing.isPremium && !working }
     private var showsPlans: Bool { !showsPremium && !showingTimeline }
+    private var scrollsWithPlans: Bool { textSize >= .xxLarge || verticalSize == .compact }
+    private var restoreAbovePlans: Bool { scrollsWithPlans && showsPlans && !rows.isEmpty }
 
     private var analyticsScreen: SillScreen? {
         guard simulation == nil else { return nil }
@@ -137,7 +140,7 @@ struct PaywallScreen: View {
         Group {
             if let activeSwitch = planSwitch {
                 planSwitchLayout(activeSwitch)
-            } else if textSize >= .xxLarge || verticalSize == .compact {
+            } else if scrollsWithPlans {
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(spacing: 0) {
@@ -304,15 +307,19 @@ struct PaywallScreen: View {
 
     @ViewBuilder private var messageText: some View {
         if let message {
-            Text(message)
-                .font(theme.body(size: 13))
-                .foregroundStyle(theme.danger)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 10)
+            messageLabel(message)
                 .accessibilityIdentifier("paywall-message")
         }
+    }
+
+    private func messageLabel(_ text: String) -> some View {
+        Text(text)
+            .font(theme.body(size: 13))
+            .foregroundStyle(theme.danger)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 10)
     }
 
     /// Takes the height the text leaves free, up to `maxWidth`, and never
@@ -367,7 +374,7 @@ struct PaywallScreen: View {
     /// extra height on larger phones.
     private var offerSection: some View {
         // Leave room for a one-line checkout error before scrolling is needed.
-        let compact = message != nil && !textSize.isAccessibilitySize
+        let compact = message != nil && !scrollsWithPlans
         return VStack(spacing: 0) {
             if let hero {
                 // Medium spans the page. The others fit beside the back
@@ -910,15 +917,48 @@ struct PaywallScreen: View {
 
     // MARK: Footer
 
+    private var restoreButton: some View {
+        Button {
+            Task { await restore() }
+        } label: {
+            let title = Text(restoring ? "Restoring…" : "Restore purchases")
+            if restoreAbovePlans {
+                ZStack {
+                    // Keep the same footprint even when only the idle label wraps.
+                    if restoring { Text("Restore purchases").hidden() }
+                    title
+                }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            } else {
+                title
+            }
+        }
+        .accessibilityIdentifier("paywall-restore")
+        .disabled(working)
+    }
+
     @ViewBuilder private var footer: some View {
         if !showsPremium && !isManagingPlan {
             VStack(spacing: 0) {
-                // Keep checkout errors with the controls, outside the scrolling hero.
+                if restoreAbovePlans {
+                    restoreButton
+                        .font(theme.body(size: 13))
+                        .foregroundStyle(theme.textMuted)
+                        .padding(.vertical, 8)
+                }
                 if message != nil, !rows.isEmpty {
                     messageText
                         .padding(.bottom, 10)
                         .accessibilityFocused($restoreMessageFocused)
                         .id(Self.restoreMessageID)
+                } else if restoreAbovePlans, restoring, let previousRestoreMessage {
+                    // A slow retry must not pull prices up and then push them back down.
+                    messageLabel(previousRestoreMessage)
+                        .padding(.bottom, 10)
+                        .hidden()
                 }
                 if showsPlans, !rows.isEmpty { plansGrid }
 
@@ -957,11 +997,7 @@ struct PaywallScreen: View {
                 let links = textSize >= .xxLarge
                     ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 18))
                 links {
-                    Button(restoring ? "Restoring…" : "Restore purchases") {
-                        Task { await restore() }
-                    }
-                    .accessibilityIdentifier("paywall-restore")
-                    .disabled(working)
+                    if !restoreAbovePlans { restoreButton }
                     if let termsURL {
                         Button { openURL(termsURL) } label: { Text("Terms").frame(minWidth: 44, minHeight: 44) }
                     }
@@ -1101,7 +1137,9 @@ struct PaywallScreen: View {
     private func restore() async {
         guard !working else { return }
         if simulation == nil {
+            previousRestoreMessage = restoreAbovePlans ? message : nil
             await run(purchase: nil)
+            previousRestoreMessage = nil
         } else {
             message = BillingError.nothingToRestore.localizedDescription
         }

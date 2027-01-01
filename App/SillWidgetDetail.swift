@@ -500,10 +500,25 @@ struct SillWidgetDetail: View {
         let isCopy = receipt.conflictingName != nil
         let qualifier = HStack(spacing: 3) {
             if !largeText {
-                Image(systemName: "checkmark.circle.fill")
-                    .scaleEffect(checked ? 1 : 0.8)
-                    .opacity(checked ? 1 : 0)
-                    .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: checked)
+                // Keep the original symbol's metrics in both title layouts.
+                Image(systemName: "checkmark.circle.fill").hidden()
+                    .background {
+                        ZStack {
+                            if isCopy {
+                                Image(systemName: "square.fill")
+                                    .resizable().scaledToFit()
+                                    .foregroundStyle(Color(hex: 0x92AFFF))
+                                    .offset(x: checked ? 3 : 0, y: checked ? -3 : 0)
+                                    .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: checked)
+                            }
+                            Image(systemName: "checkmark.square.fill")
+                                .resizable().scaledToFit()
+                                .symbolRenderingMode(.palette)
+                                .foregroundStyle(Color.white, SillTheme().actionFill)
+                        }
+                        .padding(1.5)
+                        .offset(x: isCopy ? -1.5 : 0, y: isCopy ? 1.5 : 0)
+                    }
             }
             Text(isCopy ? "Imported a copy" : "Imported")
         }

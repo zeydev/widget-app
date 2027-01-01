@@ -130,6 +130,13 @@ final class SillPearlLibraryTests: XCTestCase {
         bar.buttons.firstMatch.tap()
         XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
         XCTAssertTrue(second.isHittable)
+
+        // A quick contact after returning must still open this tile exactly once.
+        second.press(forDuration: 0.05)
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        bar.buttons.firstMatch.tap()
+        XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
+        XCTAssertTrue(second.isHittable)
     }
 
     func testCancelledEdgeSwipeKeepsDetailTitleBackButtonAndPreviewInPlace() {

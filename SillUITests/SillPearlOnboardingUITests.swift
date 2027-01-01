@@ -1,6 +1,38 @@
+import UIKit
 import XCTest
 
 final class SillPearlOnboardingUITests: XCTestCase {
+    func testReplayKeepsPaintedHeadlineAndActionFramesInPlace() throws {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-onboarding", "-sill-ui-reset-gates"])
+        sillTap(app, SillID.firstRunGetStarted)
+        sillWaitFor(app, SillID.firstRunBuildFirst)
+        sillTap(app, "first-run-back")
+
+        let artwork = sillWaitFor(app, "first-run-animation")
+        let title = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Every widget starts as a sentence.")).firstMatch
+        let start = try XCTUnwrap(sillHittable(app, SillID.firstRunGetStarted))
+        let restore = try XCTUnwrap(sillHittable(app, "first-run-restore"))
+        let frames = [start.frame, restore.frame]
+
+        // The accessibility overlay never moves, even when the canvas reflows the words.
+        // Exclude the top quarter where the faded collage can reach on short screens.
+        func headlinePixels() throws -> Data {
+            let image = try XCTUnwrap(title.screenshot().image.cgImage)
+            let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+            let text = try XCTUnwrap(image.cropping(to: bounds.divided(
+                atDistance: bounds.height / 4, from: .minYEdge
+            ).remainder))
+            return try XCTUnwrap(UIImage(cgImage: text).pngData())
+        }
+
+        let settled = try headlinePixels()
+        artwork.tap()
+        XCTAssertEqual(try headlinePixels(), settled)
+        XCTAssertEqual(artwork.label, "Skip animation")
+        XCTAssertEqual([start.frame, restore.frame], frames)
+    }
+
     func testBackKeepsWelcomeReadyUntilExplicitReplayAndSkipStaysOnWelcome() {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-onboarding", "-sill-ui-reset-gates"])
         sillTap(app, SillID.firstRunGetStarted)

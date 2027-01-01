@@ -7,6 +7,7 @@ struct SillShowcaseColumns: View {
     let start: ContinuousClock.Instant
     let still: Bool
     let includeTitle: Bool
+    let replay: Bool
     @Environment(\.theme) private var theme
     /// Room around the layout for the flying panes and their shadows, which
     /// would otherwise end in a straight line at the canvas edge.
@@ -85,8 +86,8 @@ struct SillShowcaseColumns: View {
             fade, startPoint: CGPoint(x: 0, y: bleed.minY), endPoint: CGPoint(x: 0, y: bleed.maxY)
         ))
         if includeTitle {
-            headline(in: context, time: t, ink: theme.text)
-            if t < 1.25, let front = Flick.flights.last {
+            headline(in: context, time: replay ? Flick.end : t, ink: theme.text)
+            if !replay, t < 1.25, let front = Flick.flights.last {
                 // The letters reverse to white where the cobalt face passes behind them.
                 pane(front, in: context, time: t, lettersOnly: true)
             }
@@ -112,7 +113,7 @@ struct SillShowcaseColumns: View {
     ]
 
     private func pane(_ flight: Flick.Flight, in scene: GraphicsContext, time t: Double, lettersOnly: Bool = false) {
-        let p = flight.pose(t)
+        let p = flight.pose(t, replay: replay)
         let pitch = p[4] * .pi / 180, yaw = p[5] * .pi / 180
         let angle = p[6] * .pi / 180, bank = p[7] * .pi / 180
         func project(_ a: Double, _ b: Double, _ z: Double) -> CGPoint {

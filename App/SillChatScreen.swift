@@ -478,9 +478,12 @@ struct SillChatScreen: View {
             ForEach(session.turns) { turn in
                 turnView(turn)
                 if let revision = session.revisions[turn.id] {
-                    revisionTile(revision)
-                }
-                if turn.id != session.turns.last?.id {
+                    // The reply belongs to this design. It already has 4pt of top padding.
+                    VStack(alignment: .leading, spacing: 6) {
+                        revisionTile(revision)
+                        if turn.id != session.turns.last?.id { reply(turn) }
+                    }
+                } else if turn.id != session.turns.last?.id {
                     reply(turn)
                 }
             }
@@ -503,7 +506,9 @@ struct SillChatScreen: View {
         }
         .padding(.horizontal, 20)
         .padding(.top, 20)
-        .padding(.bottom, 12)
+        // The composer supplies another 10pt. Avoid scrolling a short
+        // revision just to expose padding below the incoming tile.
+        .padding(.bottom, session.isGenerating && currentAlreadyShown ? 4 : 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(minHeight: proxyHeight, alignment: .top)
         .contentShape(Rectangle())
@@ -523,7 +528,11 @@ struct SillChatScreen: View {
 
     private func latestAnswer(proxyHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: Self.answerGap) {
-            if session.isGenerating || !session.steps.isEmpty || resultTitle != nil {
+            // Stop removes the unfinished turn, but its progress can still
+            // be in the session. Never attach those steps to the old reply.
+            let hasSteps = !session.steps.isEmpty && (session.presentation == nil
+                || session.presentation?.turn == session.turns.last?.id)
+            if session.isGenerating || hasSteps || resultTitle != nil {
                 buildSteps
             } else if canPreviewCurrent && !currentAlreadyShown {
                 previewLink
@@ -676,34 +685,20 @@ struct SillChatScreen: View {
 
     private func revisionTile(_ revision: SillChatSession.Revision) -> some View {
         let isCurrent = !session.isGenerating && revision.turnID == session.latestDesignTurn
-        let live = session.shownLive(for: revision)
-        return Group {
-            if isCurrent {
-                VStack(alignment: .leading, spacing: 10) {
-                    if canPreviewCurrent { previewLink }
-                    buildCard(design: revision.design)
-                }
+        return VStack(alignment: .leading, spacing: Self.answerGap) {
+            if isCurrent && canPreviewCurrent {
+                previewLink
             } else {
-                Button {
-                    guard !session.isGenerating else { return }
-                    session.preview(revision)
-                    onPreview()
-                } label: {
-                    SillWidgetTile(
-                        design: revision.design, size: revision.size, appearance: widgetAppearance,
-                        weather: live.weather, health: live.health,
-                        web: live.web, phone: live.phone ?? PhoneValues()
-                    )
-                    .frame(maxWidth: tileWidth(revision.size))
-                    .shadow(color: .black.opacity(0.08), radius: 5, y: 3)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(PressButtonStyle(surface: .card))
-                .accessibilityLabel("Preview earlier version, \(revision.design.name), \(revision.size.title)")
-                .accessibilityHint("Open to review or save this version.")
-                .accessibilityIdentifier("preview-earlier-widget")
-                .disabled(session.isGenerating)
+                // Keep the action row useful even for a rename-only edit.
+                // The tile already announces the full name and size.
+                Text(revision.design.name)
+                    .font(theme.body(size: 15).weight(.semibold))
+                    .foregroundStyle(theme.textMuted)
+                    .lineLimit(1)
+                    .frame(maxWidth: tileWidth(revision.size), minHeight: 44, alignment: .leading)
+                    .accessibilityHidden(true)
             }
+            buildCard(design: revision.design, earlier: isCurrent ? nil : revision)
         }
     }
 
@@ -757,31 +752,40 @@ struct SillChatScreen: View {
         .frame(maxWidth: tileWidth(answerSize), alignment: .trailing)
     }
 
-    private func buildCard(design: WidgetDesign) -> some View {
-        let loading = session.isGenerating
-        let size = answerSize
+    private func buildCard(design: WidgetDesign, earlier: SillChatSession.Revision? = nil) -> some View {
+        let loading = session.isGenerating && earlier == nil
+        let current = !loading && earlier == nil
+        let size = earlier?.size ?? answerSize
+        let live = earlier.map { session.shownLive(for: $0) } ?? DraftLiveValues(
+            weather: session.shownWeather, web: session.shownWeb, health: session.shownHealth, phone: session.phoneValues
+        )
+        let label = earlier == nil ? "Open preview" : "Preview earlier version"
         return VStack(alignment: .leading, spacing: 0) {
             Button {
-                guard canPreviewCurrent else { return }
+                guard !session.isGenerating else { return }
+                if let earlier {
+                    session.preview(earlier)
+                } else if !canPreviewCurrent { return }
                 onPreview()
             } label: {
                 SillWidgetTile(
                     design: design, size: size, appearance: widgetAppearance,
-                    weather: session.shownWeather, health: session.shownHealth, web: session.shownWeb,
-                    phone: session.phoneValues, state: session.shownState
+                    weather: live.weather, health: live.health, web: live.web,
+                    phone: live.phone ?? PhoneValues(), state: earlier == nil ? session.shownState : nil
                 )
                 .frame(maxWidth: tileWidth(size))
                 .shadow(color: .black.opacity(loading ? 0 : 0.08), radius: 5, y: 3)
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressButtonStyle(surface: .card))
-            .accessibilityLabel(loading ? loadingLabel : "Open preview, \(design.name), \(size.title)")
-            .accessibilityIdentifier(loading ? "generation-loading" : "open-preview")
+            .accessibilityLabel(loading ? loadingLabel : "\(label), \(design.name), \(size.title)")
+            .accessibilityHint(earlier != nil && !session.isGenerating ? "Open to review or save this version." : "")
+            .accessibilityIdentifier(earlier != nil ? "preview-earlier-widget" : (loading ? "generation-loading" : "open-preview"))
             .accessibilityRemoveTraits(loading ? .isButton : [])
-            .disabled(!canPreviewCurrent)
+            .disabled(earlier == nil ? !canPreviewCurrent : session.isGenerating)
             .contextMenu {
-                if !loading { appearanceToggle }
-                if !loading, !session.hasUnsent, session.question == nil, session.errorMessage == nil {
+                if current { appearanceToggle }
+                if current, !session.hasUnsent, session.question == nil, session.errorMessage == nil {
                     ForEach(["Make it simpler", "Make the text bigger", "Try different colors"], id: \.self) { edit in
                         Button(edit) {
                             session.prompt = edit
@@ -789,14 +793,14 @@ struct SillChatScreen: View {
                         }
                     }
                 }
-                if !loading, session.canUndo {
+                if current, session.canUndo {
                     Button("Undo last change", systemImage: "arrow.uturn.backward") {
                         session.sendTapped("Undo that")
                     }
                 }
             }
             .allowsHitTesting(!loading)
-            if !loading { exampleNote(design) }
+            if current { exampleNote(design) }
         }
     }
 

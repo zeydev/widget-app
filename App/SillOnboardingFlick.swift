@@ -84,8 +84,20 @@ enum SillOnboardingFlick {
             }
         }
 
+        func pose(_ t: Double, replay: Bool) -> [Double] {
+            var p = entrancePose(t)
+            if replay, image == 11 {
+                // Keep the front pane and its shadow above the settled headline.
+                // Lift only the downswing and rejoin the original spring before landing.
+                let lift = SillOnboardingFlick.ramp(t, 0.247, 0.743)
+                let release = SillOnboardingFlick.ramp(t, 0.80, 1.065)
+                p[2] -= 80 * lift * (1 - release)
+            }
+            return p
+        }
+
         // Carry the incoming velocity into the spring for the last 399 ms.
-        func pose(_ t: Double) -> [Double] {
+        private func entrancePose(_ t: Double) -> [Double] {
             guard t < landing else { return goal }
             let start = landing - 0.399
             guard t > start else { return path(t) }

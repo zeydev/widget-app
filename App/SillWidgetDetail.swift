@@ -22,7 +22,7 @@ struct SillWidgetDetail: View {
     struct ImportReceipt {
         let id: String
         let name: String
-        let requested: String
+        let conflictingName: String?
         var presented: Bool?
     }
 
@@ -58,6 +58,7 @@ struct SillWidgetDetail: View {
     @Environment(\.theme) private var theme
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var design: WidgetDesign?
     @State private var hasLoadedDesign = false
     @State private var importFinished = false
@@ -374,7 +375,7 @@ struct SillWidgetDetail: View {
         .navigationTitle(widget.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if let receipt, design?.layout(for: size) != nil {
+            if let receipt, !hasLoadedDesign || design?.layout(for: size) != nil {
                 ToolbarItem(placement: .principal) { importTitle(receipt) }
             }
         }
@@ -495,21 +496,25 @@ struct SillWidgetDetail: View {
 
     private func importTitle(_ receipt: ImportReceipt) -> some View {
         let checked = reduceMotion || receipt.presented == true
+        let largeText = dynamicTypeSize >= .xxLarge
+        let isCopy = receipt.conflictingName != nil
         let qualifier = HStack(spacing: 3) {
-            Image(systemName: "checkmark.circle.fill")
-                .scaleEffect(checked ? 1 : 0.8)
-                .opacity(checked ? 1 : 0)
-                .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: checked)
-            Text("Imported")
+            if !largeText {
+                Image(systemName: "checkmark.circle.fill")
+                    .scaleEffect(checked ? 1 : 0.8)
+                    .opacity(checked ? 1 : 0)
+                    .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: checked)
+            }
+            Text(isCopy ? "Imported a copy" : "Imported")
         }
         .foregroundStyle(theme.positive)
         .opacity(importFinished ? 0 : 1)
         // Reserve only the suffix actually added by freeName, never a number
         // that was part of the file's own title.
         let name = HStack(spacing: 0) {
-            if receipt.name.hasPrefix(receipt.requested + " ") {
-                Text(receipt.requested).truncationMode(.middle)
-                Text(String(receipt.name.dropFirst(receipt.requested.count)))
+            if let requested = receipt.conflictingName {
+                Text(requested).truncationMode(.middle)
+                Text(String(receipt.name.dropFirst(requested.count)))
                     .fixedSize()
             } else {
                 Text(receipt.name).truncationMode(.middle)
@@ -531,8 +536,13 @@ struct SillWidgetDetail: View {
         }
         .font(.headline)
         .lineLimit(1)
+        // Reserve the principal slot from the first frame. Wide titles slide
+        // across Back during the native push, so reveal them once it completes.
+        .opacity(hasLoadedDesign && (!largeText || receipt.presented != nil) ? 1 : 0)
+        .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Imported \(widget.name)")
+        .accessibilityLabel(importFinished ? receipt.name :
+            (isCopy ? "Imported a copy, \(receipt.name)" : "Imported \(receipt.name)"))
         .accessibilityIdentifier(importFinished ? "imported-widget-title" : "import-receipt")
         .accessibilityAddTraits(.isHeader)
         .task {

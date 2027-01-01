@@ -86,7 +86,7 @@ struct SillOnboardingWelcomeView: View {
     }
 
     private var showcase: some View {
-        SillShowcaseColumns(start: start, still: ready, includeTitle: textSize <= .large)
+        SillShowcaseColumns(start: start, still: ready, includeTitle: textSize <= .large, replay: hasReplayed)
             .overlay {
                 if !still {
                     Button(action: toggleMotion) {

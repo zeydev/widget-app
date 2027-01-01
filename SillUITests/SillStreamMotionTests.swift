@@ -153,12 +153,24 @@ final class SillStreamMotionTests: XCTestCase {
         sillDriveToPrompt(app)
         let first = reachPartial(app, prompt: "A countdown to Kyoto")
         let original = finish(app, phase: "Ready", footprint: first)
-        _ = reachPartial(app, prompt: revision)
+        let action = sillElement(app, "chat-preview-action").frame
+        _ = reachPartial(app, prompt: revision, settled: first)
+        let earlier = app.buttons["preview-earlier-widget"]
+        XCTAssertEqual(app.buttons.matching(identifier: "preview-earlier-widget").count, 1)
+        XCTAssertTrue(earlier.label.contains("Countdown"))
+        XCTAssertFalse(earlier.isEnabled)
+        let readOnly = earlier.frame
+        assertFootprint(readOnly, matches: first)
+        tapArtwork(readOnly, in: app)
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
+        XCTAssertTrue(status(app, "Refining").isHittable)
         sillWaitForButton(app, "Stop generating").tap()
 
         sillWaitForPreviewReady(app)
         let restored = sillWaitFor(app, SillID.openPreview)
         XCTAssertEqual(restored.label, original)
+        assertFootprint(restored.frame, matches: readOnly)
+        XCTAssertEqual(app.buttons.matching(identifier: SillID.openPreview).count, 1)
         XCTAssertTrue(app.buttons[SillID.openPreview].isEnabled)
         assertDraftColor(restored, visible: false)
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, revision)
@@ -167,11 +179,23 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
         XCTAssertFalse(app.buttons["Stop generating"].exists)
         XCTAssertFalse(status(app, "Updated").exists)
+        XCTAssertFalse(sillIsPresent(app, "build-steps"))
         XCTAssertEqual(app.buttons.matching(identifier: "chat-preview-action").count, 1)
+        assertFootprint(sillElement(app, "chat-preview-action").frame, matches: action)
         XCTAssertNotNil(sillHittable(app, SillID.saveChatWidget))
+
+        sillTap(app, "chat-preview-action")
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        XCTAssertEqual(sillWaitFor(app, SillID.openPreview).label, original)
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, revision)
+        XCTAssertNotNil(sillHittable(app, "chat-preview-action"))
+        XCTAssertFalse(sillIsPresent(app, "build-steps"))
     }
 
-    private func reachPartial(_ app: XCUIApplication, prompt: String, sameArtwork: Bool = false) -> CGRect {
+    private func reachPartial(
+        _ app: XCUIApplication, prompt: String, sameArtwork: Bool = false, settled: CGRect? = nil
+    ) -> CGRect {
         sillSendPrompt(app, prompt)
         waitForStatus(app, "Designing")
         let loading = sillWaitFor(app, SillID.generationLoading)
@@ -179,6 +203,11 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertGreaterThan(placeholder.height, 0)
         XCTAssertFalse(sillIsPresent(app, "chat-preview-action"))
         XCTAssertTrue(sillWaitForButton(app, "Stop generating").isEnabled)
+        if let settled {
+            let earlier = sillWaitFor(app, "preview-earlier-widget")
+            XCTAssertFalse(earlier.isEnabled)
+            assertFootprint(earlier.frame, matches: settled)
+        }
         advance()
         waitForStatus(app, "Refining")
         let title = sameArtwork ? "Focus timer" : "Kyoto draft"

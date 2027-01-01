@@ -1510,6 +1510,8 @@ struct SillRootScreen: View {
             json = encoded
         } else if arguments.contains("-sill-ui-import-long") {
             json = #"{"version":1,"name":"Dawn over the mountains by the sea","layouts":{"small":{"type":"text","value":"Dawn","font":{"size":20}}}}"#
+        } else if arguments.contains("-sill-ui-import-numeric") {
+            json = #"{"version":1,"name":"Dawn 2","layouts":{"small":{"type":"text","value":"Sunrise","font":{"size":20}}}}"#
         } else if arguments.contains("-sill-ui-import-valid") {
             json = #"{"version":1,"name":"Dawn","layouts":{"small":{"type":"text","value":"Dawn","font":{"size":20}}}}"#
         } else if arguments.contains("-sill-ui-import-invalid") {
@@ -1581,7 +1583,8 @@ struct SillRootScreen: View {
             Telemetry.capture(SillEvent.widgetSaved)
             reload()
             guard problem == nil, let resolved = widgets.first(where: { $0.id == saved.id }) else { return }
-            imported = .init(id: resolved.id, name: resolved.name, requested: requested)
+            let collision = name != requested && resolved.name == name
+            imported = .init(id: resolved.id, name: resolved.name, conflictingName: collision ? requested : nil)
             path = [.detail(saved.id)]
         } catch {
             failure = "The widget couldn't be imported. Try again."

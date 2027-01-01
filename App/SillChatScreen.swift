@@ -1107,16 +1107,21 @@ struct SillChatScreen: View {
         .padding(.horizontal, 16)
     }
 
-    private func chipRemoveButton(_ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: "xmark")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(theme.textMuted)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+    @ViewBuilder private func chipRemoveButton(_ label: String, action: @escaping () -> Void) -> some View {
+        let mark = Image(systemName: "xmark")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(theme.textMuted)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+        // Keep the chip in place under the reveal. Recreate its button on
+        // close so it can't retain the covered control's inactive hit target.
+        if showAttachMenu {
+            mark
+        } else {
+            Button(action: action) { mark }
+                .buttonStyle(PressButtonStyle())
+                .accessibilityLabel(label)
         }
-        .buttonStyle(PressButtonStyle())
-        .accessibilityLabel(label)
     }
 
     private func attachmentChip(_ name: String) -> some View {

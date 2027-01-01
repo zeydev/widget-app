@@ -35,10 +35,18 @@ final class SillAttachmentMotionTests: XCTestCase {
     }
 
     func testRapidToggleAtLargeTextReleasesTheCoveredAttachment() {
+        checkRapidToggle(extraArguments: [])
+    }
+
+    func testRapidToggleAtLargeTextReleasesTheCoveredAttachmentWithReducedMotion() {
+        checkRapidToggle(extraArguments: ["-sill-ui-reduce-motion"])
+    }
+
+    private func checkRapidToggle(extraArguments: [String]) {
         let app = sillLaunchApp(extraArguments: [
             "-sill-ui-spoil-second-photo",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"
-        ])
+        ] + extraArguments)
         sillDriveToPrompt(app)
         let plus = sillWaitFor(app, SillID.composerPlus)
         let field = sillWaitFor(app, SillID.widgetPrompt)
@@ -50,16 +58,21 @@ final class SillAttachmentMotionTests: XCTestCase {
         XCTAssertTrue(remove.isHittable)
 
         plus.doubleTap()
+        // Check the first snapshot before querying the menu or allowing
+        // XCTest to synthesize a fallback tap at an invalid hit point.
+        guard remove.isHittable else {
+            XCTFail(removalDiagnostics(app))
+            return
+        }
         XCTAssertEqual(plus.label, "Attach a photo or file")
         XCTAssertFalse(sillIsPresent(app, "attach-files"))
-        XCTAssertTrue(remove.isHittable, removalDiagnostics(app))
+        XCTAssertTrue(remove.isEnabled)
         remove.tap()
         sillWaitGone(app, SillID.removeAttachment)
         XCTAssertFalse(sillIsPresent(app, "photo-error"))
     }
 
-    // XCTest evaluates the assertion message only on failure. Inspect the
-    // restored button before the tap removes it, without retrying the gesture.
+    // Inspect the restored button only on failure, without retrying the gesture.
     private func removalDiagnostics(_ app: XCUIApplication) -> String {
         let buttons = app.buttons.matching(identifier: SillID.removeAttachment)
         let matches = buttons.allElementsBoundByIndex.map { button in

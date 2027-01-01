@@ -40,6 +40,11 @@ public enum TrialEligibility: Equatable, Sendable {
 }
 
 public enum BillingRules {
+    /// RevenueCat names access given out in its dashboard `rc_promo_...`.
+    static func isGranted(productId: String?) -> Bool {
+        productId?.hasPrefix("rc_promo_") == true
+    }
+
     static func allowsAccess(
         status: EntitlementStatus?, customerID: String?, userID: String?,
         standaloneTestStore: Bool, now: Date

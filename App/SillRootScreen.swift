@@ -153,7 +153,7 @@ struct SillRootScreen: View {
         }
     }
 
-    private var content: some View {
+    private var activeRoot: some View {
         Group {
             if let simulatedOnboarding {
                 onboardingView(simulation: simulatedOnboarding)
@@ -200,6 +200,10 @@ struct SillRootScreen: View {
                 simulation: request.simulation
             )
         }
+    }
+
+    private var syncedRoot: some View {
+        activeRoot
         .onChange(of: pendingWidgetID) { _, _ in
             openPendingWidget()
         }
@@ -230,6 +234,10 @@ struct SillRootScreen: View {
             valuesVersion += 1
             reload()
         }
+    }
+
+    private var chatRoot: some View {
+        syncedRoot
         .onChange(of: path) { _, newPath in
             guard !newPath.contains(.chat), let left = session else { return }
             session = nil
@@ -257,11 +265,16 @@ struct SillRootScreen: View {
         .onChange(of: drafts.filter(\.isReadyToKeep).map(\.draftID)) { _, _ in
             keepFinishedDrafts()
         }
+    }
+
+    private var content: some View {
+        chatRoot
         .sheet(isPresented: $showingSizes) {
-            SillSizePicker { choice in
+            SillSizePicker { selection in
                 showingSizes = false
                 let created = SillChatSession(
-                    choice: choice, prompt: starter, testOptions: testOptions,
+                    choice: selection.primary, prompt: starter, testOptions: testOptions,
+                    selectedSizes: selection.sizes,
                     billing: billing,
                     allowance: settingsEnvironment?.allowance
                 )
@@ -292,7 +305,7 @@ struct SillRootScreen: View {
                 cloud: cloud
             )
         }
-        .alert("Save without finishing?", isPresented: Binding(
+        .alert(saveConfirmationTitle, isPresented: Binding(
             get: { saveToConfirm != nil },
             set: { if !$0 { saveToConfirm = nil } }
         ), presenting: saveToConfirm) { pending in
@@ -314,6 +327,10 @@ struct SillRootScreen: View {
         } message: {
             Text(failure ?? "")
         }
+    }
+
+    private var saveConfirmationTitle: String {
+        saveToConfirm?.session.previewRevision == nil ? "Save without finishing?" : "Save this earlier version?"
     }
 
     private var libraryRoot: some View {
@@ -425,7 +442,8 @@ struct SillRootScreen: View {
                     onSaveMusic: { saveMusic($0, widget: widget) },
                     onSaveHome: { saveHomeEnabled($0, widget: widget) },
                     onSaveFeed: { saveFeed($0, widget: widget) },
-                    onResetState: { library.resetState(id: widget.id) }
+                    onResetState: { library.resetState(id: widget.id) },
+                    onSaveCode: { try saveCode($0, widget: widget) }
                 )
                 .sillScreen(.detail)
             } else {
@@ -452,7 +470,8 @@ struct SillRootScreen: View {
                     health: session.live.health ?? session.widgetID.flatMap { snapshotHealth(id: $0) },
                     web: session.live.web ?? session.widgetID.flatMap { snapshotWeb(id: $0) },
                     phone: session.phoneValues,
-                    state: session.widgetID.map { snapshotState(id: $0) } ?? nil
+                    state: session.widgetID.map { snapshotState(id: $0) } ?? nil,
+                    onRequestSize: sizeRequest(for: session)
                 ) { size in
                     if isDraft {
                         save(session, size: size)
@@ -477,7 +496,8 @@ struct SillRootScreen: View {
                     health: snapshotHealth(id: widget.id),
                     web: snapshotWeb(id: widget.id),
                     phone: PhoneValues.saved(id: widget.id),
-                    state: snapshotState(id: widget.id)
+                    state: snapshotState(id: widget.id),
+                    onRequestSize: librarySizeRequest(for: widget, source: size)
                 ) { size in
                     withPlan(for: widget) { openGuide(widget, size: size) }
                 }
@@ -700,7 +720,8 @@ struct SillRootScreen: View {
 
     /// Brings back chats left open when Sill was closed, and follows changes
     /// made to stored drafts from outside. A chat that is still building is
-    /// never replaced. Nothing here uses the network.
+    /// never replaced. Only a build that was running uses the network, to fetch
+    /// what it made.
     private func syncDraftsWithStore() {
         // Without a readable library an edit would look like its widget is gone.
         guard problem == nil else {
@@ -766,6 +787,10 @@ struct SillRootScreen: View {
             allowance: settingsEnvironment?.allowance
         )
         autosave(chat, stored: draft, written: row)
+        chat.rejoinBuild()
+        // The library shows this draft before it is opened, so its values load
+        // now instead of showing dashes. Loading never asks for a permission.
+        if !chat.isGenerating { chat.reloadLive() }
         return chat
     }
 
@@ -880,6 +905,36 @@ struct SillRootScreen: View {
         draft.abandon()
         drafts.removeAll { $0 === draft }
         protectDraftPhotos()
+    }
+
+    /// Staging a request never submits it or spends the user's allowance.
+    private func sizeRequest(for draft: SillChatSession) -> ((WidgetSize) -> Void)? {
+        guard draft.canRequestSize, draft.previewRevision == nil else { return nil }
+        return { size in
+            guard session === draft, path.last == .draftPreview else { return }
+            path.removeLast()
+            draft.requestSize(size)
+        }
+    }
+
+    private func librarySizeRequest(for widget: SavedWidget, source: WidgetSize) -> ((WidgetSize) -> Void)? {
+        let id = widget.id
+        guard drafts.first(where: { $0.widgetID == id })?.canRequestSize != false else { return nil }
+        return { target in
+            withPlan(for: widget) {
+                guard path.last == .libraryPreview(id, source),
+                      let current = widgets.first(where: { $0.id == id }),
+                      drafts.first(where: { $0.widgetID == id })?.canRequestSize != false else { return }
+                path.removeLast()
+                openEdit(current, size: source)
+                guard let session, session.widgetID == id, path.last == .chat else { return }
+                if session.availableSizes.contains(target) {
+                    session.size = target
+                } else {
+                    session.requestSize(target)
+                }
+            }
+        }
     }
 
     private func openEdit(_ widget: SavedWidget, size: WidgetSize) {
@@ -1307,6 +1362,11 @@ struct SillRootScreen: View {
         } catch {
             failure = "The widget couldn't be reverted. Try again."
         }
+    }
+
+    private func saveCode(_ design: WidgetDesign, widget: SavedWidget) throws {
+        try library.update(id: widget.id, design: try encode(design), note: "Code changed", name: design.name)
+        reload()
     }
 
     private func setCountdown(_ widget: SavedWidget, target: Date) {

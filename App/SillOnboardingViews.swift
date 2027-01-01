@@ -23,53 +23,101 @@ struct SillOnboardingWelcomeView: View {
     @State private var restoring = false
     @State private var note: String?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @State private var start = Date.now
+    @State private var skipped = false
+    @State private var showStart = false
+    @State private var showRestore = false
+
+    private var still: Bool { reduceMotion || voiceOver || textSize > .large }
+    private var ready: Bool { still || skipped }
+
     var body: some View {
         Group {
-            if textSize.isAccessibilitySize {
+            if textSize > .large {
                 ScrollView {
-                    showcase.frame(height: 260)
-                    words
+                    VStack(spacing: 10) {
+                        showcase.frame(height: 310)
+                        Text("Every widget starts as a sentence.")
+                            .font(theme.display(size: 38))
+                            .accessibilityAddTraits(.isHeader)
+                            .onLongPressGesture(minimumDuration: 2) { onDeveloper?() }
+                        restoreNote
+                    }
+                    .padding(.horizontal, 20)
+                    .multilineTextAlignment(.center)
                 }
             } else {
-                VStack(spacing: 0) {
-                    showcase.frame(maxHeight: .infinity)
-                    words
+                VStack(spacing: 8) {
+                    showcase
+                    restoreNote
                 }
+                .ignoresSafeArea(edges: .top)
             }
         }
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity)
         .safeAreaInset(edge: .bottom, spacing: 0) { actions }
-        .ignoresSafeArea(edges: .top)
-        .background(theme.surface.ignoresSafeArea())
+        .background(theme.background.ignoresSafeArea())
+        .task(id: start) {
+            guard !ready else { return }
+            do {
+                try await Task.sleep(for: .seconds(SillOnboardingFlick.hold + SillOnboardingFlick.actions))
+                showStart = true
+                try await Task.sleep(for: .milliseconds(55))
+                showRestore = true
+            } catch { return }
+        }
+        .onChange(of: still) { _, active in
+            if active { finishMotion() }
+        }
+        .onAppear { if still { finishMotion() } }
     }
 
     private var showcase: some View {
-        SillShowcaseColumns()
-            .overlay(alignment: .top) { fade(from: .top).frame(height: 110) }
-            .overlay(alignment: .bottom) { fade(from: .bottom).frame(height: 150) }
+        SillShowcaseColumns(start: start, still: ready, includeTitle: textSize <= .large)
+            .overlay {
+                if !still {
+                    Button(action: toggleMotion) {
+                        Color.clear.contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(showRestore || skipped ? "Replay the glass animation" : "Skip animation")
+                    .accessibilityIdentifier("first-run-animation")
+                    .padding(.bottom, 90)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if textSize <= .large {
+                    Color.clear.frame(height: 90)
+                        .contentShape(Rectangle())
+                        .onLongPressGesture(minimumDuration: 2) { onDeveloper?() }
+                        .accessibilityElement()
+                        .accessibilityLabel("Every widget starts as a sentence.")
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
     }
 
-    private func fade(from edge: SwiftUI.UnitPoint) -> some View {
-        LinearGradient(
-            stops: [
-                .init(color: theme.surface, location: 0.15),
-                .init(color: theme.surface.opacity(0), location: 1),
-            ],
-            startPoint: edge, endPoint: edge == .top ? .bottom : .top
-        )
-        .allowsHitTesting(false)
+    private func toggleMotion() {
+        if skipped || showRestore {
+            start = .now
+            skipped = false
+            showStart = false
+            showRestore = false
+        } else {
+            finishMotion()
+        }
     }
 
-    private var words: some View {
-        VStack(spacing: 10) {
-            Text("Every widget starts as a sentence.")
-                .sillHeadline(size: 38)
-                .accessibilityAddTraits(.isHeader)
-                .onLongPressGesture(minimumDuration: 2) { onDeveloper?() }
-            Text("Make your first one free. No account.")
-                .font(theme.body(size: 17))
-                .foregroundStyle(theme.textMuted)
+    private func finishMotion() {
+        start = Date.now.addingTimeInterval(-SillOnboardingFlick.hold - SillOnboardingFlick.end)
+        skipped = true
+    }
+
+    private var restoreNote: some View {
+        VStack(spacing: 0) {
             if let note {
                 Text(note)
                     .font(theme.body(size: 13))
@@ -78,37 +126,45 @@ struct SillOnboardingWelcomeView: View {
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 24)
-        .padding(.bottom, 28)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 48)
     }
 
     private var actions: some View {
         VStack(spacing: 0) {
-            Button(action: onContinue) {
-                Text("Get started")
-                    .font(theme.body(size: 17).weight(.semibold))
-                    .foregroundStyle(theme.surface)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(theme.text, in: Capsule())
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(PressButtonStyle())
-            .accessibilityIdentifier("first-run-get-started")
-            Button(restoring ? "Restoring…" : "Restore purchases") {
+            SillPrimaryButton(title: "Get started", action: onContinue)
+                .accessibilityIdentifier("first-run-get-started")
+                .modifier(WelcomeReveal(visible: ready || showStart, immediate: ready))
+            Button(restoring ? "Restoring..." : "Restore purchases") {
                 Task {
                     restoring = true
                     note = await onRestore()
                     restoring = false
                 }
             }
-            .font(theme.body(size: 13))
+            .font(theme.body(size: 14))
             .foregroundStyle(theme.textMuted)
             .frame(minHeight: 44)
             .accessibilityIdentifier("first-run-restore")
+            .modifier(WelcomeReveal(visible: ready || showRestore, immediate: ready))
         }
         .disabled(restoring)
         .padding(.horizontal, 20)
-        .background(theme.surface)
+    }
+}
+
+private struct WelcomeReveal: ViewModifier {
+    let visible: Bool
+    let immediate: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(visible ? 1 : 0)
+            .offset(y: visible ? 0 : 14)
+            .animation(immediate || !visible ? nil : .timingCurve(0.23, 1, 0.32, 1, duration: 0.26), value: visible)
+            .disabled(!visible)
+            .allowsHitTesting(visible)
+            .accessibilityHidden(!visible)
     }
 }
 
@@ -131,7 +187,7 @@ struct SillOnboardingSentenceView: View {
                         .foregroundStyle(theme.text)
                         .accessibilityAddTraits(.isHeader)
                     Text("Describe a widget in your own words.")
-                        .font(theme.body(size: 16))
+                        .font(theme.body(size: 17))
                         .foregroundStyle(theme.textMuted)
                         .padding(.top, 6)
 
@@ -142,9 +198,9 @@ struct SillOnboardingSentenceView: View {
                         .font(theme.body(size: 17))
                         .foregroundStyle(theme.textMuted)
                         .multilineTextAlignment(.center)
-                        .frame(maxWidth: 260)
+                        .frame(maxWidth: 240)
                         .frame(maxWidth: .infinity)
-                        .padding(.top, 60)
+                        .padding(.top, 94)
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
@@ -154,7 +210,7 @@ struct SillOnboardingSentenceView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
         }
-        .background(theme.background.ignoresSafeArea())
+        .background(SillTheme().grouped.ignoresSafeArea())
     }
 }
 
@@ -336,106 +392,86 @@ private struct SillOnboardingSizeDiagram: View {
 
 struct SillOnboardingPromptView: View {
     @Binding var prompt: String
-    let sizeTitle: String
+    @Binding var selection: WidgetSizeChoice
     let privacyURL: URL?
-    /// Only when the store confirmed one for this person.
     let offersTrial: Bool
     let onBack: () -> Void
+    let onSizeGuide: () -> Void
     let onSend: () -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
 
-    private static let suggestions = [
-        "My next class",
-        "The moon tonight",
-        "Air quality before a run",
-    ]
-
-    private var trimmed: String {
-        prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+    private var canSend: Bool {
+        !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
-
-    private var canSend: Bool { !trimmed.isEmpty }
 
     var body: some View {
         VStack(spacing: 0) {
             SillOnboardingTopBar(progress: 1, onBack: onBack, onSkip: nil)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("What do you want on your Home Screen?")
-                        .font(theme.display(size: 28))
+                    Text("What would you like on your Home Screen?")
+                        .font(theme.display(size: 35))
+                        .tracking(-1.15)
                         .foregroundStyle(theme.text)
                         .accessibilityAddTraits(.isHeader)
-                    composer
-                        .padding(.top, 18)
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("Not sure? Tap one and edit it.")
-                            .font(theme.body(size: 15))
-                            .foregroundStyle(theme.textMuted)
-                        Spacer(minLength: 8)
-                        Button(sizeTitle, action: onBack)
-                            .font(theme.body(size: 15).weight(.semibold))
-                            .foregroundStyle(theme.accent)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                            .accessibilityLabel("\(sizeTitle) size. Change")
-                            .accessibilityIdentifier("first-run-change-size")
+                    composer.padding(.top, 23)
+                    ScrollView(.horizontal) {
+                        HStack(alignment: .top, spacing: 0) {
+                            suggestionPage { suggestions }
+                            suggestionPage {
+                                chip("Air quality", symbol: "wind", index: 2, text: "Air quality before a run")
+                                chip("My next class", symbol: "book", index: 3, text: "My next class")
+                            }
+                        }
                     }
-                    .padding(.top, 2)
-                    suggestionChips
-                    legalNote
-                        .padding(.top, 18)
+                    .scrollTargetBehavior(.paging)
+                    .scrollIndicators(.hidden)
+                    .padding(.top, 16)
+                    legalNote.padding(.top, 20)
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 24)
+                .padding(.bottom, 20)
             }
+            .scrollDismissesKeyboard(.interactively)
         }
-        .background(theme.surface.ignoresSafeArea())
-        .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                focused = true
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
+        .background(theme.background.ignoresSafeArea())
+        .task {
+            if !reduceMotion {
+                do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
             }
+            focused = true
         }
     }
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 6) {
-            TextField("", text: $prompt, axis: .vertical)
-            .focused($focused)
-            .font(theme.body(size: 20))
-            .foregroundStyle(theme.text)
-            .lineLimit(2...6)
-            .textInputAutocapitalization(.sentences)
-            // The field's own hint is cut to one line.
-            .background(alignment: .topLeading) {
-                if prompt.isEmpty {
-                    Text("A countdown to my Kyoto trip on January 4, with a red sun")
-                        .font(theme.body(size: 20))
-                        .foregroundStyle(theme.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
-            .accessibilityLabel("Describe your first widget")
-            .accessibilityHint("For example, a countdown to a trip")
-            .accessibilityIdentifier("first-run-prompt-field")
-
+            TextField("Describe a widget...", text: $prompt, axis: .vertical)
+                .focused($focused)
+                .font(theme.body(size: 20))
+                .foregroundStyle(theme.text)
+                .lineLimit(2...6)
+                .textInputAutocapitalization(.sentences)
+                .padding(.horizontal, 5)
+                .accessibilityLabel("Describe your first widget")
+                .accessibilityHint("For example, a countdown to a trip")
+                .accessibilityIdentifier("first-run-prompt-field")
             Spacer(minLength: 0)
-
-            HStack(spacing: 10) {
+            HStack(spacing: 4) {
+                sizeMenu
                 Spacer(minLength: 0)
                 Button(action: send) {
                     Image(systemName: "arrow.up")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.system(size: 19, weight: .medium))
                         .foregroundStyle(.white)
-                        .frame(width: 46, height: 46)
-                        .background(
-                            canSend ? theme.accent : theme.textMuted.opacity(0.35),
-                            in: Circle()
-                        )
+                        .frame(width: 38, height: 38)
+                        .background(SillTheme().actionFill, in: Circle())
+                        .opacity(canSend ? 1 : 0.4)
+                        .frame(width: 44, height: 44)
                         .contentShape(Circle())
                 }
                 .buttonStyle(PressButtonStyle())
@@ -444,47 +480,84 @@ struct SillOnboardingPromptView: View {
                 .accessibilityIdentifier("first-run-prompt-send")
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .frame(minHeight: 132)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .padding(12)
+        .padding(.top, 4)
+        .frame(minHeight: 164)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 28))
         .overlay {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(focused ? theme.accent : theme.rule, lineWidth: focused ? 2 : 1)
+            RoundedRectangle(cornerRadius: 28)
+                .strokeBorder(focused ? theme.accent : theme.rule, lineWidth: focused ? 1.5 : 1)
+                .allowsHitTesting(false)
         }
-        .shadow(color: theme.accent.opacity(focused ? 0.16 : 0), radius: 12)
+        .shadow(color: theme.accent.opacity(focused ? 0.08 : 0), radius: 6, y: 3)
         .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: focused)
     }
 
-    private var suggestionChips: some View {
-        ViewThatFits(in: .horizontal) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    chip(Self.suggestions[0], index: 0)
-                    chip(Self.suggestions[1], index: 1)
+    private var sizeMenu: some View {
+        Menu {
+            ForEach([WidgetSizeChoice.small, .medium, .large]) { choice in
+                Button {
+                    selection = choice
+                    focused = true
+                } label: {
+                    if choice == selection {
+                        Label(choice.title, systemImage: "checkmark")
+                    } else {
+                        Text(choice.title)
+                    }
                 }
-                chip(Self.suggestions[2], index: 2)
+                .accessibilityIdentifier("first-run-size-\(choice.rawValue)")
             }
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(Array(Self.suggestions.enumerated()), id: \.offset) { index, suggestion in
-                    chip(suggestion, index: index)
-                }
+            Divider()
+            Button("Size guide", action: onSizeGuide)
+                .accessibilityIdentifier("first-run-size-guide")
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: selection == .medium ? "rectangle" : "square")
+                    .font(.system(size: selection == .small ? 11 : 15))
+                Text(selection.title)
+                Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold))
             }
+            .font(theme.body(size: 15).weight(.medium))
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .foregroundStyle(SillTheme().pearlLabel)
+            .background(SillTheme().pearlSelection, in: Capsule())
         }
+        .accessibilityLabel("Widget size")
+        .accessibilityValue(selection.title)
+        .accessibilityIdentifier("first-run-change-size")
     }
 
-    private func chip(_ text: String, index: Int) -> some View {
+    private func suggestionPage<Chips: View>(@ViewBuilder chips: () -> Chips) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { chips() }
+            VStack(alignment: .leading, spacing: 8) { chips() }
+        }
+        .containerRelativeFrame(.horizontal, alignment: .leading)
+    }
+
+    @ViewBuilder private var suggestions: some View {
+        chip("Kyoto countdown", symbol: "sun.max", index: 0,
+             text: "Count down the days until my trip to Kyoto on January 4.")
+        chip("The moon tonight", symbol: "moon", index: 1,
+             text: "Show tonight's moon phase and when the moon rises.")
+    }
+
+    private func chip(_ label: String, symbol: String, index: Int, text: String) -> some View {
         Button {
             prompt = text
             focused = true
         } label: {
-            Text(text)
-                .font(theme.body(size: 16))
-                .foregroundStyle(theme.text)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 44)
-                .background(theme.text.opacity(0.08), in: Capsule())
-                .contentShape(Capsule())
+            HStack(spacing: 5) {
+                Image(systemName: symbol).font(.system(size: 14))
+                Text(label).font(theme.body(size: 15).weight(.medium))
+            }
+            .foregroundStyle(theme.text)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .overlay(Capsule().strokeBorder(theme.rule))
+            .contentShape(Capsule())
         }
         .buttonStyle(PressButtonStyle())
         .accessibilityHint("Fills the prompt. You can edit it before sending.")
@@ -509,7 +582,7 @@ struct SillOnboardingPromptView: View {
         Text(legalCopy)
             .font(theme.body(size: 13))
             .foregroundStyle(theme.textMuted)
-            .tint(theme.accent)
+            .tint(SillTheme().pearlLabel)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -531,36 +604,28 @@ struct SillOnboardingPreviewView: View {
     let phone: PhoneValues
     let state: WidgetInteractionState?
     let onBack: () -> Void
+    let onRequestSize: ((WidgetSize) -> Void)?
     let onPutOnHomeScreen: () -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var textSize
+    @State private var appearance: ColorScheme?
 
     var body: some View {
         VStack(spacing: 0) {
             header
             GeometryReader { proxy in
                 ScrollView {
-                    SillPreviewSizePicker(design: design, size: $size)
-                        .padding(.horizontal, 20)
-                    SillHomeScreenMock(
-                        design: design,
-                        size: size,
-                        isDark: colorScheme == .dark,
-                        weather: weather,
-                        health: health,
-                        web: web,
-                        phone: phone,
-                        state: state
-                    )
-                    // As large as the space allows, so nothing is left empty below.
-                    .frame(width: min(340, max(240, min(proxy.size.width - 40, (proxy.size.height - 24) * 0.489))))
-                    .accessibilityIdentifier("first-run-preview-home")
-                    .accessibilityValue(size.title)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .padding(.bottom, 16)
+                    VStack(spacing: 20) {
+                        homeScreen(width: min(340, proxy.size.width * 0.74, max(195, (proxy.size.height - 140) * 0.489)))
+                        SillPreviewSizePicker(design: design, size: $size, onRequestSize: onRequestSize)
+                            .padding(.horizontal, 12)
+                        appearancePicker
+                    }
                     .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
                 }
                 .defaultScrollAnchor(.top)
             }
@@ -570,9 +635,38 @@ struct SillOnboardingPreviewView: View {
                 .accessibilityIdentifier("first-run-put-on-home-screen")
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
-                .background(theme.background)
+                .background(SillTheme().previewGround)
         }
-        .background(theme.background.ignoresSafeArea())
+        .background(SillTheme().previewGround.ignoresSafeArea())
+    }
+
+    private var appearancePicker: some View {
+        Picker("Preview appearance", selection: Binding(
+            get: { appearance ?? colorScheme },
+            set: { value in
+                withAnimation(Motion.out(0.26, reduceMotion: reduceMotion)) {
+                    appearance = value
+                }
+            }
+        )) {
+            Text("Light").tag(ColorScheme.light)
+            Text("Dark").tag(ColorScheme.dark)
+        }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: textSize.isAccessibilitySize ? .infinity : 168)
+        .padding(.horizontal, 20)
+        .accessibilityIdentifier("toggle-preview-appearance")
+    }
+
+    private func homeScreen(width: CGFloat) -> some View {
+        SillHomeScreenMock(
+            design: design, size: size, isDark: (appearance ?? colorScheme) == .dark,
+            weather: weather, health: health, web: web, phone: phone, state: state
+        )
+        .frame(width: width)
+        .shadow(color: .black.opacity(0.16), radius: 9, y: 7)
+        .accessibilityIdentifier("first-run-preview-home")
+        .accessibilityValue(size.title)
     }
 
     private var header: some View {
@@ -615,13 +709,15 @@ struct SillOnboardingPlacementView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 18) {
+            VStack(spacing: 10) {
                 live.tile(design, size)
+                    .frame(maxWidth: size == .medium ? 279 : 220)
                     .padding(.top, 8)
                     .accessibilityIdentifier("first-run-placement-widget")
 
                 Text(headline)
-                    .sillHeadline(size: 34)
+                    .font(theme.display(size: 31))
+                    .tracking(-1)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("first-run-placement-title")
@@ -637,7 +733,7 @@ struct SillOnboardingPlacementView: View {
                     showsHeader: false,
                     designStepTitle: "Choose \(design.name)"
                 )
-                .padding(.top, 4)
+                .padding(.top, 12)
 
                 Button("Sill isn't in the list") {
                     showingInstallHelp = true
@@ -663,9 +759,9 @@ struct SillOnboardingPlacementView: View {
             }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
-                .background(theme.surface)
+                .background(theme.background)
         }
-        .background(theme.surface.ignoresSafeArea())
+        .background(theme.background.ignoresSafeArea())
         .alert("Sill isn't in the list?", isPresented: $showingInstallHelp) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -683,9 +779,9 @@ struct SillOnboardingPlacementView: View {
     private var subtitle: String {
         if let trialEnd {
             let end = trialEnd.formatted(.dateTime.month(.wide).day())
-            return "Free until \(end). iPhone asks you to do this part yourself."
+            return "Add your widget from the Home Screen. Free until \(end)."
         }
-        return "iPhone asks you to do this part yourself."
+        return "Add your widget from the Home Screen."
     }
 }
 
@@ -713,7 +809,8 @@ struct SillOnboardingReminderView: View {
         ScrollView {
             VStack(spacing: 0) {
                 Text("\(name) is on your Home Screen.")
-                    .sillHeadline(size: 42)
+                    .font(theme.display(size: 40))
+                    .tracking(-1.4)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("first-run-reminder-title")
@@ -733,7 +830,8 @@ struct SillOnboardingReminderView: View {
                         .foregroundStyle(theme.textMuted)
                         .multilineTextAlignment(.center)
                 }
-                .padding(.top, 48)
+                .frame(maxWidth: 245)
+                .padding(.top, 54)
 
                 if let note {
                     Text(note)
@@ -763,7 +861,7 @@ struct SillOnboardingReminderView: View {
 
                     Button("No thanks", action: decline)
                         .font(theme.body(size: 17).weight(.semibold))
-                        .foregroundStyle(theme.accent)
+                        .foregroundStyle(SillTheme().pearlLabel)
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .background(theme.text.opacity(0.08), in: Capsule())
                         .contentShape(Capsule())
@@ -775,7 +873,8 @@ struct SillOnboardingReminderView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
         }
-        .background(SillWidgetGlowBackground(design: design, size: size).ignoresSafeArea())
+        .background { SillPearlGlow().ignoresSafeArea() }
+        .background(theme.background.ignoresSafeArea())
     }
 
     /// The store answered, and there is no trial that will end.
@@ -844,7 +943,7 @@ struct SillOnboardingTopBar: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 16) {
             if let onBack {
                 SillRoundButton(symbol: "chevron.left", label: "Back", action: onBack)
                     .accessibilityIdentifier("first-run-back")
@@ -858,7 +957,7 @@ struct SillOnboardingTopBar: View {
                             .fill(theme.rule.opacity(0.65))
                             .frame(height: 3)
                         Capsule()
-                            .fill(theme.text)
+                            .fill(theme.accent)
                             .frame(width: max(6, proxy.size.width * CGFloat(progress)), height: 3)
                     }
                     .frame(maxHeight: .infinity)
@@ -897,7 +996,7 @@ struct SillLiveValues {
             design: design, size: size, weather: weather, health: health,
             web: web, phone: phone, state: state
         )
-        .frame(maxWidth: size == .small ? 170 : size == .medium ? 327 : size == .large ? 240 : 200)
+        .frame(maxWidth: size == .small ? 170 : size == .medium ? 345 : size == .large ? 240 : 200)
         .shadow(color: .black.opacity(0.18), radius: 16, x: 0, y: 10)
     }
 }

@@ -2,6 +2,24 @@ import SwiftUI
 import UIKit
 
 extension WidgetView {
+    /// Both Lock Screen shapes in one picture, for the design review.
+    public var accessoryPreviews: some View {
+        HStack(spacing: 12) {
+            lockScreen(.rectangular)
+                .frame(width: 160, height: 68)
+                .clipped()
+                .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
+            lockScreen(.circular)
+                .frame(width: 58, height: 58)
+                .clipShape(Circle())
+                .background(.white.opacity(0.12), in: Circle())
+        }
+        .padding(8)
+        .foregroundStyle(.white)
+        .background(.black)
+        .environment(\.colorScheme, .dark)
+    }
+
     /// Reuse this view's snapshot and expression context without drawing its canvas.
     public func lockScreen(_ family: LockScreenFamily) -> some View {
         LockScreenView(family: family, content: design.lockScreenContent(family, context: context))

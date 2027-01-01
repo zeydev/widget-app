@@ -108,6 +108,7 @@ export type Node =
   | GradientNode
   | SpacerNode
   | RingNode
+  | MeterNode
   | BarsNode
   | DividerNode
   | ButtonNode
@@ -343,6 +344,20 @@ export type RingNode = CommonModifiers & {
   lineWidth?: number;
   color?: ColorValue;
   track?: ColorValue;
+  /** fine is a dial of ticks, the last one part lit. */
+  detail?: "fine";
+  /** 2 to 5 colours along the lit part. Needs detail. */
+  colors?: ColorValue[];
+};
+
+export type MeterNode = CommonModifiers & {
+  type: "meter";
+  progress: string;
+  /** Set for discrete units, from 1 to 120. Omit for a striped scale. */
+  cells?: number;
+  color?: ColorValue;
+  track?: ColorValue;
+  colors?: ColorValue[];
 };
 
 export type BarsNode = CommonModifiers & {
@@ -354,6 +369,14 @@ export type BarsNode = CommonModifiers & {
   highlightIndex?: number | string;
   gap?: number;
   radius?: number;
+  /** fine sets spacing, gridlines, fades and the end marker itself. */
+  detail?: "fine";
+  /** 2 to 5 colours from the bottom of the chart to the top. Bars only, needs detail. */
+  colors?: ColorValue[];
+  /** Needs detail. Bars default to zero, a line to fit. */
+  scale?: "zero" | "fit";
+  /** The smallest range worth a full-height chart, so a flat series stays flat. Needs detail. */
+  minSpan?: number;
 };
 
 export type DividerNode = CommonModifiers & {
@@ -514,4 +537,16 @@ export type DesignDocument = {
   layouts: Layouts;
   /** The picture drawn behind each size, as the SVG subset in lang/art.ts. */
   art?: { [size in WidgetSize]?: string };
+  /** The drawing as code for Sill's kit. The layouts stay as its backup. See pen/README.md. */
+  pen?: PenField;
+};
+
+export type PenField = {
+  /** What the drawing receives: a name and an expression for each field. */
+  inputs: { [name: string]: string };
+  /** A few sets of values the code was tested with. */
+  samples: { [name: string]: unknown }[];
+  code: { [size in WidgetSize]?: string };
+  /** Sizes that stay the same whatever the data is, found on the phone. */
+  fit?: { [size in WidgetSize]?: { [key: string]: unknown } };
 };

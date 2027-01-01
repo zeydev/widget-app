@@ -125,6 +125,27 @@ test("a chart that would draw nothing is sent back", () => {
   assert.deepEqual(chartIssues(design("health.week.steps"), { a: 1 }), []);
 });
 
+test("live charts accept the renderer's dated readings and ignore genuine empty-state fallbacks", () => {
+  const chart = { type: "bars", detail: "fine", style: "line", values: "web.a" };
+  const widget = (node: object) => ({
+    bindings: { web: { url: "https://x.test", refreshMinutes: 30, mappings: { a: "a" } } },
+    layouts: { small: node },
+  });
+  for (const a of [
+    [["09:00", 10.5], null, ["10:00", 0]],
+    [{ date: "Mon", value: 0 }, { date: "Tue", value: 8 }],
+    [null, "4.5", null, "0"],
+  ]) assert.deepEqual(chartIssues(widget(chart), { a }), []);
+  const ambiguous = [{ low: 1, high: 2 }, { low: 3, high: 4 }];
+  assert.equal(chartIssues(widget(chart), { a: ambiguous })[0].code, "chart-empty");
+  const whenReady = widget({ type: "vstack", children: [
+    { type: "vstack", if: "len(web.a) >= 2", children: [chart] },
+    { type: "text", value: "Waiting for readings", if: "len(web.a) < 2" },
+  ] });
+  assert.deepEqual(chartIssues(whenReady, { a: [] }), []);
+  assert.equal(chartIssues(whenReady, { a: ambiguous })[0].path, "layouts.small.children[0].children[0].values");
+});
+
 test("a price with its change in a table keeps the text and gives the number", () => {
   const table = [["Date", "22K", "Silver"], ["Dec 23", "\u20b911,560 (+20)", "\u20b9160"]];
   assert.deepEqual(extractRows([table], ["Date", "22K", "Silver"], 5), [{ Date: "Dec 23", _22K: "\u20b911,560 (+20)", _22K_number: 11560, Silver: 160 }]);
@@ -164,6 +185,12 @@ test("a question the widget works without is not asked", () => {
   assert.ok(needlessQuestion("Which 4 items should the widget show?", "only 4 items", true));
   assert.ok(!needlessQuestion("Where are you camping?", "weather for my camping trip on January 9", false));
   assert.ok(!needlessQuestion("Which team?", "my team's game on January 9", false));
+  const flight = "Countdown to my flight to Tokyo on January 14 at 10:25 in the morning";
+  assert.ok(needlessQuestion("Which year and departure airport should I use for your Tokyo flight?", flight, false));
+  assert.ok(needlessQuestion("Which flight date do you mean: January 14, 2027, or another year?", flight, false));
+  assert.ok(needlessQuestion("Which airport are you leaving from?", flight, false));
+  assert.ok(!needlessQuestion("Which airport are you leaving from?", "status and gate of my flight on January 14", false));
+  assert.ok(!needlessQuestion("What year were you married?", "days since we got married on June 5", false));
   assert.ok(!needlessQuestion("Which 4 people?", "only 4 people I owe a text", false));
 });
 

@@ -1,0 +1,57 @@
+{
+ "w": 364,
+ "h": 170,
+ "ask": "the piano chord I am practising today, show the keys",
+ "samples": [
+  {
+   "chord": "C major",
+   "notes": [
+    "C",
+    "E",
+    "G"
+   ],
+   "next": "F major"
+  },
+  {
+   "chord": "D minor 7",
+   "notes": [
+    "D",
+    "F",
+    "A",
+    "C"
+   ],
+   "next": "G7"
+  },
+  {
+   "chord": "F sharp major",
+   "notes": [
+    "F#",
+    "A#",
+    "C#"
+   ],
+   "next": null
+  }
+ ],
+ "hard": [
+  {
+   "chord": "B flat dominant 13",
+   "notes": [
+    "Bb",
+    "D",
+    "F",
+    "Ab",
+    "C",
+    "G"
+   ],
+   "next": "E flat major 7"
+  },
+  {
+   "chord": "Middle C",
+   "notes": [
+    "C"
+   ],
+   "next": "C major"
+  }
+ ],
+ "code": "// A: \"Piano chord today\" \"C major\", \"Next chord\" \"F major\", keys named C, E, G\n// B: \"Piano chord today\" \"D minor 7\", \"Next chord\" \"G7\", keys named D, F, A and the higher C\n// C: \"Piano chord today\" \"F sharp major\", nothing about a next chord, keys named F#, A# and the higher C#\n// Tools: a free drawing, a true keyboard edge to edge under one headline. The lit keys are the answer; no graph, no staff, no finger numbers.\nfunction widget(d) {\n  voice(\"serif\"); finish(\"solid\");\n  const INK = \"#FFFFFF\", MUTE = \"#B4BCE8\", LIT = \"#FFB730\", DARK = \"#2B1700\";\n  const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, WHITE = [0, 2, 4, 5, 7, 9, 11];\n  let last = -1;\n  const notes = (d.notes || []).map(v => {\n    const name = String(v == null ? \"\" : v).trim(), m = /^([A-Ga-g])(.*)$/.exec(name);\n    if (!m) return null;\n    let p = STEP[m[1].toUpperCase()];\n    for (const ch of m[2]) p += ch === \"#\" || ch === \"\\u266F\" ? 1 : ch === \"b\" || ch === \"\\u266D\" ? -1 : 0;\n    p = (p + 12) % 12;\n    while (p <= last) p += 12;\n    last = p;\n    return { name, p };\n  }).filter(Boolean);\n  const isWhite = p => WHITE.includes(((p % 12) + 12) % 12);\n  // the keyboard starts on C, or on F when the chord sits high, and is at least nine white keys long\n  const first = notes.length && last > 16 && notes[0].p >= 5 ? 5 : 0;\n  const whites = [];\n  for (let p = first; whites.length < 9 || p <= last + 2; p++) if (isWhite(p)) whites.push(p);\n  const TOP = 68, KW = 364 / whites.length, BW = KW * .72, BH = 62, lit = p => notes.find(q => q.p === p);\n  const sharp = notes.filter(q => !isWhite(q.p)), widest = z => Math.max(0, ...sharp.map(q => measure(q.name, z)));\n  let bz = 16; while (bz > 13 && widest(bz) + 10.2 > BW) bz -= .5;\n  const turn = widest(bz) + 5 > BW;\n  let out = \"\", words = \"\";\n  out += rr(0, TOP - 4, 364, 110, 0, \"#0B0D22\");\n  whites.forEach((p, i) => {\n    const x = i * KW, on = lit(p);\n    out += rr(x + .7, TOP - 6, KW - 1.4, on ? 109 : 106, 4, on ? \"#C97E08\" : \"#C9C2B4\") + rr(x + .7, TOP - 6, KW - 1.4, on ? 107 : 102, 4, on ? LIT : \"#FBF8F0\");\n    if (on) words += label({ at: [x + KW / 2, 153], text: on.name, size: Math.min(21, KW * .62), align: \"center\", color: DARK, max: KW + 4, lines: 1 });\n  });\n  whites.forEach((p, i) => {\n    if (i === whites.length - 1 || isWhite(p + 1)) return;\n    const x = (i + 1) * KW - BW / 2, on = lit(p + 1);\n    out += rr(x + 1.5, TOP - 6, BW, BH + 9, 3.5, \"#000000\", .22);\n    out += rr(x, TOP - 6, BW, BH + 6, 3.5, on ? \"#B26C00\" : \"#0E1024\") + rr(x + (on ? 1 : 2), TOP - 6, BW - (on ? 2 : 4), BH + (on ? 3 : 0), 3, on ? LIT : \"#30345A\");\n    if (on) words += label({ at: [x + BW / 2, TOP + BH - 16], text: on.name, size: bz, align: \"center\", color: DARK, max: 40, lines: 1, rotate: turn ? -90 : 0 });\n  });\n  out += rr(0, 0, 364, TOP - 4, 0, \"#1D2458\") + rr(0, TOP - 4, 364, 4, 0, \"#C2324A\") + rr(0, TOP, 364, 5, 0, \"#000000\", .16);\n  const next = d.next ? String(d.next) : \"\", nw = next ? Math.max(measure(\"Next chord\", 13), Math.min(120, measure(next, 18))) + 4 : 0;\n  const chord = d.chord ? String(d.chord) : \"No chord chosen yet\", room = 328 - (nw ? nw + 18 : 0);\n  let z = 29; while (z > 19 && measure(chord, z) > room) z--;\n  words += label({ at: [18, 18], text: notes.length ? \"Piano chord today\" : \"Piano chord today, no keys given\", size: 13, align: \"left\", color: MUTE, max: room, lines: 1 });\n  if (measure(chord, z) <= room) words += label({ at: [18, 43], text: chord, size: z, align: \"left\", color: INK, max: room + 2, lines: 1 });\n  else { const f = fit(chord, { w: room, h: 36, size: 17, lines: 2 }); f.lines.forEach((t, i) => { words += label({ at: [18, 43 + (i - (f.lines.length - 1) / 2) * f.size * 1.08], text: t, size: f.size, align: \"left\", color: INK, max: room + 2, lines: 1 }); }); }\n  if (next) {\n    let s = 18; while (s > 13 && measure(next, s) > nw) s--;\n    words += label({ at: [346, 18], text: \"Next chord\", size: 13, align: \"right\", color: MUTE, max: 120, lines: 1 });\n    words += label({ at: [346, 43], text: next, size: s, align: \"right\", color: \"#DDE2FF\", max: nw + 6, lines: 1 });\n  }\n  return card(364, { ground: [\"#1D2458\", \"#0B0D22\"], ui: [out + words] });\n}\n\n"
+}

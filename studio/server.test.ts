@@ -91,6 +91,7 @@ test("serves the page, browser modules, and config with the right content types"
     assert.match(page.headers.get("content-type") ?? "", /^text\/html/);
     const pageText = await page.text();
     assert.match(pageText, /Sill studio/);
+    assert.match(pageText, /id="bridgeToken" type="password"/);
 
     const app = await fetch(`${running.url}/studio/app.js`);
     assert.equal(app.status, 200);
@@ -139,8 +140,9 @@ test("serves the page, browser modules, and config with the right content types"
 
     const config = await fetch(`${running.url}/api/config`);
     assert.equal(config.status, 200);
-    const configBody = (await config.json()) as { model: string; sizes: string[] };
+    const configBody = (await config.json()) as { model: string; sizes: string[]; requiresBridgeToken: boolean };
     assert.equal(typeof configBody.model, "string");
+    assert.equal(configBody.requiresBridgeToken, false);
     assert.deepEqual(configBody.sizes, ["small", "medium", "large", "extraLarge"]);
 
     const examples = await fetch(`${running.url}/api/examples`);
@@ -148,6 +150,28 @@ test("serves the page, browser modules, and config with the right content types"
     const list = (await examples.json()) as { file: string; design: unknown }[];
     assert.ok(list.length > 0);
     assert.ok(list.every((entry) => typeof entry.file === "string" && entry.design !== undefined));
+  } finally {
+    await stop(running);
+  }
+});
+
+test("the studio can load every local import used by the browser renderer", async () => {
+  const running = await start(textProvider("{}"));
+  try {
+    const pending = new Set([running.url + "/studio/app.js"]);
+    for (const url of pending) {
+      const response = await fetch(url);
+      assert.equal(response.status, 200, new URL(url).pathname);
+      assert.match(response.headers.get("content-type") ?? "", /^text\/javascript/);
+      const code = await response.text();
+      // The server strips type-only imports. Follow the runtime graph it sends.
+      for (const [, path] of code.matchAll(/^\s*(?:import|export)\s+(?:[^;"']*?\s+from\s+)?["']([./][^"']+)["']/gm)) {
+        const dep = new URL(path, url);
+        assert.equal(dep.origin, new URL(running.url).origin);
+        pending.add(dep.href);
+      }
+    }
+    assert.ok(pending.has(running.url + "/lang/chart.ts"));
   } finally {
     await stop(running);
   }
@@ -401,7 +425,7 @@ test("the bridge asks the app to render, accepts the post-back, and finishes", a
   try {
     const response = await fetch(`${running.url}/api/generate`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", authorization: "Bearer " + TEST_TOKEN },
       body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"] }),
     });
     assert.equal(response.status, 200);
@@ -434,7 +458,33 @@ test("the bridge asks the app to render, accepts the post-back, and finishes", a
     await reader.cancel();
     assert.ok(seen.includes("render-request"), "the bridge must ask for renders");
     assert.ok(renderID !== undefined);
+    await running.studio.close();
+    const files = await readdir(running.outDir);
+    assert.equal(files.length, 1);
+    const record = await readFile(join(running.outDir, files[0]!), "utf8");
+    assert.equal(JSON.parse(record).ok, true);
+    assert.ok(!record.includes(TEST_TOKEN));
     assert.ok(done !== undefined && done.ok === true, "generation must finish after the render-back");
+  } finally {
+    await stop(running);
+  }
+});
+
+test("bridge generation requires the token before parsing or calling a model", async () => {
+  let calls = 0;
+  const running = await startBridge({ name: "unused", async *stream() { calls++; yield "{}"; } });
+  try {
+    const config = await (await fetch(running.url + "/api/config")).json() as { requiresBridgeToken: boolean };
+    assert.equal(config.requiresBridgeToken, true);
+    assert.ok(!JSON.stringify(config).includes(TEST_TOKEN));
+    for (const authorization of ["", "Bearer wrong"]) {
+      const response = await fetch(running.url + "/api/generate", {
+        method: "POST", headers: { authorization }, body: JSON.stringify({ mode: "create", prompt: "test", sizes: ["small"] }),
+      });
+      assert.equal(response.status, 401);
+      await response.text();
+    }
+    assert.equal(calls, 0);
   } finally {
     await stop(running);
   }
@@ -491,7 +541,7 @@ test("the bridge does not ask for a render when the design has repair findings",
   try {
     const response = await fetch(`${running.url}/api/generate`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", authorization: "Bearer " + TEST_TOKEN },
       body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"] }),
     });
     assert.equal(response.status, 200);
@@ -529,7 +579,7 @@ test("the bridge defaults to one judge round", async () => {
   try {
     const response = await fetch(`${running.url}/api/generate`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", authorization: "Bearer " + TEST_TOKEN },
       body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"] }),
     });
     assert.equal(response.status, 200);
@@ -582,7 +632,7 @@ test("the bridge defaults to one vision revision round", async () => {
   try {
     const response = await fetch(`${running.url}/api/generate`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", authorization: "Bearer " + TEST_TOKEN },
       body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"] }),
     });
     assert.equal(response.status, 200);
@@ -615,6 +665,80 @@ test("the bridge defaults to one vision revision round", async () => {
     assert.equal(seen.filter((type) => type === "render-request").length, 3);
     assert.equal(seen.filter((type) => type === "revise").length, 1);
     assert.ok(done !== undefined && done.ok === true);
+  } finally {
+    await stop(running);
+  }
+});
+
+const BUILD = "11111111-2222-4333-8444-555555555555";
+
+/** Answers once `go` is called, so a test can hang up first. */
+function heldProvider(): { provider: Provider; go: () => void; aborted: () => boolean } {
+  let go!: () => void;
+  const ready = new Promise<void>((resolve) => { go = resolve; });
+  let signal: AbortSignal | undefined;
+  return {
+    go, aborted: () => signal?.aborted === true,
+    provider: {
+      name: "fake",
+      async *stream(request) {
+        signal = request.signal;
+        yield "";
+        await Promise.race([ready, new Promise((_, reject) => request.signal?.addEventListener("abort", () => reject(new Error("stopped"))))]);
+        yield JSON.stringify(smallDesign());
+      },
+    },
+  };
+}
+
+async function leaveBuild(running: Running): Promise<(path: string, body?: object) => Promise<any>> {
+  const headers = { "content-type": "application/json", authorization: `Bearer ${TEST_TOKEN}` };
+  const response = await fetch(`${running.url}/api/generate`, {
+    method: "POST", headers, body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"], buildID: BUILD }),
+  });
+  const reader = response.body!.getReader();
+  await reader.read();
+  await reader.cancel();
+  return async (path, body = {}) =>
+    await (await fetch(`${running.url}/api/${path}`, { method: "POST", headers, body: JSON.stringify({ p_build: BUILD, ...body }) })).json();
+}
+
+async function until<T>(read: () => Promise<T>, ok: (value: T) => boolean): Promise<T> {
+  for (let i = 0; i < 200; i++) {
+    const value = await read();
+    if (ok(value)) return value;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error("it never happened");
+}
+
+test("a phone that left gets its finished widget from the bridge", async () => {
+  const held = heldProvider();
+  const running = await startBridge(held.provider);
+  try {
+    const call = await leaveBuild(running);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(held.aborted(), false);
+    assert.deepEqual(await call("read_build"), { waiting: true, events: [] });
+    held.go();
+    const build = await until(() => call("read_build"), (value) => !value.waiting);
+    assert.equal(build.events.at(-1).type, "done");
+    assert.equal(build.events.at(-1).ok, true);
+    await call("end_build", { p_stop: false });
+    assert.equal(await call("read_build"), null);
+  } finally {
+    await stop(running);
+  }
+});
+
+test("Stop ends a bridge build that no longer has a phone", async () => {
+  const held = heldProvider();
+  const running = await startBridge(held.provider);
+  try {
+    const call = await leaveBuild(running);
+    await call("end_build", { p_stop: true });
+    await until(async () => held.aborted(), Boolean);
+    assert.equal(await call("read_build"), null);
   } finally {
     await stop(running);
   }

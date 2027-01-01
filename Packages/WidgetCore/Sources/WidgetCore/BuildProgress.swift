@@ -74,7 +74,7 @@ public struct BuildProgress: Equatable, Sendable {
             set(BuildStep(id: "check", label: ok ? "Checked the layout and data" : "Found problems to fix", status: .done))
         case .repair:
             begin("repair", "Fixing what the check found")
-        case .renderRequest:
+        case .renderRequest, .penRequest:
             begin("look", "Looking at it the way your iPhone draws it")
         case .revise:
             begin("revise", "Polishing the design")

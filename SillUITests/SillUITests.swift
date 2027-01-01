@@ -39,6 +39,7 @@ final class SillUITests: XCTestCase {
         sillAttachScreenshot("settings")
         sillTap(app, SillID.settingsConnectedApps)
         XCTAssertTrue(app.navigationBars["Connected apps"].waitForExistence(timeout: 10))
+        sillAttachScreenshot("connected-apps")
         app.navigationBars["Connected apps"].buttons.firstMatch.tap()
         sillTap(app, SillID.settingsDone)
         sillWaitFor(app, SillID.createWidget)
@@ -105,6 +106,11 @@ final class SillUITests: XCTestCase {
         sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
         sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
         sillWaitForPreviewReady(app)
+        let bubble = app.staticTexts["A sunrise forecast for Mount Tam, with the next few hours."].firstMatch
+        XCTAssertTrue(bubble.waitForExistence(timeout: 5))
+        if app.frame.width <= 440 {
+            XCTAssertGreaterThan(bubble.frame.height, 30, "The request should wrap instead of truncating to one line.")
+        }
         sillAttachScreenshot("chat-built")
         sillOpenPreview(app)
 
@@ -116,6 +122,25 @@ final class SillUITests: XCTestCase {
             sillIsPresent(app, SillID.saveWidget),
             "The preview should offer save-widget"
         )
+    }
+
+    func testPreviewStylesSwitchBackWithoutLosingTheDesign() {
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
+        sillWaitForPreviewReady(app)
+        sillOpenPreview(app)
+        for style in ["Tinted", "Full color"] {
+            sillTap(app, SillID.previewStyle)
+            let option = app.buttons[style].firstMatch
+            XCTAssertTrue(option.waitForExistence(timeout: 5))
+            option.tap()
+            sillWaitFor(app, SillID.widgetPreview)
+            let menu = sillWaitFor(app, SillID.previewStyle)
+            let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", style), object: menu)
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed)
+        }
+        sillWaitFor(app, SillID.saveWidget)
     }
 
     /// Saving shows the confirmation, and dismissing it reveals the
@@ -408,11 +433,12 @@ final class SillUITests: XCTestCase {
         sillTap(app, SillID.composerPlus)
         sillWaitForButton(app, "Photos").tap()
         sillWaitFor(app, SillID.removeAttachment)
-        XCTAssertFalse(sillIsPresent(app, "allowance-blocked"))
+        XCTAssertFalse(sillIsPresent(app, "photo-error"))
 
         sillTap(app, SillID.composerPlus)
         sillWaitForButton(app, "Photos").tap()
-        sillWaitFor(app, "allowance-blocked")
+        sillWaitFor(app, "photo-error")
+        XCTAssertFalse(sillIsPresent(app, "allowance-blocked"))
         XCTAssertTrue(sillIsPresent(app, SillID.removeAttachment))
 
         sillTap(app, SillID.sendPrompt)
@@ -426,6 +452,8 @@ final class SillUITests: XCTestCase {
         let relaunched = sillLaunchApp(keepLibrary: true)
         sillTap(relaunched, SillID.resumeDraft)
         sillWaitFor(relaunched, SillID.removeAttachment)
+        // The name can survive even if the stored JPEG is gone.
+        sillWaitFor(relaunched, "attachment-thumbnail")
     }
 
     /// The library could not be read at launch. Try again brings the

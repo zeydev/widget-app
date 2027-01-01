@@ -11,6 +11,7 @@ struct SillDraftCell: View {
     let onDiscard: () -> Void
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var confirming = false
 
     private var name: String {
@@ -33,17 +34,15 @@ struct SillDraftCell: View {
     }
 
     var body: some View {
-        // Small widgets take half the width, like the saved ones below.
-        HStack(alignment: .top, spacing: 12) {
-            cell
-            if draft.size == .small { Color.clear.frame(height: 1) }
-        }
+        cell
+            .frame(maxWidth: draft.size.tileWidth)
+            .frame(maxWidth: .infinity)
     }
 
     private var cell: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button(action: onResume) { preview }
-                .buttonStyle(PressButtonStyle())
+                .buttonStyle(SillLibraryPressStyle())
                 .accessibilityElement(children: .ignore)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel("\(name). \(status)")
@@ -52,13 +51,13 @@ struct SillDraftCell: View {
             HStack(alignment: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name)
-                        .font(theme.body(size: 16).weight(.semibold))
+                        .font(theme.body(size: 14).weight(.medium))
                         .foregroundStyle(theme.text)
-                        .lineLimit(2)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
                     Text(status)
                         .font(theme.body(size: 13))
-                        .foregroundStyle(draft.errorMessage != nil ? theme.danger : theme.accent)
-                        .lineLimit(2)
+                        .foregroundStyle(draft.errorMessage != nil ? theme.danger : SillTheme().pearlLabel)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
                 }
                 .padding(.leading, 6)
                 .accessibilityHidden(true)
@@ -71,14 +70,14 @@ struct SillDraftCell: View {
 
     private var preview: some View {
         tile
-            .frame(maxWidth: tileWidth)
+            .frame(maxWidth: .infinity)
             .overlay {
                 if draft.isGenerating {
-                    ProgressView().controlSize(.large).tint(theme.accent)
+                    SillWorkingMark(start: draft.buildStarted ?? .now, width: 64)
                 } else if draft.design == nil {
                     Image(systemName: emptySymbol)
                         .font(.system(size: 26, weight: .semibold))
-                        .foregroundStyle(draft.errorMessage != nil ? theme.danger : theme.accent)
+                        .foregroundStyle(draft.errorMessage != nil ? theme.danger : SillTheme().pearlLabel)
                 }
             }
             .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -107,9 +106,6 @@ struct SillDraftCell: View {
                 .aspectRatio(draft.size.referenceWidth / draft.size.referenceHeight, contentMode: .fit)
         }
     }
-
-    /// Same width as the saved cell, so finishing does not resize it.
-    private var tileWidth: CGFloat { draft.size == .extraLarge ? draft.size.tileWidth : .infinity }
 
     private var discardButton: some View {
         Button { confirming = true } label: {

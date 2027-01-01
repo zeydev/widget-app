@@ -15,11 +15,15 @@ enum LiveRefresh {
     private static func refreshWeb(_ design: WidgetDesign, id: String, now: Date) async -> Date? {
         guard let web = design.bindings?.web,
               let store = WebSnapshotStore(appGroup: Bundle.main.appGroupID) else { return nil }
-        // ponytail: values from the tester's own PC still come through the app,
-        // which knows the PC. Hosted sources are public and load here.
-        if URL(string: web.url)?.host?.hasSuffix(".ts.net") == true { return nil }
+        // Test builds may read from the tester's own PC. The app saves which one.
+        #if DEBUG || SILL_TESTFLIGHT
+        let bridgeHost = Bundle.main.appGroupID.flatMap { UserDefaults(suiteName: $0) }?
+            .string(forKey: URLSessionWebClient.bridgeHostKey)
+        #else
+        let bridgeHost: String? = nil
+        #endif
         if WebFetchDue.isDue(snapshot: store.read(id: id), refreshMinutes: web.refreshMinutes, now: now) {
-            let client = TimeoutWebClient(client: URLSessionWebClient(bridgeHost: nil), timeout: 10)
+            let client = TimeoutWebClient(client: URLSessionWebClient(bridgeHost: bridgeHost), timeout: 10)
             _ = await WebFetchCoordinator(store: store, client: client, source: "web").refresh(requests: [
                 WebFetchRequest(widgetID: id, url: web.url, mappings: web.mappings, refreshMinutes: web.refreshMinutes),
             ])

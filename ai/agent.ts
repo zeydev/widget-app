@@ -16,7 +16,7 @@ import { ASK_RULES, ASK_TOOL, needlessQuestion, parseQuestion, type Question } f
 import { phoneCatalogText } from "../lang/capabilities.ts";
 import { factProblems, FINISH_TOOL, parseFacts, parseNote, type Fact } from "./facts.ts";
 import { catalogText } from "./web/catalog.ts";
-import { DRAWING_RULE, PICTURE_RULE, PICTURE_TOOL } from "./picture.ts";
+import { DRAWING_RULE, PEN_PICTURE_RULE, PICTURE_RULE, PICTURE_TOOL } from "./picture.ts";
 import type { InputItem, ToolModel, ToolSpec } from "./providers/muse.ts";
 
 export type DataTool = ToolSpec & {
@@ -264,6 +264,8 @@ export async function gatherData(input: {
   canAsk?: boolean;
   /** The app can also show drawings. */
   drawings?: boolean;
+  /** The app draws every widget from code, so a photo is only for someone who asks. */
+  pen?: boolean;
   /** The request changes a widget that is already there. */
   editing?: boolean;
   call: (tool: DataTool, args: Record<string, unknown>, signal?: AbortSignal) => Promise<unknown>;
@@ -273,7 +275,7 @@ export async function gatherData(input: {
   const gathered: GatheredCall[] = [];
   if (input.tools.length === 0) return { calls: gathered };
   const web = input.tools.filter((tool) => tool.web);
-  const pictures = input.tools.some((tool) => tool.tool === PICTURE_TOOL.name) ? `\n${PICTURE_RULE}${input.drawings ? `\n${DRAWING_RULE}` : ""}` : NO_PICTURES;
+  const pictures = input.tools.some((tool) => tool.tool === PICTURE_TOOL.name) ? input.pen ? `\n${PEN_PICTURE_RULE}` : `\n${PICTURE_RULE}${input.drawings ? `\n${DRAWING_RULE}` : ""}` : NO_PICTURES;
   const instructions = INSTRUCTIONS + pictures + (input.canAsk ? ASK_RULES : "") + (web.length > 0 ? webInstructions(web.some((tool) => tool.tool === "web_search")) : "");
   // True from the first moment. Lookups are listed only when one really runs.
   const label = "Working out what this needs";
@@ -373,7 +375,7 @@ export async function gatherData(input: {
         let output = "";
         if (job.output === undefined) {
           const listed = parseFacts(args)?.map(fact => resolveCalendarSource(fact, input.prompt));
-          const problems = listed ? factProblems(listed, gathered, input.prompt, read) : [];
+          const problems = listed ? factProblems(listed, gathered, input.prompt, read, input.now) : [];
           const barren = input.canAsk && !nudged && listed !== undefined && nothingToShow(listed)
             && !CONNECTORS.some((app) => input.prompt.toLowerCase().includes(app.name.toLowerCase()));
           if (barren) {

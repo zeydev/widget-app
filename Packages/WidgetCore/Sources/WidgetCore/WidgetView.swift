@@ -9,6 +9,10 @@ public typealias ImageResolver = (String) -> Image?
 
 // MARK: - Tinted and clear Home Screens
 
+private struct TintPreviewKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 private struct TintGroundKey: EnvironmentKey {
     static let defaultValue: RGBA? = nil
 }
@@ -22,6 +26,11 @@ private struct TintLayeredKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    var previewsTint: Bool {
+        get { self[TintPreviewKey.self] }
+        set { self[TintPreviewKey.self] = newValue }
+    }
+
     /// The colour behind a node, for the rules in Tint.swift.
     var tintGround: RGBA? {
         get { self[TintGroundKey.self] }
@@ -45,10 +54,13 @@ extension EnvironmentValues {
 /// there it is shown in grey, and dimmed under the words, which are all white.
 struct WidgetPhoto: View {
     let image: Image
+    @Environment(\.previewsTint) private var previewsTint
     @Environment(\.widgetRenderingMode) private var mode
 
     var body: some View {
-        if mode != .fullColor, #available(iOS 18.0, *) {
+        if previewsTint {
+            image.resizable().luminanceToAlpha().opacity(0.5)
+        } else if mode != .fullColor, #available(iOS 18.0, *) {
             image.resizable().widgetAccentedRenderingMode(.desaturated).opacity(0.5)
         } else {
             image.resizable()
@@ -77,6 +89,11 @@ struct ColorResolver {
             .sRGB, red: value.red, green: value.green, blue: value.blue,
             opacity: tint.opacity(of: value, atLeast: floor)
         )
+    }
+
+    /// The colour as numbers, for mixing.
+    func value(_ spec: String) -> RGBA? {
+        hex(spec).flatMap(rgba)
     }
 
     /// The unfilled part of a ring, always faint where colours are dropped.
@@ -308,13 +325,36 @@ public struct WidgetView: View {
         return copy
     }
 
+    /// Approximate a single system tint using the extension's opacity rules.
+    /// WidgetKit chooses the final colors and photo treatment on device.
+    @ViewBuilder public func previewTinted(_ enabled: Bool) -> some View {
+        if enabled {
+            drawingBackdrop(false)
+                .environment(\.previewsTint, true)
+                .brightness(1)
+                .colorMultiply(Color(red: 0.73, green: 0.89, blue: 1))
+                .background(Color(red: 0.08, green: 0.15, blue: 0.22))
+        } else {
+            self
+        }
+    }
+
     @ViewBuilder var rootBackgroundView: some View {
         if drawsBackdrop {
             WidgetBackdrop(design: design, size: size, colorScheme: colorScheme)
         }
     }
 
-    public var body: some View {
+    @ViewBuilder public var body: some View {
+        // The drawing when it can be drawn, otherwise the ordinary layout.
+        if let scene = PenRunner.shared.drawing(design, size: size, context: context, designID: designID)?.scene {
+            PenView(scene: scene, now: context.now, drawsBackdrop: drawsBackdrop, designID: designID)
+        } else {
+            layoutBody
+        }
+    }
+
+    private var layoutBody: some View {
         GeometryReader { proxy in
             let canvasWidth = size.referenceWidth
             let canvasHeight = size.referenceHeight
@@ -364,7 +404,9 @@ struct NodeView: View {
     var designID: String? = nil
     let rootBackground: Fill?
 
+    @Environment(\.previewsTint) private var previewsTint
     @Environment(\.widgetRenderingMode) private var renderingMode
+    var fullColor: Bool { !previewsTint && renderingMode == .fullColor }
     @Environment(\.tintGround) private var tintGround
     @Environment(\.tintCovered) private var tintCovered
     @Environment(\.tintLayered) private var tintLayered
@@ -396,7 +438,7 @@ struct NodeView: View {
 
     /// For what the node draws. See Tint.swift.
     var resolver: ColorResolver {
-        guard renderingMode != .fullColor else { return plainResolver }
+        guard !fullColor else { return plainResolver }
         var resolver = plainResolver
         resolver.tint = Tint(
             ground: innerGround,
@@ -413,7 +455,7 @@ struct NodeView: View {
 
     /// For the node's own background, which lies under its content.
     private var backgroundResolver: ColorResolver {
-        guard renderingMode != .fullColor else { return plainResolver }
+        guard !fullColor else { return plainResolver }
         var resolver = plainResolver
         resolver.tint = Tint(ground: outerGround, covered: tintCovered || node.holdsContent)
         return resolver
@@ -425,7 +467,7 @@ struct NodeView: View {
            !engine.evaluate(condition, context: context).isTruthy {
             return AnyView(EmptyView())
         }
-        var view = renderingMode == .fullColor
+        var view = fullColor
             ? rawContent : AnyView(rawContent.environment(\.tintGround, innerGround))
         // Fixed modifier order from the spec:
         // if (above), padding, frame, offset, rotation, opacity, blur,
@@ -538,7 +580,7 @@ struct NodeView: View {
             return AnyView(ZStack(
                 alignment: fields.alignment.map(Self.alignmentValue) ?? .center
             ) {
-                if renderingMode == .fullColor {
+                if fullColor {
                     childViews(fields.children)
                 } else {
                     layeredViews(fields.children)
@@ -577,6 +619,8 @@ struct NodeView: View {
             return AnyView(Spacer(minLength: fields.minLength.map { CGFloat($0) }))
         case let .ring(fields, _):
             return ringView(fields)
+        case let .meter(fields, _):
+            return meterView(fields)
         case let .bars(fields, _):
             return barsView(fields)
         case let .divider(fields, _):
@@ -800,14 +844,14 @@ struct NodeView: View {
 
     func buttonView(_ fields: ButtonFields) -> AnyView {
         // Modifiers carry no font or color, so the label uses this default.
-        AnyView(HStack(spacing: 4) {
+        let label = fields.label.map { engine.interpolate($0, context: context) } ?? ""
+        let hasLabel = !label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return AnyView(HStack(spacing: 4) {
             if let symbol = fields.symbol {
                 Image(systemName: symbol)
-                    .accessibilityHidden(true)
+                    .accessibilityHidden(hasLabel)
             }
-            if let label = fields.label {
-                Text(engine.interpolate(label, context: context))
-            }
+            if hasLabel { Text(label) }
         }
         .font(.system(size: 13, weight: .semibold))
         .foregroundStyle(
@@ -1068,6 +1112,7 @@ struct NodeView: View {
             progress = value
         }
         let clamped = min(1, max(0, progress))
+        if fields.detail == .fine { return fineDialView(fields, progress: clamped) }
         let lineWidth = CGFloat(fields.lineWidth ?? 4)
         let progressColor = fields.color.map { resolver.color($0) } ?? .primary
         let trackColor = fields.track.map { resolver.track($0) }
@@ -1135,6 +1180,7 @@ struct NodeView: View {
     }
 
     func barsView(_ fields: BarsFields) -> AnyView {
+        if fields.detail == .fine { return fineChartView(fields) }
         let points = chartValues(fields.values)
         let highlight = highlightIndex(fields.highlightIndex)
         let baseColor = fields.color.map { resolver.color($0) } ?? .primary

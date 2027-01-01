@@ -44,7 +44,7 @@ struct SettingsScreen: View {
                     NavigationLink {
                         ConnectorsScreen(account: account)
                     } label: {
-                        row("Connected apps", symbol: "link")
+                        row("Connected apps")
                     }
                     .accessibilityIdentifier("settings-connected-apps")
                 } footer: {
@@ -53,12 +53,11 @@ struct SettingsScreen: View {
 
                 if let cloud { cloudSection(cloud) }
                 planSection
-                usageSection
                 Section {
                     NavigationLink {
                         privacyScreen
                     } label: {
-                        row("Privacy", symbol: "lock")
+                        row("Privacy")
                     }
                     .accessibilityIdentifier("settings-privacy")
                 }
@@ -67,7 +66,7 @@ struct SettingsScreen: View {
             .font(theme.body(size: 17))
             .foregroundStyle(theme.text)
             .scrollContentBackground(.hidden)
-            .background(theme.background)
+            .background(SillTheme().grouped)
             .navigationTitle("Settings")
             .sillScreen(.settings)
             .navigationBarTitleDisplayMode(.inline)
@@ -114,6 +113,7 @@ struct SettingsScreen: View {
             hero: ended ? planHero : nil,
             moment: ended ? .ended : .general,
             managesPlan: billing.isPremium,
+            allowance: environment.allowance,
             preparePurchase: {
                 await SillPurchaseIdentity.prepare(
                     account: environment.account,
@@ -130,38 +130,27 @@ struct SettingsScreen: View {
         if let environment, environment.billing.isConfigured {
             Section {
                 Button { sheet = .paywall } label: {
-                    row(environment.billing.isPremium ? "Your plan" : "Get a plan or restore one", symbol: "creditcard")
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(environment.billing.isPremium ? "Plan & usage" : "Get a plan or restore one")
+                                .foregroundStyle(theme.text)
+                            if environment.billing.isPremium, let status = environment.allowance.status, status.isEnforced {
+                                Text("\(status.committed * 100 / max(status.limit, 1))% used this month")
+                                    .font(theme.body(size: 14))
+                                    .foregroundStyle(theme.textMuted)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        disclosureChevron
+                    }
+                    .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("settings-plan")
                 SillPlanSettingsRows()
-            }
-        }
-    }
-
-    @ViewBuilder private var usageSection: some View {
-        if let environment, environment.billing.isPremium,
-           let status = environment.allowance.status {
-            Section("Account") {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(status.usageText)
-                        .font(theme.body(size: 15))
-                        .foregroundStyle(theme.text)
-                    Text("Resets on \(status.resetDateText)")
-                        .font(theme.body(size: 12))
-                        .foregroundStyle(theme.textMuted)
-                    if status.isAtLimit {
-                        Text(status.limitMessage)
-                            .font(theme.body(size: 12))
-                            .foregroundStyle(theme.warning)
-                    } else if status.shouldWarn {
-                        Text(status.warningText)
-                            .font(theme.body(size: 12))
-                            .foregroundStyle(theme.warning)
-                    }
+            } footer: {
+                if environment.billing.isPremium {
+                    sectionNote(Text("View monthly usage and your next reset date."))
                 }
-                .padding(.vertical, 2)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("settings-build-usage")
             }
         }
     }
@@ -181,7 +170,7 @@ struct SettingsScreen: View {
     private func cloudSection(_ cloud: SillCloudSync) -> some View {
         Section {
             HStack {
-                row("iCloud", symbol: "icloud")
+                row("iCloud")
                 Spacer()
                 Text(Self.title(cloud.status)).foregroundStyle(theme.textMuted)
             }
@@ -232,7 +221,7 @@ struct SettingsScreen: View {
                 Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 } label: {
-                    row("iPhone permissions", symbol: "hand.raised")
+                    row("iPhone permissions")
                 }
                 .accessibilityIdentifier("privacy-iphone-permissions")
             } footer: {
@@ -241,10 +230,10 @@ struct SettingsScreen: View {
 
             Section {
                 if let url = Self.link("PRIVACY_POLICY_URL") {
-                    Link(destination: url) { row("Privacy policy", symbol: "lock") }
+                    Link(destination: url) { row("Privacy policy") }
                 }
                 if let url = Self.link("TERMS_OF_SERVICE_URL") {
-                    Link(destination: url) { row("Terms of service", symbol: "doc.text") }
+                    Link(destination: url) { row("Terms of service") }
                 }
             }
 
@@ -281,7 +270,7 @@ struct SettingsScreen: View {
         .font(theme.body(size: 17))
         .foregroundStyle(theme.text)
         .scrollContentBackground(.hidden)
-        .background(theme.background)
+        .background(SillTheme().grouped)
         .navigationTitle("Privacy")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(deleting)
@@ -313,17 +302,21 @@ struct SettingsScreen: View {
     private var aboutSection: some View {
         Section {
             if let url = URL(string: "mailto:\(Self.supportEmail)?subject=Sill%20support") {
-                Link(destination: url) { row("Contact support", symbol: "envelope") }
+                Link(destination: url) {
+                    HStack {
+                        row("Contact support")
+                        Spacer(minLength: 0)
+                        disclosureChevron
+                    }
+                }
             }
             LabeledContent("Version", value: Self.version)
             #if DEBUG || SILL_TESTFLIGHT
             if environment != nil {
-                Button { sheet = .developer } label: { row("Developer", symbol: "hammer") }
+                Button { sheet = .developer } label: { row("Developer") }
                     .accessibilityIdentifier("open-developer")
             }
             #endif
-        } header: {
-            sectionNote(Text("About"))
         }
     }
 
@@ -334,12 +327,16 @@ struct SettingsScreen: View {
         text.font(theme.body(size: 13)).foregroundStyle(theme.textMuted)
     }
 
-    private func row(_ title: LocalizedStringKey, symbol: String) -> some View {
-        Label {
-            Text(title).foregroundStyle(theme.text)
-        } icon: {
-            Image(systemName: symbol).foregroundStyle(theme.accent)
-        }
+    /// Matches the chevron the system draws on navigation rows.
+    private var disclosureChevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Color(uiColor: .tertiaryLabel))
+            .accessibilityHidden(true)
+    }
+
+    private func row(_ title: LocalizedStringKey) -> some View {
+        Text(title).foregroundStyle(theme.text)
     }
 
     /// Read from Info.plist, not `AppConfig`, so the legal links still work

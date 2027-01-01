@@ -5,8 +5,12 @@
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { ReviewImage, Size } from "../../../ai/generate.ts";
-import { MAX_RENDER_BODY_BYTES, parseRenderImages } from "../../../ai/render-images.ts";
-import { json, UUID_PATTERN } from "./http.ts";
+import type { PenDrawn, PenJob } from "../../../ai/pen.ts";
+import { MAX_RENDER_BODY_BYTES, parsePenDrawn, parseRenderAnswer, parseRenderImages } from "../../../ai/render-images.ts";
+import { json, readLimited, UUID_PATTERN } from "./http.ts";
+
+/** Pictures, or pictures with what a drawing measured. Both go in the `images` column. */
+export type RenderAnswer = NonNullable<ReturnType<typeof parseRenderAnswer>>;
 
 export type RenderStore = {
   /** Starts one wait and returns its id. */
@@ -14,7 +18,7 @@ export type RenderStore = {
   /** The posted pictures, or null while there are none. */
   read(id: string): Promise<unknown>;
   /** False when this user has no such wait open, or it was already answered. */
-  save(userId: string, id: string, images: ReviewImage[]): Promise<boolean>;
+  save(userId: string, id: string, images: RenderAnswer): Promise<boolean>;
   close(id: string): Promise<void>;
 };
 
@@ -47,62 +51,66 @@ export function createRenderStore(admin: SupabaseClient): RenderStore {
 
 export type RenderWait = { timeoutMs?: number; pollMs?: number };
 
-/**
- * Asks the phone for pictures of one design. A phone that does not answer once,
- * for example because Sill went to the background, is not waited for again.
- */
-export function phoneRenderer(options: {
+type Phone = {
   store: RenderStore;
   userId: string;
   signal: AbortSignal;
   send: (event: Record<string, unknown>) => void;
-  web: (design: unknown) => Record<string, unknown> | undefined;
   wait?: RenderWait;
-}): (design: unknown, sizes: Size[]) => Promise<ReviewImage[]> {
-  const { store, userId, signal, send, web } = options;
-  const timeoutMs = options.wait?.timeoutMs ?? 20_000;
-  const pollMs = options.wait?.pollMs ?? 250;
+  /** True once the phone hung up. Nobody is left to draw. */
+  gone?: () => boolean;
+};
+
+/**
+ * Sends the phone one question and waits for its answer. A phone that does not
+ * answer once, for example because Sill went to the background, is not waited
+ * for again.
+ */
+function phoneAsker({ store, userId, signal, send, wait, gone }: Phone, usualMs: number): (event: Record<string, unknown>, deadline?: AbortSignal) => Promise<unknown> {
+  const timeoutMs = wait?.timeoutMs ?? usualMs;
+  const pollMs = wait?.pollMs ?? 250;
   let silent = false;
 
-  return async (design, sizes) => {
-    if (silent || signal.aborted) return [];
+  return async (event, deadline) => {
+    const cancelled = () => signal.aborted || deadline?.aborted || gone?.();
+    if (silent || cancelled()) return null;
     let id: string | undefined;
     try {
       id = await store.open(userId);
-      send({ type: "render-request", id, design, sizes, web: web(design) });
+      if (cancelled()) return null;
+      send({ ...event, id });
       const until = Date.now() + timeoutMs;
-      while (!signal.aborted && Date.now() < until) {
+      while (!cancelled() && Date.now() < until) {
         await new Promise((resolve) => setTimeout(resolve, pollMs));
-        const images = await store.read(id);
-        if (images !== null) return parseRenderImages(images) ?? [];
+        if (cancelled()) return null;
+        const answer = await store.read(id);
+        if (answer !== null) return answer;
       }
       silent = true;
-      return [];
+      return null;
     } catch {
       silent = true;
       console.error("[generation] picture review skipped");
-      return [];
+      return null;
     } finally {
       if (id !== undefined) await store.close(id).catch(() => {});
     }
   };
 }
 
-/** The body as text, or null once it is larger than allowed. */
-async function readLimited(request: Request, limit: number): Promise<string | null> {
-  if (Number(request.headers.get("Content-Length") ?? 0) > limit) return null;
-  const decoder = new TextDecoder();
-  let size = 0;
-  let text = "";
-  for await (const chunk of request.body ?? []) {
-    size += chunk.byteLength;
-    if (size > limit) return null;
-    text += decoder.decode(chunk, { stream: true });
-  }
-  return text + decoder.decode();
+/** Pictures of an ordinary design. */
+export function phoneRenderer(options: Phone & { web: (design: unknown) => Record<string, unknown> | undefined }): (design: unknown, sizes: Size[]) => Promise<ReviewImage[]> {
+  const ask = phoneAsker(options, 20_000);
+  return async (design, sizes) => parseRenderImages(await ask({ type: "render-request", design, sizes, web: options.web(design) })) ?? [];
 }
 
-/** `POST render-back` with `{id, images}`, the same body the PC bridge takes. */
+/** Runs and measures a drawing on the phone. The code never runs here. Sizes are drawn one after another there, so it gets longer. */
+export function phonePen(options: Phone): (job: PenJob, deadline?: AbortSignal) => Promise<PenDrawn | null> {
+  const ask = phoneAsker(options, 45_000);
+  return async (job, deadline) => parsePenDrawn(await ask({ type: "pen-request", pen: job }, deadline));
+}
+
+/** `POST render-back` with `{id, images}` or `{id, images, report}`, the same body the PC bridge takes. */
 export function createRenderBackHandler(options: {
   authenticate: (token: string) => Promise<{ id: string } | null>;
   store: RenderStore;
@@ -128,8 +136,8 @@ export function createRenderBackHandler(options: {
     } catch {
       return json(400, { error: "invalid_json" });
     }
-    const { id, images: raw } = (body ?? {}) as { id?: unknown; images?: unknown };
-    const images = parseRenderImages(raw);
+    const { id } = (body ?? {}) as { id?: unknown };
+    const images = parseRenderAnswer(body);
     if (typeof id !== "string" || !UUID_PATTERN.test(id) || images === null) return json(400, { error: "invalid_body" });
     try {
       return await options.store.save(caller.id, id, images) ? json(200, { ok: true }) : json(404, { error: "not_pending" });

@@ -550,8 +550,11 @@ final class FolderSyncTests: XCTestCase {
   /// with a slash, in an address of a design that is JSON kept as text.
   func testAnyKeyInAnAddressIsHiddenWithoutHarmingTheRecord() throws {
     let values = ["123456", "payload", "abc", "1", "ab/cd/ef", "ab%2Fcd+e=", "https://x.example/a"]
+    // Keep cases side by side so paths stay short and teardown removes every case.
+    let testRoot = root
+    defer { root = testRoot }
     for (escapesSlashes, value) in values.flatMap({ [(false, $0), (true, $0)] }) {
-      root = root.appendingPathComponent(UUID().uuidString)
+      root = testRoot.appendingPathComponent(UUID().uuidString)
       let (phone, pad) = try pair()
       let address = "https://api.example.com/v1?token=\(value)&city=Oslo#key=\(value)"
       let text = escapesSlashes ? address.replacingOccurrences(of: "/", with: "\\/") : address
@@ -616,9 +619,12 @@ final class FolderSyncTests: XCTestCase {
       (keyed, "https://", #"https://evil.example\\@"#), (keyed, "https://", "Look at https://"),
       (login, "api.example.com", "evil.example"), (login, "me:", "you:"), (login, "/v1", "/v2"),
     ]
+    // Keep cases side by side so paths stay short and teardown removes every case.
+    let testRoot = root
+    defer { root = testRoot }
     for (address, old, new) in moves {
       for isNested in [false, true] {
-        root = root.appendingPathComponent(UUID().uuidString)
+        root = testRoot.appendingPathComponent(UUID().uuidString)
         let (phone, pad) = try pair()
         func design(_ address: String) -> String { isNested ? #"{"web":{"url":"\#(address)"},"text":"Hi"}"# : address }
         try phone.store.save(Widget(id: "w", design: design(address)))

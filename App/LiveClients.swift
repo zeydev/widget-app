@@ -154,8 +154,10 @@ final class WebRedirectDelegate: NSObject, URLSessionTaskDelegate, @unchecked Se
 /// GET.
 struct URLSessionWebClient: WebClient, @unchecked Sendable {
     let validator = WebURLValidator(resolver: DarwinAddressResolver())
-    /// The PC set as the bridge, in the app's test builds only.
+    /// The PC set as the bridge, in test builds only.
     let bridgeHost: String?
+    /// Where the app leaves that PC's address for the widget.
+    static let bridgeHostKey = "sill.bridgeHost"
 
     /// The tester's own PC over Tailscale. Its `/source/` links have a private
     /// address by design, so the public-address rule would leave every
@@ -327,7 +329,9 @@ struct OpenMeteoWeatherClient: WeatherClient {
     }
 
     private func fetchData(from url: URL) async throws -> Data {
-        let (data, response) = try await URLSession.shared.data(from: url)
+        // A widget gets little time to refresh, so a slow server must not use it up.
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        let (data, response) = try await URLSession.shared.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
             throw WeatherFetchError.invalidResponse
         }

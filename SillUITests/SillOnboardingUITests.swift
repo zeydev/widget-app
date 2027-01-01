@@ -15,8 +15,8 @@ final class SillOnboardingUITests: XCTestCase {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-onboarding", "-sill-ui-reset-gates"])
         sillTap(app, SillID.firstRunGetStarted)
         sillTap(app, SillID.firstRunBuildFirst)
+        sillTap(app, "first-run-change-size")
         sillTap(app, "first-run-size-small")
-        sillTap(app, SillID.firstRunSizeContinue)
         let field = sillWaitFor(app, SillID.firstRunPromptField)
         sillTap(app, SillID.firstRunPromptField)
         field.typeText("A countdown to Kyoto")
@@ -39,7 +39,6 @@ final class SillOnboardingUITests: XCTestCase {
         ])
         sillTap(app, SillID.firstRunGetStarted)
         sillTap(app, SillID.firstRunBuildFirst)
-        sillTap(app, SillID.firstRunSizeContinue)
         sillTap(app, SillID.firstRunPromptField)
         sillElement(app, SillID.firstRunPromptField).typeText("A countdown to Kyoto")
         sillTap(app, SillID.firstRunPromptSend)
@@ -82,14 +81,36 @@ final class SillOnboardingUITests: XCTestCase {
         assertLocked(app)
     }
 
+    func testFirstOfferAndTrialTimelineShowTheSelectedPlan() {
+        let app = sillLaunchApp()
+        sillTap(app, SillID.openSettings)
+        sillTap(app, "open-developer")
+        sillWaitForButton(app, "Onboarding: trial timeline").tap()
+        let action = sillWaitFor(app, SillID.paywallPurchase)
+        XCTAssertEqual(action.label, "Start 7-day free trial")
+        sillAttachScreenshot("pearl-trial")
+        sillTap(app, "paywall-close")
+        let annual = sillWaitFor(app, SillID.paywallPlanAnnual)
+        let monthly = sillWaitFor(app, SillID.paywallPlanMonthly)
+        XCTAssertTrue(app.staticTexts["Your widget is ready."].waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(annual.frame.maxY, monthly.frame.minY)
+        XCTAssertTrue(annual.isSelected)
+        XCTAssertFalse(monthly.isSelected)
+        sillAttachScreenshot("pearl-offer")
+    }
+
     func testRestoreMessageStaysVisibleAbovePlansAndTrialUsesDuration() {
         let app = sillLaunchApp()
         sillTap(app, SillID.openSettings)
         sillTap(app, "open-developer")
         sillTap(app, "simulate-waiting-paywall")
+        sillWaitFor(app, SillID.paywallPlanAnnual)
+        sillAttachScreenshot("pearl-plans")
         sillTap(app, "paywall-restore")
         let message = sillWaitFor(app, "paywall-message")
         let yearly = sillWaitFor(app, SillID.paywallPlanAnnual)
+        let monthly = sillWaitFor(app, SillID.paywallPlanMonthly)
+        XCTAssertLessThanOrEqual(yearly.frame.maxY, monthly.frame.minY)
         XCTAssertEqual(message.label, "No previous purchase was found.")
         XCTAssertTrue(app.frame.contains(message.frame))
         XCTAssertLessThanOrEqual(message.frame.maxY, yearly.frame.minY)
@@ -118,7 +139,7 @@ final class SillOnboardingUITests: XCTestCase {
         // Smaller screens and accessibility sizes intentionally scroll.
         if app.frame.height >= 926, app.frame.width >= 428, sillScreenshotVariant != "accessibility" {
             let detail = app.descendants(matching: .any).matching(
-                NSPredicate(format: "label CONTAINS %@", "Any idea you can describe.")
+                NSPredicate(format: "label CONTAINS %@", "100 builds and changes")
             ).firstMatch
             XCTAssertTrue(detail.exists)
             XCTAssertTrue(detail.isHittable)
@@ -133,7 +154,7 @@ final class SillOnboardingUITests: XCTestCase {
         retry.tap()
         XCTAssertTrue(app.staticTexts["Plans are unavailable right now."].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["paywall-restore"].exists)
-        for id in [SillID.openSettings, SillID.createWidgetTopEmpty, SillID.firstRunPlaced, SillID.paywallContinueFree] {
+        for id in [SillID.openSettings, SillID.createWidget, SillID.firstRunPlaced, SillID.paywallContinueFree] {
             XCTAssertFalse(sillElement(app, id).exists)
         }
     }
@@ -152,9 +173,6 @@ final class SillOnboardingUITests: XCTestCase {
         sillAttachScreenshot("onboarding-sentence")
         sillTap(app, SillID.firstRunBuildFirst)
 
-        sillWaitFor(app, SillID.firstRunSizeContinue)
-        sillAttachScreenshot("onboarding-size")
-        sillTap(app, SillID.firstRunSizeContinue)
 
         let field = sillWaitFor(app, SillID.firstRunPromptField)
         if let prompt = sillHittable(app, SillID.firstRunPromptField) {

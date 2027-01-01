@@ -93,8 +93,8 @@ public enum SampleWidgetGeneration {
         }
     }
 
-    /// Offline samples support the common size phrases without a model.
-    static func requestedSizes(_ prompt: String) -> [WidgetSize]? {
+    /// Recognize layout requests before adding instructions for ordinary edits.
+    public static func requestedSizes(_ prompt: String) -> [WidgetSize]? {
         var text = prompt.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         func replace(_ pattern: String, _ replacement: String = "") {
             text = text.replacingOccurrences(of: pattern, with: replacement, options: .regularExpression)

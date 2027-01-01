@@ -7,18 +7,21 @@
 // they are never logged.
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { generateWithArt, withoutArt } from "../../../ai/art.ts";
+import { withoutArt } from "../../../ai/art.ts";
+import { generateWithPen, withoutPen } from "../../../ai/pen.ts";
 import { sizeEdit } from "../../../ai/generate.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../../../ai/generate.ts";
 import { check } from "../../../lang/checker.ts";
 import { WIDGET_SIZES, isWidgetSize } from "../../../lang/types.ts";
-import { json } from "./http.ts";
+import { json, readLimited, UUID_PATTERN } from "./http.ts";
+import { createKeptBuildStore, type KeptBuildStore } from "./kept-builds.ts";
+import { keepEvent, type KeptEvent } from "../../../ai/kept-events.ts";
 import { selectProvider } from "./providers.ts";
 import { knownTimeZone, prepareLiveData, type LiveData } from "../../../ai/live-data.ts";
 import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture } from "../../../ai/ask.ts";
 import { withFallback, type MuseProvider } from "../../../ai/providers/muse.ts";
 import { connectorEnv, createServerWebTools, type ConnectorEnv } from "./connector-env.ts";
-import { createRenderStore, phoneRenderer, type RenderStore, type RenderWait } from "./render-review.ts";
+import { createRenderStore, phonePen, phoneRenderer, type RenderStore, type RenderWait } from "./render-review.ts";
 
 export type GenerationKind = "generate" | "edit";
 
@@ -43,6 +46,8 @@ export type GenerationStore = {
   markUsage(usageId: number, ok: boolean, releasePreview: boolean): Promise<void>;
   /** Where the phone's pictures arrive. Without it designs are not reviewed by eye. */
   renders?: RenderStore;
+  /** Where a build waits for a phone that left. Without it a build ends when the phone hangs up. */
+  builds?: KeptBuildStore;
 };
 
 export type HandlerOptions = {
@@ -55,9 +60,13 @@ export type HandlerOptions = {
   now?: () => Date;
   /** How long to wait for the phone's pictures. Tests shorten it. */
   renderWait?: RenderWait;
+  /** How often to look for Stop once the phone is away. Tests shorten it. */
+  stopPollMs?: number;
+  /** Overrides SILL_BUILD_SECONDS. */
+  buildMs?: number;
 };
 
-type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; supports: { fonts: boolean; pictures: boolean; art: boolean; extraLarge: boolean } };
+type ParsedBody = { prompt: string; sizes: Size[]; current?: unknown; earlier?: string[]; timeZone?: string; canAsk: boolean; supports: ReturnType<typeof parseSupports> };
 
 /** Whether the app that asked answers `render-request`. Older builds say nothing. */
 const canRender = (supports: unknown): boolean => Array.isArray(supports) && supports.includes("renders");
@@ -68,8 +77,17 @@ type Validation =
 
 const MAX_PROMPT = 500;
 const MAX_BODY_BYTES = 256 * 1024;
+// Four drawings of up to 60k characters each, plus samples and JSON escaping.
+// Only the checked drawing gets extra space. Ordinary requests keep their limit.
+const MAX_EDIT_BYTES = 2 * 1024 * 1024;
 const SIZES: readonly Size[] = WIDGET_SIZES;
 const RATE_LIMIT_FALLBACK_SECONDS = 60;
+/** Supabase stops a function after 150 seconds on the free plan. Raise SILL_BUILD_SECONDS on a paid one. */
+const BUILD_SECONDS = 140;
+/** No new drawing round starts after this, so the answer leaves before the function is stopped. */
+const PEN_BUDGET_MS = 240_000;
+/** A long silent wait for the model must not look like a dead connection. */
+const KEEP_ALIVE_MS = 15_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -191,6 +209,7 @@ export function createSupabaseStore(admin: SupabaseClient): GenerationStore {
     },
 
     renders: createRenderStore(admin),
+    builds: createKeptBuildStore(admin),
   };
 }
 
@@ -203,8 +222,10 @@ type StreamInput = {
   earlier?: string[];
   timeZone?: string;
   canAsk: boolean;
-  supports: { fonts: boolean; pictures: boolean; art: boolean; extraLarge: boolean };
+  supports: ReturnType<typeof parseSupports>;
   provider: Provider;
+  /** The same model at a quicker setting. */
+  thinker?: Provider;
   now: Date;
   store: GenerationStore;
   userId: string;
@@ -215,6 +236,10 @@ type StreamInput = {
   /** Set when this phone can draw a design for the review. */
   renders?: RenderStore;
   renderWait?: RenderWait;
+  /** Set when the phone can come back for this build. */
+  kept?: { id: string; store: KeptBuildStore };
+  buildMs: number;
+  stopPollMs: number;
 };
 
 function streamGeneration(input: StreamInput): Response {
@@ -247,35 +272,114 @@ function streamGeneration(input: StreamInput): Response {
     }
   };
 
-  const onClientAbort = () => abort.abort();
-  if (input.requestSignal.aborted) abort.abort();
-  else input.requestSignal.addEventListener("abort", onClientAbort, { once: true });
+  // The phone hung up. A kept build goes on for it, any other one ends.
+  let gone = false;
+  let isKept = input.kept !== undefined;
+  let watcher: ReturnType<typeof setInterval> | undefined;
+  const watchForStop = () => {
+    if (watcher !== undefined || input.kept === undefined) return;
+    const { id, store } = input.kept;
+    watcher = setInterval(() => {
+      store.stopped(input.userId, id).then((stopped) => { if (stopped) abort.abort(); }, () => {});
+    }, input.stopPollMs);
+  };
+  const onClientAbort = () => {
+    gone = true;
+    if (!isKept) abort.abort();
+    else watchForStop();
+  };
 
+  const startedMs = Date.now();
+  const kept: KeptEvent[] = [];
+  let draft: unknown;
+  let outcome: KeptEvent | undefined;
+  let saving: Promise<void> = Promise.resolve();
+  /** One write at a time, so an early draft cannot land on top of the result. */
+  const save = (events: KeptEvent[], isOver: boolean): Promise<void> => saving = saving.then(async () => {
+    if (!isKept || input.kept === undefined || abort.signal.aborted) return;
+    // A few seconds longer than the build may take, for the last write.
+    const seconds = isOver ? 0 : Math.ceil((input.buildMs - (Date.now() - startedMs)) / 1000) + 8;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        if (!await input.kept.store.save(input.userId, input.kept.id, events, seconds)) abort.abort();
+        return;
+      } catch {
+        if (attempt === 2) console.error(`[generation] build not kept for ${input.kind}`);
+      }
+    }
+  });
+
+  let controller: ReadableStreamDefaultController<Uint8Array> | undefined;
   const body = new ReadableStream<Uint8Array>({
-    async start(controller) {
+    start(opened) { controller = opened; },
+    cancel: onClientAbort,
+  });
+
+  const run = async (): Promise<void> => {
       let closed = false;
 
       const finish = () => {
         if (closed) return;
         closed = true;
         try {
-          controller.close();
+          controller?.close();
         } catch {
           // The stream was already closed or cancelled.
         }
       };
 
-      const send = (event: GenerateEvent) => {
-        if (closed || abort.signal.aborted) return;
+      const write = (event: KeptEvent) => {
+        if (closed || gone || abort.signal.aborted) return;
         try {
-          controller.enqueue(encoder.encode(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`));
+          controller?.enqueue(encoder.encode(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`));
         } catch {
-          abort.abort();
-          finish();
+          onClientAbort();
         }
       };
 
+      /** The last event waits until it is stored. A phone that has it may delete the row. */
+      let over = false;
+      const send = (raw: GenerateEvent) => {
+        if (over) return;
+        const event = raw as unknown as KeptEvent;
+        if (event.type === "done" || event.type === "error" || event.type === "ask") {
+          outcome = event;
+          return;
+        }
+        keepEvent(kept, event);
+        write(event);
+      };
+
+      // Out of time: whatever passed the checks by now is the widget.
+      const late = new AbortController();
+      const timer = input.kept && setTimeout(() => late.abort(), input.buildMs);
+      const work = AbortSignal.any([abort.signal, late.signal]);
+
+      // A kept build ends at buildMs. The drawing stops a little earlier, so its best version still counts.
+      const penMs = input.kept ? Math.min(PEN_BUDGET_MS, input.buildMs * 0.95) : PEN_BUDGET_MS;
+      const preparation = new AbortController();
+      const limit = input.renders && input.supports.pen ? setTimeout(() => preparation.abort(), penMs) : undefined;
+      const prepareSignal = AbortSignal.any([work, preparation.signal]);
+      const keepAlive = setInterval(() => {
+        if (closed || gone || abort.signal.aborted) return;
+        try {
+          controller?.enqueue(encoder.encode(": working\n\n"));
+        } catch {
+          // The next real event notices it.
+        }
+      }, KEEP_ALIVE_MS);
+
       try {
+        if (input.requestSignal.aborted) onClientAbort();
+        else input.requestSignal.addEventListener("abort", onClientAbort, { once: true });
+        if (input.kept) {
+          const { id, store } = input.kept;
+          const seconds = Math.ceil(input.buildMs / 1000) + 8;
+          // Nothing kept means nothing to come back to, so hanging up ends it again.
+          const opened = await store.save(input.userId, id, [], seconds).catch(() => { isKept = false; return true; });
+          // Hanging up this early is Stop: there was no row yet to mark.
+          if (!opened || gone) abort.abort();
+        }
         if (abort.signal.aborted) {
           await markUsage(false);
           await refund();
@@ -294,14 +398,15 @@ function streamGeneration(input: StreamInput): Response {
               // The same model again: one retry when a turn hangs or fails.
               model: withFallback(toolModel, toolModel),
               prompt: input.prompt,
-              current: withoutArt(input.current),
+              current: withoutPen(withoutArt(input.current)),
               earlier: input.earlier,
               timeZone: input.timeZone,
               canAsk: input.canAsk,
               pictures: input.supports.pictures,
               drawings: input.supports.art,
+              pen: input.supports.pen,
               sizes: input.sizes,
-              connectorTools: await connectors?.service.tools(input.userId, abort.signal).catch(() => []) ?? [],
+              connectorTools: await connectors?.service.tools(input.userId, prepareSignal).catch(() => []) ?? [],
               callConnector: (connectionId, tool, args, signal) => connectors
                 ? connectors.service.call(input.userId, connectionId, tool, args, signal)
                 : Promise.reject(new Error("No apps are connected.")),
@@ -310,14 +415,17 @@ function streamGeneration(input: StreamInput): Response {
               userId: input.userId,
               saveSource: async (source) => { await connectors?.store.putSource(source); },
               readSource: async (token) => await connectors?.store.source(token),
-              signal: abort.signal,
+              signal: prepareSignal,
               onEvent: (event) => send(event as unknown as GenerateEvent),
             });
           } catch {
-            if (abort.signal.aborted) throw new Error("aborted");
+            if (work.aborted) throw new Error("aborted");
             console.error(`[generation] live data step failed for ${input.kind}`);
           }
         }
+
+        clearTimeout(limit);
+        if (preparation.signal.aborted) throw new Error("generation deadline");
 
         // A question costs nothing. The answer comes back as a new request.
         if (live?.ask) {
@@ -327,33 +435,43 @@ function streamGeneration(input: StreamInput): Response {
           return;
         }
 
-        const review = input.renders && phoneRenderer({
+        const phone = input.renders && {
           store: input.renders,
           userId: input.userId,
-          signal: abort.signal,
-          send: (event) => send(event as unknown as GenerateEvent),
-          web: (design) => live?.values(design),
+          signal: work,
+          gone: () => gone,
+          send: (event: Record<string, unknown>) => send(event as unknown as GenerateEvent),
           wait: input.renderWait,
-        });
+        };
+        const review = phone && phoneRenderer({ ...phone, web: (design) => live?.values(design) });
 
-        const result = await generateWithArt({
+        const building = generateWithPen({
           provider: input.provider,
+          thinker: input.thinker,
+          drawPen: phone && input.supports.pen ? phonePen(phone) : undefined,
+          budgetMs: penMs - (Date.now() - startedMs),
+          combined: true,
           art: input.supports.art,
           context: live?.context,
           extraCheck: live?.check,
           fonts: input.supports.fonts,
+          fineCharts: input.supports.fineCharts,
           extraLarge: input.supports.extraLarge,
           liveValues: live?.values,
           mode: input.mode,
           prompt: input.prompt,
           sizes: input.sizes,
           current: input.current,
-          signal: abort.signal,
+          signal: work,
           now: input.now,
           timeZone: input.timeZone,
           visionRevise: review !== undefined,
           judgeSelect: review !== undefined,
           renderForReview: review,
+          onUsable: input.kept && ((design) => {
+            draft = design;
+            void save([...kept, { type: "done", design, attempts: 1, ok: true }], false);
+          }),
           onEvent: (event) => {
             if (event.type === "delta" && event.text.length > 0) sawDelta = true;
             send(event);
@@ -367,6 +485,16 @@ function streamGeneration(input: StreamInput): Response {
             }
           },
         });
+        const cut = new Promise<undefined>((resolve) => work.addEventListener("abort", () => resolve(undefined), { once: true }));
+        building.catch(() => {});
+        let result = await Promise.race([building, cut]);
+        if (late.signal.aborted && !abort.signal.aborted && !result?.ok) {
+          if (draft === undefined) throw new Error("out of time");
+          over = true;
+          outcome = { type: "done", design: draft, attempts: 1, ok: true };
+          result = { design: draft, attempts: 1, ok: true };
+        }
+        if (result === undefined) throw new Error("aborted");
 
         if (result.ok && live) {
           await live.finalize(result.design).catch(() => console.error(`[generation] source save failed for ${input.kind}`));
@@ -376,17 +504,25 @@ function streamGeneration(input: StreamInput): Response {
       } catch {
         if (!sawDelta) await refund();
         await markUsage(false);
-        send({ type: "error", message: "generation_failed" });
+        outcome = { type: "error", message: "generation_failed" };
       } finally {
+        over = true;
+        clearTimeout(timer);
+        clearTimeout(limit);
+        clearInterval(keepAlive);
+        if (outcome) {
+          await save([...kept, outcome], true);
+          write(outcome);
+        }
+        clearInterval(watcher);
         input.requestSignal.removeEventListener("abort", onClientAbort);
         finish();
       }
-    },
+  };
 
-    cancel() {
-      abort.abort();
-    },
-  });
+  // Supabase keeps the function alive for this after the phone hangs up.
+  const running = run();
+  (globalThis as { EdgeRuntime?: { waitUntil(work: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(running);
 
   return new Response(body, {
     status: 200,
@@ -420,17 +556,27 @@ export function createGenerationHandler(
     }
     if (!caller) return json(401, { error: "unauthorized" });
 
-    const text = await request.text().catch(() => null);
-    if (text === null) return json(400, { error: "invalid_body" });
-    if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
-      return json(413, { error: "payload_too_large" });
+    let text: string | null;
+    try {
+      text = await readLimited(request, kind === "edit" ? MAX_EDIT_BYTES : MAX_BODY_BYTES);
+    } catch {
+      return json(400, { error: "invalid_body" });
     }
+    if (text === null) return json(413, { error: "payload_too_large" });
 
     let raw: unknown;
     try {
       raw = JSON.parse(text);
     } catch {
       return json(400, { error: "invalid_json" });
+    }
+
+    if (kind === "edit" && new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+      if (!isRecord(raw) || !isRecord(raw["current"]) || !isRecord(raw["current"]["pen"])) {
+        return json(413, { error: "payload_too_large" });
+      }
+      const ordinary = JSON.stringify({ ...raw, current: withoutPen(raw["current"]) });
+      if (new TextEncoder().encode(ordinary).length > MAX_BODY_BYTES) return json(413, { error: "payload_too_large" });
     }
 
     const clock = options.now ?? (() => new Date());
@@ -474,6 +620,7 @@ export function createGenerationHandler(
       return json(402, { error: "out_of_credits" });
     }
 
+    const buildId = (raw as Record<string, unknown>)["buildID"];
     return streamGeneration({
       mode,
       kind,
@@ -485,6 +632,7 @@ export function createGenerationHandler(
       canAsk: validation.body.canAsk,
       supports: validation.body.supports,
       provider,
+      thinker: options.provider === undefined ? selectProvider(env, validation.body.sizes, "high") ?? undefined : undefined,
       now,
       store,
       userId: caller.id,
@@ -493,6 +641,9 @@ export function createGenerationHandler(
       requestSignal: request.signal,
       renders: canRender((raw as Record<string, unknown>)["supports"]) ? store.renders : undefined,
       renderWait: options.renderWait,
+      kept: store.builds && typeof buildId === "string" && UUID_PATTERN.test(buildId) ? { id: buildId.toLowerCase(), store: store.builds } : undefined,
+      buildMs: options.buildMs ?? (Number(env("SILL_BUILD_SECONDS")) || BUILD_SECONDS) * 1000,
+      stopPollMs: options.stopPollMs ?? 5_000,
       connectors: options.connectors !== undefined ? options.connectors : await connectorEnv(env).catch(() => null),
     });
   };

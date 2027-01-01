@@ -12,7 +12,7 @@ import Foundation
 /// rules so they can be unit tested without a simulator.
 public enum BuildAllowanceLimit {
     public static let monthly = 100
-    public static let warningThreshold = 20
+    public static let warningThreshold = 10
     /// A reservation left behind by a killed app is refunded after this long.
     public static let reservationLifetime: TimeInterval = 15 * 60
     /// Rapid repeated attempts at the limit are throttled instead of rewriting state.
@@ -70,7 +70,10 @@ public struct BuildAllowanceReservation: Codable, Equatable, Identifiable, Senda
 
 public struct BuildAllowanceStatus: Equatable, Sendable {
     public let limit: Int
+    /// Includes reservations so concurrent requests cannot overbook.
     public let used: Int
+    /// Successful work only. In-flight requests can still be refunded.
+    public let committed: Int
     public let remaining: Int
     /// First instant of the next UTC calendar month.
     public let resetsAt: Date
@@ -79,7 +82,7 @@ public struct BuildAllowanceStatus: Equatable, Sendable {
     public let isEnforced: Bool
 
     public var shouldWarn: Bool {
-        isEnforced && remaining <= BuildAllowanceLimit.warningThreshold
+        isEnforced && limit - committed <= BuildAllowanceLimit.warningThreshold
     }
 
     public var isAtLimit: Bool {
@@ -87,11 +90,12 @@ public struct BuildAllowanceStatus: Equatable, Sendable {
     }
 
     init(
-        limit: Int, used: Int, remaining: Int, resetsAt: Date,
+        limit: Int, used: Int, committed: Int, remaining: Int, resetsAt: Date,
         periodKey: String, isEnforced: Bool
     ) {
         self.limit = limit
         self.used = used
+        self.committed = committed
         self.remaining = remaining
         self.resetsAt = resetsAt
         self.periodKey = periodKey
@@ -245,6 +249,7 @@ public struct BuildAllowanceState: Codable, Equatable, Sendable {
         return BuildAllowanceStatus(
             limit: BuildAllowanceLimit.monthly,
             used: usedCount,
+            committed: max(0, min(usedCount, consumed)),
             remaining: max(0, BuildAllowanceLimit.monthly - usedCount),
             resetsAt: BuildAllowancePeriod.nextReset(after: now),
             periodKey: periodKey,

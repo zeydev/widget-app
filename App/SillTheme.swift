@@ -5,15 +5,21 @@ import UIKit
 import WidgetCore
 
 struct SillTheme: Theme {
-    var background: Color { adaptive(0xF2F3F5, 0x000000) }
-    var surface: Color { adaptive(SillPalette.surface.light, SillPalette.surface.dark) }
+    var background: Color { adaptive(0xFFFFFF, 0x0B0B0E) }
+    var surface: Color { adaptive(SillPalette.surface.light, 0x1C1C20) }
     var text: Color { adaptive(SillPalette.text.light, SillPalette.text.dark) }
     var textMuted: Color { adaptive(SillPalette.textMuted.light, SillPalette.textMuted.dark) }
-    var rule: Color { adaptive(0xE4E5E8, 0x38383C) }
+    var rule: Color { adaptive(0xE6E7EC, 0x323238) }
     var accent: Color { adaptive(0x2447F9, 0x5C78FF) }
     var positive: Color { adaptive(0x14804A, 0x54CF8D) }
     var warning: Color { adaptive(0x855F38, 0xF4BE86) }
     var danger: Color { adaptive(0xAE2826, 0xFF8C87) }
+    var pearlWash: Color { adaptive(0xDCE4FF, 0x1A2340) }
+    var pearlLabel: Color { adaptive(0x2447F9, 0x99ADFF) }
+    var pearlSelection: Color { adaptive(0xEDF1FF, 0x182445) }
+    var grouped: Color { adaptive(0xF2F3F5, 0x0B0B0E) }
+    /// Behind the phone in the Home Screen preview.
+    var previewGround: Color { adaptive(0xF2F3F8, 0x0B0B0E) }
     /// Brand constant for filled actions. Deliberately not theme-switchable:
     /// every filled button stays Sill blue in both appearances.
     var actionFill: Color { Color(hex: 0x2447F9) }
@@ -265,6 +271,7 @@ struct SillWidgetTile: View {
     /// the soft shadow lifts the card in light mode. Preview and chat
     /// tiles keep the plain edge.
     var showsChrome: Bool = false
+    var previewsTint = false
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.theme) private var theme
@@ -272,7 +279,11 @@ struct SillWidgetTile: View {
     var body: some View {
         GeometryReader { proxy in
             let radius = 22 * proxy.size.width / CGFloat(size.referenceWidth)
-            WidgetView(design: design, size: size, weather: weather, health: health, web: web, phone: phone, colorScheme: appearance ?? colorScheme, imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID), designID: designID, state: state)
+            // Clocks and countdowns tick here as they do on the Home Screen.
+            TimelineView(.everyMinute) { tick in
+                WidgetView(design: design, size: size, weather: weather, health: health, web: web, phone: phone, colorScheme: appearance ?? colorScheme, imageResolver: assetImageResolver(appGroup: Bundle.main.appGroupID), designID: designID, state: state, now: max(tick.date, .now))
+                    .previewTinted(previewsTint)
+            }
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay {
                     if showsChrome {

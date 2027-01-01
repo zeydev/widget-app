@@ -18,8 +18,7 @@ struct SillLibraryScreen: View {
     let problem: String?
     /// Changes when new live values are stored. The tiles read them from disk.
     var valuesVersion = 0
-    /// True only before the first widget is ever saved. After the last
-    /// widget is deleted the empty library shows its own copy instead.
+    /// Both states share the same illustration. First launch also explains how to start.
     var isFirstRun: Bool = true
     let onReload: () -> Void
     let onCreate: (String?) -> Void
@@ -32,8 +31,8 @@ struct SillLibraryScreen: View {
     var onSettings: () -> Void = {}
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var designsByID: [String: WidgetDesign] = [:]
-    @State private var sampleDesign: WidgetDesign?
     @State private var showingImporter = false
 
     private let suggestions = [
@@ -44,48 +43,65 @@ struct SillLibraryScreen: View {
     ]
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+        GeometryReader { bounds in
+            let margin: CGFloat = bounds.size.width <= 375 ? 16 : 20
+            let width = max(0, min(460, bounds.size.width - 2 * margin))
+            VStack(spacing: 0) {
                 header
-                if let problem {
-                    problemCard(problem)
-                        .padding(.top, 16)
-                }
-                if !drafts.isEmpty {
-                    VStack(alignment: .leading, spacing: 28) {
+                    .frame(width: width)
+                    .padding(.top, 7)
+                ScrollView {
+                    VStack(spacing: 18) {
+                        if let problem { problemCard(problem) }
                         ForEach(drafts, id: \.draftID) { draft in
                             SillDraftCell(draft: draft, onResume: { onResume(draft) }, onDiscard: { onDiscard(draft) })
                         }
+                        if widgets.isEmpty {
+                            if drafts.isEmpty && problem == nil {
+                                emptyContent.frame(minHeight: max(0, bounds.size.height - 106))
+                            }
+                        } else {
+                            populatedContent(width: width)
+                        }
                     }
-                    .padding(.top, 20)
+                    .frame(width: width)
+                    .padding(.vertical, 19)
+                    .frame(maxWidth: .infinity)
                 }
-                if widgets.isEmpty {
-                    emptyContent
-                } else {
-                    populatedContent
-                        .padding(.top, drafts.isEmpty ? 20 : 28)
-                }
+                .refreshable { onReload() }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
-            .padding(.bottom, 24)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(theme.background.ignoresSafeArea())
-        // Keeps scrolled widgets from running under the clock.
-        .safeAreaInset(edge: .top, spacing: 0) {
-            Color.clear.frame(height: 0).background(theme.background)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            addButton
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
+                .background {
+                    // A long, eased fade, so tiles dissolve toward the button
+                    // with no visible edge.
+                    LinearGradient(stops: [
+                        .init(color: theme.background.opacity(0), location: 0),
+                        .init(color: theme.background.opacity(0.04), location: 0.14),
+                        .init(color: theme.background.opacity(0.16), location: 0.28),
+                        .init(color: theme.background.opacity(0.38), location: 0.42),
+                        .init(color: theme.background.opacity(0.65), location: 0.56),
+                        .init(color: theme.background.opacity(0.87), location: 0.70),
+                        .init(color: theme.background.opacity(0.97), location: 0.84),
+                        .init(color: theme.background, location: 1)
+                    ], startPoint: .top, endPoint: .bottom)
+                    .padding(.top, -96)
+                    .ignoresSafeArea(edges: .bottom)
+                    .allowsHitTesting(false)
+                }
+        }
+        .background {
+            ZStack {
+                theme.background
+                SillPearlGlow()
+            }
+            .ignoresSafeArea()
         }
         .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if widgets.isEmpty {
-                SillPrimaryButton(title: "Make a widget") { onCreate(nil) }
-                    .accessibilityIdentifier("create-widget")
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .background(theme.background)
-            }
-        }
         .fileImporter(
             isPresented: $showingImporter,
             allowedContentTypes: [.json, .data]
@@ -97,11 +113,7 @@ struct SillLibraryScreen: View {
                 if let data { onImport(data) }
             }
         }
-        .refreshable { onReload() }
-        .onAppear {
-            rebuildDesigns(widgets)
-            loadSample()
-        }
+        .onAppear { rebuildDesigns(widgets) }
         .onChange(of: widgets) { _, newWidgets in
             rebuildDesigns(newWidgets)
         }
@@ -110,20 +122,19 @@ struct SillLibraryScreen: View {
     // MARK: Header
 
     private var header: some View {
-        // The plus button sits in line with the "Widgets" title, top
-        // aligned, instead of on its own row above it.
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Widgets")
-                    .font(theme.display(size: 34))
-                    .foregroundStyle(theme.text)
-                    .accessibilityAddTraits(.isHeader)
-                if !widgets.isEmpty {
-                    Text("\(widgets.count) saved")
-                        .font(theme.body(size: 15))
-                        .foregroundStyle(theme.textMuted)
-                }
-            }
+        HStack(spacing: 8) {
+            Image("SillLogo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 62, height: 40)
+                .accessibilityHidden(true)
+            Text("Sill")
+                .font(theme.display(size: 30))
+                .tracking(-1.6)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .foregroundStyle(theme.text)
+                .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             SillRoundButton(symbol: "gearshape", label: "Settings") { onSettings() }
                 .accessibilityIdentifier("open-settings")
@@ -132,10 +143,49 @@ struct SillLibraryScreen: View {
             }
             .accessibilityIdentifier("import-widget")
             .preference(key: SillPlanNoticeCovered.self, value: showingImporter)
-            SillRoundButton(symbol: "plus", label: "Create a widget", tinted: true) { onCreate(nil) }
-                .accessibilityIdentifier(widgets.isEmpty ? "create-widget-top-empty" : "create-widget")
         }
         .frame(minHeight: 44)
+    }
+
+    private var addButton: some View {
+        Button { onCreate(nil) } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "plus").accessibilityHidden(true)
+                Text("Add Widget").fixedSize(horizontal: false, vertical: true)
+            }
+            .font(theme.body(size: 17).weight(.semibold))
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.white)
+            .padding(.horizontal, typeSize.isAccessibilitySize ? 16 : 26)
+            .padding(.vertical, 10)
+            .frame(minWidth: 183, minHeight: 56)
+            .background(SillTheme().actionFill.gradient, in: Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1))
+            .shadow(color: SillTheme().actionFill.opacity(0.14), radius: 4, y: 2)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(SillLibraryPressStyle())
+        .accessibilityIdentifier("create-widget")
+        .accessibilityHint(addHint)
+        .contextMenu {
+            if widgets.isEmpty { starterActions }
+        }
+        .accessibilityActions {
+            if widgets.isEmpty { starterActions }
+        }
+    }
+
+    private var addHint: String {
+        guard widgets.isEmpty else { return "Choose a widget size" }
+        return isFirstRun
+            ? "Choose a size, then describe your widget. Starter ideas are available in Actions."
+            : "Starter ideas are available in Actions."
+    }
+
+    private var starterActions: some View {
+        ForEach(suggestions, id: \.self) { prompt in
+            Button(prompt) { onCreate(prompt) }
+        }
     }
 
     private func problemCard(_ message: String) -> some View {
@@ -159,117 +209,117 @@ struct SillLibraryScreen: View {
     // MARK: Empty state
 
     private var emptyContent: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            emptyHero
-                .padding(.top, 70)
-            Text(isFirstRun ? "No widgets yet" : "Your library is empty")
-                .font(theme.body(size: 17))
-                .fontWeight(.semibold)
-                .foregroundStyle(theme.text)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.top, 22)
-            Text(isFirstRun
-                 ? "Describe one in a sentence. Sill builds it while you watch."
-                 : "Make a new widget, or start from one of these.")
-                .font(theme.body(size: 16))
-                .foregroundStyle(theme.textMuted)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.top, 4)
-                .padding(.horizontal, 24)
-
-            Spacer(minLength: 112)
-
-            Text("Try one of these")
-                .font(theme.body(size: 15))
-                .foregroundStyle(theme.textMuted)
-                .padding(.bottom, 12)
-            FlowLayout(spacing: 10) {
-                ForEach(suggestions, id: \.self) { prompt in
-                    Button { onCreate(prompt) } label: {
-                        Text(prompt)
-                            .font(theme.body(size: 16))
-                            .foregroundStyle(theme.text)
-                            .padding(.horizontal, 16)
-                            .frame(minHeight: 44)
-                            .background(theme.surface, in: Capsule())
-                            .shadow(color: .black.opacity(0.05), radius: 4, y: 1)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Create a widget: \(prompt)")
+        VStack(spacing: 8) {
+            VStack(spacing: 6) {
+                emptyTile.frame(width: 90, height: 44)
+                HStack(spacing: 8) {
+                    emptyTile.frame(width: 42, height: 42)
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(SillTheme().actionFill.gradient)
+                        .frame(width: 42, height: 42)
+                        .rotationEffect(.degrees(16))
+                        .shadow(color: theme.accent.opacity(0.18), radius: 5, y: 3)
                 }
             }
+            .rotationEffect(.degrees(-7))
+            .padding(.bottom, 12)
+            .accessibilityHidden(true)
+            Text("No saved widgets")
+                .font(theme.display(size: 22))
+                .foregroundStyle(theme.text)
+                .accessibilityAddTraits(.isHeader)
+            Text("Widgets you save in chat will appear here.")
+                .font(theme.body(size: 16))
+                .foregroundStyle(theme.textMuted)
+                .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 178)
         }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var emptyHero: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(theme.textMuted.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [7, 6]))
-                .frame(width: 122, height: 106)
-                .offset(x: -38, y: 10)
-            if let sampleDesign {
-                SillWidgetTile(design: sampleDesign, size: .small)
-                    .frame(width: 102)
-                    .offset(x: 49, y: -8)
+    private var emptyTile: some View {
+        RoundedRectangle(cornerRadius: 11, style: .continuous)
+            .fill(LinearGradient(colors: [theme.accent.opacity(0.2), theme.accent.opacity(0.06)],
+                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .strokeBorder(theme.accent.opacity(0.16), lineWidth: 1)
             }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 128)
-        .accessibilityHidden(true)
     }
 
     // MARK: Populated state
 
-    private var populatedContent: some View {
-        VStack(alignment: .leading, spacing: 28) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                switch row {
-                case let .pair(first, second):
-                    HStack(alignment: .top, spacing: 12) {
-                        widgetCell(first)
-                        if let second {
+    private func populatedContent(width: CGFloat) -> some View {
+        VStack(spacing: 16) {
+            ForEach(rows, id: \.first.id) { row in
+                if let second = row.second {
+                    if let third = row.third {
+                        SillMixedLibraryLayout(width: width) {
+                            widgetCell(row.first)
                             widgetCell(second)
-                        } else {
-                            Color.clear
+                            widgetCell(third)
+                        }
+                    } else {
+                        HStack(alignment: .top, spacing: 24) {
+                            widgetCell(row.first).frame(width: max(0, (width - 24) / 2))
+                            widgetCell(second).frame(width: max(0, (width - 24) / 2))
                         }
                     }
-                case let .full(widget):
-                    widgetCell(widget)
+                } else {
+                    widgetCell(row.first)
+                        .frame(maxWidth: displaySize(for: row.first)?.tileWidth ?? .infinity)
+                        .frame(maxWidth: .infinity)
                 }
             }
         }
     }
 
-    private enum LibraryRow {
-        case pair(SavedWidget, SavedWidget?)
-        case full(SavedWidget)
+    private struct LibraryRow {
+        let first: SavedWidget
+        var second: SavedWidget?
+        var third: SavedWidget?
     }
 
-    /// Small-only widgets pair up. Bigger widgets, and any
-    /// design that does not decode, take a full width row on their own.
     private var rows: [LibraryRow] {
         var result: [LibraryRow] = []
         var rest = widgets[...]
         while let widget = rest.popFirst() {
-            guard displaySize(for: widget) == .small else {
-                result.append(.full(widget))
-                continue
+            var row = LibraryRow(first: widget)
+            if !typeSize.isAccessibilitySize {
+                switch displaySize(for: widget) {
+                case .small:
+                    if let next = rest.firstIndex(where: { displaySize(for: $0) == .small }) {
+                        let partner = rest.remove(at: next)
+                        // A newly saved small widget can put the XL behind
+                        // either square. Keep the trio together in that case.
+                        if let index = rest.firstIndex(where: { displaySize(for: $0) == .extraLarge }) {
+                            let tall = rest.remove(at: index)
+                            row = LibraryRow(first: tall, second: widget, third: partner)
+                        } else {
+                            row.second = partner
+                        }
+                    }
+                case .extraLarge:
+                    if let first = rest.firstIndex(where: { displaySize(for: $0) == .small }),
+                       let second = rest[(first + 1)...].firstIndex(where: { displaySize(for: $0) == .small }) {
+                        row.third = rest.remove(at: second)
+                        row.second = rest.remove(at: first)
+                    }
+                default:
+                    break
+                }
             }
-            // The next small one moves up to fill the row.
-            let partner = rest.firstIndex { displaySize(for: $0) == .small }
-            result.append(.pair(widget, partner.map { rest.remove(at: $0) }))
+            result.append(row)
         }
         return result
     }
 
-    @ViewBuilder
     private func widgetCell(_ widget: SavedWidget) -> some View {
         Button { onOpen(widget.id) } label: {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(spacing: 8) {
                 if let design = designsByID[widget.id], let size = displaySize(for: widget) {
                     SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
-                        .frame(maxWidth: size == .extraLarge ? size.tileWidth : .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity)
                 } else {
                     // The design did not decode. Keep the row tappable so the
                     // detail screen can say what is wrong.
@@ -289,34 +339,19 @@ struct SillLibraryScreen: View {
                         .shadow(color: .black.opacity(0.10), radius: 12, x: 0, y: 5)
                         .aspectRatio(2.14, contentMode: .fit)
                 }
-                // 6pt optical inset: flush with the card edge the caption
-                // text stem sits inside the corner curve on wide widgets,
-                // which read as misaligned against the card. Hairline
-                // tracking keeps the column aligned with the card edge.
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(widget.name)
-                        .font(theme.body(size: 16))
-                        .fontWeight(.semibold)
-                        .foregroundStyle(theme.text)
-                        .lineLimit(2)
-                    Text(caption(for: widget))
-                        .font(theme.body(size: 13))
-                        .foregroundStyle(theme.textMuted)
-                }
-                .padding(.leading, 6)
+                Text(widget.name)
+                    .font(theme.body(size: 14).weight(.medium))
+                    .foregroundStyle(theme.textMuted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SillLibraryPressStyle())
         .accessibilityIdentifier("saved-widget")
         .accessibilityLabel(accessibilityLabel(for: widget))
         .accessibilityHint("Opens the widget detail")
-    }
-
-    private func caption(for widget: SavedWidget) -> String {
-        let sizeName = displaySize(for: widget)?.title ?? "Widget"
-        return "\(sizeName) · \(editedDescription(widget.updatedAt))"
     }
 
     private func accessibilityLabel(for widget: SavedWidget) -> String {
@@ -336,14 +371,6 @@ struct SillLibraryScreen: View {
             }
         }
         designsByID = decoded
-    }
-
-    private func loadSample() {
-        guard sampleDesign == nil else { return }
-        let examples = ExampleLibrary.load()
-        sampleDesign =
-            ExampleLibrary.design(kind: .mountTam)
-            ?? examples.first(where: { $0.design.layout(for: .small) != nil })?.design
     }
 
     /// The size a design shows at in the library and first opens at in the
@@ -382,67 +409,15 @@ private func editedDescription(_ date: Date) -> String {
     return "edited \(formatter.string(from: date))"
 }
 
-// MARK: - Flow layout for the suggestion pills
+struct SillLibraryPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-private struct FlowLayout: Layout {
-    var spacing: CGFloat = 10
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
-        let rows = layoutRows(proposal: proposal, subviews: subviews)
-        let height = rows.map { row in row.reduce(CGFloat.zero) { max($0, $1.height) } }
-            .reduce(CGFloat.zero, +)
-            + CGFloat(max(rows.count - 1, 0)) * spacing
-        return CGSize(
-            width: proposal.width ?? rows.map { $0.reduce(CGFloat.zero) { $0 + $1.width } }
-                .max() ?? .zero,
-            height: height
-        )
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
-        let rows = layoutRows(proposal: proposal, subviews: subviews)
-        var y = bounds.minY
-        for row in rows.enumerated() {
-            var x = bounds.minX
-            let rowHeight = row.element.map(\.height).max() ?? .zero
-            for (offset, size) in row.element.enumerated() {
-                let index = rowIndex(forRow: row.offset, offsetInRow: offset, rows: rows)
-                subviews[index].place(
-                    at: CGPoint(x: x, y: y),
-                    proposal: ProposedViewSize(size)
-                )
-                x += size.width + spacing
-            }
-            y += rowHeight + spacing
-        }
-    }
-
-    private func rowIndex(forRow row: Int, offsetInRow: Int, rows: [[CGSize]]) -> Int {
-        rows[..<row].reduce(0) { $0 + $1.count } + offsetInRow
-    }
-
-    private func layoutRows(proposal: ProposedViewSize, subviews: Subviews) -> [[CGSize]] {
-        let maxWidth = proposal.width ?? .infinity
-        var rows: [[CGSize]] = []
-        var current: [CGSize] = []
-        var currentWidth: CGFloat = 0
-        for subview in subviews {
-            let ideal = subview.sizeThatFits(.unspecified)
-            let size = ideal.width > maxWidth
-                ? subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
-                : ideal
-            let needed = current.isEmpty ? size.width : currentWidth + spacing + size.width
-            if needed <= maxWidth || current.isEmpty {
-                current.append(size)
-                currentWidth = needed
-            } else {
-                rows.append(current)
-                current = [size]
-                currentWidth = size.width
-            }
-        }
-        if !current.isEmpty { rows.append(current) }
-        return rows
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .brightness(configuration.isPressed ? -0.07 : 0)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.963 : 1)
+            .animation(Motion.out(configuration.isPressed ? Motion.Duration.press : Motion.Duration.standard,
+                                  reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }
 
@@ -460,6 +435,14 @@ private struct FlowLayout: Layout {
         onCreate: { _ in },
         onOpen: { _ in }
     )
+}
+
+#Preview("Mixed library with larger text") {
+    SillLibraryScreen(
+        widgets: SillLibraryPreviewFixtures.mixed,
+        problem: nil, onReload: {}, onCreate: { _ in }, onOpen: { _ in }
+    )
+    .environment(\.dynamicTypeSize, .xxxLarge)
 }
 
 #Preview("Size picker") {
@@ -492,12 +475,31 @@ private struct FlowLayout: Layout {
             onSaveMusic: { _ in },
             onSaveHome: { _ in },
             onSaveFeed: { _ in },
-            onResetState: {}
+            onResetState: {},
+            onSaveCode: { _ in }
         )
     }
 }
 
 private enum SillLibraryPreviewFixtures {
+    // Regression order: the medium must stay below the XL and both smalls.
+    static var mixed: [SavedWidget] {
+        guard let sample = ExampleLibrary.design(kind: .mountTam) else { return [] }
+        let entries: [(WidgetSize, String)] = [
+            (.small, "Early morning forecast on the trail"),
+            (.medium, "Weekend weather at the summit"),
+            (.extraLarge, "Mount Tam sunrise and trail conditions"),
+            (.small, "Weather at home"),
+        ]
+        return entries.compactMap { size, name in
+            var design = sample
+            guard let layout = sample.layouts[size == .extraLarge ? .large : size] else { return nil }
+            design.layouts = [size: layout]
+            guard let data = try? JSONEncoder().encode(design) else { return nil }
+            return SavedWidget(id: name, name: name, designJSON: String(decoding: data, as: UTF8.self), updatedAt: .now)
+        }
+    }
+
     static var weatherWidget: SavedWidget {
         let weather = ExampleLibrary.load().first(where: { $0.id == "weather" })
         return SavedWidget(

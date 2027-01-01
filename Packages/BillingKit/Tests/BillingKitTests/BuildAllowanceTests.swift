@@ -615,18 +615,36 @@ final class BuildAllowanceTests: XCTestCase {
         XCTAssertEqual(try service.status(isPremium: true, phase: .paid, now: now).used, 1)
     }
 
-    func testWarningAppearsAtTwentyOrFewerRemaining() throws {
+    func testPendingNinetiethBuildDoesNotWarnOrChangeDisplayedUsage() throws {
+        let service = makeService()
+        let now = utcDate(2026, 12, 10, 12)
+        try consume(89, service: service, now: now)
+        let pending = try allowedReservation(try service.reserve(
+            action: .change, isPremium: true, phase: .paid, now: now
+        ))
+        let held = try service.status(isPremium: true, phase: .paid, now: now)
+        XCTAssertEqual(held.used, 90)
+        XCTAssertEqual(held.committed, 89)
+        XCTAssertFalse(held.shouldWarn)
+        try service.refund(pending, now: now)
+        let refunded = try service.status(isPremium: true, phase: .paid, now: now)
+        XCTAssertEqual(refunded.used, 89)
+        XCTAssertEqual(refunded.committed, 89)
+        XCTAssertFalse(refunded.shouldWarn)
+    }
+
+    func testWarningAppearsAtTenOrFewerRemaining() throws {
         let service = makeService()
         let now = utcDate(2026, 12, 10, 12)
 
-        try consume(79, service: service, now: now)
+        try consume(89, service: service, now: now)
         var status = try service.status(isPremium: true, phase: .paid, now: now)
-        XCTAssertEqual(status.remaining, 21)
+        XCTAssertEqual(status.remaining, 11)
         XCTAssertFalse(status.shouldWarn)
 
         try consume(1, service: service, now: now)
         status = try service.status(isPremium: true, phase: .paid, now: now)
-        XCTAssertEqual(status.remaining, 20)
+        XCTAssertEqual(status.remaining, 10)
         XCTAssertTrue(status.shouldWarn)
         XCTAssertFalse(status.isAtLimit)
     }

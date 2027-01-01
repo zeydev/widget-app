@@ -7,66 +7,121 @@ import WidgetCore
 struct SillPreviewSizePicker: View {
     let design: WidgetDesign
     @Binding var size: WidgetSize
+    var onRequestSize: ((WidgetSize) -> Void)? = nil
+
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var request: SizeRequest?
 
-    private var sizes: [WidgetSize] { WidgetSize.allCases.filter { design.layout(for: $0) != nil } }
+    private struct SizeRequest: Identifiable {
+        let id: WidgetSize
+    }
+
+    private var sizes: [WidgetSize] {
+        WidgetSize.allCases.filter {
+            $0.isAvailable && (design.layout(for: $0) != nil || onRequestSize != nil)
+        }
+    }
 
     var body: some View {
         if sizes.count > 1 {
-            if textSize.isAccessibilitySize {
-                sizeOptionButtons
-            } else if textSize >= .xxLarge {
-                Picker("Widget size", selection: $size) { sizeOptions }
-                    .pickerStyle(.menu)
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("preview-size-menu")
-            } else {
-                Picker("Widget size", selection: $size) { sizeOptions }
-                    .pickerStyle(.segmented)
-            }
-        }
-    }
-
-    private var sizeOptions: some View {
-        ForEach(sizes, id: \.self) { item in Text(item.title).tag(item) }
-    }
-
-    /// Segmented and menu pickers crowd out or vanish at accessibility
-    /// sizes, so each size becomes its own 44pt row there.
-    private var sizeOptionButtons: some View {
-        VStack(spacing: 8) {
-            ForEach(sizes, id: \.self) { item in
-                Button { size = item } label: {
-                    HStack(spacing: 8) {
-                        Text(item.title)
-                        Spacer(minLength: 8)
-                        if size == item {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(theme.accent)
+            Group {
+                if textSize >= .xxLarge {
+                    Menu(size.title) {
+                        ForEach(sizes, id: \.self) { item in
+                            Button(label(item)) { choose(item) }
                         }
                     }
-                    .font(theme.body(size: 17).weight(.semibold))
-                    .foregroundStyle(theme.text)
-                    .padding(.horizontal, 14)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(
-                        size == item ? theme.accent.opacity(0.12) : theme.background,
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(theme.rule, lineWidth: 0.5)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("preview-size-menu")
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 5) { buttons }.fixedSize(horizontal: true, vertical: false)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: textSize.isAccessibilitySize ? 210 : 125))]) {
+                            buttons
+                        }
                     }
-                    .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
-                .buttonStyle(PressButtonStyle())
-                .accessibilityLabel("\(item.title) widget size")
-                .accessibilityAddTraits(size == item ? [.isSelected] : [])
-                .accessibilityIdentifier("preview-size-\(item.rawValue)")
+            }
+            .sheet(item: $request) { request in
+                confirmation(request.id)
             }
         }
+    }
+
+    private func label(_ item: WidgetSize) -> String {
+        design.layout(for: item) == nil ? "Add \(item.title)" : item.title
+    }
+
+    private func choose(_ item: WidgetSize) {
+        if design.layout(for: item) == nil {
+            request = SizeRequest(id: item)
+        } else {
+            withAnimation(Motion.out(0.28, reduceMotion: reduceMotion)) {
+                size = item
+            }
+        }
+    }
+
+    private var buttons: some View {
+        ForEach(sizes, id: \.self) { item in
+            let selected = item == size
+            Button { choose(item) } label: {
+                HStack(spacing: 3) {
+                    if design.layout(for: item) == nil {
+                        Image(systemName: "plus")
+                            .font(theme.body(size: 12).weight(.bold))
+                            .foregroundStyle(theme.accent)
+                    }
+                    Text(item.title)
+                        .font(theme.body(size: 14).weight(.medium))
+                        .foregroundStyle(selected ? theme.surface : theme.text)
+                }
+                .padding(.horizontal, 11)
+                .frame(minWidth: 44, minHeight: 44)
+                .background(selected ? theme.text : theme.surface, in: Capsule())
+                .overlay { Capsule().strokeBorder(theme.rule, lineWidth: selected ? 0 : 0.5) }
+                .contentShape(Capsule())
+            }
+            .buttonStyle(PressButtonStyle())
+            .accessibilityLabel(label(item))
+            .accessibilityAddTraits(selected ? [.isSelected] : [])
+            .accessibilityIdentifier("preview-size-\(item.rawValue)")
+        }
+    }
+
+    private func confirmation(_ item: WidgetSize) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Add \(item == .extraLarge ? "an" : "a") \(item.title.lowercased()) size?")
+                        .font(theme.display(size: 21))
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    SillRoundButton(symbol: "xmark", label: "Close") { request = nil }
+                        .accessibilityIdentifier("cancel-preview-size")
+                }
+                Text("Send the request in chat to add \(item.title) to this design. Your \(size.title) layout will stay the same.")
+                    .font(theme.body(size: 16))
+                    .foregroundStyle(theme.textMuted)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+        }
+        .safeAreaInset(edge: .bottom) {
+            SillPrimaryButton(title: "Continue in chat") {
+                guard request?.id == item else { return }
+                request = nil
+                guard design.layout(for: item) == nil else { return }
+                onRequestSize?(item)
+            }
+            .accessibilityIdentifier("generate-preview-size")
+            .padding(.horizontal, 20)
+            .padding(.bottom, 8)
+        }
+        .presentationBackground(theme.surface)
+        .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(220), .large])
     }
 }
 
@@ -79,12 +134,14 @@ struct SillPreviewScreen: View {
     let state: WidgetInteractionState?
     let actionTitle: String
     let actionEnabled: Bool
+    let onRequestSize: ((WidgetSize) -> Void)?
     let action: (WidgetSize) -> Void
 
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var systemAppearance
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appearance: ColorScheme?
+    @State private var previewsTint = false
     @State private var size: WidgetSize
 
     init(
@@ -92,6 +149,7 @@ struct SillPreviewScreen: View {
         actionTitle: String, actionEnabled: Bool = true, weather: WeatherData? = nil,
         health: HealthData? = nil, web: [String: JSONValue]? = nil, phone: PhoneValues = PhoneValues(),
         state: WidgetInteractionState? = nil,
+        onRequestSize: ((WidgetSize) -> Void)? = nil,
         action: @escaping (WidgetSize) -> Void
     ) {
         self.design = design
@@ -102,76 +160,131 @@ struct SillPreviewScreen: View {
         self.state = state
         self.actionTitle = actionTitle
         self.actionEnabled = actionEnabled
+        self.onRequestSize = onRequestSize
         self.action = action
-        _size = State(initialValue: initialSize)
+        let supported = WidgetSize.allCases.filter { $0.isAvailable && design.layout(for: $0) != nil }
+        _size = State(initialValue: supported.contains(initialSize) ? initialSize : (supported.first ?? initialSize))
     }
 
     private var isDark: Bool { (appearance ?? systemAppearance) == .dark }
 
+    @Environment(\.dynamicTypeSize) private var textSize
+    @State private var presented = false
+
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                VStack(spacing: 8) {
-                    SillHomeScreenMock(design: design, size: size, isDark: isDark, weather: weather, health: health, web: web, phone: phone, state: state)
-                        .frame(width: min(
-                            320,
-                            proxy.size.width * 0.69,
-                            max(135, proxy.size.height - 30) * 0.489
-                        ))
-                        .accessibilityIdentifier("widget-preview")
+                VStack(spacing: 20) {
+                    if textSize.isAccessibilitySize {
+                        Text(design.name)
+                            .font(theme.body(size: 17).bold())
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 16)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    SillHomeScreenMock(
+                        design: design, size: size, isDark: isDark, previewsTint: previewsTint, weather: weather,
+                        health: health, web: web, phone: phone, state: state,
+                        settled: presented || reduceMotion
+                    )
+                    .frame(width: min(340, proxy.size.width * 0.74, max(195, (proxy.size.height - 140) * 0.489)))
+                    .shadow(color: .black.opacity(0.16), radius: 9, y: 7)
+                    .accessibilityIdentifier("widget-preview")
+                    .accessibilityValue(size.title)
+
+                    SillPreviewSizePicker(design: design, size: $size, onRequestSize: onRequestSize)
+                        .padding(.horizontal, 12)
+                    HStack(spacing: 8) {
+                        Picker("Preview appearance", selection: Binding(
+                            get: { appearance ?? systemAppearance },
+                            set: { value in
+                                withAnimation(Motion.out(0.26, reduceMotion: reduceMotion)) {
+                                    appearance = value
+                                }
+                            }
+                        )) {
+                            Text("Light").tag(ColorScheme.light)
+                            Text("Dark").tag(ColorScheme.dark)
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: textSize.isAccessibilitySize ? .infinity : 168)
+                        .accessibilityIdentifier("toggle-preview-appearance")
+                        previewStyleMenu
+                    }
+                    .padding(.horizontal, 20)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.top, 2)
-                .padding(.bottom, 8)
+                .padding(.vertical, 8)
             }
-            .defaultScrollAnchor(.top)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            controls
+        .safeAreaInset(edge: .bottom) {
+            if textSize.isAccessibilitySize {
+                saveButton
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity)
+                    .background(SillTheme().previewGround.ignoresSafeArea(edges: .bottom))
+            }
         }
-        .background(theme.background)
-        // The appearance toggle restyles the mock and the widget inside it.
-        // Screen chrome keeps the system appearance.
-        .navigationTitle(design.name)
+        .background(SillTheme().previewGround)
+        .onAppear {
+            withAnimation(Motion.out(0.42, reduceMotion: reduceMotion)) { presented = true }
+        }
+        .navigationTitle(textSize.isAccessibilitySize ? "Preview" : design.name)
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var controls: some View {
-        VStack(spacing: 12) {
-            SillPreviewSizePicker(design: design, size: $size)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { appearanceButton; saveButton }
-                VStack(spacing: 8) { appearanceButton; saveButton }
+        .toolbar(.visible, for: .navigationBar)
+        .toolbar {
+            if !textSize.isAccessibilitySize {
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text(design.name).font(theme.body(size: 17).weight(.semibold))
+                        Text(size.title).font(theme.body(size: 13)).foregroundStyle(theme.textMuted)
+                    }
+                    .lineLimit(1)
+                    .accessibilityElement(children: .combine)
+                }
+                ToolbarItem(placement: .topBarTrailing) { saveButton }
             }
         }
-        .padding(14)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 34, style: .continuous)
-                .stroke(theme.rule, lineWidth: 0.5)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 3)
-        .background(theme.background)
     }
 
-    private var appearanceButton: some View {
-        SillRoundButton(
-            symbol: isDark ? "sun.max" : "moon",
-            label: isDark ? "Preview in light mode" : "Preview in dark mode",
-            plain: true
-        ) {
-            withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
-                appearance = isDark ? .light : .dark
+    private var previewStyleMenu: some View {
+        Menu {
+            Picker("Preview style", selection: $previewsTint) {
+                Text("Full color").tag(false)
+                Text("Tinted").tag(true)
             }
+        } label: {
+            Image(systemName: previewsTint ? "paintpalette.fill" : "paintpalette")
+                .font(.system(size: 17))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+                .foregroundStyle(theme.text)
         }
-        .accessibilityIdentifier("toggle-preview-appearance")
+        .accessibilityLabel("Preview style")
+        .accessibilityValue(previewsTint ? "Tinted" : "Full color")
+        .accessibilityIdentifier("preview-style")
+    }
+
+    private var canPerformAction: Bool {
+        actionEnabled && (actionTitle != "Add to Home Screen" || size.isAvailable)
     }
 
     private var saveButton: some View {
-        SillPrimaryButton(title: actionTitle) { action(size) }
-            .disabled(!actionEnabled)
-            .accessibilityIdentifier(actionTitle == "Save widget" ? "save-widget" : "add-to-home-screen")
+        Button { action(size) } label: {
+            Text(actionTitle == "Save widget" ? "Save" : (actionTitle == "Add to Home Screen" ? "Add" : actionTitle))
+                .font(theme.body(size: 15).weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 17)
+                .frame(minHeight: 40)
+                .background(SillTheme().actionFill, in: Capsule())
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        .disabled(!canPerformAction)
+        .opacity(canPerformAction ? 1 : 0.5)
+        .accessibilityLabel(actionTitle)
+        .accessibilityIdentifier(actionTitle == "Save widget" ? "save-widget" : "add-to-home-screen")
     }
 }
 
@@ -181,11 +294,13 @@ struct SillHomeScreenMock: View {
     let design: WidgetDesign
     let size: WidgetSize
     let isDark: Bool
+    var previewsTint = false
     var weather: WeatherData? = nil
     var health: HealthData? = nil
     var web: [String: JSONValue]? = nil
     var phone: PhoneValues = PhoneValues()
     var state: WidgetInteractionState? = nil
+    var settled = true
 
     var body: some View {
         GeometryReader { proxy in
@@ -197,67 +312,110 @@ struct SillHomeScreenMock: View {
             // device image. Content is laid out in screen coordinates
             // and the device image sits on top for bezel and island.
             let width = outerWidth * 0.8941
-            let inset = width * 0.056
+            let inset = width * 0.067
+            let contentWidth = width - inset * 2
+            let iconWidth = width * 0.162
+            let tileWidth = size == .small ? contentWidth * 170 / 364 : contentWidth
+            let tileHeight = tileWidth * CGFloat(size.referenceHeight / size.referenceWidth)
+            let topInset = width * 0.041
+            let statusHeight = width * 0.09
+            let rowGap = width * 0.037
             ZStack(alignment: .topLeading) {
-            VStack(spacing: width * 0.035) {
-                statusBar(width: width)
-                    .padding(.horizontal, -inset)
-                VStack(alignment: .leading, spacing: width * 0.015) {
-                    SillWidgetTile(design: design, size: size, appearance: isDark ? .dark : .light, weather: weather, health: health, web: web, phone: phone, state: state)
-                        .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)
-                    Text("Sill")
-                        .frame(width: size == .small ? (width - inset * 3) / 2 : width - inset * 2)
-                        .font(.system(size: width * 0.035, weight: .medium))
-                        .foregroundStyle(.white)
+                VStack(spacing: rowGap) {
+                    statusBar(width: width, height: statusHeight)
+                        .padding(.horizontal, -inset)
+                    HStack(alignment: .top, spacing: width * 0.066) {
+                        VStack(spacing: width * 0.012) {
+                            Color.clear
+                                .frame(width: tileWidth, height: tileHeight)
+                                .accessibilityHidden(true)
+                            Text("Sill")
+                                .font(.system(size: width * 0.032, weight: .medium))
+                                .foregroundStyle(.white)
+                                .shadow(color: .black.opacity(0.8), radius: 1, y: 1)
+                                .accessibilityHidden(true)
+                        }
+                        if size == .small {
+                            SillHomeIcons(rows: 2, iconWidth: iconWidth, columns: 2)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    if size != .extraLarge {
+                        SillHomeIcons(
+                            rows: size == .large ? 2 : (size == .small ? 3 : 4),
+                            iconWidth: iconWidth, startIndex: size == .small ? 4 : 0
+                        )
+                        .accessibilityHidden(true)
+                    }
+                    Spacer(minLength: 0)
+                    HStack(spacing: width * 0.012) {
+                        Image(systemName: "magnifyingglass")
+                        Text("Search")
+                    }
+                    .font(.system(size: width * 0.03, weight: .medium))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, width * 0.03)
+                    .padding(.vertical, width * 0.016)
+                    .background(.black.opacity(0.22), in: Capsule())
+                    .overlay { Capsule().strokeBorder(.white.opacity(0.25), lineWidth: 0.5) }
+                    .accessibilityHidden(true)
+                    SillHomeIcons.Dock(iconWidth: iconWidth)
+                        .padding(width * 0.048)
+                        .sillGlass(in: RoundedRectangle(cornerRadius: width * 0.11, style: .continuous), clear: true)
                         .accessibilityHidden(true)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // Extra Large fills the page down to the dock.
-                if size != .extraLarge {
-                    SillHomeIcons(rows: size == .large ? 2 : 4, iconWidth: width * 0.158)
-                        .accessibilityHidden(true)
+                .padding(.horizontal, inset)
+                .padding(.top, topInset)
+                .padding(.bottom, width * 0.05)
+                .frame(width: width, height: outerHeight * 0.95, alignment: .top)
+                .background {
+                    Image(decorative: isDark ? "celosia-dark" : "celosia-light")
+                        .resizable()
+                        .scaledToFill()
+                        .id(isDark)
+                        .transition(.opacity)
                 }
-                Spacer(minLength: 0)
-                // The reference frames show plain Search text on the
-                // wallpaper, with no pill behind it.
-                HStack(spacing: width * 0.012) {
-                    Image(systemName: "magnifyingglass")
-                    Text("Search")
+                .clipShape(RoundedRectangle(cornerRadius: width * 0.145, style: .continuous))
+                .overlay(alignment: .top) {
+                    // Island at Apple geometry (126 by 37.33pt on a 402pt
+                    // screen, top 11.33pt). The device asset island was
+                    // removed on the left and center, keeping only the
+                    // lens disc, so this capsule shows through the cutout.
+                    Capsule()
+                        .fill(.black)
+                        .frame(width: width * 0.3134, height: width * 0.0929)
+                        .padding(.top, width * 0.0282)
                 }
-                .font(.system(size: width * 0.036, weight: .semibold))
-                .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
-                .accessibilityHidden(true)
-                SillHomeIcons.Dock(iconWidth: width * 0.158)
-                    .padding(width * 0.043)
-                    .sillGlass(in: RoundedRectangle(cornerRadius: width * 0.11, style: .continuous), clear: true)
+                .offset(x: outerWidth * 0.0526, y: outerHeight * 0.025)
+                Image("iphone-device")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: outerWidth, height: outerHeight)
+                    .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, inset)
-            .padding(.top, width * 0.035)
-            .padding(.bottom, width * 0.03)
-            .frame(width: width, height: outerHeight * 0.95, alignment: .top)
-            .background(wallpaper)
-            .clipShape(RoundedRectangle(cornerRadius: width * 0.145, style: .continuous))
-            .overlay(alignment: .top) {
-                // Island at Apple geometry (126 by 37.33pt on a 402pt
-                // screen, top 11.33pt). The device asset island was
-                // removed on the left and center, keeping only the
-                // lens disc, so this capsule shows through the cutout.
-                Capsule()
-                    .fill(.black)
-                    .frame(width: width * 0.3134, height: width * 0.0929)
-                    .padding(.top, width * 0.0282)
-            }
-            .offset(x: outerWidth * 0.0526, y: outerHeight * 0.025)
-            Image("iphone-device")
-                .resizable()
-                .scaledToFit()
-                .frame(width: outerWidth, height: outerHeight)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
             .frame(width: outerWidth, height: outerHeight, alignment: .topLeading)
+            .opacity(settled ? 1 : 0)
+            .offset(y: settled ? 0 : 22)
+            // Keep one live tile outside the bezel clip as it moves into its slot.
+            .overlay(alignment: .topLeading) {
+                let startScale: CGFloat = size == .extraLarge ? 1.15 : 1.55
+                SillWidgetTile(
+                    design: design, size: size, appearance: isDark ? .dark : .light,
+                    weather: weather, health: health, web: web, phone: phone, state: state,
+                    previewsTint: previewsTint
+                )
+                .frame(width: tileWidth, height: tileHeight)
+                .shadow(color: .black.opacity(0.18), radius: 5, y: 2)
+                .id(size.rawValue + (isDark ? "-dark" : "-light"))
+                .transition(.opacity)
+                .scaleEffect(settled ? 1 : startScale)
+                .offset(
+                    x: settled ? outerWidth * 0.0526 + inset : (outerWidth - tileWidth) / 2,
+                    y: settled ? outerHeight * 0.025 + topInset + statusHeight + rowGap
+                        : (outerHeight - tileHeight) * 0.42
+                )
+            }
         }
         .aspectRatio(1350.0 / 2760.0, contentMode: .fit)
         // The dock glass follows the mock appearance toggle, not the
@@ -266,20 +424,7 @@ struct SillHomeScreenMock: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// The Apple wallpaper artwork from the Doop kit, bundled in
-    /// Assets.xcassets/HomeIcons. The drawn ellipses it replaced only
-    /// approximated this image.
-    private var wallpaper: some View {
-        ZStack {
-            Image("wallpaper")
-                .resizable()
-                .scaledToFill()
-            if isDark { Color.black.opacity(0.42) }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func statusBar(width: CGFloat) -> some View {
+    private func statusBar(width: CGFloat, height: CGFloat) -> some View {
         HStack(spacing: 0) {
             if UIImage(named: "statusbar-levels") != nil {
                 // Official consensus geometry (Apple kit component
@@ -331,7 +476,7 @@ struct SillHomeScreenMock: View {
         }
         .foregroundStyle(.white)
         .shadow(color: .black.opacity(0.45), radius: 2)
-        .frame(width: width, height: width * 0.09)
+        .frame(width: width, height: height)
         .accessibilityHidden(true)
     }
 }
@@ -349,6 +494,8 @@ struct SillHomeIcons: View {
     /// Screen sits straight. On in the install guide step that shows
     /// the long press until apps jiggle.
     var jiggles: Bool = false
+    var columns = 4
+    var startIndex = 0
 
     private static let order: [HomeIcon] = [
         .facetime, .calendar, .photos, .camera,
@@ -358,22 +505,24 @@ struct SillHomeIcons: View {
     ]
 
     var body: some View {
-        VStack(spacing: iconWidth * 0.27) {
+        VStack(spacing: iconWidth * 0.23) {
             ForEach(0..<rows, id: \.self) { row in
                 HStack(spacing: 0) {
-                    ForEach(0..<4, id: \.self) { column in
-                        let icon = Self.order[row * 4 + column]
-                        VStack(spacing: 3) {
+                    ForEach(0..<columns, id: \.self) { column in
+                        let icon = Self.order[startIndex + row * columns + column]
+                        VStack(spacing: iconWidth * 0.065) {
                             HomeIconImage(icon, width: iconWidth, jiggles: jiggles)
                             if showsLabels {
                                 Text(icon.title)
+                                    .fixedSize(horizontal: true, vertical: false)
                                     .font(.system(size: iconWidth * 0.19, weight: .medium))
                                     .foregroundStyle(.white)
                                     .shadow(color: .black.opacity(0.22), radius: 1.5, y: 0.5)
                                     .lineLimit(1)
                             }
                         }
-                        .frame(maxWidth: .infinity)
+                        .frame(width: iconWidth)
+                        if column < columns - 1 { Spacer(minLength: 0) }
                     }
                 }
             }

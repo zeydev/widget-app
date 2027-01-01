@@ -129,7 +129,7 @@ final class BuildAllowanceController {
 
 extension BuildAllowanceStatus {
     var resetDateText: String {
-        resetsAt.formatted(date: .abbreviated, time: .omitted)
+        resetsAt.formatted(date: .abbreviated, time: .shortened)
     }
 
     var usageText: String {
@@ -141,6 +141,6 @@ extension BuildAllowanceStatus {
     }
 
     var warningText: String {
-        BuildAllowanceCopy.warning(remaining: remaining, resetDate: resetDateText)
+        BuildAllowanceCopy.warning(remaining: limit - committed, resetDate: resetDateText)
     }
 }

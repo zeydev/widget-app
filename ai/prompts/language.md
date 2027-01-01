@@ -1,6 +1,6 @@
 # Sill widget language reference
 
-A design is one JSON object. Unknown fields are rejected at every level.
+One JSON object. No unknown fields.
 
 ## Document
 
@@ -13,9 +13,9 @@ Top level: `version` (must be `1`), `name` (1 to 400 characters), `data`, `bindi
 | `palette`, `paletteDark` | No | Light and dark colors. At most 16 entries each. |
 | `layouts` | Yes | `small`, `medium`, `large`, `extraLarge`. At least one. |
 
-Each layout root fills the widget. The root may set `background`, which becomes the widget background.
+The root fills the widget and sets its `background`.
 
-Reference canvases: small 170 by 170, medium 364 by 170, large 364 by 382, extraLarge 364 by 594. Units are points. Designs scale uniformly.
+Canvas points: small 170x170, medium 364x170, large 364x382, extraLarge 364x594. Scales uniformly.
 
 Colors accept `#RRGGBB`, `#RRGGBBAA`, or a palette name. A palette name must exist in `palette` or `paletteDark`. Palette names match `[A-Za-z][A-Za-z0-9_-]*`.
 
@@ -36,7 +36,7 @@ Every node has a `type` and the fields listed for it, plus the common modifiers.
 | `zstack` | `children` (required), `alignment`: any alignment value |
 | `foreach` | `items` (array expression), `child` (one node) |
 
-`foreach` repeats `child` once per item, at most 20 times. Inside the child, `item` and `index` are bound. Example:
+`foreach` binds `item` and `index` for up to 20 items.
 
 ```json
 { "type": "foreach", "items": "data.habits", "child": {
@@ -56,15 +56,16 @@ Every node has a `type` and the fields listed for it, plus the common modifiers.
 | `arc` | `center`, `radius`, `start`, `end`, `stroke`, `strokeWidth`, `marker` |
 | `gradient` | `gradient` |
 | `spacer` | `minLength` |
-| `ring` | `progress`, `lineWidth`, `color`, `track` |
-| `bars` | `values`, `color`, `highlightIndex`, `gap`, `radius` |
+| `ring` | `progress`, `lineWidth`, `color`, `track`, `detail`, `colors` |
+| `meter` | `progress`, `color`, `track`, `colors`, `cells` |
+| `bars` | `values`, `style`, `color`, `highlightIndex`, `gap`, `radius`, `detail`, `colors`, `scale`, `minSpan` |
 | `divider` | `color` |
 | `button` | `label`, `symbol`, `action`, `stateKey`, `amount`, `value` |
 | `image` | `ref` (app-supplied id; never invent one), `contentMode` |
 
 #### text
 
-`value` is a string. `{{ expression }}` interpolation is allowed. Text outside braces is literal.
+`value` is text with optional `{{ expression }}`.
 
 `font` is required: `{ "size": 14, "weight": "regular", "design": "default" }`.
 - `size`: 9 to 96 points.
@@ -130,11 +131,15 @@ A gradient may stand alone as a `gradient` node, or fill a `background`, or the 
 
 #### ring
 
-`progress` is an expression from 0 to 1. `lineWidth` is in points. `color` is the arc. `track` is the background arc. Example: `{ "type": "ring", "progress": "0.68", "lineWidth": 8, "color": "accent", "track": "hairline" }`.
+`progress` is 0 to 1. `lineWidth` is points. `color` is the arc and `track` background. `detail: "fine"` adds ticks. `colors` is a ramp.
 
 #### bars
 
-`values` is an array expression such as `data.temps`, of numbers or `[time, value]` pairs. `style` is `bars` (default, from zero) or `line` (lowest to highest, for prices, weight, temperature). `highlightIndex` (number or expression) marks one. `gap` and `radius` shape the bars.
+`values` is numbers or `[time, value]` pairs. `style` is `bars` or `line`. `highlightIndex` marks one. `gap` and `radius` shape bars. `detail: "fine"` adds spacing, gridlines, fades and a marker. `scale` is `zero` or `fit`. `minSpan` preserves flat series. `colors` is a ramp. Lines use `color`.
+
+#### meter
+
+`progress` from 0 to 1. Default stripes. `cells`: 1 for solid, 2 to 120 for countable items. Optional `colors` ramp (2 to 5).
 
 #### divider
 

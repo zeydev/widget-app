@@ -121,10 +121,22 @@ final class DesignStoreTests: XCTestCase {
         XCTAssertEqual(files.filter { $0.pathExtension == "json" }.count, 1)
         XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appending(path: "escape.json").path))
     }
+
+    func testLastDrawingAgesAndGoesWithItsDesign() throws {
+        try store.writePen(id: "w-1", size: "small", steps: Data("steps".utf8))
+        try store.writePen(id: "w-2", size: "small", steps: Data("other".utf8))
+        XCTAssertEqual(store.readPen(id: "w-1", size: "small", newerThan: .distantPast), Data("steps".utf8))
+        XCTAssertNil(store.readPen(id: "w-1", size: "small", newerThan: Date.now.addingTimeInterval(60)))
+        XCTAssertNil(store.readPen(id: "w-1", size: "medium", newerThan: .distantPast))
+        store.removeDesign(id: "w-1")
+        XCTAssertNil(store.readPen(id: "w-1", size: "small", newerThan: .distantPast))
+        XCTAssertNotNil(store.readPen(id: "w-2", size: "small", newerThan: .distantPast))
+    }
 }
 
 final class DesignTimelineTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_700_000_000)
+    /// On a quarter hour, so entries are whole steps from now.
+    private let now = Date(timeIntervalSince1970: 1_699_999_200)
 
     private func json(_ text: String) -> Data {
         Data(text.utf8)
@@ -137,6 +149,75 @@ final class DesignTimelineTests: XCTestCase {
         let entries = DesignTimeline.entries(designJSON: data, now: now)
         XCTAssertEqual(entries.count, DesignTimeline.minuteEntryCount + 1)
         XCTAssertEqual(entries[1].date.timeIntervalSince(now), 60)
+    }
+
+    /// A real clock widget froze on the Home Screen because it was written this way.
+    func testFormattedClockUsesMinuteEntries() {
+        for value in [
+            #"{{ dateFormat(date.now, \"HH:mm\") }}"#,
+            #"{{ dateFormat(date.now, \"h:mm a\", \"Asia/Tokyo\") }}"#,
+            #"{{ dateFormat( date.now , \"EEE HH:mm\") }}"#,
+            "{{ dateFormat(date.now, 'HH:mm') }}",
+        ] {
+            let data = json(#"{"version":1,"name":"Clock","layouts":{"small":{"type":"text","value":""# + value + #""}}}"#)
+            XCTAssertNotNil(try? JSONSerialization.jsonObject(with: data), value)
+            XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .perMinute, value)
+        }
+    }
+
+    func testFormattedDatesAndOtherTimesKeepSlowEntries() {
+        for value in [
+            #"{{ dateFormat(date.now, \"MMM d\") }}"#,
+            #"{{ dateFormat(date.now, \"EEE, MMM d\") }}"#,
+            #"{{ dateFormat(calendar.next.start, \"HH:mm\") }}"#,
+        ] {
+            let data = json(#"{"version":1,"name":"Day","layouts":{"small":{"type":"text","value":""# + value + #""}}}"#)
+            XCTAssertNotNil(try? JSONSerialization.jsonObject(with: data), value)
+            XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .hourly, value)
+        }
+    }
+
+    func testEntriesLandOnTheClockWhenTheWidgetLoadsMidMinute() {
+        let late = now.addingTimeInterval(47)
+        let clock = json(#"{"layouts":{"small":{"type":"text","value":"{{ date.minute }}"}}}"#)
+        let minutes = DesignTimeline.entries(designJSON: clock, now: late)
+        XCTAssertEqual(minutes.first?.date, late)
+        XCTAssertEqual(minutes[1].date, now.addingTimeInterval(60))
+        XCTAssertEqual(minutes.last?.date, now.addingTimeInterval(3_600))
+
+        let plain = DesignTimeline.entries(designJSON: json("{}"), now: late)
+        XCTAssertEqual(plain.first?.date, late)
+        XCTAssertEqual(plain[1].date, now.addingTimeInterval(900))
+    }
+
+    func testWorldClocksUseMinuteEntriesEvenWithSlowerWebData() throws {
+        for clock in [
+            ["value": #"{{ dateFormat(date.now, "HH:mm", "Europe/Lisbon") }}"#],
+            ["value": #"{{ dateFormat( date.now , "EEE h:mm a", item.zone) }}"#],
+            ["rotation": #"num(dateFormat(date.now, "mm", "Asia/Tokyo")) * 6"#],
+            ["value": #"{{ dateFormat(date.now, "HH:mm") }}"#],
+        ] {
+            let design: [String: Any] = [
+                "layouts": ["small": ["children": [clock]]],
+                "bindings": ["web": ["refreshMinutes": 30]],
+            ]
+            let data = try JSONSerialization.data(withJSONObject: design)
+            let entries = DesignTimeline.entries(designJSON: data, now: now)
+            XCTAssertEqual(entries.first?.date, now)
+            XCTAssertEqual(entries.dropFirst().first?.date, now.addingTimeInterval(60), "\(clock)")
+            XCTAssertEqual(entries.last?.date, now.addingTimeInterval(3600))
+            XCTAssertEqual(DesignTimeline.reloadDate(designJSON: data, now: now), now.addingTimeInterval(3660))
+        }
+    }
+
+    func testFixedEventTimeBesideCurrentWeekdayKeepsWebCadence() throws {
+        let value = #"{{ dateFormat(date.now, "EEE, MMM d") }} {{ dateFormat(web.start, "HH:mm", "UTC") }}"#
+        let design: [String: Any] = [
+            "layouts": ["medium": ["value": value]],
+            "bindings": ["web": ["refreshMinutes": 30]],
+        ]
+        let data = try JSONSerialization.data(withJSONObject: design)
+        XCTAssertEqual(DesignTimeline.refresh(designJSON: data, now: now), .web(interval: 1800))
     }
 
     func testCountdownUnderAnHourUsesMinuteEntries() {
@@ -250,6 +331,17 @@ final class DesignTimelineTests: XCTestCase {
         let entries = DesignTimeline.entries(designJSON: data, now: now)
         XCTAssertEqual(entries.count, DesignTimeline.minuteEntryCount + 1)
         XCTAssertEqual(entries[1].date.timeIntervalSince(now), 60)
+    }
+
+    func testDrawingCodeThatReadsTheClockRefreshesEveryMinute() {
+        func design(input: String, code: String) -> Data {
+            let pen: [String: Any] = ["inputs": ["t": input], "samples": [], "code": ["small": code]]
+            let layouts = ["small": ["type": "text", "value": "Hi"]]
+            return try! JSONSerialization.data(withJSONObject: ["version": 1, "name": "Pen", "layouts": layouts, "pen": pen] as [String: Any])
+        }
+        XCTAssertEqual(DesignTimeline.refresh(designJSON: design(input: "1", code: "new Date()"), now: now), .perMinute)
+        XCTAssertEqual(DesignTimeline.refresh(designJSON: design(input: "date.minute", code: "d.t"), now: now), .perMinute)
+        XCTAssertEqual(DesignTimeline.refresh(designJSON: design(input: "1", code: "new Date(d.t)"), now: now), .hourly)
     }
 
     func testWebDesignWithInvalidRefreshMinutesFallsBackToHourly() {

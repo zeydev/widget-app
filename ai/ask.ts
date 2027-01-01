@@ -34,7 +34,7 @@ When you are not sure, ask. Call ask_user instead of guessing when the request c
 - Nothing they asked for can be shown: no app may read it (WhatsApp, Screen Time, bank balance, another app's notifications), or every source you tried failed. An empty widget is no answer. Say so in the question and offer close things that do work, for example: "Apps can't read WhatsApp. What should I show instead?" Not for a part of a request, and not for an app Sill can connect: ${CONNECTORS.map((c) => c.name).join(", ")}.
 - A list or checklist of their own people or things without the names, such as "4 people I owe a text": ask for the names in one question, with no options. Not for a list anyone could write, such as what to pack, a tent, a first aid kit, cleaning or moving house: write the usual items yourself.
 - A vague topic with very different widgets behind it, such as "sports" or "something for work".
-Do not ask when a lookup, a connected app or the phone settles it, or when the widget works without the answer (a countdown, trip or event with its date needs no place), or when there is an obvious default: weather, rain or air quality without a place (use the city of their time zone), a price in US dollars, the current season. "The next flight", "the latest" and "tonight" already say which one: the first that fits. "Everything" and "all" mean everything the phone or app has. If they name an app from that list that is not connected, such as Notion, mark it missing without asking: Sill then offers to connect it. Never ask for a detail no source could use: drive time with live traffic has none, so do not ask for an address. Never ask about size, colours, layout or units, for permission, or for passwords and other secrets. "Surprise me" and "something for my desk" ask you to choose, so choose.
+Do not ask when a lookup, a connected app or the phone settles it, or when the widget works without the answer (a countdown, trip, flight or event with its date needs no place, airport or year: a date without a year is the next time it comes around), or when there is an obvious default: weather, rain or air quality without a place (use the city of their time zone), a price in US dollars, the current season. "The next flight", "the latest" and "tonight" already say which one: the first that fits. "Everything" and "all" mean everything the phone or app has. If they name an app from that list that is not connected, such as Notion, mark it missing without asking: Sill then offers to connect it. Never ask for a detail no source could use: drive time with live traffic has none, so do not ask for an address. Never ask about size, colours, layout or units, for permission, or for passwords and other secrets. "Surprise me" and "something for my desk" ask you to choose, so choose.
 When there is a widget already and the words describe a subject, a mood or a picture for it, such as "about the sea" for a poem, change that widget and do not ask.
 Ask before you look things up. This replaces marking a fact missing only because the user did not say which one they mean.`;
 
@@ -50,12 +50,18 @@ export function parseQuestion(args: Record<string, unknown> | undefined): Questi
   return { question, options: options.length > 1 ? options : [] };
 }
 
-/** A question the widget works without: where, for a trip that has its date, or which few to keep of a list it already shows. */
+/** A question the widget works without: where or which year, for a trip that has its date, or which few to keep of a list it already shows. */
 export function needlessQuestion(question: string, prompt: string, editing: boolean): boolean {
   const few = "(?:\\d+|one|two|three|four|five|six)";
   if (editing && /^(which|what)\b/i.test(question) && new RegExp(`\\b(?:only|just|first|top)\\s+${few}\\b`, "i").test(prompt)) return true;
   const dated = /\b(jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\b\d{1,2}(st|nd|rd|th)?\s+(of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\b\d{4}-\d\d-\d\d\b/i.test(prompt);
-  return dated && /^(where\b|(which|what)\b.*\b(place|city|town|location|destination|campsite|venue))/i.test(question)
+  if (!dated) return false;
+  const place = /^(where\b|(which|what)\b.*\b(place|city|town|location|destination|campsite|venue|airport|terminal|station))/i.test(question);
+  // A date without a year is the next one, unless the event is about the past.
+  if (/^(which|what)\b.*\b(year|date)\b/i.test(question) && !/\b(since|born|ago|anniversary|birthday|started|married)\b/i.test(prompt)) return true;
+  // Counting down to a date works the same wherever it is.
+  if (place && /\b(count(ing)?[ -]?down|days? (until|till|to|left)|how long (until|till))\b/i.test(prompt) && !/\b(weather|rain|forecast|status|delay|gate|time (in|there)|map)\b/i.test(prompt)) return true;
+  return place
     && !/\b(weather|rain|forecast|temperature|sun\w*|tide|traffic|flights?|trains?|time (in|there)|map)\b/i.test(prompt);
 }
 
@@ -112,9 +118,9 @@ ${ON_PICTURE}`;
 export const hasAttachment = (prompt: string): boolean => prompt.includes(`\n\n${PICTURE}`);
 
 /** What the app that asked can do. Older builds say nothing. */
-export function parseSupports(raw: unknown): { fonts: boolean; pictures: boolean; art: boolean; extraLarge: boolean } {
+export function parseSupports(raw: unknown) {
   const has = (name: string): boolean => Array.isArray(raw) && raw.includes(name);
-  return { fonts: has("fonts"), pictures: has("pictures"), art: has("art"), extraLarge: has("extraLarge") };
+  return { fonts: has("fonts"), pictures: has("pictures"), art: has("art"), fineCharts: has("fineCharts"), pen: has("pen"), extraLarge: has("extraLarge") };
 }
 
 /** Keeps an attached picture in the design: asks once when it is missing, and always when a later draft loses it. */

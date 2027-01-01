@@ -224,7 +224,7 @@ enum GoldenImageHarness {
         )
     }
 
-    private static func rgbaBytes(of cgImage: CGImage) throws -> (width: Int, height: Int, bytes: [UInt8]) {
+    static func rgbaBytes(of cgImage: CGImage) throws -> (width: Int, height: Int, bytes: [UInt8]) {
         let width = cgImage.width
         let height = cgImage.height
         let bytesPerRow = width * 4

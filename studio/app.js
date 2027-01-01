@@ -28,6 +28,8 @@ const stopEl = document.getElementById("stop");
 const sizesEl = document.getElementById("sizes");
 const modeEl = document.getElementById("mode");
 const statusEl = document.getElementById("status");
+const bridgeField = document.getElementById("bridgeField");
+const bridgeToken = document.getElementById("bridgeToken");
 const modelEl = document.getElementById("model");
 const effortFieldEl = document.getElementById("effortField");
 const effortEl = document.getElementById("effort");
@@ -689,6 +691,12 @@ async function readEventStream(response, onEvent) {
 async function sendPrompt() {
   const prompt = promptEl.value.trim();
   if (prompt.length === 0 || state.busy) return;
+  const token = bridgeField.hidden ? "" : bridgeToken.value.trim();
+  if (!bridgeField.hidden && !token) {
+    setStatus("Enter the bridge token from your PC.");
+    bridgeToken.focus();
+    return;
+  }
 
   const mode = state.current === null ? "create" : "edit";
   const sizes = [...state.sizes];
@@ -708,8 +716,8 @@ async function sendPrompt() {
   try {
     const response = await fetch("/api/generate", {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ mode, prompt, sizes, current, model }),
+      headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) },
+      body: JSON.stringify({ mode, prompt, sizes, current, model, supports: ["fineCharts"] }),
       signal: state.controller.signal,
     });
 
@@ -720,6 +728,13 @@ async function sendPrompt() {
         if (typeof body.error === "string") message = body.error;
       } catch {
         // Keep the status message.
+      }
+      if (response.status === 401) {
+        bridgeField.hidden = false;
+        bridgeToken.value = "";
+        promptEl.value = prompt;
+        message = "Check the bridge token and send again.";
+        bridgeToken.focus();
       }
       card.fail(message);
       setStatus(message);
@@ -868,6 +883,7 @@ newEl.addEventListener("click", () => {
 async function boot() {
   try {
     const config = await fetchJson("/api/config");
+    bridgeField.hidden = !config.requiresBridgeToken;
     state.model = typeof config.model === "string" ? config.model : "";
     modelEl.value = state.model;
     state.effortDescriptors = {};

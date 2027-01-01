@@ -97,6 +97,11 @@ public struct DesignStore: Sendable {
         directory.appending(path: Self.previewsFolder)
     }
 
+    /// The last good picture of each placed widget that is drawn by code.
+    public var pensDirectory: URL {
+        directory.appending(path: "pens")
+    }
+
     public var indexURL: URL {
         designsDirectory.appending(path: Self.indexFileName)
     }
@@ -113,7 +118,19 @@ public struct DesignStore: Sendable {
         previewsDirectory.appending(path: "\(Self.component(id))-\(Self.component(size)).png")
     }
 
+    public func penURL(id: String, size: String) -> URL {
+        pensDirectory.appending(path: "\(Self.component(id))-\(Self.component(size)).json")
+    }
+
     // MARK: Reads
+
+    public func readPen(id: String, size: String, newerThan oldest: Date) -> Data? {
+        guard let file = try? Data(contentsOf: penURL(id: id, size: size)),
+              let end = file.firstIndex(of: 0x0A),
+              let seconds = String(data: Data(file[..<end]), encoding: .utf8).flatMap(Double.init),
+              seconds >= oldest.timeIntervalSince1970 else { return nil }
+        return Data(file[(end + 1)...])
+    }
 
     /// Nil for a missing or corrupt file. The widget draws its placeholder.
     public func readDesign(id: String) -> Data? {
@@ -154,21 +171,32 @@ public struct DesignStore: Sendable {
         try write(png, to: previewURL(id: id, size: size))
     }
 
+    public func writePen(id: String, size: String, steps: Data) throws {
+        // The time is in the file, because Apple wants a declared reason for reading file dates.
+        try write(Data("\(Date.now.timeIntervalSince1970)\n".utf8) + steps, to: penURL(id: id, size: size))
+    }
+
     public func removeDesign(id: String) {
         try? FileManager.default.removeItem(at: designURL(id: id))
         removePreviews(id: id)
     }
 
+    /// Also the pictures kept for the widget itself.
     public func removePreviews(id: String) {
         let target = Self.component(id)
-        let files = (try? FileManager.default.contentsOfDirectory(
-            at: previewsDirectory, includingPropertiesForKeys: nil
-        )) ?? []
-        for file in files where file.pathExtension == "png" {
-            let stem = file.deletingPathExtension().lastPathComponent
-            guard let dash = stem.lastIndex(of: "-") else { continue }
-            if String(stem[..<dash]) == target {
-                try? FileManager.default.removeItem(at: file)
+        for (file, owner) in ownedFiles() where owner == target {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
+    /// Files named "<id>-<size>", with the id each belongs to.
+    private func ownedFiles() -> [(file: URL, id: String)] {
+        [(previewsDirectory, "png"), (pensDirectory, "json")].flatMap { folder, type in
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            return files.compactMap { file -> (file: URL, id: String)? in
+                let name = file.deletingPathExtension().lastPathComponent
+                guard file.pathExtension == type, let dash = name.lastIndex(of: "-") else { return nil }
+                return (file, String(name[..<dash]))
             }
         }
     }
@@ -189,16 +217,8 @@ public struct DesignStore: Sendable {
                 removePreviews(id: name)
             }
         }
-        let previewFiles = (try? FileManager.default.contentsOfDirectory(
-            at: previewsDirectory, includingPropertiesForKeys: nil
-        )) ?? []
-        for file in previewFiles where file.pathExtension == "png" {
-            let name = file.deletingPathExtension().lastPathComponent
-            guard let dash = name.lastIndex(of: "-") else { continue }
-            let id = String(name[..<dash])
-            if !keeping.contains(id) {
-                try? FileManager.default.removeItem(at: file)
-            }
+        for (file, id) in ownedFiles() where !keeping.contains(id) {
+            try? FileManager.default.removeItem(at: file)
         }
     }
 

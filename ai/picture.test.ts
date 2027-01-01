@@ -94,9 +94,10 @@ test("an app that does not know the named typefaces gets a basic one", () => {
     assert.match((basicFonts(design(name)) as any).layouts.small.font.design, /^(default|rounded|serif|monospaced)$/);
   }
   assert.ok(check(design("comic")).errors.length > 0);
-  assert.deepEqual(parseSupports(["fonts"]), { fonts: true, pictures: false, art: false, extraLarge: false });
+  assert.deepEqual(parseSupports(["fonts"]), { fonts: true, pictures: false, art: false, fineCharts: false, pen: false, extraLarge: false });
+  assert.deepEqual(parseSupports("fonts"), { fonts: false, pictures: false, art: false, fineCharts: false, pen: false, extraLarge: false });
+  assert.equal(parseSupports(["fonts", "fineCharts"]).fineCharts, true);
   assert.equal(parseSupports(["fonts", "extraLarge"]).extraLarge, true);
-  assert.deepEqual(parseSupports("fonts"), { fonts: false, pictures: false, art: false, extraLarge: false });
 });
 
 test("an edit that silently loses the picture is asked once to put it back", () => {

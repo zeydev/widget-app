@@ -71,6 +71,12 @@ final class WebFetcher {
             return nil
         }
         isRefreshing = true
+        #if DEBUG || SILL_TESTFLIGHT
+        if let appGroup {
+            let bridgeHost = (client.client as? URLSessionWebClient)?.bridgeHost
+            UserDefaults(suiteName: appGroup)?.set(bridgeHost, forKey: URLSessionWebClient.bridgeHostKey)
+        }
+        #endif
         defer { isRefreshing = false }
         var succeeded: Set<String> = []
         var failed: Set<String> = []

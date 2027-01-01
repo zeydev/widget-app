@@ -83,3 +83,17 @@ test("no example design becomes invalid at another moment", () => {
   }
   assert.ok(count > 0);
 });
+
+test("review a checklist at the number of reachable rows even without a numeric goal",()=>{
+  for(const [count,items,goal] of [[7,"data.steps",7],[5,"reverse(data.steps)",5],[25,"data.steps",20]] as const){
+    const input=design([
+      text("{{ state.rounds }} completed"),
+      {type:"foreach",items,child:{...text("{{ item }}"),if:"index < state.rounds"}},
+      {type:"button",label:"Next",action:"increment",stateKey:"rounds"}
+    ],{data:{steps:Array.from({length:count},(_,i)=>"Task "+(i+1))}});
+    const final=seen(input)["everything done, 90 minutes after the last tap"];
+    assert(final.includes(goal+" completed"),final);
+    assert(final.includes("Task "+goal),final);
+    assert(!final.includes("Task "+(goal+1)),final);
+  }
+});

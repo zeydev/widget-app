@@ -9,7 +9,7 @@ import XCTest
 /// `App/PaywallScreen.swift`); `SillID` below mirrors that contract and
 /// this target only drives the app through it:
 ///
-/// Buttons: `create-widget`, `create-widget-top-empty`, `size-small`,
+/// Buttons: `create-widget`, `size-small`,
 /// `size-medium`, `size-large`, `size-extraLarge`, `size-all`, `close-size-picker`,
 /// `continue-size`, `send-prompt`, `open-preview`, `save-widget`,
 /// `add-to-home-screen`, `finish-guide`, `edit-widget`,
@@ -91,6 +91,7 @@ enum SillID {
     static let generationError = "generation-error"
     static let widgetSaved = "widget-saved"
     static let widgetPreview = "widget-preview"
+    static let previewStyle = "preview-style"
     static let onboardingWelcome = "onboarding-welcome"
     static let onboardingBenefits = "onboarding-benefits"
     static let onboardingConsent = "onboarding-consent"
@@ -108,7 +109,6 @@ enum SillID {
     static let paywallPlanMonthly = "paywall-plan-monthly"
     static let paywallPlanLifetime = "paywall-plan-lifetime"
     static let paywallPlanOther = "paywall-plan-other"
-    static let createWidgetTopEmpty = "create-widget-top-empty"
     static let closeSizePicker = "close-size-picker"
     static let sizeAll = "size-all"
     static let openSettings = "open-settings"
@@ -349,6 +349,12 @@ extension XCTestCase {
     ) {
         sillTap(app, SillID.createWidget)
         sillTap(app, sizeID)
+        if sizeID == SillID.sizeAll {
+            // Mix starts with Medium. Explicitly request the other two
+            // layouts in the local forecast fixture, even on an XL phone.
+            sillTap(app, SillID.sizeSmall)
+            sillTap(app, SillID.sizeLarge)
+        }
         sillTap(app, SillID.continueSize)
         sillWaitFor(app, SillID.widgetPrompt)
     }

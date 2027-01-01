@@ -32,6 +32,40 @@ public enum WidgetSizeChoice: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// A new chat starts with one size. Mixing is opt-in and never adds
+/// layouts on its own. Keep the first choice as the preview when possible.
+public struct WidgetSizeSelection: Equatable, Sendable {
+    public private(set) var primary: WidgetSizeChoice = .medium
+    public private(set) var sizes: [WidgetSize] = [.medium]
+    public private(set) var isMixing = false
+
+    public init() {}
+
+    public mutating func toggleMixing() {
+        isMixing.toggle()
+        if !isMixing { sizes = [primary.initialSize] }
+    }
+
+    public mutating func pick(_ choice: WidgetSizeChoice) {
+        guard choice != .all else { return }
+        let size = choice.initialSize
+        guard isMixing else {
+            primary = choice
+            sizes = [size]
+            return
+        }
+        if sizes.contains(size) {
+            guard sizes.count > 1 else { return }
+            sizes.removeAll { $0 == size }
+            if primary.initialSize == size, let first = sizes.first {
+                primary = WidgetSizeChoice(rawValue: first.rawValue) ?? .medium
+            }
+        } else {
+            sizes = WidgetSize.allCases.filter { $0 == size || sizes.contains($0) }
+        }
+    }
+}
+
 // MARK: - Chat turns and state
 
 public struct WidgetChatTurn: Identifiable, Codable, Equatable, Sendable {
@@ -103,6 +137,8 @@ public struct ChatRequest: Codable, Equatable, Sendable {
     public var picture: ChatPicture?
     /// Requests the server's limited first-widget allowance. Never authorizes access.
     public var onboardingPreview: Bool?
+    /// Names this try, so its result can be fetched after the phone was away.
+    public var buildID: UUID?
 
     public init(prompt: String, answers: [ChatAnswer], earlier: [String] = []) {
         self.prompt = prompt
@@ -280,6 +316,18 @@ public struct WidgetChatState {
         errorMessage = nil
         progress = BuildProgress()
         return attempt
+    }
+
+    /// Waits again for a build that was running when Sill was closed. It went
+    /// on without the phone, so this is the same attempt and not a new one.
+    public mutating func rejoin(_ buildID: UUID) -> WidgetChatTurn? {
+        guard !isGenerating, lastRequest != nil,
+              let turn = turns.last, turn.id == inFlightTurnID else { return nil }
+        attempt = buildID
+        isGenerating = true
+        errorMessage = nil
+        progress = BuildProgress()
+        return turn
     }
 
     /// False once the attempt was stopped, finished or replaced.
@@ -461,6 +509,8 @@ extension WidgetChatState {
         public var unfinishedTurnID: UUID?
         /// Nil while the build was still running.
         public var errorMessage: String?
+        /// The running build's name on the server, to fetch what it made.
+        public var buildID: UUID?
     }
 
     /// Undo steps worth keeping on disk.
@@ -473,12 +523,13 @@ extension WidgetChatState {
             turns: turns, design: settledDesign, original: original, changes: changes,
             selection: selection, question: question, questionPhoto: questionPhoto, asked: asked, lastRequest: lastRequest,
             earlier: earlier.suffix(Self.keptEarlier).map { .init(design: $0.design, selection: $0.selection) },
-            unfinishedTurnID: inFlightTurnID, errorMessage: errorMessage
+            unfinishedTurnID: inFlightTurnID, errorMessage: errorMessage,
+            buildID: isGenerating ? attempt : nil
         )
     }
 
     /// Continues a kept chat. Nothing is sent: a build that was running comes
-    /// back as one that failed, and only the person can start it again.
+    /// back as one that failed. `rejoin` can still wait for what it made.
     public init(restoring snapshot: Snapshot) {
         self.init(
             original: snapshot.original, design: snapshot.design,
@@ -518,6 +569,44 @@ public protocol AsyncWidgetGenerating: Sendable {
         request: ChatRequest, sizes: [WidgetSize], existing: WidgetDesign?,
         onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
     ) async throws -> SampleWidgetGeneration.Result
+
+    /// Waits for `request.buildID`, which was sent before Sill was closed.
+    /// Sends nothing new. Throws when that build is gone.
+    func resume(
+        request: ChatRequest, existing: WidgetDesign?,
+        onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
+    ) async throws -> SampleWidgetGeneration.Result
+}
+
+extension AsyncWidgetGenerating {
+    public func resume(
+        request: ChatRequest, existing: WidgetDesign?,
+        onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
+    ) async throws -> SampleWidgetGeneration.Result {
+        throw KeptBuildError.gone
+    }
+}
+
+public enum KeptBuildError: Error, LocalizedError, Equatable, Sendable {
+    case gone
+    public var errorDescription: String? { ChatCompletion.closedMessage }
+}
+
+/// What the server answers about a build the phone left.
+struct KeptBuild: Equatable, Sendable {
+    let isWaiting: Bool
+    /// One JSON object per event, as the stream would have sent them.
+    let events: [String]
+
+    /// Nil when the server does not know the build, or the answer is not one.
+    init?(_ data: Data) {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let isWaiting = object["waiting"] as? Bool else { return nil }
+        self.isWaiting = isWaiting
+        events = (object["events"] as? [[String: Any]] ?? []).compactMap {
+            (try? JSONSerialization.data(withJSONObject: $0)).flatMap { String(data: $0, encoding: .utf8) }
+        }
+    }
 }
 
 /// The live generator's client. It streams the pipeline's events, renders each
@@ -535,6 +624,8 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
     private let token: @Sendable () async throws -> String
     private let model: String?
     private let renderHandler: RenderHandler
+    /// The public key Sill's database wants next to the session token.
+    private let apiKey: String
 
     public init(
         baseURL: URL, token: String, model: String? = nil,
@@ -544,19 +635,21 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         isHosted = false
         self.token = { token }
         self.model = model
+        apiKey = ""
         self.renderHandler = renderHandler
     }
 
     /// Sill's own server. `functionsURL` is the edge functions root, and
     /// `accessToken` returns this device's current session token.
     public init(
-        functionsURL: URL, accessToken: @escaping @Sendable () async throws -> String,
+        functionsURL: URL, apiKey: String = "", accessToken: @escaping @Sendable () async throws -> String,
         renderHandler: @escaping RenderHandler
     ) {
         baseURL = functionsURL
         isHosted = true
         token = accessToken
         model = nil
+        self.apiKey = apiKey
         self.renderHandler = renderHandler
     }
 
@@ -564,14 +657,176 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         request: ChatRequest, sizes: [WidgetSize], existing: WidgetDesign?,
         onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
     ) async throws -> SampleWidgetGeneration.Result {
+        let connection = Connection()
+        return try await stoppingOnCancel(request) {
+            do {
+                let result = try await stream(
+                    asking: request, sizes: sizes, existing: existing, connection: connection, onEvent: onEvent
+                )
+                // It arrived, so nothing has to wait for this phone.
+                if let id = request.buildID { Task { try? await endBuild(id, stop: false) } }
+                return result
+            } catch let lost where !Task.isCancelled && Self.isLostConnection(lost) {
+                // iOS closes the connection while Sill is away. The server went on.
+                guard request.buildID != nil, await connection.isOpen else { throw lost }
+                do {
+                    return try await waitForBuild(request, existing: existing, onEvent: onEvent)
+                } catch is KeptBuildError {
+                    throw lost
+                }
+            }
+        }
+    }
+
+    public func resume(
+        request: ChatRequest, existing: WidgetDesign?,
+        onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
+    ) async throws -> SampleWidgetGeneration.Result {
+        try await stoppingOnCancel(request) {
+            try await waitForBuild(request, existing: existing, onEvent: onEvent)
+        }
+    }
+
+    /// Whether the server accepted the build before the connection was lost.
+    private actor Connection {
+        private(set) var isOpen = false
+        func open() { isOpen = true }
+    }
+
+    static func isLostConnection(_ error: Error) -> Bool {
+        if let error = error as? URLError { return error.code != .cancelled }
+        return error as? BridgeGenerationError == .missingDesign
+    }
+
+    /// Hanging up no longer ends a build, so Stop has to say so. It also puts
+    /// errors in the words of the server that was asked.
+    private func stoppingOnCancel(
+        _ request: ChatRequest, _ work: () async throws -> SampleWidgetGeneration.Result
+    ) async throws -> SampleWidgetGeneration.Result {
         do {
-            return try await stream(asking: request, sizes: sizes, existing: existing, onEvent: onEvent)
-        } catch let error as URLError {
-            if error.code == .cancelled { throw CancellationError() }
-            if isHosted { throw HostedGenerationError.unreachable }
-            throw BridgeGenerationError.unreachable
-        } catch let error as BridgeGenerationError where isHosted {
-            throw HostedGenerationError(error)
+            return try await work()
+        } catch {
+            if Task.isCancelled {
+                // Not part of the cancelled task, or it would never be sent.
+                if let id = request.buildID { Task.detached { try? await endBuild(id, stop: true) } }
+                throw CancellationError()
+            }
+            if let error = error as? URLError {
+                if error.code == .cancelled { throw CancellationError() }
+                if isHosted { throw HostedGenerationError.unreachable }
+                throw BridgeGenerationError.unreachable
+            }
+            if isHosted, let error = error as? BridgeGenerationError { throw HostedGenerationError(error) }
+            throw error
+        }
+    }
+
+    /// Asks every few seconds until the build is over. These go to the database
+    /// and not to a server function, so waiting costs nothing.
+    private func waitForBuild(
+        _ request: ChatRequest, existing: WidgetDesign?,
+        onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
+    ) async throws -> SampleWidgetGeneration.Result {
+        guard let id = request.buildID else { throw KeptBuildError.gone }
+        await onEvent(.step(id: "design", label: "Finishing your widget", status: .running))
+        var failures = 0
+        while true {
+            try Task.checkCancellation()
+            do {
+                let data = try await call("read_build", ["p_build": id.uuidString.lowercased()])
+                guard let build = KeptBuild(data) else { throw KeptBuildError.gone }
+                if !build.isWaiting {
+                    var reader = EventReader(isHosted: isHosted)
+                    for text in build.events {
+                        guard let event = RemoteGenerationEvent.parse(text) else { continue }
+                        if reader.read(event) { await onEvent(event) }
+                    }
+                    guard reader.hasOutcome else { throw KeptBuildError.gone }
+                    return try reader.result(request: request, existing: existing)
+                }
+                failures = 0
+            } catch let error as URLError where error.code != .cancelled {
+                // The network needs a moment after Sill comes back.
+                failures += 1
+                if failures >= 20 { throw error }
+            } catch HostedGenerationError.unreachable {
+                // The session is still loading right after launch.
+                failures += 1
+                if failures >= 20 { throw HostedGenerationError.unreachable }
+            }
+            try await Task.sleep(for: .seconds(3))
+        }
+    }
+
+    private func endBuild(_ id: UUID, stop: Bool) async throws {
+        _ = try await call("end_build", ["p_build": id.uuidString.lowercased(), "p_stop": stop])
+    }
+
+    /// The database on Sill's server, or the bridge's stand-in for it.
+    func keptBuildURL(_ name: String) -> URL {
+        guard isHosted else { return baseURL.appendingPathComponent("api/\(name)") }
+        return baseURL.deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("rest/v1/rpc/\(name)")
+    }
+
+    private func call(_ name: String, _ body: [String: Any]) async throws -> Data {
+        var request = URLRequest(url: keptBuildURL(name))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if !apiKey.isEmpty { request.setValue(apiKey, forHTTPHeaderField: "apikey") }
+        try await authorize(&request)
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        request.timeoutInterval = 15
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        // A server that is briefly down is worth another try.
+        if status >= 500 { throw URLError(.badServerResponse) }
+        guard (200..<300).contains(status) else { throw KeptBuildError.gone }
+        return data
+    }
+
+    /// Collects what a build ends with, live or fetched afterwards.
+    struct EventReader {
+        let isHosted: Bool
+        private var design: WidgetDesign?
+        private var failure: Error?
+        private var progress = BuildProgress()
+        private var credit: String?
+
+        init(isHosted: Bool) { self.isHosted = isHosted }
+
+        var hasOutcome: Bool { design != nil || failure != nil }
+
+        /// False for an event the chat should not see.
+        mutating func read(_ event: RemoteGenerationEvent) -> Bool {
+            progress.apply(event)
+            switch event {
+            case .done(let data, let ok):
+                if ok, let decoded = try? JSONDecoder().decode(WidgetDesign.self, from: data) { design = decoded }
+            case .picture(_, let by):
+                credit = by
+            case .ask(let question, let options):
+                failure = ChatQuestion(text: question, options: options)
+            case .error(let message):
+                failure = BridgeGenerationError.remote(message)
+                // The hosted server sends codes. The thrown error has the words.
+                return !isHosted
+            default:
+                break
+            }
+            return true
+        }
+
+        func result(request: ChatRequest, existing: WidgetDesign?) throws -> SampleWidgetGeneration.Result {
+            if let failure { throw failure }
+            guard let design else { throw BridgeGenerationError.missingDesign }
+            if let existing, let reply = LocalBridgeGenerationService.sizeReply(existing: existing, design: design, prompt: request.prompt) {
+                return .init(design: design, reply: reply)
+            }
+            return SampleWidgetGeneration.Result(
+                design: design,
+                reply: BuildReply.text(design: design, isEdit: existing != nil, missing: progress.missing, note: progress.note, pictureCredit: credit)
+            )
         }
     }
 
@@ -583,14 +838,14 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
 
     private func authorize(_ request: inout URLRequest) async throws {
         let token = try await self.token()
-        // The bridge only runs the connector data step for authorized requests.
+        // The personal bridge requires its token for generation and render-back.
         if !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
     }
 
     private func stream(
-        asking chat: ChatRequest, sizes: [WidgetSize], existing: WidgetDesign?,
+        asking chat: ChatRequest, sizes: [WidgetSize], existing: WidgetDesign?, connection: Connection,
         onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
     ) async throws -> SampleWidgetGeneration.Result {
         let mode = existing == nil ? "create" : "edit"
@@ -609,22 +864,18 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         guard http.statusCode == 200 else {
             throw BridgeGenerationError.httpStatus(http.statusCode)
         }
+        await connection.open()
 
-        let decoder = JSONDecoder()
         var splitter = SSEEventSplitter()
-        var finalDesign: WidgetDesign?
-        var failure: Error?
-        var progress = BuildProgress()
-        var credit: String?
+        var reader = EventReader(isHosted: isHosted)
 
         for try await chunk in bytes {
             try Task.checkCancellation()
             let payloads = splitter.append(Data([chunk]))
             for text in payloads {
                 guard let event = RemoteGenerationEvent.parse(text) else { continue }
-                progress.apply(event)
-                switch event {
-                case .renderRequest(let id, let designData, let renderSizes, let web):
+                let isShown = reader.read(event)
+                if case .renderRequest(let id, let designData, let renderSizes, let web) = event {
                     await onEvent(event)
                     let images = await renderHandler(designData, renderSizes, web)
                     // The review is a bonus: lost pictures must not lose the widget.
@@ -634,36 +885,22 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
                         try? await postRenderBack(id: id, images: images)
                     }
                     continue
-                case .done(let designData, let ok):
-                    if ok, let design = try? decoder.decode(WidgetDesign.self, from: designData) {
-                        finalDesign = design
-                    }
-                case .picture(_, let by):
-                    credit = by
-                case .ask(let question, let options):
-                    failure = ChatQuestion(text: question, options: options)
-                case .error(let message):
-                    failure = BridgeGenerationError.remote(message)
-                    // The hosted server sends codes. The thrown error has the words.
-                    if isHosted { continue }
-                default:
-                    break
                 }
-                await onEvent(event)
+                if case .penRequest(let id, let job) = event {
+                    await onEvent(event)
+                    let answer = await PenReview.run(job)
+                    do {
+                        try await postRenderBack(id: id, images: answer.images, report: answer.report)
+                    } catch {
+                        try? await postRenderBack(id: id, images: answer.images, report: answer.report)
+                    }
+                    continue
+                }
+                if isShown { await onEvent(event) }
             }
         }
 
-        if let failure { throw failure }
-        guard let design = finalDesign else {
-            throw BridgeGenerationError.missingDesign
-        }
-        if let existing, let reply = Self.sizeReply(existing: existing, design: design, prompt: chat.prompt) {
-            return .init(design: design, reply: reply)
-        }
-        return SampleWidgetGeneration.Result(
-            design: design,
-            reply: BuildReply.text(design: design, isEdit: existing != nil, missing: progress.missing, note: progress.note, pictureCredit: credit)
-        )
+        return try reader.result(request: chat, existing: existing)
     }
 
     static let extraLargeUnavailable = "Extra Large needs iOS 27 and the newest version of Sill."
@@ -695,11 +932,12 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
             "answers": chat.answers.map { ["question": $0.question, "answer": $0.answer] },
             "canAsk": true,
             // What this build understands, so an older one never gets it.
-            "supports": ["fonts", "pictures", "art", "renders"] + (WidgetSize.extraLarge.isAvailable ? ["extraLarge"] : []),
+            "supports": ["fonts", "pictures", "art", "renders", "fineCharts", "pen"] + (WidgetSize.extraLarge.isAvailable ? ["extraLarge"] : []),
             "sizes": sizes.map(\.rawValue),
             // "Today" in a request means the user's day, not the server's.
             "timeZone": TimeZone.current.identifier,
         ]
+        if let id = chat.buildID { object["buildID"] = id.uuidString.lowercased() }
         if isHosted, chat.onboardingPreview == true { object["onboardingPreview"] = true }
         if let model, !model.isEmpty { object["model"] = model }
         if let picture = chat.picture {
@@ -714,12 +952,15 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
         return try JSONSerialization.data(withJSONObject: object)
     }
 
-    private func postRenderBack(id: String, images: [RemoteRenderImage]) async throws {
+    private func postRenderBack(id: String, images: [RemoteRenderImage], report: PenReport? = nil) async throws {
         var request = URLRequest(url: baseURL.appendingPathComponent(isHosted ? "render-back" : "api/render-back"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         try await authorize(&request)
-        request.httpBody = try JSONEncoder().encode(RemoteRenderBack(id: id, images: images))
+        let encoder = JSONEncoder()
+        // Base64 slashes must stay single bytes for the render budget.
+        encoder.outputFormatting = .withoutEscapingSlashes
+        request.httpBody = try encoder.encode(RemoteRenderBack(id: id, images: images, report: report))
         request.timeoutInterval = 30
         let (_, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {

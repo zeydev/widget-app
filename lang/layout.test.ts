@@ -248,6 +248,31 @@ test("overlapping text in a zstack reports text-collision", () => {
   assert.match(collision.message, /overlaps/);
 });
 
+test("display type leaves room for its caption while a real overlap still fails", () => {
+  const pair = (y: number) => geometry(designFor({
+    type:"zstack",alignment:"topLeading",background:"ground",frame:STACK,
+    children:[
+      {type:"text",value:"88",font:{size:60},color:"ink",frame:{width:140,height:72,alignment:"topLeading"},offset:{x:15,y:10}},
+      {type:"text",value:"kg",font:{size:16},color:"ink",frame:{width:140,height:20,alignment:"topLeading"},offset:{x:15,y}},
+    ],
+  })).some(f=>f.code==="text-collision");
+  assert.equal(pair(75),false);
+  assert.equal(pair(65),true);
+});
+
+test("a collision needs overlap on both axes of the same aligned line", () => {
+  const line = (s:string, y:number, align="left") =>
+    '<div style="position:absolute;top:'+y+'px;left:12px;width:120px;font-size:15px;line-height:1.2;white-space:pre-wrap;text-align:'+align+';">'+s+'</div>';
+  const hits = (a:string,b:string) =>
+    layoutFindings('<div class="sill-widget"><div style="position:relative;width:170px;height:170px;">'+a+b+'</div></div>',"small")
+      .some(f=>f.code==="text-collision");
+  assert.equal(hits(line("A",16),line("B",16,"right")),false);
+  assert.equal(hits(line("A",16),line("B",16,"center")),false);
+  assert.equal(hits(line("A wide line\ni",16),line("kg",32)),false);
+  assert.equal(hits(line("A wide line\nink",16),line("kg",32)),true);
+  assert.equal(hits(line("A",16,"right"),line("B",16,"right")),true);
+});
+
 test("faint decorative text behind content is not a collision", () => {
   const design = designFor({
     type: "zstack",

@@ -61,6 +61,8 @@ public final class BillingService {
     /// Store product identifier of the active `sill_pro` entitlement, for
     /// showing which plan is current. Nil unless `isPremium` is true.
     public private(set) var activeProductId: String?
+    /// Access given out in RevenueCat, not bought in a store.
+    public var hasGrantedAccess: Bool { BillingRules.isGranted(productId: activeProductId) }
     /// Trial versus paid phase of the active `sill_pro` entitlement. Display
     /// and allowance-reset use only: `isPremium` stays the truth for access.
     public private(set) var premiumPhase: PremiumPhase = .none

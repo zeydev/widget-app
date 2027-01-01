@@ -9,11 +9,11 @@ import TelemetryKit
 import WidgetCore
 
 private enum SillOnboardingStep: Int {
-    case welcome, sentence, size, prompt, build, preview, paywall, place, reminder
+    case welcome, sentence, prompt, size, build, preview, paywall, place, reminder
 }
 
-/// First-run flow from the approved Doop page "Final onboarding": intro, demo,
-/// size, first prompt, build in chat, Home Screen preview, paywall, placement,
+/// First-run flow for Pearl: intro, demo,
+/// first prompt with an inline size menu, build in chat, Home Screen preview, paywall, placement,
 /// then an optional trial reminder. It reuses the real chat session, billing
 /// and add-to-Home-Screen guide.
 ///
@@ -44,10 +44,12 @@ struct SillOnboardingFlow: View {
 
     @State private var step: SillOnboardingStep = .welcome
     @State private var isGoingBack = false
+    @State private var paywallOrigin: SillOnboardingStep = .preview
     @State private var moment: PaywallScreen.Moment = .ready
     @State private var sizeChoice: WidgetSizeChoice = .medium
     @State private var promptText = ""
     @State private var session: SillChatSession?
+    @State private var saveWarning: String?
     @State private var savedWidgetID: String?
     @State private var savedWidgetName: String?
     @State private var didStart = false
@@ -58,7 +60,8 @@ struct SillOnboardingFlow: View {
     private var isPremium: Bool { simulation == nil && billing.allowsAccess(for: account?.userId) }
 
     private var offersTrial: Bool {
-        (simulation?.packages ?? billing.packages).contains { $0.trial == .eligible }
+        PaywallPlan(packages: simulation?.packages ?? billing.packages)
+            .subscriptionRows.contains { $0.trialText != nil }
     }
 
     private var trialExpiry: Date? {
@@ -73,6 +76,19 @@ struct SillOnboardingFlow: View {
                 .transition(stepTransition)
         }
         .background(theme.background.ignoresSafeArea())
+        .alert(session?.previewRevision == nil ? "Save without finishing?" : "Save this earlier version?", isPresented: Binding(
+            get: { saveWarning != nil },
+            set: { if !$0 { saveWarning = nil } }
+        ), presenting: saveWarning) { warning in
+            Button("Save anyway", role: .destructive) {
+                continueToPlacement(approvedWarning: warning)
+            }
+            Button("Keep editing", role: .cancel) {
+                if step == .preview { go(.build) }
+            }
+        } message: { warning in
+            Text(warning)
+        }
         .onAppear(perform: start)
         .sillScreen(analyticsScreen)
         .task {
@@ -82,7 +98,7 @@ struct SillOnboardingFlow: View {
             }
         }
         .onChange(of: session?.onboardingDraft) { _, draft in
-            guard draft != nil, simulation == nil, let session else { return }
+            guard draft != nil, simulation == nil, let session, session.previewRevision == nil else { return }
             // Paid for already: a finished change goes straight to the library.
             if savedWidgetID != nil { _ = save(session) } else { onDraft(session) }
         }
@@ -130,13 +146,13 @@ struct SillOnboardingFlow: View {
             SillOnboardingSentenceView(
                 onBack: { go(.welcome) },
                 onSkip: { go(.prompt) },
-                onContinue: { go(.size) }
+                onContinue: { go(.prompt) }
             )
 
         case .size:
             SillOnboardingSizeView(
                 selection: $sizeChoice,
-                onBack: { go(.sentence) },
+                onBack: { go(.prompt) },
                 onSkip: { go(.prompt) },
                 onContinue: { go(.prompt) }
             )
@@ -144,10 +160,11 @@ struct SillOnboardingFlow: View {
         case .prompt:
             SillOnboardingPromptView(
                 prompt: $promptText,
-                sizeTitle: sizeChoice.title,
+                selection: $sizeChoice,
                 privacyURL: privacyURL,
                 offersTrial: offersTrial,
-                onBack: { go(.size) },
+                onBack: { go(.sentence) },
+                onSizeGuide: { go(.size) },
                 onSend: startBuild
             )
 
@@ -157,7 +174,7 @@ struct SillOnboardingFlow: View {
                     session: session,
                     account: account,
                     onPreview: { if session.canSave { go(.preview) } },
-                    onSave: {},
+                    onSave: putOnHomeScreen,
                     titleWhenEmpty: "Your first widget",
                     onExit: exitBuild,
                     isOnboarding: true,
@@ -177,6 +194,7 @@ struct SillOnboardingFlow: View {
                     phone: live.phone,
                     state: live.state,
                     onBack: { go(.build) },
+                    onRequestSize: sizeRequest(for: session),
                     onPutOnHomeScreen: putOnHomeScreen
                 )
             }
@@ -246,7 +264,7 @@ struct SillOnboardingFlow: View {
     /// before the paywall.
     private var paywallBack: (() -> Void)? {
         switch moment {
-        case .ready: return { go(.preview) }
+        case .ready: return { go(paywallOrigin) }
         case .keepChanging: return { go(.build) }
         case .waiting, .ended, .general: return nil
         }
@@ -257,8 +275,7 @@ struct SillOnboardingFlow: View {
         if FirstRunRules.changeNeedsPlan(changes: session.changes, isPremium: isPremium) {
             return "To keep changing it, start a \(offersTrial ? "free trial" : "plan")."
         }
-        return session.changes == 0
-            ? "That's your first widget! Change anything, or see it on your Home Screen." : nil
+        return nil
     }
 
     private func liveValues(_ session: SillChatSession) -> SillLiveValues {
@@ -353,12 +370,33 @@ struct SillOnboardingFlow: View {
         }
     }
 
+    private func sizeRequest(for draft: SillChatSession) -> ((WidgetSize) -> Void)? {
+        guard draft.canRequestSize, draft.previewRevision == nil else { return nil }
+        return { target in
+            guard step == .preview, session === draft, draft.canRequestSize,
+                  draft.previewRevision == nil else { return }
+            draft.requestSize(target)
+            go(.build)
+        }
+    }
+
     private func putOnHomeScreen() {
-        guard let session, session.canSave else { return }
-        let savedAndAccessible = savedWidgetID != nil && (isPremium || testOptions.bypassSubscriptionForUITests || simulation != nil)
-        if savedAndAccessible || (isPremium && save(session)) {
+        continueToPlacement(approvedWarning: nil)
+    }
+
+    private func continueToPlacement(approvedWarning: String?) {
+        guard let session, session.canSave, step == .build || step == .preview else { return }
+        if let warning = session.leftOutOfSave, warning != approvedWarning {
+            saveWarning = warning
+            return
+        }
+        let savedTestWidget = savedWidgetID != nil && (testOptions.bypassSubscriptionForUITests || simulation != nil)
+        if isPremium || savedTestWidget {
+            // A previously saved widget may now be showing an earlier revision.
+            guard save(session) else { return }
             go(.place)
-        } else if !isPremium {
+        } else {
+            paywallOrigin = step
             moment = .ready
             go(.paywall)
         }

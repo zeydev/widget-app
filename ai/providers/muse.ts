@@ -30,7 +30,18 @@ export type MuseOptions = {
   fetchImpl?: typeof fetch;
   /** Waits before each retry of a busy or unreachable server. */
   retryDelaysMs?: number[];
+  /** Token counts of each finished call. Counts only, never any text. */
+  onUsage?: (usage: MuseUsage) => void;
 };
+
+export type MuseUsage = { step: string; input: number; cached: number; output: number; thinking: number };
+
+/** A short stable name for a fixed prompt, so calls that share it reach the same cache. */
+export function promptKey(instructions: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < instructions.length; i++) hash = Math.imul(hash ^ instructions.charCodeAt(i), 0x01000193);
+  return `sill-${(hash >>> 0).toString(16)}`;
+}
 
 export type ToolSpec = { name: string; description: string; parameters: Record<string, unknown> };
 
@@ -117,6 +128,19 @@ export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
   const timeoutMs = options.timeoutMs ?? 600_000;
   const doFetch = options.fetchImpl ?? fetch;
 
+  // Meta's own settings (docs/prompt-caching, read 2026-12-31). Another endpoint may refuse them.
+  const metaCache = new URL(baseURL).hostname === "api.meta.ai";
+  const count = (event: SseEvent, instructions: string): void => {
+    if (event.type !== "response.completed" || !options.onUsage) return;
+    const usage = event.response?.["usage"] as { input_tokens?: number; output_tokens?: number; input_tokens_details?: { cached_tokens?: number }; output_tokens_details?: { reasoning_tokens?: number } } | undefined;
+    if (!usage) return;
+    try {
+      options.onUsage({ step: promptKey(instructions), input: usage.input_tokens ?? 0, cached: usage.input_tokens_details?.cached_tokens ?? 0, output: usage.output_tokens ?? 0, thinking: usage.output_tokens_details?.reasoning_tokens ?? 0 });
+    } catch {
+      // Counting must never cost a widget.
+    }
+  };
+
   const retryDelays = options.retryDelaysMs ?? [2_000, 5_000];
 
   /** Retries 429, 5xx and network errors. Nothing was streamed yet, so it is safe. */
@@ -160,6 +184,7 @@ export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
           stream: true,
           store: false,
           ...(effort ? { reasoning: { effort } } : {}),
+          ...(metaCache && typeof body["instructions"] === "string" ? { prompt_cache_key: promptKey(body["instructions"]), prompt_cache_retention: "24h" } : {}),
           ...body,
         }),
         signal: controller.signal,
@@ -188,6 +213,7 @@ export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
       let sawText = false;
       try {
         for await (const event of sseEvents(response.body!)) {
+          count(event, request.system);
           if (event.type === "response.output_text.delta" && typeof event.delta === "string" && event.delta.length > 0) {
             sawText = true;
             yield event.delta;
@@ -212,6 +238,7 @@ export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
       let searched = false;
       try {
         for await (const event of sseEvents(response.body!)) {
+          count(event, SEARCH_INSTRUCTIONS);
           if (event.type === "response.output_text.delta" && typeof event.delta === "string") text += event.delta;
           if (event.type?.startsWith("response.web_search_call")) searched = true;
           if (event.type === "response.failed") throw new Error("Search failed.");
@@ -239,6 +266,7 @@ export function createMuseProvider(options: MuseOptions = {}): MuseProvider {
       const calls: ToolCall[] = [];
       try {
         for await (const event of sseEvents(response.body!)) {
+          count(event, request.instructions);
           if (event.type === "response.output_text.delta" && typeof event.delta === "string") text += event.delta;
           if (event.type === "response.failed") {
             throw new Error(`Muse failed: ${(event.response?.["error"] as { message?: string } | undefined)?.message ?? "unknown error"}`);

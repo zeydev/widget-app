@@ -32,23 +32,11 @@ final class SillAccessibilityTests: XCTestCase {
         let app = sillLaunchApp()
 
         sillWaitFor(app, SillID.createWidget)
-        // Explicit per-element labels (not just walk minimums), grounded
-        // in SillLibraryScreen: primary button, top round button, and
-        // one assertion per suggestion pill prompt.
         assertExactLabel(
-            app, SillID.createWidget, expected: "Make a widget",
+            app, SillID.createWidget, expected: "Add Widget",
             screen: "library empty state"
         )
-        assertExactLabel(
-            app, SillID.createWidgetTopEmpty, expected: "Create a widget",
-            screen: "library empty state"
-        )
-        for prompt in [
-            "A countdown to the weekend", "The moon tonight",
-            "My next class", "My steps today",
-        ] {
-            _ = sillWaitForButton(app, "Create a widget: \(prompt)")
-        }
+        XCTAssertTrue(app.staticTexts["No saved widgets"].waitForExistence(timeout: 5))
         auditTappableLabels(
             in: app,
             screen: "library empty state",
@@ -117,7 +105,7 @@ final class SillAccessibilityTests: XCTestCase {
             screen: "size picker"
         )
         assertExactLabel(
-            app, SillID.sizeAll, expected: "All three. Decide later",
+            app, SillID.sizeAll, expected: "Mix sizes",
             screen: "size picker"
         )
         assertExactLabel(

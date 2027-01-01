@@ -1138,6 +1138,28 @@ test("contrast lint compares zstack text against the preceding sibling fill", ()
   assert.ok(!result.warnings.some((w) => w.code === "contrast-low"), JSON.stringify(result.warnings));
 });
 
+test("contrast follows an overlapping shape, not a divider or an adjacent column", () => {
+  function warns(x: number, y: number, height: number, alignment: string, color = "ink") {
+    const d = validDesign();
+    d.layouts.small = {
+      type: "zstack", alignment, background: "ground",
+      children: [
+        { type: "shape", shape: "rect", fill: "ink", frame: { width: 50, height }, offset: { x: 1, y: 1 } },
+        { type: "text", value: "32", font: { size: 14 }, color, frame: { width: 50, height: 20 }, offset: { x, y } },
+      ],
+    };
+    const result = check(d);
+    assert.deepEqual(result.errors, []);
+    return result.warnings.some(w => w.code === "contrast-low");
+  }
+  assert.equal(warns(1, 12, 1, "topLeading"), false);
+  assert.equal(warns(55, 1, 24, "topLeading"), false);
+  assert.equal(warns(1, 24, 30, "bottomTrailing"), false);
+  assert.equal(warns(1, 1, 30, "center"), true);
+  assert.equal(warns(1, 12, 30, "topLeading"), true);
+  assert.equal(warns(1, 12, 1, "topLeading", "ground"), true);
+});
+
 test("contrast lint keeps a sibling fill pending past non-matching variants", () => {
   const d = validDesign();
   d.palette = { ground: "#FAF5EE", ink: "#2E231C", accent: "#5B2A63", onAccent: "#FFF7ED", muted: "#75665B", weekend: "#7A1F3D" };
@@ -2242,4 +2264,16 @@ test("a palette name missing from one of two palettes errors", () => {
 
   const singlePalette = check(paletteDesign([text("onlyLight")], palette, null));
   assert.deepEqual(singlePalette.errors, []);
+});
+
+test("a drawing needs known inputs, bounded code and a layout behind it", () => {
+  const withPen = (pen: object) => codes(check({ ...validDesign(), pen: { inputs: { days: "countdown.days" }, samples: [{ days: 3 }], code: { small: "function widget(d){}" }, ...pen } }));
+  assert.deepEqual(withPen({}), []);
+  assert.deepEqual(withPen({ fit: { small: { a: 1 } } }), []);
+  assert.ok(withPen({ inputs: { days: "countdown.dais" } }).includes("expr-unknown-field"));
+  assert.ok(withPen({ inputs: { "a b": "1" } }).includes("schema-bad-value"));
+  assert.ok(withPen({ code: { medium: "x" } }).includes("pen-no-backup"));
+  assert.ok(withPen({ code: { small: "x".repeat(60_001) } }).includes("pen-limit"));
+  assert.ok(withPen({ samples: "none" }).includes("schema-wrong-type"));
+  assert.ok(withPen({ url: "https://example.com" }).includes("schema-unknown-field"));
 });

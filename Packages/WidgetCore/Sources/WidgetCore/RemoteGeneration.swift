@@ -14,6 +14,8 @@ public enum RemoteGenerationEvent: Sendable, Equatable {
     case judge(pick: Int, count: Int)
     /// `web` holds the live values the server already has for this design.
     case renderRequest(id: String, design: Data, sizes: [WidgetSize], web: [String: JSONValue]?)
+    /// Code to run, measure and photograph on this iPhone.
+    case penRequest(id: String, job: PenJob)
     /// Live values for the design as it streams in.
     case values([String: JSONValue])
     case step(id: String, label: String, status: BuildStep.Status)
@@ -64,6 +66,13 @@ public enum RemoteGenerationEvent: Sendable, Equatable {
             let sizes = rawSizes.compactMap(WidgetSize.init(rawValue:))
             guard !sizes.isEmpty else { return nil }
             return .renderRequest(id: id, design: data, sizes: sizes, web: webValues(dictionary))
+        case "pen-request":
+            guard let id = dictionary["id"] as? String,
+                  let pen = dictionary["pen"] as? [String: Any],
+                  let data = try? JSONSerialization.data(withJSONObject: pen),
+                  let job = try? JSONDecoder().decode(PenJob.self, from: data)
+            else { return nil }
+            return .penRequest(id: id, job: job)
         case "values":
             return webValues(dictionary).map { .values($0) }
         case "step":
@@ -176,15 +185,18 @@ public struct RemoteGenerationRequest: Encodable, Sendable {
 
 /// One rendered appearance handed back to the bridge for a render request.
 public struct RemoteRenderImage: Encodable, Sendable {
+    public enum Preview: String, Encodable, Sendable { case tinted, accessories }
+    public let preview: Preview?
     public let size: String
     public let dark: Bool
     public let mediaType: String
     public let data: String
 
-    public init(size: WidgetSize, dark: Bool, data: Data) {
+    public init(size: WidgetSize, dark: Bool, data: Data, preview: Preview? = nil, mediaType: String = "image/png") {
+        self.preview = preview
         self.size = size.rawValue
         self.dark = dark
-        self.mediaType = "image/png"
+        self.mediaType = mediaType
         self.data = data.base64EncodedString()
     }
 }
@@ -192,9 +204,23 @@ public struct RemoteRenderImage: Encodable, Sendable {
 public struct RemoteRenderBack: Encodable, Sendable {
     public let id: String
     public let images: [RemoteRenderImage]
+    /// Set when the pictures answer a pen-request.
+    public let report: PenReport?
 
-    public init(id: String, images: [RemoteRenderImage]) {
+    public init(id: String, images: [RemoteRenderImage], report: PenReport? = nil) {
         self.id = id
-        self.images = images
+        self.report = report
+        // Match ai/render-images.ts. Keep ordinary renders first and reserve
+        // space for the request ID and JSON keys in the 8 MiB request.
+        var remaining = 8 * 1024 * 1024 - 4096
+        var accepted: [RemoteRenderImage] = []
+        for image in images.filter({ $0.preview == nil }) + images.filter({ $0.preview != nil }) {
+            let count = image.data.utf8.count
+            guard count > 0, count <= 2 * 1024 * 1024, count <= remaining else { continue }
+            accepted.append(image)
+            remaining -= count
+            if accepted.count == 12 { break }
+        }
+        self.images = accepted
     }
 }

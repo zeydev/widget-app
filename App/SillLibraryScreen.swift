@@ -1,5 +1,6 @@
 import DesignKit
 import Foundation
+import Observation
 import SharedStore
 import SwiftUI
 import UniformTypeIdentifiers
@@ -21,6 +22,7 @@ struct SillLibraryScreen: View {
     /// Both states share the same illustration. First launch also explains how to start.
     var isFirstRun: Bool = true
     var presentingNewSave = false
+    var firstSaveLanding: SillSaveLanding? = nil
     let onReload: () -> Void
     let onCreate: (String?) -> Void
     let onOpen: (String) -> Void
@@ -336,6 +338,7 @@ struct SillLibraryScreen: View {
             VStack(spacing: 8) {
                 if let design = designsByID[widget.id], let size = displaySize(for: widget) {
                     SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
+                        .modifier(FirstSaveTile(landing: firstSaveLanding, size: size))
                         .frame(maxWidth: .infinity)
                 } else {
                     // The design did not decode. Keep the row tappable so the
@@ -397,6 +400,61 @@ struct SillLibraryScreen: View {
     private func displaySize(for widget: SavedWidget) -> WidgetSize? {
         guard let design = designsByID[widget.id] else { return nil }
         return SillWidgetSizes.preferred(in: design)
+    }
+}
+
+// The receipt owns the one-shot state, so rebuilding the row cannot replay it.
+@MainActor @Observable
+final class SillSaveLanding {
+    let id: String
+    let json: String
+    let artwork: SillPreviewArtwork
+    var opened = false
+
+    init(id: String, json: String, artwork: SillPreviewArtwork) {
+        self.id = id
+        self.json = json
+        self.artwork = artwork
+    }
+}
+
+private struct FirstSaveTile: ViewModifier {
+    let landing: SillSaveLanding?
+    let size: WidgetSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var appearance
+    @Environment(\.scenePhase) private var phase
+
+    func body(content: Content) -> some View {
+        if let landing, !reduceMotion, phase == .active,
+           landing.artwork.size == size, landing.artwork.appearance == appearance {
+            let pending = !landing.opened
+            // Resolve both transforms in the first layout pass. Keep the full
+            // path inside the tile so its caption and button never move.
+            GeometryReader { geometry in
+                let target = geometry.frame(in: .global)
+                let start = landing.artwork.rect
+                let scale = target.width > start.width ? start.width / target.width : 1
+                let expand = pending && scale > 0 && scale < 1 && target.contains(start)
+                    && abs(target.height * scale - start.height) < 1
+                    && geometry.bounds(of: .scrollView)?.contains(CGRect(origin: .zero, size: geometry.size)) == true
+                content
+                    .scaleEffect(expand ? scale : 1)
+                    .offset(x: expand ? start.midX - target.midX : 0,
+                            y: expand ? start.midY - target.midY : 0)
+                    .onAppear {
+                        guard !landing.opened else { return }
+                        withAnimation(expand ? Motion.spring(.screenArrival, reduceMotion: reduceMotion) : nil) {
+                            landing.opened = true
+                        }
+                    }
+            }
+            .aspectRatio(CGFloat(size.referenceWidth) / CGFloat(size.referenceHeight), contentMode: .fit)
+        } else if let landing {
+            content.onAppear { landing.opened = true }
+        } else {
+            content
+        }
     }
 }
 

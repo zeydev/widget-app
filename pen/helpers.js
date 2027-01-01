@@ -1,6 +1,6 @@
 const S="-apple-system,'Inter V',sans-serif",R="'New York','Serif V',Georgia,serif";
 let id=0;const f=v=>+v.toFixed(2),mix=(a,b,t)=>a+(b-a)*t,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
-const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const hex=h=>h.length===4?[1,2,3].map(i=>parseInt(h[i],16)*17):[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const ramp=(cs,t)=>{const p=cl(t)*(cs.length-1),i=Math.min(cs.length-2,Math.floor(p)),a=hex(cs[i]),b=hex(cs[i+1]);return`rgb(${a.map((v,j)=>Math.round(mix(v,b[j],p-i)))})`};
 const T=(x,y,s,size,fill,o={})=>`<text x="${x}" y="${y}" font-family="${o.serif?R:S}" font-size="${size}" font-weight="${o.w??400}" fill="${fill}" text-anchor="${o.a??"start"}" letter-spacing="${o.t??0}em">${s}</text>`;
 const H=(x,y,n,u,size,ink,mut,us=size*.42)=>`<text x="${x}" y="${y}" font-family="${S}"><tspan font-size="${size}" font-weight="600" letter-spacing="-.03em" fill="${ink}">${n}</tspan><tspan dx="${size*.14}" font-size="${us}" font-weight="450" fill="${mut}">${u}</tspan></text>`;

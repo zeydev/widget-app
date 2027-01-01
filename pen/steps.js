@@ -50,8 +50,45 @@ var SILL_STEPS = (function () {
   }
   var INH = ["fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray", "stroke-dashoffset", "color", "font-family", "font-size", "font-weight", "text-anchor", "letter-spacing", "visibility"];
   var DROP = { defs: 1, linearGradient: 1, radialGradient: 1, clipPath: 1, mask: 1, desc: 1, title: 1, metadata: 1, symbol: 1 }, BAD = { filter: 1, image: 1, foreignObject: 1, pattern: 1, style: 1, script: 1, animate: 1, animateTransform: 1, animateMotion: 1, set: 1, textPath: 1, marker: 1 };
+  // A small nudge can separate two free labels. Never split a row, move a
+  // button or trade one collision for another. Keep the measured and painted
+  // baselines together. Dense drawings are left to the normal layout check.
+  function separate(words, movable, taps) {
+    if (!movable.size || words.length > 48) return;
+    var boxes = words.filter(function (w) { return !w.hidden; }).map(function (w) {
+      return { w: w, top: w.y - .787 * w.z * w.k, bottom: w.y + .097 * w.z * w.k };
+    });
+    function across(a, b) { return a.w.l < b.w.r + 2 && b.w.l < a.w.r + 2; }
+    function tail(a) { return /[gjpqy]/.test(a.w.s) ? .12 * a.w.z : 0; }
+    function move(a, dy, other) {
+      var item = movable.get(a.w), t = a.top + dy, b = a.bottom + dy;
+      if (!item || t < 9 || b > HH - 9) return false;
+      if (taps.some(function (p) { return a.w.l < p[0] + p[2] && p[0] < a.w.r && Math.min(t, a.top) < p[1] + p[3] && p[1] < Math.max(b, a.bottom); })) return false;
+      if (boxes.some(function (q) {
+        if (q === a || q === other) return false;
+        if (Math.abs(a.w.y - q.w.y) < 2) return true;
+        var space = Math.max(a.w.z, q.w.z) >= 24 ? 3.25 : 1;
+        return across(a, q) && t < q.bottom + space + tail(q) && q.top < b + space + tail(a);
+      })) return false;
+      a.top = t; a.bottom = b; item[2] = a.w.y = r3(a.w.y + dy);
+      movable.delete(a.w);
+      return true;
+    }
+    boxes.forEach(function (a) {
+      boxes.forEach(function (b) {
+        if (a.w.y >= b.w.y || !across(a, b) || !a.w.tk || !b.w.tk) return;
+        if (Math.min(a.w.z, b.w.z) >= 20) return;
+        var gap = b.top - a.bottom, big = Math.max(a.w.z, b.w.z) >= 24;
+        if (gap >= (big ? 3 : .8)) return;
+        var target = big ? 3.5 : 1.5;
+        if (target - gap > 6 || target - gap < .8) return;
+        var dy = Math.ceil((target - gap) * 2) / 2;
+        if (!move(b, dy, a)) move(a, -dy, b);
+      });
+    });
+  }
   function run(svg) {
-    var root = tree(svg), ids = {}, all = [], grads = [], fonts = [], fontAt = {}, words = [], notes = [], taps = [], live = [], count = 0;
+    var root = tree(svg), ids = {}, all = [], grads = [], fonts = [], fontAt = {}, words = [], movable = new Map(), notes = [], taps = [], live = [], count = 0;
     (function walk(e) { e.k.forEach(function (c) { if (typeof c === "string") return; all.push(c); if (BAD[c.n]) throw Error("<" + c.n + "> cannot be drawn on iPhone; use shapes, gradients, clip paths or masks"); if (c.a.id) ids[c.a.id] = ids[c.a.id] || c; if (c.n === "desc") notes.push({ left: c.a["data-left"] !== undefined, tight: c.a["data-tight"] !== undefined, s: c.k.join("") }); walk(c); }); })(root);
     var top = root.k.filter(function (e) { return e.n === "svg"; })[0]; if (!top) throw Error("widget(d) must return one svg, from card() or tile()");
     var base = { fill: "#000", "fill-opacity": 1, "fill-rule": "nonzero", stroke: "none", "stroke-width": 1, "stroke-opacity": 1, "stroke-linecap": "butt", "stroke-linejoin": "miter", "stroke-miterlimit": 4, "stroke-dasharray": "none", "stroke-dashoffset": 0, color: "#000", "font-family": "", "font-size": 16, "font-weight": 400, "text-anchor": "start", "letter-spacing": 0 };
@@ -131,6 +168,7 @@ var SILL_STEPS = (function () {
         big = Math.max(big, c.s["font-size"]); small = Math.min(small, c.s["font-size"]); if (p) out.push(["t", r3(c.x), r3(c.y), c.t, font(c.s), p]);
       });
       if (big) words.push({ s: raw.trim(), l: r3(l), r: r3(r), y: r3(ty), z: big, m: small, k: sy, c: lead && lead[0] >= 0 ? lead[0] : null, u: +(e.a["data-u"] || 0), own: e.a["data-own"] ? 1 : 0, tk: e.a["data-k"] ? 1 : 0, hidden: info.hidden, flood: info.flood, faint: info.faint, level: info.level });
+      if (big && e.a["data-free"] && same(m) && out.length === 1) movable.set(words[words.length - 1], out[0]);
       return out;
     }
     // What a tap does: { key, add } or { key, set } or { key, toggle: true }, with say for VoiceOver.
@@ -167,6 +205,7 @@ var SILL_STEPS = (function () {
       }); return out;
     }
     var vb = frame({ a: { width: CW, height: HH, viewBox: top.a.viewBox || "0 0 " + CW + " " + HH } }), items = draw(top, style(top, base), vb, {}); if (!same(vb)) items = [["g", vb, 1, 0, 0, items]];
+    separate(words, movable, taps);
     // The ground is what covers everything before the first real mark. iOS takes it away on a tinted Home Screen.
     var full = "M0 0L" + CW + " 0L" + CW + " " + HH + "L0 " + HH + "Z", ground = []; while (items.length && items[0][0] === "p" && items[0][1] === full && items[0][2] && !items[0][3]) ground.push(items.shift());
     // The hairline round the card comes last, and belongs to the ground too.

@@ -21,13 +21,23 @@ const drawing = (boxes: PenBox[], more: Partial<PenDraw> = {}): PenDraw => ({ fa
 const CODE = "function widget(d){return card(170,{})}";
 
 /** Answers by what it is asked: the design, the fields, the plan, the critic, the code. */
-function model(over: { critic?: string[]; inputs?: string[]; code?: string[]; design?: object } = {}) {
+function model(over: { critic?: string[]; inputs?: string[]; code?: string[]; design?: object; colours?: string; revision?: object } = {}) {
   const asked: { kind: string; request: StreamRequest }[] = [];
   const next = (list: string[] | undefined, usual: string): string => list?.length ? (list.length > 1 ? list.shift()! : list[0]!) : usual;
   const provider: Provider = {
     name: "test",
     async *stream(request) {
       const kind = request.system.startsWith("You prepare the numbers") ? "inputs" : request.system.startsWith("You read a request") ? "plan" : request.system.startsWith("You are a demanding design critic") ? "critic" : request.system === PEN_GUIDE_MD ? "code" : "design";
+      if (request.system.startsWith("Choose how to edit")) {
+        asked.push({ kind: "route", request });
+        yield JSON.stringify(over.revision ?? { kind: "full" });
+        return;
+      }
+      if (request.system.startsWith("Edit only the colours")) {
+        asked.push({ kind: "palette", request });
+        yield over.colours ?? "{}";
+        return;
+      }
       asked.push({ kind, request });
       if (kind === "design") yield JSON.stringify(over.design ?? design);
       if (kind === "inputs") yield next(over.inputs, JSON.stringify({ inputs: { water: "state.water > 0 ? state.water : 0", goal: "data.goal" }, others: [{ water: 3, goal: 8 }, { water: 8, goal: 8 }], note: "glasses" }));
@@ -58,6 +68,143 @@ test("a clean first drawing is saved with its fields, samples and sizes", async 
   assert.equal(jobs.length, 1);
   assert.equal(events.filter((e) => e.type === "done").length, 1);
   assert.deepEqual(check(result.design, { now: NOW }).errors, []);
+});
+
+const restyle = {
+  mode: "edit", combined: true, prompt: "Make the background dark green and the text white.",
+  current: { ...design, pen: {
+    inputs: { water: "state.water > 0 ? state.water : 0", goal: "data.goal" },
+    samples: [{ water: 0, goal: 8 }, { water: 4, goal: 8 }],
+    code: { small: "function widget(d){return OLD}" }, fit: { small: { old: 1 } },
+  } },
+};
+
+test("restyling preserves data, button actions and samples without rebuilding the inputs", async () => {
+  const m = model(), original = structuredClone(restyle.current);
+  const { result, events } = await run(m, async job => good(job), restyle);
+  assert.deepEqual(m.asked.map(a => a.kind), ["plan", "code", "critic"]);
+  assert.deepEqual(result.design, { ...original, pen: { ...original.pen, code: { small: CODE }, fit: { small: { a: 1 } } } });
+  assert.deepEqual(restyle.current, original);
+  assert.equal(events.filter(e => e.type === "done").length, 1);
+});
+
+const coloured = {
+  ...restyle.current,
+  pen: { ...restyle.current.pen, code: { small: 'function widget(d){return card(170,{ground:"#123456",ink:"#FFFFFF"})}' } },
+};
+
+test("palette edits change only quoted colours and check the rendered result", async () => {
+  const m = model({ colours: '{"#123456":"#004400"}' });
+  const { result } = await run(m, async job => good(job), { ...restyle, current: coloured });
+  assert.equal(result.attempts, 1, "a completed palette edit is not a zero-attempt refund");
+  assert.deepEqual(m.asked.map(a => a.kind), ["palette", "critic"]);
+  assert.deepEqual(result.design, { ...coloured, pen: { ...coloured.pen, fit: { small: { a: 1 } },
+    code: { small: coloured.pen.code.small.replace("#123456", "#004400") } } });
+});
+
+test("a colour change on one size preserves other drawings and their fit", async () => {
+  const current = {
+    ...coloured, layouts: { ...design.layouts, medium: design.layouts.small },
+    pen: { ...coloured.pen, code: { ...coloured.pen.code, medium: CODE }, fit: { small: { old: 1 }, medium: { z: 3 } } },
+  };
+  const m = model({ colours: '{"#123456":"#004400"}' });
+  const { pen } = await run(m, async job => good(job), { ...restyle, current });
+  assert.equal(pen.code.medium, CODE);
+  assert.deepEqual(pen.fit, { small: { a: 1 }, medium: { z: 3 } });
+  assert.equal(pen.code.small, coloured.pen.code.small.replace("#123456", "#004400"));
+});
+
+test("untrusted substitutions, unreadable colours and missing previews are never accepted directly", async () => {
+  for (const [colours, issue] of [
+    ['{"#123456":"#004400","unknown":"#000000"}', "unknown"],
+    ['{"#123456":"#004400; bad()"}', "invalid"],
+    ['{"#123456":"#004400"}', "contrast"],
+    ['{"#123456":"#004400"}', "preview"],
+  ] as const) {
+    const m = model({ colours, critic: issue === "contrast" ? ["MAJOR: unreadable", "NONE"] : ["NONE"] });
+    const { pen } = await run(m, async job => issue === "preview" && job.code !== CODE ? null : good(job), { ...restyle, current: coloured });
+    assert.equal(pen.code.small, CODE, issue);
+    assert.ok(m.asked.some(a => a.kind === "plan"));
+  }
+});
+
+test("a new composition can reuse the previous inputs and controls", async () => {
+  const m = model({ revision: { kind: "redraw" } });
+  const { result, pen } = await run(m, async job => good(job), { ...restyle, prompt: "Try a cleaner version" });
+  assert.equal(result.attempts, 1);
+  assert.deepEqual(m.asked.map(a => a.kind), ["route", "plan", "code", "critic"]);
+  assert.equal(pen.code.small, CODE);
+  assert.deepEqual(pen.inputs, restyle.current.pen.inputs);
+  assert.deepEqual((result.design as typeof design).layouts, design.layouts);
+});
+
+test("a value edit updates every sample, keeps the drawing and supports another follow-up", async () => {
+  let current = restyle.current;
+  for (const goal of [12, 16]) {
+    const m = model({ revision: { kind: "values", changes: { goal } } });
+    const { result, pen } = await run(m, async job => {
+      assert.deepEqual(job.samples, [{ water: 0, goal }, { water: 4, goal }]);
+      return good(job);
+    }, { ...restyle, current, prompt: "Change my goal to " + goal });
+    assert.deepEqual(m.asked.map(a => a.kind), ["route", "critic"]);
+    assert.equal(result.attempts, 1);
+    assert.deepEqual(pen.code, current.pen.code);
+    current = result.design as typeof current;
+    assert.equal(current.data.goal, goal);
+  }
+  assert.equal(restyle.current.data.goal, 8);
+});
+
+test("invalid, inferred and partially matched data replacements go through full generation", async () => {
+  for (const changes of [{ goal: 2 }, { goal: 11 }, { goal: "12" }, { other: 12 }, { goal: 12, extra: 12 }, {}]) {
+    const m = model({ revision: { kind: "values", changes } });
+    await run(m, async job => good(job), { ...restyle, prompt: "Change my goal to 12" });
+    assert.equal(m.asked[1]?.kind, "design", JSON.stringify(changes));
+  }
+});
+
+test("a value edit cannot leave computed samples stale or ignore a live check", async () => {
+  const original = restyle.current.pen;
+  const derived = { ...original, inputs: { ...original.inputs, twice: "data.goal * 2" },
+    samples: original.samples.map(sample => ({ ...sample, twice: 16 })) };
+  for (const more of [
+    { current: { ...design, pen: derived } },
+    { extraCheck: (candidate: typeof design) => candidate.data.goal === 12 ? [{ code: "conflict" }] : [] },
+  ]) {
+    const m = model({ revision: { kind: "values", changes: { goal: 12 } } });
+    await run(m, async job => good(job), { ...restyle, prompt: "Change my goal to 12", ...more });
+    assert.equal(m.asked[1]?.kind, "design");
+  }
+});
+
+test("conditional, mixed, photo and unsupported edits take the ordinary path", async () => {
+  for (const more of [
+    { prompt: "Make it green when the goal is reached" }, { prompt: "Make it blue and change the goal to 10" },
+    { prompt: "Make the text bigger and add a button" }, { prompt: "Use a photo as the background" },
+    { prompt: "Make the title bigger" }, { prompt: "Use a serif font" },
+    { combined: false }, { current: design }, { current: { ...design, pen: { ...restyle.current.pen, samples: [] } } },
+    { current: { ...design, pen: { ...restyle.current.pen, code: {} } } },
+  ]) {
+    const m = model();
+    await run(m, async job => good(job), { ...restyle, ...more });
+    assert.equal(m.asked.find(a => a.kind !== "route")?.kind, "design", JSON.stringify(more));
+  }
+});
+
+test("failed, unchanged or untappable restyles fall back once and finish once", async () => {
+  for (const failure of ["null", "same", "tap"]) {
+    const m = model({ design: { ...design, palette: { ...design.palette, ground: "#004400" } }, code: failure === "same" ? ["```js\n" + restyle.current.pen.code.small + "\n```", "```js\n" + CODE + "\n```"] : undefined });
+    const { events, pen } = await run(m, async job => {
+      if (m.asked.some(a => a.kind === "design")) return good(job);
+      if (failure === "null") return null;
+      const drawn = good(job);
+      if (failure === "tap") drawn.draws.forEach(d => { d.taps = []; });
+      return drawn;
+    }, { ...restyle, budgetMs: -1 });
+    assert.equal(m.asked.filter(a => a.kind === "inputs").length, 1, failure);
+    assert.equal(events.filter(e => e.type === "done").length, 1);
+    assert.equal(pen.code.small, CODE);
+  }
 });
 
 test("another size leaves the drawings that exist alone", async () => {

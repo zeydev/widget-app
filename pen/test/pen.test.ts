@@ -105,3 +105,111 @@ test("a short date gets smaller before it breaks over two lines", () => {
   assert.equal(words.length, 1);
   assert.equal(words[0].s, "Wed, Dec 30");
 });
+
+test("a short final line balances without stranding a short opening word", () => {
+  const pen = open('function widget(d){return card(170,{ground:["#fff","#eee"],ui:[label({at:[85,85],text:d.s,size:15,max:d.w,color:"#111111"})]})}', 170, 170);
+  const lines = (s: string, w: number) => pen.draw({ s, w }, { words: 1 }).words.map((a: { s: string }) => a.s);
+  assert.deepEqual(lines("Named after Ernest Rutherford", 119), ["Named after", "Ernest Rutherford"]);
+  assert.deepEqual(lines("Call with Alexandra about the lease", 150), ["Call with Alexandra", "about the lease"]);
+  assert.deepEqual(lines("Not logged yet", 67), ["Not logged", "yet"]);
+});
+
+test("a calendar row makes room for the full title before cutting it", () => {
+  const pen = open('function widget(d){return card(364,{ground:["#fff","#eee"],ui:[list({box:[16,16,332,114],items:d.items,style:"rules",ink:"#111111",mute:"#222222",accent:"#333333"})]})}', 364, 170);
+  const title = "Quarterly planning review with the design team", value = "Thu, Dec 31, 10:59 AM";
+  const steps = pen.draw({ items: [title, "Dentist", "Lunch"].map(name => ({ name, value })) }, {words: 1});
+  const text = steps.words.map((w: { s: string }) => w.s).join(" ");
+  assert.equal(text, [title, value, "Dentist", value, "Lunch", value].join(" "));
+  assert.deepEqual(pen.check(steps, true).facts, []);
+});
+
+test("free labels separate in the drawing and measurement, but stay put in tap areas", () => {
+  const pen = open('function widget(d){return card(170,{ground:["#fff","#eee"],ui:[label({at:[85,50],text:"Title",size:32,color:"#111111"}),label({at:[85,70],text:"Detail",size:14,color:"#111111"}),d.tap?tapArea(10,60,150,45,{key:"a",toggle:true,say:"Test"}):""]})}', 170, 170);
+  const free = pen.draw({ tap: false }, { words: 1 }), pinned = pen.draw({ tap: true }, { words: 1 });
+  assert.deepEqual(pen.check(free).facts, []);
+  assert.ok(free.words[1].y > pinned.words[1].y);
+  assert.ok(pen.check(pinned).facts.some((s: string) => s.includes("overlaps")));
+  for (const d of [free, pinned]) assert.equal(d.items.find((a: unknown[]) => a[0] === "t" && a[3] === "Detail")[2], d.words[1].y);
+});
+
+test("a two-line headline keeps its leading above a timestamp", () => {
+  const pen = open('function widget(d){return card(170,{ground:["#ffffff","#eeeeee"],ui:[label({at:[85,50],text:"10 min",size:40,color:"#111111"}),label({at:[85,77],text:"ago",size:23,color:"#111111"}),label({at:[85,99],text:"Thu 9:51 AM",size:14,color:"#111111"})]})}', 170, 170);
+  const words = pen.draw({}, { words: 1 }).words;
+  const gap = words[2].y - words[2].z * .73 - (words[1].y + words[1].z * .22);
+  assert.ok(gap > 3);
+});
+
+test("short and full hex colors give identical gauge ticks", () => {
+  const pen = open('function widget(d){return card(170,{ground:["#ffffff","#ffffff"],ui:[gauge({at:[85,85],radius:45,value:.45,colors:d.colors,ink:"#222222"})]})}', 170, 170);
+  const short = pen.draw({ colors: ["#18a","#fff"] });
+  assert.equal(short.error, undefined);
+  assert.deepEqual(short.items, pen.draw({ colors: ["#1188aa","#ffffff"] }).items);
+});
+
+const progressPen = () => open('function widget(d){return card(170,{ground:["#fff","#eee"],ui:[progress({box:[15,20,140,100],value:d.v,make:d.make,colors:["#002288","#5599ff"],mute:"#aaaaaa"})]})}', 170, 170);
+
+test("a drum fills from empty to full, with the wave following the reading", () => {
+  const pen = progressPen();
+  const drum = (v: number) => pen.draw({ v, make: "drum" }).items;
+  assert.ok(!drum(0).some((item: unknown[]) => item[0] === "g"));
+  // Integrate the two wave silhouettes inside the circular clip. A linear
+  // height scale would understate low readings and overstate high ones.
+  let previous = 0;
+  for (const v of [.03, .15, .25, .5, .75, .85, .97]) {
+    const waves = drum(v).at(-1)[5] as [string, string][];
+    const radius = 36.26, dx = 2 * radius / 32;
+    const fractions = waves.map(([, path]) => {
+      const points = Array.from(path.matchAll(/[ML]([\d.]+) ([\d.]+)/g)).slice(0, 33);
+      const area = points.reduce((sum, [, x, y]) => {
+        const half = Math.sqrt(Math.max(0, radius ** 2 - (Number(x) - 85) ** 2));
+        return sum + dx * Math.max(0, Math.min(2 * half, 70 + half - Number(y)));
+      }, 0);
+      return area / (Math.PI * radius ** 2);
+    });
+    const fill = (fractions[0]! + fractions[1]!) / 2;
+    assert.ok(fill > previous && Math.abs(fill - v) < .025, `${v} drew ${fill}`);
+    previous = fill;
+  }
+  assert.equal(drum(1).at(-1)[0], "p");
+});
+
+test("a small striped fill is proportional even below one corner diameter", () => {
+  const pen = progressPen();
+  for (const v of [.01, .05, .1, .5, 1]) {
+    const svg = pen.raw.svg(JSON.stringify({ v, make: "stripes" }));
+    const width = /<rect x="15" [^>]*width="([\d.]+)"[^>]*fill="url\(/.exec(svg)![1];
+    assert.ok(Math.abs(Number(width) - 140 * v) < .01);
+  }
+});
+
+test("a gauge caption near either edge stays inside the card", () => {
+  const pen = open('function widget(d){voice("rounded");return card(364,{ground:["#fff","#eee"],ui:[gauge({at:[d.x,85],radius:50,value:0,big:"Aunt Li",colors:["#ffffff","#ffffff"],ink:"#222222"})]})}', 364, 170);
+  for (const x of [32, 182, 332]) {
+    const [word] = pen.draw({ x }, { words: 1 }).words;
+    assert.equal(word.s, "Aunt Li");
+    assert.ok(word.l >= 9 && word.r <= 355);
+    assert.ok(Math.abs((word.l + word.r)/2 - x) <= 5.01);
+  }
+});
+
+test("a single answer is centered in its panel beside a timetable", () => {
+  const code = 'function widget(d){return card(364,{ground:["#fff","#eee"],ui:[layout({w:364,ink:"#111111",mute:"#222222",panel:{side:"left",color:"#abcdef"},cols:[[{label:"Next ferry",value:"09:30",size:"hero",note:"Today"}],[{label:"Sailings"},{rows:d.times}]]})]})}';
+  const data = {times:["06:45","09:30","13:15","17:00","20:20"].map(name => ({ name }))};
+  const pen = open(code, 364, 170, [data]);
+  const result = pen.draw(data, { words: 1 });
+  const [heading, , note, list] = result.words;
+  assert.equal(note.s, "Today");
+  assert.ok(Math.abs((heading.y - heading.z * .72 + note.y)/2 - 85) < 2);
+  assert.ok(list.y < heading.y);
+  assert.deepEqual(pen.check(result, true).facts, []);
+});
+
+test("an empty state can explain itself with its title alone", () => {
+  const code = 'function widget(d){return card(364,{ground:["#ffffff","#eeeeee"],ui:[layout({w:364,ink:"#111111",mute:"#222222",empty:d})]})}';
+  const data = { icon: "calendar", title: "No events", note: "Next 30 days" };
+  const pen = open(code, 364, 170, [data]);
+  assert.equal(pen.error, undefined);
+  const words = pen.draw(data, { words: 1 }).words.map((w: { s: string }) => w.s);
+  assert.equal(words.join(" "), "No events Next 30 days");
+  assert.match(pen.draw({ label: "Calendar" }).error, /title/);
+});

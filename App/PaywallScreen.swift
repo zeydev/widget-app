@@ -93,6 +93,9 @@ struct PaywallScreen: View {
     @State private var working = false
     @State private var restoring = false
     @State private var message: String?
+    @State private var restoreResultCount = 0
+    @AccessibilityFocusState(for: .voiceOver) private var restoreMessageFocused: Bool
+    private static let restoreMessageID = "paywall-restore-result"
     @State private var showingTimeline = false
     @State private var customerID: String?
     @State private var showingCustomerCenter = false
@@ -134,15 +137,21 @@ struct PaywallScreen: View {
             if let activeSwitch = planSwitch {
                 planSwitchLayout(activeSwitch)
             } else if textSize >= .xxLarge || verticalSize == .compact {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        header
-                        mainContent
-                        footer
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            header
+                            mainContent
+                            footer
+                        }
+                        .frame(maxWidth: 520)
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, 8)
                     }
-                    .frame(maxWidth: 520)
-                    .frame(maxWidth: .infinity)
-                    .padding(.bottom, 8)
+                    .onChange(of: restoreResultCount) {
+                        // Move only as far as needed to reveal the entire result.
+                        proxy.scrollTo(Self.restoreMessageID)
+                    }
                 }
             } else {
                 VStack(spacing: 0) {
@@ -171,6 +180,9 @@ struct PaywallScreen: View {
         .background(paywallBackground.ignoresSafeArea())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("paywall")
+        .onChange(of: restoreResultCount) {
+            restoreMessageFocused = true
+        }
         .interactiveDismissDisabled(working || onClose == nil)
         .sillScreen(analyticsScreen)
         .sheet(isPresented: $showingCustomerCenter, onDismiss: {
@@ -755,6 +767,8 @@ struct PaywallScreen: View {
                     .font(theme.body(size: 13))
                     .foregroundStyle(theme.danger)
                     .multilineTextAlignment(.center)
+                    .accessibilityFocused($restoreMessageFocused)
+                    .id(Self.restoreMessageID)
             }
             Button("Try again") { Task { await load() } }
                 .buttonStyle(SecondaryButtonStyle())
@@ -897,7 +911,10 @@ struct PaywallScreen: View {
             VStack(spacing: 0) {
                 // Keep checkout errors with the controls, outside the scrolling hero.
                 if message != nil, !rows.isEmpty {
-                    messageText.padding(.bottom, 10)
+                    messageText
+                        .padding(.bottom, 10)
+                        .accessibilityFocused($restoreMessageFocused)
+                        .id(Self.restoreMessageID)
                 }
                 if showsPlans, !rows.isEmpty { plansGrid }
 
@@ -1078,11 +1095,14 @@ struct PaywallScreen: View {
     }
 
     private func restore() async {
-        guard simulation == nil else {
+        guard !working else { return }
+        if simulation == nil {
+            await run(purchase: nil)
+        } else {
             message = BillingError.nothingToRestore.localizedDescription
-            return
         }
-        await run(purchase: nil)
+        // A second Restore can produce exactly the same message.
+        if message != nil { restoreResultCount += 1 }
     }
 
     /// Moves on only when the `sill_pro` entitlement is really active.

@@ -114,6 +114,49 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
     }
 
+    func testOnlyTheFocusTimerNameChangesWhenTheRevisionLands() throws {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-stream"])
+        sillDriveToPrompt(app)
+        let first = reachPartial(app, prompt: "A focus timer", sameArtwork: true)
+        let initial = try artwork(sillElement(app, SillID.generationLoading))
+        XCTAssertTrue(finish(app, phase: "Ready", footprint: first).contains("Focus timer"))
+        let original = try artwork(sillElement(app, SillID.openPreview))
+        let ink = clockInk(original)
+        XCTAssertGreaterThan(ink, 0)
+        func assertUnchanged(_ pixels: [UInt8], line: UInt = #line) {
+            XCTAssertLessThan(meanDifference(original, pixels), 3, line: line)
+            XCTAssertEqual(clockInk(pixels), ink, accuracy: ink * 0.1, line: line)
+        }
+        assertUnchanged(initial)
+
+        let second = reachPartial(app, prompt: "Call it Study timer", sameArtwork: true)
+        let earlier = sillWaitFor(app, "preview-earlier-widget")
+        let reply = app.staticTexts["I renamed it to Study timer."]
+        XCTAssertFalse(earlier.isEnabled)
+        XCTAssertFalse(status(app, "Updated").exists)
+        XCTAssertFalse(app.staticTexts["Study timer"].exists)
+        XCTAssertFalse(reply.exists)
+        assertUnchanged(try artwork(sillElement(app, SillID.generationLoading)))
+
+        let updated = finish(app, phase: "Updated", footprint: second)
+        XCTAssertTrue(updated.contains("Study timer"))
+        XCTAssertTrue(app.staticTexts["Study timer"].isHittable)
+        XCTAssertTrue(reply.exists)
+        XCTAssertTrue(earlier.label.contains("Focus timer"))
+        XCTAssertTrue(earlier.isEnabled)
+        assertUnchanged(try artwork(sillElement(app, SillID.openPreview)))
+        assertUnchanged(try artwork(earlier))
+
+        earlier.tap()
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
+        XCTAssertTrue(app.navigationBars["Focus timer"].waitForExistence(timeout: 5))
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        XCTAssertEqual(sillWaitFor(app, SillID.openPreview).label, updated)
+        sillTap(app, "chat-preview-action")
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
+        XCTAssertTrue(app.navigationBars["Study timer"].waitForExistence(timeout: 5))
+    }
+
     func testPartialKeepsItsFootprintUntilReadyThenUpdates() {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-stream"])
         sillDriveToPrompt(app)

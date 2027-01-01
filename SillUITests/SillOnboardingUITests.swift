@@ -153,7 +153,14 @@ final class SillOnboardingUITests: XCTestCase {
         XCTAssertEqual(message.label, "No previous purchase was found.")
         XCTAssertTrue(app.frame.contains(message.frame))
         XCTAssertLessThanOrEqual(message.frame.maxY, yearly.frame.minY)
+        // Returning to Restore can scroll the first result out of view.
+        // The same response must be revealed again even when its text is unchanged.
+        sillTap(app, "paywall-restore")
+        XCTAssertEqual(message.label, "No previous purchase was found.")
+        XCTAssertTrue(app.frame.contains(message.frame))
+        XCTAssertLessThanOrEqual(message.frame.maxY, yearly.frame.minY)
         sillTap(app, SillID.paywallPlanMonthly)
+        XCTAssertTrue(monthly.isSelected)
         XCTAssertFalse(message.exists)
         sillTap(app, SillID.paywallPurchase)
         let renewal = app.descendants(matching: .any).matching(

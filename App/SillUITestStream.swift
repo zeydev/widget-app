@@ -65,6 +65,12 @@ struct SillUITestStream: AsyncWidgetGenerating {
         if let existing, request.prompt == "Make only the clock larger", existing.name == "Focus timer" {
             draft = existing
             result = .init(design: try focusTimer(existing, size: 28), reply: "I enlarged the clock.")
+        } else if let existing, request.prompt == "Call it Study timer", existing.name == "Focus timer" {
+            // Keep the same control as the clock edit. Only the confirmed name may differ.
+            draft = existing
+            var renamed = existing
+            renamed.name = "Study timer"
+            guard result.design == renamed else { throw CocoaError(.fileReadCorruptFile) }
         } else if existing == nil, SampleWidgetGeneration.sampleKind(for: request.prompt) == .focus {
             if draft.layouts[.medium] != nil {
                 draft = try focusTimer(result.design, size: 21)

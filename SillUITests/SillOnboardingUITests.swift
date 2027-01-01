@@ -81,11 +81,43 @@ final class SillOnboardingUITests: XCTestCase {
         assertLocked(app)
     }
 
-    func testFirstOfferAndTrialTimelineShowTheSelectedPlan() {
+    private func openSimulation(_ simulation: String) -> XCUIApplication {
         let app = sillLaunchApp()
         sillTap(app, SillID.openSettings)
-        sillTap(app, "open-developer")
-        sillWaitForButton(app, "Onboarding: trial timeline").tap()
+        tapFormButton("open-developer", startingAt: "settings-connected-apps", in: app)
+        tapFormButton(simulation, startingAt: "replay-onboarding", in: app)
+        return app
+    }
+
+    private func tapFormButton(_ name: String, startingAt firstRow: String, in app: XCUIApplication) {
+        // SwiftUI Forms create rows lazily. Bind the presented list by index
+        // while its first row is visible, then scroll even if the target is absent.
+        sillWaitFor(app, firstRow)
+        guard let form = app.collectionViews.allElementsBoundByIndex.first(where: {
+            $0.buttons[firstRow].exists
+        }) else {
+            sillAttachFailureDiagnostics(app, name: "missing-form-\(firstRow)")
+            XCTFail("No form containing \(firstRow)")
+            return
+        }
+        let button = form.buttons[name]
+        for scrolls in 0...8 {
+            if button.exists, form.frame.intersects(button.frame), button.isEnabled, button.isHittable {
+                button.tap()
+                return
+            }
+            guard scrolls < 8 else { break }
+            // Overlap successive viewports so a short simulation row cannot be skipped.
+            let start = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            let end = form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        sillAttachFailureDiagnostics(app, name: "failure-tapping-\(name)")
+        XCTFail("Could not reach \(name) in the form starting at \(firstRow)")
+    }
+
+    func testFirstOfferAndTrialTimelineShowTheSelectedPlan() {
+        let app = openSimulation("Onboarding: trial timeline")
         let action = sillWaitFor(app, SillID.paywallPurchase)
         XCTAssertEqual(action.label, "Start 7-day free trial")
         sillAttachScreenshot("pearl-trial")
@@ -110,10 +142,7 @@ final class SillOnboardingUITests: XCTestCase {
     }
 
     func testRestoreMessageStaysVisibleAbovePlansAndTrialUsesDuration() {
-        let app = sillLaunchApp()
-        sillTap(app, SillID.openSettings)
-        sillTap(app, "open-developer")
-        sillTap(app, "simulate-waiting-paywall")
+        let app = openSimulation("simulate-waiting-paywall")
         sillWaitFor(app, SillID.paywallPlanAnnual)
         sillAttachScreenshot("pearl-plans")
         sillTap(app, "paywall-restore")
@@ -135,10 +164,7 @@ final class SillOnboardingUITests: XCTestCase {
     }
 
     func testRestoreAfterFreeEditsKeepsTheErrorAndPlansSeparate() {
-        let app = sillLaunchApp()
-        sillTap(app, SillID.openSettings)
-        sillTap(app, "open-developer")
-        sillTap(app, "simulate-changes-paywall")
+        let app = openSimulation("simulate-changes-paywall")
         XCTAssertTrue(app.staticTexts["Want more changes?"].waitForExistence(timeout: 10))
         sillTap(app, "paywall-restore")
         let message = sillWaitFor(app, "paywall-message")

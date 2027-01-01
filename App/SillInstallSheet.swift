@@ -88,71 +88,100 @@ struct SillInstallSheet: View {
         }
         .presentationBackground(theme.surface)
         .presentationDragIndicator(.visible)
-        .presentationDetents(
-            // The guide fits one fitted detent at default sizes (all three
-            // steps plus the button zone). Accessibility sizes keep large
-            // and scroll inside it.
-            showingGuide
-                ? (textSize.isAccessibilitySize ? [.large] : [.height(670), .large])
-                : (size == .large || size == .extraLarge || textSize.isAccessibilitySize ? [.large] : [.height(500), .large])
-        )
+        .presentationDetents(detents)
+    }
+
+    private var detents: Set<PresentationDetent> {
+        if textSize.isAccessibilitySize { return [.large] }
+        if showingGuide { return [.height(670), .large] }
+        // Keep space for a wrapped name and both actions at the fitted stop.
+        let details: CGFloat = textSize >= .xxLarge ? 320 : 260
+        return [.height(thumbnailHeight + details), .large]
     }
 
     private var savedHeader: some View {
-        VStack(spacing: 13) {
-            Circle()
-                .fill(theme.positive)
-                .frame(width: 52, height: 52)
-                .overlay {
-                    InstallAccent { amount in
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 20, weight: .bold))
-                            .foregroundStyle(theme.surface)
-                            .scaleEffect(1 + 0.16 * amount, anchor: .bottomLeading)
-                            .rotationEffect(.degrees(-5 * amount), anchor: .bottomLeading)
-                    }
+        VStack(spacing: 7) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    savedStatus
+                    Text("·").foregroundStyle(theme.textMuted).accessibilityHidden(true)
+                    savedName
                 }
-                .accessibilityHidden(true)
-            Text(isNew ? "Saved" : "Changes saved")
-                .font(theme.display(size: 22))
-                .foregroundStyle(theme.text)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("widget-saved")
+                .fixedSize()
+                VStack(spacing: 4) {
+                    savedStatus
+                    savedName
+                }
+            }
             Text(isNew
-                 ? "\(design.name) is in your widgets. Put it on your Home Screen next."
-                 : "\(design.name) is updated in your library.")
+                 ? "Add it to your Home Screen now or later."
+                 : "If it's on your Home Screen, it will update there too.")
                 .font(theme.body(size: 15))
                 .foregroundStyle(theme.textMuted)
-                .multilineTextAlignment(.center)
-                .padding(.bottom, 6)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("saved-placement")
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
     }
 
+    private var savedStatus: some View {
+        HStack(spacing: 5) {
+            InstallAccent(isCheck: true) { amount in
+                Image(systemName: "checkmark")
+                    .font(theme.body(size: 15).weight(.bold))
+                    .foregroundStyle(theme.positive)
+                    .scaleEffect(1 - 0.1 * amount)
+                    .opacity(1 - 0.5 * amount)
+            }
+            .accessibilityHidden(true)
+            Text(isNew ? "Saved" : "Changes saved")
+                .font(theme.body(size: 17).weight(.semibold))
+                .foregroundStyle(theme.text)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("widget-saved")
+        }
+    }
+
+    private var savedName: some View {
+        Text(verbatim: design.name)
+            .font(theme.display(size: 18))
+            .foregroundStyle(theme.text)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("saved-widget-name")
+    }
+
+    private var thumbnailHeight: CGFloat {
+        size == .large || size == .extraLarge ? 190 : 132
+    }
+
     private var thumbnailWidth: CGFloat {
-        let height: CGFloat = size == .large || size == .extraLarge ? 190 : 132
-        return min(280, height * CGFloat(size.referenceWidth / size.referenceHeight))
+        min(280, thumbnailHeight * CGFloat(size.referenceWidth / size.referenceHeight))
     }
 }
 
-/// A single impulse and a smaller return, local to the illustration. Removing
-/// the animator on interruption leaves the resting pose for this presentation.
+/// Both illustrations resolve once, after presentation and when visible.
 private struct InstallAccent<Content: View>: View {
+    var isCheck = false
     @ViewBuilder let content: (Double) -> Content
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var presented = false
     @State private var visible = false
     @State private var started = false
     @State private var interrupted = false
 
-    private var canAnimate: Bool { scenePhase == .active && !reduceMotion }
+    private var canAnimate: Bool { scenePhase == .active && !reduceMotion && !voiceOver }
     private var ready: Bool { presented && visible && canAnimate }
 
     var body: some View {
         Group {
             if interrupted || !canAnimate {
                 content(0)
+            } else if isCheck {
+                content(started ? 0 : 1)
+                    .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: started)
             } else {
                 KeyframeAnimator(initialValue: 0.0, trigger: started) { amount in
                     content(amount)

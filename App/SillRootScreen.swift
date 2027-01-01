@@ -77,6 +77,7 @@ struct SillRootScreen: View {
     /// is on disk, so they come back after Sill was closed.
     @State private var drafts: [SillChatSession] = []
     @State private var install: Install?
+    @State private var presentedSaveID: UUID?
     @State private var failure: String?
     /// Said once, not after every letter typed on a full iPhone.
     @State private var toldAboutAutosave = false
@@ -173,16 +174,20 @@ struct SillRootScreen: View {
                 onboardingView(simulation: nil)
             } else {
                 libraryRoot
-                    // Keep the same canvas over both routes while the picker is up.
-                    // Its dismissal reveals the editor or, on cancel, the library.
+                    // The two headers swap before the sheet moves. Cover the
+                    // bar (44pt controls + 6pt each side), leaving the library
+                    // visible below it during an interactive cancellation.
                     .overlay {
-                        theme.background
-                            .ignoresSafeArea()
-                            .opacity(newChat != nil && !reduceMotion && !reduceTransparency ? 0.65 : 0)
-                            .animation(Motion.inOut(Motion.Duration.standard, reduceMotion: reduceMotion),
-                                       value: newChat != nil)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
+                        VStack(spacing: 0) {
+                            theme.background.ignoresSafeArea(edges: .top).frame(height: 56)
+                            theme.background.ignoresSafeArea(edges: .bottom)
+                                .opacity(reduceTransparency ? 0 : 0.65)
+                        }
+                        .opacity(newChat != nil && !reduceMotion ? 1 : 0)
+                        .animation(Motion.inOut(Motion.Duration.standard, reduceMotion: reduceMotion),
+                                   value: newChat != nil)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                     }
             }
         }
@@ -332,6 +337,14 @@ struct SillRootScreen: View {
             .onChange(of: savedDetail(for: item), initial: true) { _, detail in
                 prepareSaveDestination(item, detail: detail)
             }
+            .background {
+                if item.showsSaved, item.isNew, presentedSaveID != item.id {
+                    SillPresentationObserver { presented in
+                        guard presented, install?.id == item.id else { return }
+                        presentedSaveID = item.id
+                    }
+                }
+            }
         }
         .sheet(isPresented: $showingSettings) {
             SettingsScreen(
@@ -384,6 +397,8 @@ struct SillRootScreen: View {
                 problem: problem,
                 valuesVersion: valuesVersion,
                 isFirstRun: !hasEverHadWidget,
+                presentingNewSave: install?.showsSaved == true && install?.isNew == true
+                    && presentedSaveID != install?.id,
                 onReload: {
                     loadFails = false
                     reload()

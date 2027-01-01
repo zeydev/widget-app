@@ -685,6 +685,7 @@ struct SillChatScreen: View {
                 }
             } else {
                 Button {
+                    guard !session.isGenerating else { return }
                     session.preview(revision)
                     onPreview()
                 } label: {
@@ -695,13 +696,13 @@ struct SillChatScreen: View {
                     )
                     .frame(maxWidth: tileWidth(revision.size))
                     .shadow(color: .black.opacity(0.08), radius: 5, y: 3)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(PressButtonStyle(surface: .card))
-                .disabled(session.isGenerating)
-                .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Preview earlier version, \(revision.design.name), \(revision.size.title)")
                 .accessibilityHint("Open to review or save this version.")
                 .accessibilityIdentifier("preview-earlier-widget")
+                .disabled(session.isGenerating)
             }
         }
     }

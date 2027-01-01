@@ -82,9 +82,19 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertGreaterThan(ink, 0)
 
         let second = reachPartial(app, prompt: "Make only the clock larger", sameArtwork: true)
-        let earlier = sillWaitFor(app, "preview-earlier-widget")
+        let earlier = app.buttons["preview-earlier-widget"]
+        XCTAssertTrue(earlier.waitForExistence(timeout: 5))
         let priorFrame = earlier.frame
         XCTAssertFalse(earlier.isEnabled)
+        // Touch the artwork directly. XCTest can refuse an element tap on
+        // a disabled button before the app gets the event.
+        let window = app.frame
+        XCTAssertTrue(window.contains(priorFrame))
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(
+            dx: priorFrame.midX - window.minX, dy: priorFrame.midY - window.minY
+        )).tap()
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
+        XCTAssertTrue(status(app, "Refining").isHittable)
         let draft = try artwork(sillElement(app, SillID.generationLoading))
         XCTAssertEqual(clockInk(draft), ink, accuracy: ink * 0.1)
         XCTAssertLessThan(meanDifference(original, draft), 3)
@@ -99,6 +109,8 @@ final class SillStreamMotionTests: XCTestCase {
         let history = try artwork(earlier)
         XCTAssertEqual(clockInk(history), ink, accuracy: ink * 0.1)
         XCTAssertLessThan(meanDifference(original, history), 3)
+        earlier.tap()
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
     }
 
     func testPartialKeepsItsFootprintUntilReadyThenUpdates() {

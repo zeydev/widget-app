@@ -20,6 +20,7 @@ struct SillLibraryScreen: View {
     var valuesVersion = 0
     /// Both states share the same illustration. First launch also explains how to start.
     var isFirstRun: Bool = true
+    var presentingNewSave = false
     let onReload: () -> Void
     let onCreate: (String?) -> Void
     let onOpen: (String) -> Void
@@ -75,6 +76,11 @@ struct SillLibraryScreen: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             addButton
+                // Keep the inset fixed. Restore Add behind the seated receipt
+                // before a pull can uncover the bottom of the library.
+                .opacity(presentingNewSave ? 0 : 1)
+                .allowsHitTesting(!presentingNewSave)
+                .accessibilityHidden(presentingNewSave)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity)

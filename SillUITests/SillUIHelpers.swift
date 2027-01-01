@@ -388,11 +388,15 @@ extension XCTestCase {
         for part in [text] + remaining {
             expected += part
             field.typeText(part)
-            if field.value as? String == expected { continue }
+            let observed = field.value as? String ?? ""
+            if observed == expected { continue }
+            // A busy simulator took over 20s to finish one typeText call's
+            // input. Allow that queue to drain only for a matching prefix.
+            let timeout: TimeInterval = expected.hasPrefix(observed) ? 30 : 5
             let complete = XCTNSPredicateExpectation(
                 predicate: NSPredicate(format: "value == %@", expected), object: field
             )
-            _ = XCTWaiter.wait(for: [complete], timeout: 5)
+            _ = XCTWaiter.wait(for: [complete], timeout: timeout)
             let actual = field.value as? String
             guard actual == expected else {
                 sillAttachFailureDiagnostics(app, name: "failure-incomplete-prompt")
@@ -453,10 +457,11 @@ extension XCTestCase {
     func sillCreateAndSave(
         _ app: XCUIApplication,
         sizeID: String = SillID.sizeMedium,
-        prompt: String = "A sunrise forecast for Mount Tam, with the next few hours."
+        prompt: String = "A sunrise forecast for Mount Tam, with the next few hours.",
+        file: StaticString = #filePath, line: UInt = #line
     ) {
         sillDriveToPrompt(app, sizeID: sizeID)
-        sillSendPrompt(app, prompt)
+        sillSendPrompt(app, prompt, file: file, line: line)
         sillOpenPreview(app)
         sillSaveCurrentPreview(app)
     }

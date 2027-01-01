@@ -37,9 +37,6 @@ final class SillImportUITests: XCTestCase {
         app.navigationBars.firstMatch.buttons.firstMatch.tap()
         sillWaitFor(app, SillID.savedWidget)
         importWidget(in: app, named: "\(name) 2", size: "Medium")
-        let title = sillWaitFor(app, "imported-widget-title")
-        XCTAssertEqual(title.label, "Imported \(name) 2")
-        XCTAssertFalse(sillIsPresent(app, "import-receipt"))
         app.navigationBars.firstMatch.buttons.firstMatch.tap()
         let rows = app.buttons.matching(identifier: SillID.savedWidget)
         XCTAssertTrue(rows.element(boundBy: 1).waitForExistence(timeout: 10))
@@ -58,14 +55,11 @@ final class SillImportUITests: XCTestCase {
         app.navigationBars.firstMatch.buttons.firstMatch.tap()
         XCTAssertEqual(sillWaitFor(app, "import-widget").label, "Import a widget")
         importWidget(in: app, named: "\(name) 2")
-        XCTAssertEqual(sillWaitFor(app, "imported-widget-title").label, "Imported \(name) 2")
     }
 
     func testReducedMotionReceiptSettlesAndRenameClearsTheImportHeading() throws {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-import-valid", "-sill-ui-reduce-motion"])
         importWidget(in: app, named: "Dawn")
-        XCTAssertEqual(sillWaitFor(app, "imported-widget-title").label, "Imported Dawn")
-        XCTAssertFalse(sillIsPresent(app, "import-receipt"))
         sillTap(app, "rename-widget")
         let alert = app.alerts["Rename widget"]
         let field = alert.textFields.firstMatch
@@ -102,15 +96,32 @@ final class SillImportUITests: XCTestCase {
     }
 
     private func importWidget(in app: XCUIApplication, named name: String, size: String = "Small") {
+        // The same heading changes identifiers after three seconds. Inspect the
+        // receipt and its bar in one snapshot, before asking for the settled title.
+        let visible = NSPredicate { candidate, _ in
+            guard let window = candidate as? XCUIElement, let screen = try? window.snapshot() else { return false }
+            func containsReceipt(_ node: any XCUIElementSnapshot, bar: CGRect?) -> Bool {
+                let frame = node.elementType == .navigationBar ? node.frame : bar
+                if node.identifier == "import-receipt", node.label == "Imported \(name)", let frame {
+                    return !node.frame.intersection(frame).intersection(screen.frame).isEmpty
+                }
+                return node.children.contains { containsReceipt($0, bar: frame) }
+            }
+            return containsReceipt(screen, bar: nil)
+        }
         sillTap(app, "import-widget")
-        let receipt = sillWaitFor(app, "import-receipt")
-        XCTAssertEqual(receipt.label, "Imported \(name)")
-        XCTAssertTrue(receipt.frame.intersects(app.navigationBars.firstMatch.frame))
+        let receipt = XCTNSPredicateExpectation(predicate: visible, object: app.windows.firstMatch)
+        XCTAssertEqual(XCTWaiter.wait(for: [receipt], timeout: 10), .completed,
+                       "Expected a visible Imported \(name) receipt in the navigation bar")
         let preview = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@", "\(name) preview, \(size)")).firstMatch
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         XCTAssertTrue(sillWaitFor(app, SillID.editWidget).isHittable)
         XCTAssertFalse(app.staticTexts["This widget could not be drawn."].exists)
+        let title = sillWaitFor(app, "imported-widget-title")
+        XCTAssertEqual(title.label, "Imported \(name)")
+        XCTAssertTrue(title.frame.intersects(app.navigationBars.firstMatch.frame))
+        XCTAssertFalse(sillIsPresent(app, "import-receipt"))
     }
 
     private func assertNoReceipt(in app: XCUIApplication) {

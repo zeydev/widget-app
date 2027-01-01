@@ -149,7 +149,11 @@ final class SillUITests: XCTestCase {
         let app = sillLaunchApp()
 
         sillCreateAndSave(app)
-        XCTAssertTrue(sillIsPresent(app, SillID.widgetSaved))
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetSaved).label, "Saved")
+        XCTAssertEqual(sillWaitFor(app, "saved-widget-name").label, "Mount Tam sunrise")
+        XCTAssertEqual(sillWaitFor(app, "saved-placement").label, "Add it to your Home Screen now or later.")
+        XCTAssertTrue(sillWaitFor(app, SillID.addToHomeScreen).isHittable)
+        XCTAssertTrue(sillWaitFor(app, SillID.dismissSaved).isHittable)
         sillAttachScreenshot("saved-confirmation")
 
         sillDismissSavedIfPresent(app)
@@ -157,6 +161,26 @@ final class SillUITests: XCTestCase {
         XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
         XCTAssertFalse(sillIsPresent(app, SillID.widgetPrompt))
         sillAttachScreenshot("library-saved")
+    }
+
+    func testSavedNameMatchesLibraryAfterNameCollision() {
+        let app = sillLaunchApp()
+        let name = "Dawn over the mountains by the sea"
+        for expected in [name, "\(name) 2"] {
+            sillDriveToPrompt(app)
+            sillSendPrompt(app, "A countdown to Kyoto")
+            sillWaitForPreviewReady(app)
+            sillSendPrompt(app, "Call it \(name)")
+            sillOpenPreview(app)
+            sillSaveCurrentPreview(app)
+            let receiptName = sillWaitFor(app, "saved-widget-name")
+            XCTAssertEqual(receiptName.label, expected)
+            XCTAssertLessThanOrEqual(receiptName.frame.maxY, sillElement(app, SillID.addToHomeScreen).frame.minY)
+            sillTap(app, SillID.dismissSaved)
+            let row = app.buttons.matching(identifier: SillID.savedWidget)
+                .matching(NSPredicate(format: "label BEGINSWITH %@", "\(expected), ")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+        }
     }
 
     /// After saving, the add-to-home-screen guide can be walked and
@@ -190,6 +214,7 @@ final class SillUITests: XCTestCase {
         sillTap(app, SillID.addToHomeScreen)
         sillWaitFor(app, SillID.finishGuide)
         XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))
+        XCTAssertFalse(sillIsPresent(app, "saved-widget-name"))
         XCTAssertEqual(thumbnail.frame.width, saved.width, accuracy: 1)
         XCTAssertEqual(thumbnail.frame.height, saved.height, accuracy: 1)
         XCTAssertEqual(thumbnail.frame.midX, saved.midX, accuracy: 1)
@@ -229,6 +254,9 @@ final class SillUITests: XCTestCase {
         sillOpenPreview(relaunched)
         sillSaveCurrentPreview(relaunched)
         XCTAssertEqual(sillWaitFor(relaunched, SillID.widgetSaved).label, "Changes saved")
+        XCTAssertEqual(sillWaitFor(relaunched, "saved-widget-name").label, "Mount Tam sunrise")
+        XCTAssertEqual(sillWaitFor(relaunched, "saved-placement").label,
+                       "If it's on your Home Screen, it will update there too.")
 
         sillDismissSavedIfPresent(relaunched)
         sillWaitFor(relaunched, SillID.editWidget)

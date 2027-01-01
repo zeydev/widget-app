@@ -52,10 +52,21 @@ final class SillAttachmentMotionTests: XCTestCase {
         plus.doubleTap()
         XCTAssertEqual(plus.label, "Attach a photo or file")
         XCTAssertFalse(sillIsPresent(app, "attach-files"))
-        XCTAssertTrue(remove.isHittable)
+        XCTAssertTrue(remove.isHittable, removalDiagnostics(app))
         remove.tap()
         sillWaitGone(app, SillID.removeAttachment)
         XCTAssertFalse(sillIsPresent(app, "photo-error"))
+    }
+
+    // XCTest evaluates the assertion message only on failure. Inspect the
+    // restored button before the tap removes it, without retrying the gesture.
+    private func removalDiagnostics(_ app: XCUIApplication) -> String {
+        let buttons = app.buttons.matching(identifier: SillID.removeAttachment)
+        let matches = buttons.allElementsBoundByIndex.map { button in
+            "frame=\(button.frame) enabled=\(button.isEnabled) hittable=\(button.isHittable)"
+        }
+        sillAttachFailureDiagnostics(app, name: "attachment-after-double-tap")
+        return "Remove was not hittable after closing attachments. Fresh button matches: \(matches)"
     }
 
     func testMenuStaysAboveItsTriggerAndReleasesTheSuggestionOnClose() {

@@ -409,6 +409,9 @@ struct SillOnboardingPromptView: View {
     let onSend: () -> Void
 
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @FocusState private var focused: Bool
 
     private var canSend: Bool {
@@ -418,32 +421,42 @@ struct SillOnboardingPromptView: View {
     var body: some View {
         VStack(spacing: 0) {
             SillOnboardingTopBar(progress: 1, onBack: onBack, onSkip: nil)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("What would you like on your Home Screen?")
-                        .font(theme.display(size: 35))
-                        .tracking(-1.15)
-                        .foregroundStyle(theme.text)
-                        .accessibilityAddTraits(.isHeader)
-                    composer.padding(.top, 23)
-                    ScrollView(.horizontal) {
-                        HStack(alignment: .top, spacing: 0) {
-                            suggestionPage { suggestions }
-                            suggestionPage {
-                                chip("Air quality", symbol: "wind", index: 2, text: "Air quality before a run")
-                                chip("My next class", symbol: "book", index: 3, text: "My next class")
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("What would you like on your Home Screen?")
+                            .font(theme.display(size: 35))
+                            .tracking(-1.15)
+                            .foregroundStyle(theme.text)
+                            .accessibilityAddTraits(.isHeader)
+                        composer.id("first-prompt-composer").padding(.top, 23)
+                        ScrollView(.horizontal) {
+                            HStack(alignment: .top, spacing: 0) {
+                                suggestionPage { suggestions }
+                                suggestionPage {
+                                    chip("Air quality", symbol: "wind", index: 2, text: "Air quality before a run")
+                                    chip("My next class", symbol: "book", index: 3, text: "My next class")
+                                }
                             }
                         }
+                        .scrollTargetBehavior(.paging)
+                        .scrollIndicators(.hidden)
+                        .padding(.top, 16)
+                        legalNote.padding(.top, 20)
                     }
-                    .scrollTargetBehavior(.paging)
-                    .scrollIndicators(.hidden)
-                    .padding(.top, 16)
-                    legalNote.padding(.top, 20)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 20)
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: canSend) {
+                    // Keyboard avoidance keeps the caret visible but can cover Send.
+                    // Reveal only the obscured part, once the prompt is actionable.
+                    guard canSend, textSize.isAccessibilitySize else { return }
+                    withAnimation(Motion.out(Motion.Duration.standard, reduceMotion: reduceMotion || voiceOver)) {
+                        proxy.scrollTo("first-prompt-composer")
+                    }
+                }
             }
-            .scrollDismissesKeyboard(.interactively)
         }
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)

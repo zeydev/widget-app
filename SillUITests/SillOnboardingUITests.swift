@@ -41,7 +41,11 @@ final class SillOnboardingUITests: XCTestCase {
         sillTap(app, SillID.firstRunBuildFirst)
         sillTap(app, SillID.firstRunPromptField)
         sillElement(app, SillID.firstRunPromptField).typeText("A countdown to Kyoto")
-        sillTap(app, SillID.firstRunPromptSend)
+        guard let send = sillHittable(app, SillID.firstRunPromptSend) else {
+            sillAttachFailureDiagnostics(app, name: "first-prompt-send-unreachable")
+            return XCTFail("Send must be tappable after typing without scrolling past the composer")
+        }
+        send.tap()
         sillWaitForPreviewReady(app)
         // Three distinct offline edits exhaust the free changes.
         for name in ["Trip", "Holiday", "Kyoto"] {

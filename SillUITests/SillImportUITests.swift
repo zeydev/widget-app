@@ -17,6 +17,15 @@ final class SillImportUITests: XCTestCase {
         assertReopensWithoutReceipt(in: sillLaunchApp(keepLibrary: true), names: ["Dawn", "Dawn 2"], size: "Small")
     }
 
+    func testBackDuringReceiptDoesNotReplayItOnReopen() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-import-valid"])
+        sillTap(app, "import-widget")
+        let receipt = XCTNSPredicateExpectation(predicate: visibleReceipt("Imported Dawn"), object: app.windows.firstMatch)
+        XCTAssertEqual(XCTWaiter.wait(for: [receipt], timeout: 10), .completed)
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        assertReopensWithoutReceipt(in: app, names: ["Dawn"], size: "Small")
+    }
+
     func testLiteralNumericNameIsImportedBeforeItsOwnCollision() {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-import-numeric"])
         importWidget(in: app, named: "Dawn 2")

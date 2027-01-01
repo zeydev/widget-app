@@ -84,6 +84,7 @@ struct PaywallScreen: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.verticalSizeClass) private var verticalSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.colorScheme) private var colorScheme
 
     @State private var plan: PaywallPlan?
@@ -148,9 +149,12 @@ struct PaywallScreen: View {
                         .frame(maxWidth: .infinity)
                         .padding(.bottom, 8)
                     }
+                    .clipped() // Keep scrolling prices and feedback below the status bar.
                     .onChange(of: restoreResultCount) {
                         // Move only as far as needed to reveal the entire result.
-                        proxy.scrollTo(Self.restoreMessageID)
+                        withAnimation(Motion.out(Motion.Duration.standard, reduceMotion: reduceMotion || voiceOver)) {
+                            proxy.scrollTo(Self.restoreMessageID)
+                        }
                     }
                 }
             } else {

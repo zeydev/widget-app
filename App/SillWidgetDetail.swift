@@ -61,6 +61,7 @@ struct SillWidgetDetail: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var design: WidgetDesign?
     @State private var hasLoadedDesign = false
+    @State private var importDeadline: ContinuousClock.Instant?
     @State private var importFinished = false
     @State private var selectedSize: WidgetSize?
     @State private var showDeleteConfirmation = false
@@ -495,20 +496,18 @@ struct SillWidgetDetail: View {
     }
 
     private func importTitle(_ receipt: ImportReceipt) -> some View {
-        let checked = reduceMotion || receipt.presented == true
         let largeText = dynamicTypeSize >= .xxLarge
+        let visible = hasLoadedDesign && (!largeText || receipt.presented != nil)
         let isCopy = receipt.conflictingName != nil
         let qualifier = HStack(spacing: 3) {
             if !largeText {
                 Image(systemName: "checkmark.circle.fill")
-                    .scaleEffect(checked ? 1 : 0.8)
-                    .opacity(checked ? 1 : 0)
-                    .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: checked)
             }
             Text(isCopy ? "Imported a copy" : "Imported")
         }
         .foregroundStyle(theme.positive)
         .opacity(importFinished ? 0 : 1)
+        .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: importFinished)
         // Reserve only the suffix actually added by freeName, never a number
         // that was part of the file's own title.
         let name = HStack(spacing: 0) {
@@ -538,19 +537,21 @@ struct SillWidgetDetail: View {
         .lineLimit(1)
         // Reserve the principal slot from the first frame. Wide titles slide
         // across Back during the native push, so reveal them once it completes.
-        .opacity(hasLoadedDesign && (!largeText || receipt.presented != nil) ? 1 : 0)
+        .opacity(visible ? 1 : 0)
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(importFinished ? receipt.name :
             (isCopy ? "Imported a copy, \(receipt.name)" : "Imported \(receipt.name)"))
         .accessibilityIdentifier(importFinished ? "imported-widget-title" : "import-receipt")
         .accessibilityAddTraits(.isHeader)
-        .task {
-            guard !importFinished else { return }
-            do { try await Task.sleep(for: .seconds(3)) } catch { return }
-            withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
-                importFinished = true
-            }
+        .task(id: visible) {
+            guard visible, !importFinished else { return }
+            // Rebuilding the toolbar must not grant another three seconds.
+            let clock = ContinuousClock()
+            let deadline = importDeadline ?? clock.now.advanced(by: .seconds(3))
+            if importDeadline == nil { importDeadline = deadline }
+            do { try await clock.sleep(until: deadline) } catch { return }
+            importFinished = true
         }
     }
 

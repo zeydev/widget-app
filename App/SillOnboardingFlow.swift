@@ -48,6 +48,8 @@ struct SillOnboardingFlow: View {
     @State private var moment: PaywallScreen.Moment = .ready
     @State private var sizeChoice: WidgetSizeChoice = .medium
     @State private var promptText = ""
+    @State private var promptID = UUID().uuidString
+    @State private var showsStarters = false
     @State private var session: SillChatSession?
     @State private var saveWarning: String?
     @State private var savedWidgetID: String?
@@ -160,6 +162,7 @@ struct SillOnboardingFlow: View {
         case .prompt:
             SillOnboardingPromptView(
                 prompt: $promptText,
+                showsStarters: showsStarters,
                 selection: $sizeChoice,
                 privacyURL: privacyURL,
                 offersTrial: offersTrial,
@@ -167,12 +170,16 @@ struct SillOnboardingFlow: View {
                 onSizeGuide: { go(.size) },
                 onSend: startBuild
             )
+            .onAppear {
+                showsStarters = simulation != nil || (!isReplay && CreationChatHistory.open(
+                    promptID, testing: testOptions.enabled
+                ))
+            }
 
         case .build:
             if let session {
                 SillChatScreen(
                     session: session,
-                    account: account,
                     onPreview: { if session.canSave { go(.preview) } },
                     onSave: putOnHomeScreen,
                     titleWhenEmpty: "Your first widget",
@@ -311,6 +318,9 @@ struct SillOnboardingFlow: View {
             return
         }
         let draft = simulation == nil ? SillOnboardingDraft.load() : nil
+        if draft != nil && !testOptions.enabled {
+            CreationChatHistory.open(promptID, testing: false, existing: true)
+        }
         switch FirstRunRules.start(hasDraft: draft != nil, isPremium: isPremium, isReplay: isReplay || simulation != nil) {
         case .intro:
             break
@@ -326,6 +336,7 @@ struct SillOnboardingFlow: View {
     }
 
     private func adopt(_ next: SillChatSession) {
+        next.isOnboarding = true
         next.isOnboardingSimulation = simulation != nil
         next.onNeedsPlan = {
             moment = .keepChanging
@@ -347,6 +358,8 @@ struct SillOnboardingFlow: View {
             allowance: simulation == nil ? allowance : nil
         )
         adopt(created)
+        promptID = UUID().uuidString
+        showsStarters = false
         created.send()
         go(.build)
     }
@@ -364,7 +377,7 @@ struct SillOnboardingFlow: View {
         case .library:
             onComplete()
         case .prompt:
-            session?.cancelPhotoLoad()
+            session?.abandon()
             session = nil
             go(.prompt)
         }

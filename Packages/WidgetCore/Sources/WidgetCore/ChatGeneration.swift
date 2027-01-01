@@ -72,6 +72,8 @@ public struct WidgetChatTurn: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public let prompt: String
     public var reply: String?
+    public internal(set) var isConnectionConfirmation: Bool?
+    var sampleConnectorID: String?
     /// The address the finished widget reads, so "the first source" can be found again.
     public var source: String?
     /// Local focus edits stay in the transcript but never steer later generation.
@@ -89,12 +91,35 @@ public struct WidgetChatTurn: Identifiable, Codable, Equatable, Sendable {
     }
 }
 
+/// The first chat claims its starters when presented, before any autosave.
+/// Returning from the size picker or preview keeps the same ID. A previous
+/// widget or draft is evidence of an earlier chat on upgrade.
+@MainActor
+public enum CreationChatHistory {
+    public static let testKey = "sill.uiTest.firstCreationChat"
+
+    @discardableResult
+    public static func open(
+        _ id: String, testing: Bool, existing: Bool = false, defaults: UserDefaults = .standard
+    ) -> Bool {
+        let key = testing ? testKey : "sill.firstCreationChat"
+        if defaults.string(forKey: key) == nil {
+            let hasHistory = existing || (!testing && defaults.bool(forKey: "sill.hasEverHadWidget"))
+            defaults.set(hasHistory ? "previous" : id, forKey: key)
+        }
+        return defaults.string(forKey: key) == id
+    }
+}
+
 /// What the user said to a question from Sill.
 public struct ChatAnswer: Codable, Equatable, Sendable {
     public let question: String
     public let answer: String
 
-    public init(question: String, answer: String) {
+    public let sampleConnectorID: String?
+
+    public init(question: String, answer: String, sampleConnectorID: String? = nil) {
+        self.sampleConnectorID = sampleConnectorID
         self.question = question
         self.answer = answer
     }
@@ -107,7 +132,11 @@ public struct ChatQuestion: Error, Codable, Equatable, Sendable {
     /// Likely answers to tap. Empty when only the user can know.
     public let options: [String]
 
-    public init(text: String, options: [String]) {
+    /// A catalog ID, never a sign-in URL. Absent in older saved chats.
+    public let connectorID: String?
+
+    public init(text: String, options: [String], connectorID: String? = nil) {
+        self.connectorID = connectorID
         self.text = text
         self.options = options
     }
@@ -137,6 +166,8 @@ public struct ChatRequest: Codable, Equatable, Sendable {
     public var picture: ChatPicture?
     /// Requests the server's limited first-widget allowance. Never authorizes access.
     public var onboardingPreview: Bool?
+    /// Also set during paid onboarding and replay, independent of billing.
+    public var isOnboarding: Bool?
     /// Names this try, so its result can be fetched after the phone was away.
     public var buildID: UUID?
 
@@ -251,11 +282,18 @@ public struct WidgetChatState {
     }
 
     @discardableResult
-    public mutating func send(_ prompt: String) -> WidgetChatTurn? {
+    public mutating func send(
+        _ prompt: String, connectionConfirmed: Bool = false, sampleConnectorID: String? = nil
+    ) -> WidgetChatTurn? {
         let sentence = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !isGenerating, !sentence.isEmpty else { return nil }
         if errorMessage != nil { _ = removeUnfinishedTurn() }
-        let turn = WidgetChatTurn(prompt: String(sentence.prefix(Self.promptLimit)))
+        var turn = WidgetChatTurn(prompt: String(sentence.prefix(Self.promptLimit)))
+        if connectionConfirmed, question?.connectorID != nil {
+            turn.isConnectionConfirmation = true
+        } else if let sampleConnectorID, question?.connectorID == sampleConnectorID {
+            turn.sampleConnectorID = sampleConnectorID
+        }
         turns.append(turn)
         return turn
     }
@@ -354,7 +392,7 @@ public struct WidgetChatState {
         }
         return ChatRequest(
             prompt: asked.prompt,
-            answers: asked.answers + [ChatAnswer(question: question.text, answer: turn.prompt)],
+            answers: asked.answers + [ChatAnswer(question: question.text, answer: turn.prompt, sampleConnectorID: turn.sampleConnectorID)],
             earlier: asked.earlier
         )
     }
@@ -476,7 +514,11 @@ public struct WidgetChatState {
         attempt = nil
         guard let last = turns.last, last.id == inFlightTurnID else { return nil }
         inFlightTurnID = nil
-        return turns.removeLast().prompt
+        let removed = turns.removeLast()
+        // A card action is not user-authored text. Stop or edit restores
+        // the open card without putting its internal answer in the composer.
+        if removed.isConnectionConfirmation == true || removed.sampleConnectorID != nil { return "" }
+        return removed.prompt
     }
 }
 
@@ -805,8 +847,8 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
                 if ok, let decoded = try? JSONDecoder().decode(WidgetDesign.self, from: data) { design = decoded }
             case .picture(_, let by):
                 credit = by
-            case .ask(let question, let options):
-                failure = ChatQuestion(text: question, options: options)
+            case .ask(let question, let options, let connectorID):
+                failure = ChatQuestion(text: question, options: options, connectorID: connectorID)
             case .error(let message):
                 failure = BridgeGenerationError.remote(message)
                 // The hosted server sends codes. The thrown error has the words.
@@ -926,13 +968,18 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
     func encodeBody(
         mode: String, chat: ChatRequest, sizes: [WidgetSize], existing: WidgetDesign?
     ) throws -> Data {
+        let noConnectors = chat.isOnboarding == true || chat.onboardingPreview == true
         var object: [String: Any] = [
             "mode": mode,
             "prompt": chat.prompt,
-            "answers": chat.answers.map { ["question": $0.question, "answer": $0.answer] },
+            "answers": chat.answers.map { answer in
+                var fields = ["question": answer.question, "answer": answer.answer]
+                if !noConnectors { fields["sampleConnectorId"] = answer.sampleConnectorID }
+                return fields
+            },
             "canAsk": true,
             // What this build understands, so an older one never gets it.
-            "supports": ["fonts", "pictures", "art", "renders", "fineCharts", "pen"] + (WidgetSize.extraLarge.isAvailable ? ["extraLarge"] : []),
+            "supports": [noConnectors ? "noConnectors" : "connectorCards", "fonts", "pictures", "art", "renders", "fineCharts", "pen"] + (WidgetSize.extraLarge.isAvailable ? ["extraLarge"] : []),
             "sizes": sizes.map(\.rawValue),
             // "Today" in a request means the user's day, not the server's.
             "timeZone": TimeZone.current.identifier,

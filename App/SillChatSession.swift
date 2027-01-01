@@ -20,6 +20,16 @@ final class SillChatSession {
     /// The same for the life of the chat, also after a relaunch. A new widget
     /// is saved under it.
     let draftID: String
+
+    // Claim on presentation, even if the person backs out without typing.
+    // A navigation round trip to the preview is still the same chat.
+    private(set) var showsStarters = false
+
+    func recordChatOpening() {
+        guard !isEditing, !isOnboarding else { return }
+        showsStarters = CreationChatHistory.open(draftID, testing: testOptions.enabled, existing: isRecovered || !turns.isEmpty)
+    }
+
     let widgetID: String?
     /// How many turns the saved widget had before this chat.
     private let savedTurns: Int
@@ -107,6 +117,7 @@ final class SillChatSession {
     /// instead of starting another one; the sentence stays in `prompt`.
     @ObservationIgnored var onNeedsPlan: (() -> Void)?
     @ObservationIgnored private var changeAfterPlan: (sentence: String, photo: ChatDraft.Attachment?)?
+    @ObservationIgnored var isOnboarding = false
     /// A Developer menu walkthrough keeps its own chat after a pretend purchase.
     @ObservationIgnored var isOnboardingSimulation = false
     private var state: WidgetChatState
@@ -233,8 +244,6 @@ final class SillChatSession {
     var question: ChatQuestion? {
         state.isGenerating || state.errorMessage != nil ? nil : state.question
     }
-    /// The newest request in full, including answers to questions.
-    var lastSentence: String? { state.lastRequest?.sentence }
     var prompt: String
     var turns: [WidgetChatTurn] { state.turns }
     var design: WidgetDesign? { previewRevision?.design ?? state.design }
@@ -250,6 +259,7 @@ final class SillChatSession {
     var completedTurns: [WidgetChatTurn] { state.completedTurns }
     /// Set once the design is in the library.
     @ObservationIgnored var isSaved = false
+    @ObservationIgnored private var abandoned = false
     /// True while leaving would lose work. The library then keeps this chat.
     var isUnfinished: Bool {
         !isSaved && (state.isUnfinished || state.turns.count > savedTurns || hasUnsent)
@@ -485,6 +495,7 @@ final class SillChatSession {
 
     /// The library has it now. Nothing may write the draft again.
     func markSaved() {
+        abandoned = true
         isSaved = true
         cancelPhotoLoad()
         autosave?.close()
@@ -498,6 +509,7 @@ final class SillChatSession {
 
     /// The chat is over. Nothing of it may finish later.
     func abandon() {
+        abandoned = true
         cancelPhotoLoad()
         stop()
     }
@@ -509,13 +521,15 @@ final class SillChatSession {
     ) {
         let choice = WidgetSizeChoice(rawValue: draft.size) ?? .medium
         self.init(choice: choice, prompt: nil, testOptions: testOptions, billing: billing, allowance: allowance)
-        state = WidgetChatState(design: draft.design, turns: draft.turns, changes: draft.changes)
+        var design = draft.design
+        if design.bindings?.web?.isSillSnapshot == true { design.bindings?.web = nil }
+        state = WidgetChatState(design: design, turns: draft.turns, changes: draft.changes)
         reloadLive()
     }
 
     /// What to keep of a first widget. Nil while there is no finished one.
     var onboardingDraft: SillOnboardingDraft? {
-        guard state.canSave, let design = state.design else { return nil }
+        guard state.canSave, state.question == nil, let design = state.design else { return nil }
         return SillOnboardingDraft(
             design: design, size: state.previewSize(initial: initialSize).rawValue,
             turns: completedTurns, changes: changes
@@ -790,6 +804,18 @@ final class SillChatSession {
         autosave?.flush()
     }
 
+    /// A delayed callback belongs only to the question that opened it. Keep
+    /// the unsent composer intact even if billing refuses the resumed build.
+    func answerConnector(_ answer: String, connected: Bool, id: String, turnID: UUID) {
+        guard !isOnboarding, !abandoned, !Task.isCancelled,
+              state.turns.last?.id == turnID, question?.connectorID == id else { return }
+        let draft = prompt
+        prompt = answer
+        send(connectionConfirmed: connected, sampleConnectorID: connected ? nil : id)
+        prompt = draft
+        autosave?.flush()
+    }
+
     /// Continue only the request that opened the paywall. Tapping a suggestion
     /// leaves an unrelated attachment in the composer.
     func sendAfterPlan() {
@@ -827,7 +853,9 @@ final class SillChatSession {
 
     /// False when nothing was sent and an attached photo was not used.
     @discardableResult
-    func send(attaching photo: ChatDraft.Attachment? = nil) -> Bool {
+    func send(
+        attaching photo: ChatDraft.Attachment? = nil, connectionConfirmed: Bool = false, sampleConnectorID: String? = nil
+    ) -> Bool {
         guard previewRevision == nil else { return false }
         if state.canUndo && WidgetChatState.isUndo(prompt) { rememberCurrentDesign() }
         if state.undo(prompt) {
@@ -864,7 +892,7 @@ final class SillChatSession {
             reservation = value
         }
         let replacingPhoto = state.shouldRestoreQuestionPhoto(hasNewAttachment: photo != nil)
-        guard let turn = state.send(prompt) else {
+        guard let turn = state.send(prompt, connectionConfirmed: connectionConfirmed, sampleConnectorID: sampleConnectorID) else {
             giveBack(unused: reservation)
             return false
         }
@@ -1110,9 +1138,11 @@ final class SillChatSession {
         }
         request.picture = attachedPicture()
         request.buildID = attempt
+        request.isOnboarding = isOnboarding
         if onNeedsPlan != nil && !isSaved && !isOnboardingSimulation && billing?.isPremium != true {
             request.onboardingPreview = true
         }
+        let sample = request.answers.last?.sampleConnectorID != nil
         let existing = state.design
         let requestedSizes = sizes
         do {
@@ -1129,9 +1159,12 @@ final class SillChatSession {
                     self.state.note(event)
                     switch event {
                     case .partial(let data):
+                        // An unverified draft can still carry a live binding or lack the sample label.
+                        guard !sample else { return }
                         if var design = try? JSONDecoder().decode(WidgetDesign.self, from: data) {
                             if let id = self.pictureID { design = design.placingAttachment(assetID: id) }
                             design = self.keepingOtherSizes(design, existing: existing, target: target)
+                            if self.isOnboarding && design.bindings?.web?.isSillSnapshot == true { return }
                             self.state.setPartialDesign(design)
                             self.hasPartialDesign = true
                             self.refreshLive(for: design)
@@ -1154,12 +1187,20 @@ final class SillChatSession {
                 return
             }
             var design = result.design
+            if isOnboarding && design.bindings?.web?.isSillSnapshot == true {
+                throw ChatQuestion(text: "What would you like to show instead?", options: ["Today's weather", "My next calendar event"])
+            }
             if let id = pictureID { design = design.placingAttachment(assetID: id) }
             design = keepingOtherSizes(design, existing: existing, target: target)
             featuredAssetID = nil
             attachedUnreadable = false
             buildSeconds = buildStarted.map { max(1, Int(Date.now.timeIntervalSince($0))) }
-            let applied = state.complete(turn.id, result: .init(design: design, reply: result.reply))
+            if sample {
+                design.bindings = nil
+                if !design.name.hasPrefix("Sample: ") { design.name = "Sample: " + design.name }
+            }
+            let reply = sample ? "Sample preview. These examples are not live." : result.reply
+            let applied = state.complete(turn.id, result: .init(design: design, reply: reply))
             latestDesignTurn = turn.id
             pendingWebPicture = nil
             refreshLive(for: design, force: true)
@@ -1175,7 +1216,11 @@ final class SillChatSession {
             guard state.isCurrent(attempt) else { return }
             let photo: ChatDraft.Attachment? = featuredAssetID != nil || attachedUnreadable
                 ? .init(name: "Photo", assetID: featuredAssetID) : nil
-            state.ask(turn.id, question, photo: photo)
+            let visible = isOnboarding && question.connectorID != nil
+                ? ChatQuestion(text: "What would you like to show instead?", options: ["Today's weather", "My next calendar event"])
+                : question
+            state.ask(turn.id, visible, photo: photo)
+            autosave?.flush()
             if billing != nil { Telemetry.capture(SillEvent.buildQuestion) }
             restoreLive(settledLive)
             generation = nil

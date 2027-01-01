@@ -17,6 +17,14 @@ public struct WebBinding: Codable, Sendable, Equatable {
         self.refreshMinutes = refreshMinutes
     }
 
+    /// Older first-widget previews could retain a Sill snapshot. These
+    /// endpoints may serve connected data even without a fresh sign-in.
+    public var isSillSnapshot: Bool {
+        guard let path = URL(string: url)?.path else { return false }
+        return path.contains("/functions/v1/widget-source/") ||
+            path.range(of: "^/source/[A-Za-z0-9_-]{32}$", options: .regularExpression) != nil
+    }
+
     enum CodingKeys: String, CodingKey { case url, mappings, refreshMinutes }
 }
 

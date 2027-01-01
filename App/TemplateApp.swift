@@ -9,6 +9,7 @@ import ShellKit
 import SwiftUI
 import TelemetryKit
 import UXKit
+import WidgetCore
 
 @main
 @MainActor
@@ -48,6 +49,9 @@ struct TemplateApp: App {
     init() {
         let testOptions = SillUITestOptions()
         self.testOptions = testOptions
+        if testOptions.enabled && !testOptions.keepLibrary {
+            UserDefaults.standard.removeObject(forKey: CreationChatHistory.testKey)
+        }
         let fallbackBilling = BillingService(apiKey: "")
         self.fallbackBilling = fallbackBilling
         if testOptions.enabled,

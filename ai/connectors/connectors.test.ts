@@ -27,7 +27,10 @@ class MemoryStore implements ConnectionStore {
   async put(userId: string, record: ConnectionRecord) { this.rows.set(userId, [...(await this.list(userId)).filter((r) => r.id !== record.id), record]); }
   async remove(userId: string, id: string) { this.rows.set(userId, (await this.list(userId)).filter((r) => r.id !== id)); }
   async putPending(p: PendingAuth) { this.pending.push(p); }
-  async takePending(state: string) { const p = this.pending.find((x) => x.state === state); this.pending = this.pending.filter((x) => x.state !== state); return p; }
+  async takePending(state: string, userId: string) {
+    const index = this.pending.findIndex(x => x.state === state && x.userId === userId);
+    return index < 0 ? undefined : this.pending.splice(index, 1)[0];
+  }
 }
 
 const json = (body: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" }, ...init });
@@ -86,9 +89,24 @@ function fakeServer(options: { pkce?: boolean; tools?: unknown[] } = {}) {
 async function connect(service: ConnectorService, store: MemoryStore) {
   const started = await service.start("u1", { customUrl: "https://mcp.example.com/mcp" });
   const state = new URL(started.authorizeUrl).searchParams.get("state")!;
-  await service.complete({ code: "code-1", state });
+  await service.complete({ code: "code-1", state }, "u1");
   return { started, state, record: (await store.list("u1"))[0] };
 }
+
+test("only the owner can consume a pending sign-in, and only once", async () => {
+  const { fetchImpl, seen } = fakeServer();
+  const store = new MemoryStore();
+  const service = new ConnectorService({ store, fetchImpl });
+  const start = await service.start("owner", { customUrl: "https://mcp.example.com/mcp" });
+  const state = new URL(start.authorizeUrl).searchParams.get("state")!;
+  const input = { state, code: "callback" };
+  await assert.rejects(service.complete(input, "other"), OAuthError);
+  assert.equal(seen.token, undefined);
+  assert.equal((await store.get("owner", start.connectionId))?.status, "pending");
+  const results = await Promise.allSettled([service.complete(input, "owner"), service.complete(input, "owner")]);
+  assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
+  assert.equal((await store.get("owner", start.connectionId))?.status, "connected");
+});
 
 test("sign-in: discovery, registration, PKCE authorize URL, and code exchange", async () => {
   const { fetchImpl, seen } = fakeServer();
@@ -122,7 +140,7 @@ test("a replayed or unknown state is rejected", async () => {
   const store = new MemoryStore();
   const service = new ConnectorService({ store, fetchImpl });
   const { state } = await connect(service, store);
-  await assert.rejects(service.complete({ code: "code-2", state }), (e: unknown) => e instanceof OAuthError && e.code === "expired_state");
+  await assert.rejects(service.complete({ code: "code-2", state }, "u1"), (e: unknown) => e instanceof OAuthError && e.code === "expired_state");
 });
 
 test("only read-only tools are exposed, and write tools are refused on call", async () => {

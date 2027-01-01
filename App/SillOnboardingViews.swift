@@ -392,6 +392,7 @@ private struct SillOnboardingSizeDiagram: View {
 
 struct SillOnboardingPromptView: View {
     @Binding var prompt: String
+    let showsStarters: Bool
     @Binding var selection: WidgetSizeChoice
     let privacyURL: URL?
     let offersTrial: Bool
@@ -418,18 +419,18 @@ struct SillOnboardingPromptView: View {
                         .foregroundStyle(theme.text)
                         .accessibilityAddTraits(.isHeader)
                     composer.padding(.top, 23)
-                    ScrollView(.horizontal) {
-                        HStack(alignment: .top, spacing: 0) {
-                            suggestionPage { suggestions }
-                            suggestionPage {
-                                chip("Air quality", symbol: "wind", index: 2, text: "Air quality before a run")
-                                chip("My next class", symbol: "book", index: 3, text: "My next class")
+                    if showsStarters && prompt.isEmpty {
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 8) {
+                                ForEach(SillChatScreen.createStarters.indices, id: \.self) { index in
+                                    let item = SillChatScreen.createStarters[index]
+                                    chip(item.0, symbol: item.1, index: index)
+                                }
                             }
                         }
+                        .scrollIndicators(.hidden)
+                        .padding(.top, 16)
                     }
-                    .scrollTargetBehavior(.paging)
-                    .scrollIndicators(.hidden)
-                    .padding(.top, 16)
                     legalNote.padding(.top, 20)
                 }
                 .padding(.horizontal, 20)
@@ -529,24 +530,9 @@ struct SillOnboardingPromptView: View {
         .accessibilityIdentifier("first-run-change-size")
     }
 
-    private func suggestionPage<Chips: View>(@ViewBuilder chips: () -> Chips) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { chips() }
-            VStack(alignment: .leading, spacing: 8) { chips() }
-        }
-        .containerRelativeFrame(.horizontal, alignment: .leading)
-    }
-
-    @ViewBuilder private var suggestions: some View {
-        chip("Kyoto countdown", symbol: "sun.max", index: 0,
-             text: "Count down the days until my trip to Kyoto on January 4.")
-        chip("The moon tonight", symbol: "moon", index: 1,
-             text: "Show tonight's moon phase and when the moon rises.")
-    }
-
-    private func chip(_ label: String, symbol: String, index: Int, text: String) -> some View {
+    private func chip(_ label: String, symbol: String, index: Int) -> some View {
         Button {
-            prompt = text
+            prompt = label
             focused = true
         } label: {
             HStack(spacing: 5) {

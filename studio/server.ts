@@ -19,8 +19,8 @@ import { withoutArt } from "../ai/art.ts";
 import { generateWithPen, withoutPen, type PenDrawn, type PenJob } from "../ai/pen.ts";
 import { literalCard } from "../ai/invented.ts";
 import { plainFailure, sizeEdit } from "../ai/generate.ts";
-import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture, type Question } from "../ai/ask.ts";
-import { knownTimeZone } from "../ai/live-data.ts";
+import { MAX_QUESTIONS, parseAnswers, wantsSample, parseEarlier, parseSupports, withAnswers, withPicture, type Question } from "../ai/ask.ts";
+import { knownTimeZone, sampleIssues } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, ReviewImage, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
 import { createProviderForSelector, liveModelGroups } from "../ai/providers/index.ts";
@@ -131,6 +131,7 @@ type ParsedRequest = {
   model: string;
   timeZone?: string;
   canAsk?: boolean;
+  sample?: boolean;
   supports: ReturnType<typeof parseSupports>;
 };
 
@@ -214,7 +215,8 @@ function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
     throw new Error("The prompt is empty.");
   }
   if (rawPrompt.trim().length > MAX_PROMPT) throw new Error(`The prompt is longer than ${MAX_PROMPT} characters.`);
-  const answers = parseAnswers(body["answers"]);
+  const supports = parseSupports(body["supports"], body["onboardingPreview"] === true);
+  const answers = parseAnswers(body["answers"], supports.noConnectors);
   const prompt = withPicture(withAnswers(rawPrompt.trim(), answers), body["picture"]);
   const canAsk = body["canAsk"] === true && answers.length < MAX_QUESTIONS;
 
@@ -244,9 +246,9 @@ function parseRequest(body: unknown, defaultModel: string): ParsedRequest {
   if (mode === "edit") {
     const current = body["current"];
     if (!isObject(current)) throw new Error("An edit request needs the current design.");
-    return { mode, prompt, sizes, current, earlier: parseEarlier(body["earlier"]), model, timeZone: knownTimeZone(body["timeZone"]), canAsk, supports: parseSupports(body["supports"]) };
+    return { mode, prompt, sizes, current, earlier: parseEarlier(body["earlier"]), model, timeZone: knownTimeZone(body["timeZone"]), canAsk, ...(wantsSample(answers) ? { sample: true } : {}), supports };
   }
-  return { mode, prompt, sizes, model, timeZone: knownTimeZone(body["timeZone"]), canAsk, supports: parseSupports(body["supports"]) };
+  return { mode, prompt, sizes, model, timeZone: knownTimeZone(body["timeZone"]), canAsk, ...(wantsSample(answers) ? { sample: true } : {}), supports };
 }
 
 function timestampName(date: Date): string {
@@ -578,13 +580,15 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       // Connector routes also verify their own token.
       const connectors = bridge?.connectors;
       const card = literalCard(parsed);
-      const data = !card && connectors !== undefined && connectors.authorized(req) && !sizeEdit({ ...parsed, extraLarge: parsed.supports.extraLarge })
+      const data = !parsed.sample && !card && connectors !== undefined && connectors.authorized(req) && !sizeEdit({ ...parsed, extraLarge: parsed.supports.extraLarge })
         ? await connectors.dataStep({
           prompt: parsed.prompt,
           current: withoutPen(withoutArt(parsed.current)),
           earlier: parsed.earlier,
           timeZone: parsed.timeZone,
           canAsk: parsed.canAsk,
+          connectorCards: parsed.supports.connectorCards,
+          noConnectors: parsed.supports.noConnectors,
           pictures: parsed.supports.pictures,
           drawings: parsed.supports.art,
           pen: parsed.supports.pen,
@@ -598,9 +602,9 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       if (asked) { keep({ type: "ask", ...asked }); sendEvent(res, { type: "ask", ...asked }); }
       result = asked ? { design: undefined, attempts: 0, ok: true } : await generateWithPen({
         provider,
-        combined: true,
+        combined: !parsed.sample,
         thinker: /#(max|xhigh)$/.test(parsed.model) ? await providerFor(parsed.model.replace(/#\w+$/, "#high")).catch(() => provider) : provider,
-        drawPen: !card && vision && parsed.supports.pen ? async (job) => {
+        drawPen: !parsed.sample && !card && vision && parsed.supports.pen ? async (job) => {
           // Only the phone can draw. Once it left, the ordinary layout is the widget.
           if (gone) return null;
           const asked = Date.now(), drawn = await drawForBridge(res, job);
@@ -608,14 +612,14 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
           log.push(`${((asked - startedMs) / 1000).toFixed(1)}s ${job.size} drawn on the phone in ${((Date.now() - asked) / 1000).toFixed(1)}s: ${drawn === null ? "no answer" : drawn.error ?? `${faults.length} faults ${faults.join(" | ").slice(0, 400)}`}`);
           return drawn;
         } : undefined,
-        art: !card && parsed.supports.art,
+        art: !parsed.sample && !card && parsed.supports.art,
         planner: /#\w+$/.test(parsed.model) ? await providerFor(parsed.model.replace(/#\w+$/, "#low")).catch(() => provider) : provider,
         mode: parsed.mode,
         prompt: parsed.prompt,
         sizes: parsed.sizes,
         current: parsed.current,
         context: card?.context ?? data?.context,
-        extraCheck: card?.check ?? data?.check,
+        extraCheck: parsed.sample ? sampleIssues : card?.check ?? data?.check,
         fonts: parsed.supports.fonts,
         fineCharts: parsed.supports.fineCharts,
         extraLarge: parsed.supports.extraLarge,

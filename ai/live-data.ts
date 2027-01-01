@@ -14,6 +14,7 @@ import { buildContext } from "../lang/context.ts";
 import { evaluate, isTruthy } from "../lang/expr.ts";
 import { onlyAdds, finishedText, inventedFacts, shownText } from "./invented.ts";
 import { gatherData, truncate, unitsText, type DataStepEvent, type DataTool, type GatheredCall } from "./agent.ts";
+import type { Connector } from "./connectors/catalog.ts";
 import { randomToken } from "./connectors/oauth.ts";
 import { boundRefreshMinutes, newSource, snapshotOf, sourceUrl, type SourceRecord } from "./connectors/sources.ts";
 import type { ToolModel } from "./providers/muse.ts";
@@ -116,6 +117,8 @@ type PrepareInput = {
   now?: () => number;
   timeZone?: string;
   canAsk?: boolean;
+  noConnectors?: boolean;
+  connectionLibrary?: () => Promise<Array<Pick<Connector, "id" | "name" | "kind"> & { status?: string }>>;
   /** The app that asked can download a picture and put it where the design says "attached". */
   pictures?: boolean;
   /** The app can also show drawings, which are planned after this step. */
@@ -309,6 +312,22 @@ export function pictureLost(prompt: string, current: unknown): (design: unknown)
   };
 }
 
+/** The sample route never reads a connector or creates a refresh source. */
+export function sampleIssues(design: unknown): Issue[] {
+  const issues: Issue[] = [];
+  const widget = design as { layouts?: Record<string, unknown>; bindings?: Record<string, unknown> };
+  if (Object.keys(widget?.bindings ?? {}).length > 0) {
+    issues.push({ code: "sample-source", path: "bindings", message: "Remove all bindings. Use static sample data." });
+  }
+  const layouts = widget?.layouts ?? {};
+  for (const [size, layout] of Object.entries(layouts)) {
+    if (!/\bsample data\b/i.test(finishedText({ ...widget, layouts: { [size]: layout } }))) {
+      issues.push({ code: "sample-label", path: "layouts." + size, message: "Show the words Sample data on this preview." });
+    }
+  }
+  return issues;
+}
+
 /** Live data plus the last check: no design may show a fact nobody supplied. */
 export async function prepareLiveData(input: PrepareInput): Promise<LiveData> {
   let picture: FoundPicture | undefined;
@@ -362,7 +381,12 @@ async function boundValue(input: PrepareInput, url: unknown): Promise<Record<str
 
 async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPicture) => void): Promise<LiveData> {
   const now = input.now ?? Date.now;
-  const bound = webBinding(input.current);
+  // A restored snapshot must not fall back to a public fetch when the
+  // private source store is unavailable during onboarding.
+  const snapshotURL = (url: unknown) => input.noConnectors && typeof url === "string"
+    && (/\/functions\/v1\/widget-source\//i.test(url) || /^https?:\/\/[^/]+\/source\/[\w-]{32}(?:[?#]|$)/i.test(url));
+  const binding = webBinding(input.current);
+  const bound = snapshotURL(binding?.url) ? undefined : binding;
   // Without these an edit repeats a lookup with other settings, and a value the user did not touch changes.
   const before: Pick<GatheredCall, "connectionId" | "tool" | "args">[] = (await savedSource(input, bound?.url))?.calls
     ?? (typeof bound?.url === "string" && input.web ? [{ connectionId: WEB_CONNECTION, tool: "fetch_source", args: { url: bound.url } }] : []);
@@ -402,14 +426,35 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
     now: new Date(now()),
     timeZone: input.timeZone,
     canAsk: input.canAsk,
+    connectorCards: !!input.connectionLibrary,
+    noConnectors: input.noConnectors,
     editing: input.current !== undefined,
     drawings: input.drawings,
     pen: input.pen,
     signal: input.signal,
     onEvent: input.onEvent,
-    call: (tool, args, signal) => tool.tool === PICTURE_TOOL.name ? picture(args, signal) : tool.web ? input.web!.call(tool.tool, dated(args), signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),
+    call: (tool, args, signal) => snapshotURL(args["url"]) ? Promise.reject(new Error("Private source unavailable")) :
+      tool.tool === PICTURE_TOOL.name ? picture(args, signal) : tool.web ? input.web!.call(tool.tool, dated(args), signal) : input.callConnector(tool.connectionId, tool.tool, args, signal),
   });
 
+  // Only the authenticated catalog can authorize an offer. Never take a URL
+  // or an app name from the model, and ignore references in old widget data.
+  if (!ask && input.canAsk && input.connectionLibrary && facts.some(f => f.from === "missing")) {
+    const library = await input.connectionLibrary().catch(() => []);
+    const words = [input.prompt.split("\n\nSill asked:")[0], ...input.prompt.matchAll(/^The user answered: (.*)$/gm)].map(
+      part => typeof part === "string" ? part : part[1]
+    ).join(" ");
+    const app = library.find(item => {
+      if (item.kind !== "ready" || item.status === "connected" || item.id === "custom") return false;
+      const name = item.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const named = new RegExp(`\\b${name}\\b`, "i");
+      return named.test(words) && !new RegExp(`\\b${name}[- ](?:inspired|style|themed|like|gradient)\\b`, "i").test(words)
+        && !input.prompt.includes(`Sill asked: Connect ${item.name}?`)
+        && facts.some(f => f.from === "missing" && f.ref === "connect:" + item.id);
+    });
+    if (app) return { context: "", check: () => [], finalize: async () => {}, calls: [], values: () => undefined,
+      ask: { question: `Connect ${app.name}?`, options: ["Use sample data"], connectorId: app.id } };
+  }
   if (ask) return { context: "", check: () => [], finalize: async () => {}, calls: [], values: () => undefined, ask };
 
   const calls = made.map((call) => call.connectionId === WEB_CONNECTION ? { ...call, args: dated(call.args) } : call);
@@ -429,7 +474,7 @@ async function gatherLiveData(input: PrepareInput, onPicture: (found: FoundPictu
 
   if (note) input.onEvent?.({ type: "step", id: "data-note", label: note, state: "done" });
   if (missing) input.onEvent?.({ type: "step", id: "data-missing", label: `No live source: ${missing}`, state: "failed" });
-  const missingText = missing ? `No live source was found for this: ${missing}. ${MISSING_RULE}` : "";
+  const missingText = missing ? `No live source was found for this: ${missing}. ${input.noConnectors ? "Omit unavailable values. Never invent private data or suggest connecting an app." : MISSING_RULE}` : "";
   const base = { calls, missing, finalize: async () => {}, values: () => undefined };
   const kept = calls.length === 0 ? await boundValue(input, bound?.url) : undefined;
   if (kept !== undefined) {

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { needlessQuestion, earlierText, parseEarlier, parseAnswers, parseQuestion, withAnswers, withPicture, pictureGuard } from "./ask.ts";
+import { wantsSample, needlessQuestion, earlierText, parseEarlier, parseAnswers, parseQuestion, withAnswers, withPicture, pictureGuard } from "./ask.ts";
 import { gatherData, staleNote } from "./agent.ts";
 import { withFallback } from "./providers/muse.ts";
-import { chartIssues, chartOrderIssues, prepareLiveData } from "./live-data.ts";
+import { sampleIssues, chartIssues, chartOrderIssues, prepareLiveData } from "./live-data.ts";
 import { extractRows } from "./web/page.ts";
 
 const asking = { text: "", calls: [{ callId: "c", name: "ask_user", arguments: JSON.stringify({ question: "Which team?", options: ["Ginebra", "Lakers"] }) }] };
@@ -14,6 +14,25 @@ test("questions from the model are tidied, never trusted", () => {
   assert.deepEqual(parseQuestion({ question: "Which flight?", options: ["PR 100"] }), { question: "Which flight?", options: [] });
   assert.equal(parseQuestion({ options: ["A", "B"] }), undefined);
   assert.equal(parseQuestion(undefined), undefined);
+});
+
+test("onboarding replaces model sign-in suggestions and skips old snapshot bindings", async () => {
+  const reads: string[] = [];
+  const url = "https://example.com/functions/v1/widget-source/token";
+  for (const ask of [false, true]) {
+    const live = await prepareLiveData({
+      prompt: "My tasks", canAsk: true, noConnectors: true, userId: "u", connectorTools: [],
+      current: { bindings: { web: { url } } },
+      web: { tools: [{ ...tool, explore: false }], phoneReadable: () => false,
+        call: async () => { reads.push("web"); return {}; } },
+      model: { respond: async () => ask ? { text: "", calls: [{ callId: "x", name: "ask_user",
+        arguments: JSON.stringify({ question: "Which list?", options: ["Connect Todoist", "Manual"] }) }] }
+        : { text: "none", calls: [] } },
+      callConnector: async () => assert.fail(), saveSource: async () => assert.fail(),
+    });
+    if (ask) assert.match(live.ask?.question ?? "", /instead/);
+  }
+  assert.deepEqual(reads, []);
 });
 
 test("answers join the request, and malformed ones are dropped", () => {
@@ -199,4 +218,46 @@ test("a new widget with no source for anything becomes a question", async () => 
   const run = (editing: boolean) => gatherData({ tools: [tool], prompt: "top 5 movies", canAsk: true, editing, call: async () => 1, model: { respond: async () => finish } });
   assert.match((await run(false)).ask!.question, /top five movies/);
   assert.equal((await run(true)).ask, undefined);
+});
+
+test("connection question requires a missing fact, a named source and an available disconnected account", async () => {
+  const run = async (prompt: string, status?: string, ref = "connect:todoist", ready = true, enabled = true) => {
+    const live = await prepareLiveData({
+      prompt, canAsk: true, userId: "u", connectorTools: enabled ? [] : [tool],
+      connectionLibrary: enabled ? async () => [{ id: "todoist", name: "Todoist", kind: ready ? "ready" : "needs-app", status }] : undefined,
+      model: { respond: async () => ({ text: "", calls: [{ callId: "x", name: "finish_data",
+        arguments: JSON.stringify({ facts: [{ need: "tasks", from: "missing", ref }] }) }] }) },
+      callConnector: async () => assert.fail("no lookup"), saveSource: async () => assert.fail("no source"),
+    });
+    return live.ask;
+  };
+  const prompt = "Show my Todoist tasks";
+  assert.deepEqual(await run(prompt), { question: "Connect Todoist?", options: ["Use sample data"], connectorId: "todoist" });
+  assert.equal((await run("Show my tasks\nfrom Todoist"))?.connectorId, "todoist");
+  assert.equal((await run(prompt, "needs_auth"))?.connectorId, "todoist");
+  assert.equal(await run(prompt, "connected"), undefined);
+  assert.equal(await run(prompt, undefined, "connect:todoist", false), undefined);
+  assert.equal(await run(prompt, undefined, "connect:todoist", true, false), undefined);
+  assert.equal(await run("Todoist-inspired design"), undefined);
+  assert.equal(await run(prompt, undefined, "Todoist timed out"), undefined);
+  assert.equal(await run(prompt, undefined, "another data source"), undefined);
+  assert.equal((await run("Show my calendar"))?.connectorId, undefined);
+  assert.equal((await run("My tasks"))?.connectorId, undefined);
+  assert.equal(await run(withAnswers(prompt, [{ question: "Connect Todoist?", answer: "Todoist connected" }])), undefined);
+  assert.equal((await run(withAnswers("My tasks", [{ question: "Which app?", answer: "Todoist" }])))?.connectorId, "todoist");
+});
+
+test("sample permission is explicit and every preview size needs a label without a remote source", () => {
+  const answers = parseAnswers([{ question: "Connect Todoist?", answer: "Use sample data", sampleConnectorId: "todoist" }]);
+  assert.equal(wantsSample([{ question: "Connect Todoist?", answer: "Use sample data" }]), false);
+  assert.equal(wantsSample(parseAnswers([{ ...answers[0], sampleConnectorId: "linear" }])), false);
+  assert.equal(wantsSample(answers), true);
+  assert.equal(wantsSample([{ question: "Which tasks?", answer: "Use sample data" }]), false);
+  assert.match(withAnswers("My tasks", answers), /static sample preview/);
+  const small = { type: "text", value: "Sample data" };
+  assert.deepEqual(sampleIssues({ layouts: { small } }), []);
+  assert.equal(sampleIssues({ layouts: { small }, bindings: { calendar: {} } })[0]?.code, "sample-source");
+  assert.equal(sampleIssues({ layouts: { small: { type: "vstack", children: [{ ...small, if: "false" }] } } })[0]?.code, "sample-label");
+  assert.deepEqual(sampleIssues({ bindings: { web: {} }, layouts: { small, medium: { type: "text", value: "My tasks" } } })
+    .map(issue => issue.code), ["sample-source", "sample-label"]);
 });

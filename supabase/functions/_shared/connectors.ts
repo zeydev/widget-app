@@ -112,9 +112,9 @@ export class SupabaseConnectionStore implements ConnectionStore {
     if (error) throw new Error("pending write failed");
   }
 
-  async takePending(state: string): Promise<PendingAuth | undefined> {
+  async takePending(state: string, userId: string): Promise<PendingAuth | undefined> {
     // Delete-returning makes the state single use even under a double submit.
-    const { data, error } = await this.db.from("connector_pending").delete().eq("state", state).select().maybeSingle();
+    const { data, error } = await this.db.from("connector_pending").delete().eq("user_id", userId).eq("state", state).select().maybeSingle();
     if (error || !data) return undefined;
     const row = data as { state: string; user_id: string; connection_id: string; verifier: string; created_at: string };
     return { state: row.state, userId: row.user_id, connectionId: row.connection_id, verifier: row.verifier, createdAt: Date.parse(row.created_at) };

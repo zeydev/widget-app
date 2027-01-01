@@ -26,7 +26,7 @@ struct ConnectorsScreen: View {
 
     private static let customBusyKey = "custom-new"
 
-    fileprivate enum SignInOutcome {
+    enum SignInOutcome {
         case connected
         case cancelled
         case failed(String)
@@ -324,36 +324,57 @@ struct ConnectorsScreen: View {
     @discardableResult
     private func signIn(_ target: ConnectorsClient.StartTarget, busyKey: String) async -> SignInOutcome {
         guard let client, busyID == nil else { return .cancelled }
-        Telemetry.capture(SillEvent.connectionStarted)
         busyID = busyKey
         defer { busyID = nil }
+        let outcome = await Self.authorize(client, target: target) { url in
+            // VERIFY: `authenticate(using:callbackURLScheme:preferredBrowserSession:)`
+            // signature; nil keeps the shared Safari session so a user
+            // already signed in to the service does not sign in again.
+            try await webAuthenticationSession.authenticate(
+                using: url,
+                callbackURLScheme: "sill",
+                preferredBrowserSession: nil
+            )
+        }
+        switch outcome {
+        case .connected: await reload()
+        case .failed(let message) where busyKey != Self.customBusyKey: failure = message
+        default: break
+        }
+        return outcome
+    }
+
+    @MainActor
+    static func authorize(
+        _ client: ConnectorsClient, target: ConnectorsClient.StartTarget,
+        authenticate: (URL) async throws -> URL
+    ) async -> SignInOutcome {
+        Telemetry.capture(SillEvent.connectionStarted)
         do {
             let start = try await client.start(target)
+            try Task.checkCancellation()
             let callback: URL
             do {
-                // VERIFY: `authenticate(using:callbackURLScheme:preferredBrowserSession:)`
-                // signature; nil keeps the shared Safari session so a user
-                // already signed in to the service does not sign in again.
-                callback = try await webAuthenticationSession.authenticate(
-                    using: start.authorizeUrl,
-                    callbackURLScheme: "sill",
-                    preferredBrowserSession: nil
-                )
+                callback = try await authenticate(start.authorizeUrl)
             } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
                 // VERIFY: the SwiftUI session surfaces a user cancel as this error.
                 Telemetry.capture(SillEvent.connectionCancelled)
                 return .cancelled
             }
+            try Task.checkCancellation()
             switch ConnectorCallback.parse(callback) {
             case .code(let code, let state):
-                try await client.complete(code: code, state: state)
+                let expected = URLComponents(url: start.authorizeUrl, resolvingAgainstBaseURL: false)?
+                    .queryItems?.first(where: { $0.name == "state" })?.value
+                guard state == expected else { throw ConnectorsError.invalidCallback }
+                let completed = try await client.complete(code: code, state: state)
+                guard completed == start.connectionId else { throw ConnectorsError.invalidCallback }
             case .denied:
                 Telemetry.capture(SillEvent.connectionCancelled)
                 return .cancelled
             case nil:
                 throw ConnectorsError.invalidCallback
             }
-            await reload()
             Telemetry.capture(SillEvent.connectionCompleted)
             return .connected
         } catch is CancellationError {
@@ -362,8 +383,6 @@ struct ConnectorsScreen: View {
         } catch {
             Telemetry.capture(SillEvent.connectionFailed)
             let message = error.localizedDescription
-            // The add-server sheet shows its own inline error.
-            if busyKey != Self.customBusyKey { failure = message }
             return .failed(message)
         }
     }
@@ -423,7 +442,7 @@ private struct ConnectorRow<Trailing: View>: View {
 /// 40pt logo tile. Glyph logos are template SVGs tinted white on the brand
 /// color; app logos are full-color icons that fill the tile. A hairline
 /// border keeps black tiles visible in dark mode.
-private struct ConnectorTile: View {
+struct ConnectorTile: View {
     let connector: Connector
 
     private let side: CGFloat = 40

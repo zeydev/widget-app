@@ -40,22 +40,23 @@ struct SillPearlGlow: View {
                 case .chat:
                     // Doop's two ellipses sit just above the center of the mark.
                     let dark = scheme == .dark
+                    let strength = dark ? 0.10 : 0.45
                     let x = bounds.size.width / 2 - 20
                     let y = max(112, bounds.size.height * 0.34 - 35)
                     let blue = Color(hex: dark ? 0x242E4F : 0xD2DBFF)
                     let sea = Color(hex: dark ? 0x5EDCD9 : 0x70E7E4)
                     EllipticalGradient(
-                        colors: [blue.opacity(0.68), blue.opacity(0)], endRadiusFraction: 0.49
+                        colors: [blue.opacity(0.68 * strength), blue.opacity(0)], endRadiusFraction: 0.49
                     )
                     .frame(width: 356, height: 224)
                     .position(x: x, y: y)
                     EllipticalGradient(
-                        colors: [sea.opacity(dark ? 0.09 : 0.135), sea.opacity(0)], endRadiusFraction: 0.5
+                        colors: [sea.opacity((dark ? 0.09 : 0.135) * strength), sea.opacity(0)], endRadiusFraction: 0.5
                     )
                     .frame(width: 218, height: 164)
                     .position(x: x + 71, y: y + 12)
                     Image("SillGrain").resizable(resizingMode: .tile)
-                        .opacity(dark ? 0.065 : 0.084)
+                        .opacity((dark ? 0.065 : 0.084) * strength)
                         .frame(width: 354, height: 220)
                         .mask(falloff)
                         .position(x: x + 16, y: y + 5)

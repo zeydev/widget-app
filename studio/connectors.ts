@@ -94,7 +94,7 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
         return true;
       }
       try {
-        await desktopService.complete({ code, state });
+        await desktopService.complete({ code, state }, BRIDGE_USER);
         res.end("<p>Connected. You can close this tab.</p>");
       } catch (error) {
         res.end(`<p>Sign-in failed: ${String(error instanceof Error ? error.message : error).replace(/</g, "&lt;")}</p>`);
@@ -124,7 +124,7 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
         if (typeof input["code"] !== "string" || typeof input["state"] !== "string") {
           send(res, 400, { error: "code and state are required" });
         } else {
-          const done = await service.complete({ code: input["code"], state: input["state"] });
+          const done = await service.complete({ code: input["code"], state: input["state"] }, BRIDGE_USER);
           send(res, 200, { connectionId: done.connectionId });
         }
       } else if (req.method === "DELETE" && path.startsWith("/api/connectors/")) {
@@ -147,6 +147,8 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
     earlier?: string[];
     timeZone?: string;
     canAsk?: boolean;
+    connectorCards?: boolean;
+    noConnectors?: boolean;
     pictures?: boolean;
     drawings?: boolean;
     pen?: boolean;
@@ -157,13 +159,14 @@ export function createConnectorBridge(options: ConnectorBridgeOptions) {
     return await prepareLiveData({
       ...input,
       model: options.toolModel,
-      connectorTools: await service.tools(BRIDGE_USER, input.signal),
-      callConnector: (connectionId, tool, args, signal) => service.call(BRIDGE_USER, connectionId, tool, args, signal),
+      connectionLibrary: !input.noConnectors && input.connectorCards ? () => service.library(BRIDGE_USER) : undefined,
+      connectorTools: input.noConnectors ? [] : await service.tools(BRIDGE_USER, input.signal),
+      callConnector: (connectionId, tool, args, signal) => input.noConnectors ? Promise.reject(new Error("Apps unavailable")) : service.call(BRIDGE_USER, connectionId, tool, args, signal),
       web,
-      sourceBase: options.sourceBase,
+      sourceBase: input.noConnectors ? undefined : options.sourceBase,
       userId: BRIDGE_USER,
       saveSource: (source) => store.putSource(source),
-      readSource: (token) => store.source(token),
+      readSource: input.noConnectors ? undefined : (token) => store.source(token),
       // Older apps send no zone. The bridge PC sits next to the phone.
       timeZone: input.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     });

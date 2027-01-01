@@ -154,7 +154,7 @@ struct PaywallScreen: View {
                             }
                             .frame(maxWidth: 520)
                             .frame(maxWidth: .infinity)
-                            .padding(.bottom, 12)
+                            .padding(.bottom, 26)
                             // On a tall iPhone the spacers share the spare
                             // height, instead of one gap above the prices.
                             .frame(minHeight: proxy.size.height, alignment: .top)

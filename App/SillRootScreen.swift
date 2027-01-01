@@ -787,6 +787,9 @@ struct SillRootScreen: View {
         )
         autosave(chat, stored: draft, written: row)
         chat.rejoinBuild()
+        // The library shows this draft before it is opened, so its values load
+        // now instead of showing dashes. Loading never asks for a permission.
+        if !chat.isGenerating { chat.reloadLive() }
         return chat
     }
 

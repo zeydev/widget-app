@@ -13,11 +13,26 @@ struct SillShowcaseColumns: View {
     /// would otherwise end in a straight line at the canvas edge.
     private let overflow = 80.0
 
+    #if DEBUG
+    static let holdReplayForUITests = SillUITestOptions().forceOnboarding
+        && ProcessInfo.processInfo.arguments.contains("-sill-ui-hold-welcome-replay")
+    #endif
+
+    private var fixedTime: Double? {
+        if still { return Flick.end }
+        #if DEBUG
+        // Sample the front pane's downswing with the real replay geometry.
+        if replay && Self.holdReplayForUITests { return 0.78 }
+        #endif
+        return nil
+    }
+
     var body: some View {
-        TimelineView(.animation(paused: still)) { _ in
+        let sample = fixedTime
+        TimelineView(.animation(paused: sample != nil)) { _ in
             let elapsed = start.duration(to: .now).components
             let seconds = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
-            let time = still ? Flick.end : min(Flick.end, max(0, seconds - Flick.hold))
+            let time = sample ?? min(Flick.end, max(0, seconds - Flick.hold))
             Canvas { context, canvas in
                 let size = CGSize(width: canvas.width - 2 * overflow, height: canvas.height - 2 * overflow)
                 context.translateBy(x: overflow, y: overflow)

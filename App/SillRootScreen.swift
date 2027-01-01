@@ -270,6 +270,9 @@ struct SillRootScreen: View {
         .onChange(of: path) { _, newPath in
             if !newPath.isEmpty { cancelImport() }
             if let imported, newPath != [.detail(imported.id)] { self.imported = nil }
+            if newPath.last != .draftPreview, session?.previewRevision != nil {
+                session?.preview(nil)
+            }
             guard !newPath.contains(.chat), let left = session else { return }
             session = nil
             left.forgetSeenPhotoProblem()
@@ -1584,7 +1587,12 @@ struct SillRootScreen: View {
             reload()
             guard problem == nil, let resolved = widgets.first(where: { $0.id == saved.id }) else { return }
             let collision = name != requested && resolved.name == name
-            imported = .init(id: resolved.id, name: resolved.name, conflictingName: collision ? requested : nil)
+            // Give the native bar its title in the same update as the push.
+            // We already decoded the design. Only confirm that exact save.
+            if resolved.designJSON == saved.designJSON,
+               design.layout(for: SillWidgetSizes.preferred(in: design)) != nil {
+                imported = .init(id: resolved.id, name: resolved.name, conflictingName: collision ? requested : nil)
+            }
             path = [.detail(saved.id)]
         } catch {
             failure = "The widget couldn't be imported. Try again."

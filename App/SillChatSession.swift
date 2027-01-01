@@ -35,11 +35,18 @@ final class SillChatSession {
     var requestedSizeLabel: String {
         initialSizes.count > 1 ? "\(initialSizes.count) sizes" : size.title
     }
+    // The transcript stays visible underneath an earlier preview during navigation.
+    var chatDesign: WidgetDesign? { state.design }
+    var chatCanSave: Bool { state.canSave }
+    var chatSize: WidgetSize {
+        get { state.previewSize(initial: initialSize) }
+        set { state.selectPreviewSize(newValue) }
+    }
     var size: WidgetSize {
-        get { previewRevision?.size ?? state.previewSize(initial: initialSize) }
+        get { previewRevision?.size ?? chatSize }
         set {
             if previewRevision != nil { previewRevision?.size = newValue }
-            else { state.selectPreviewSize(newValue) }
+            else { chatSize = newValue }
         }
     }
     private var sizes: [WidgetSize] {
@@ -266,7 +273,7 @@ final class SillChatSession {
     var lastSentence: String? { state.lastRequest?.sentence }
     var prompt: String
     var turns: [WidgetChatTurn] { state.turns }
-    var design: WidgetDesign? { previewRevision?.design ?? state.design }
+    var design: WidgetDesign? { previewRevision?.design ?? chatDesign }
     var isGenerating: Bool { state.isGenerating }
     var errorMessage: String? { state.errorMessage }
 
@@ -275,7 +282,7 @@ final class SillChatSession {
     var availableSizes: [WidgetSize] { state.settledSizes.filter(\.isAvailable) }
     var hasChanges: Bool { previewRevision != nil || state.hasChanges }
     var changes: Int { state.changes }
-    var canSave: Bool { previewRevision == nil ? state.canSave : !isGenerating }
+    var canSave: Bool { previewRevision == nil ? chatCanSave : !isGenerating }
     var completedTurns: [WidgetChatTurn] { state.completedTurns }
     /// Set once the design is in the library.
     @ObservationIgnored var isSaved = false
@@ -1289,17 +1296,18 @@ final class SillChatSession {
         }
     }
 
-    /// What an earlier version shows in the chat. An edit can start before its
+    /// What a tile shows in the chat. Nil selects the current design. An edit can start before its
     /// values were read, so gaps fill from the same source or the last save.
     /// For display only: `Revision.live` stays as read, because saving an
     /// earlier version stores those values as new.
-    func shownLive(for revision: Revision) -> DraftLiveValues {
-        let same = revision.design.bindings == state.design?.bindings ? currentLive : DraftLiveValues()
+    func shownLive(for revision: Revision?) -> DraftLiveValues {
+        let same = revision == nil || revision?.design.bindings == state.design?.bindings
+            ? currentLive : DraftLiveValues()
         return DraftLiveValues(
-            weather: revision.live.weather ?? same.weather ?? savedWeather,
-            web: revision.live.web ?? same.web ?? savedWeb,
-            health: revision.live.health ?? same.health ?? savedHealth,
-            phone: revision.live.phone ?? same.phone ?? widgetID.map { PhoneValues.saved(id: $0) }
+            weather: revision?.live.weather ?? same.weather ?? savedWeather,
+            web: revision?.live.web ?? same.web ?? savedWeb,
+            health: revision?.live.health ?? same.health ?? savedHealth,
+            phone: revision?.live.phone ?? same.phone ?? widgetID.map { PhoneValues.saved(id: $0) }
         )
     }
     var shownState: WidgetInteractionState? {

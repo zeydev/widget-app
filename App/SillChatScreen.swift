@@ -101,9 +101,9 @@ struct SillChatScreen: View {
     ]
 
     private var titleText: String {
-        if let design = session.design, !design.name.isEmpty { return design.name }
+        if let design = session.chatDesign, !design.name.isEmpty { return design.name }
         if let titleWhenEmpty, !titleWhenEmpty.isEmpty { return titleWhenEmpty }
-        if !session.title.isEmpty { return session.title }
+        if session.chatDesign == nil { return "New widget" }
         return session.isEditing ? "Edit widget" : "New widget"
     }
 
@@ -128,7 +128,7 @@ struct SillChatScreen: View {
     private var placeholderText: String {
         if session.question != nil { return "Type your answer" }
         if isOnboarding, session.errorMessage != nil { return "Or say it another way" }
-        if session.isEditing || session.design != nil || session.isGenerating {
+        if session.isEditing || session.chatDesign != nil || session.isGenerating {
             return "Describe a change"
         }
         return "Describe a widget"
@@ -136,7 +136,7 @@ struct SillChatScreen: View {
 
     private var isEmptyState: Bool {
         session.turns.isEmpty
-            && session.design == nil
+            && session.chatDesign == nil
             && !session.isGenerating
             && session.errorMessage == nil
     }
@@ -160,7 +160,9 @@ struct SillChatScreen: View {
         .background(canvasBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
-            session.preview(nil)
+            // The native stack can reveal the chat during a cancelled Back.
+            // Its path clears the older selection only on a completed pop.
+            if isOnboarding { session.preview(nil) }
             session.refreshAllowance()
             // Consume the one-shot intent even if this return is interrupted.
             if session.focusSizeRequest {
@@ -307,24 +309,24 @@ struct SillChatScreen: View {
                 .foregroundStyle(theme.text)
                 .multilineTextAlignment(.center)
                 .lineLimit(textSize.isAccessibilitySize ? 2 : 1,
-                           reservesSpace: session.isGenerating || session.design != nil)
+                           reservesSpace: session.isGenerating || session.chatDesign != nil)
                 .minimumScaleFactor(0.85)
                 .accessibilityAddTraits(.isHeader)
             if !isOnboarding, session.isGenerating {
                 // The size subtitle replaces this space at commit.
-                Text((session.presentation?.size ?? session.size).title)
+                Text((session.presentation?.size ?? session.chatSize).title)
                     .font(theme.body(size: 13)).hidden()
-            } else if !isOnboarding, session.design != nil {
+            } else if !isOnboarding, session.chatDesign != nil {
                 if session.availableSizes.count > 1 {
                     Menu {
-                        Picker("Showing", selection: $session.size) {
+                        Picker("Showing", selection: $session.chatSize) {
                             ForEach(session.availableSizes, id: \.self) { size in
                                 Text(size.title).tag(size)
                             }
                         }
                     } label: {
                         HStack(spacing: 4) {
-                            Text(session.size.title)
+                            Text(session.chatSize.title)
                             Image(systemName: "chevron.down").font(.caption2)
                         }
                         .font(theme.body(size: 13))
@@ -333,9 +335,9 @@ struct SillChatScreen: View {
                         .contentShape(Rectangle())
                         .padding(.vertical, -14)
                     }
-                    .accessibilityLabel("Showing \(session.size.title)")
+                    .accessibilityLabel("Showing \(session.chatSize.title)")
                 } else {
-                    Text(session.size.title)
+                    Text(session.chatSize.title)
                         .font(theme.body(size: 13))
                         .foregroundStyle(theme.textMuted)
                 }
@@ -346,7 +348,7 @@ struct SillChatScreen: View {
 
     private var headerButtons: some View {
         HStack(spacing: 12) {
-            if !isOnboarding || !session.canSave || session.isSaved {
+            if !isOnboarding || !session.chatCanSave || session.isSaved {
                 SillRoundButton(
                     symbol: "chevron.left",
                     label: session.isEditing || isOnboarding ? "Back" : "Close",
@@ -354,7 +356,7 @@ struct SillChatScreen: View {
                 )
             }
             Spacer(minLength: 0)
-            if session.canSave {
+            if session.chatCanSave {
                 Button(action: onSave) {
                     Text(isOnboarding ? "Continue" : "Save")
                         .font(theme.body(size: 15).weight(.semibold))
@@ -492,7 +494,7 @@ struct SillChatScreen: View {
                 latestAnswer(proxyHeight: proxyHeight)
             }
 
-            if let design = session.design, !session.isGenerating, session.question == nil {
+            if let design = session.chatDesign, !session.isGenerating, session.question == nil {
                 SillAccessCard(bindings: design.bindings) { session.reloadLive() }
                 if session.missing != nil, let last = session.lastSentence {
                     SillConnectCard(prompt: last, account: account) {
@@ -541,8 +543,8 @@ struct SillChatScreen: View {
             } else if canPreviewCurrent && !currentAlreadyShown {
                 previewLink
             }
-            if session.isGenerating || (session.design != nil && !currentAlreadyShown) {
-                let artwork = session.design.flatMap { design in
+            if session.isGenerating || (session.chatDesign != nil && !currentAlreadyShown) {
+                let artwork = session.chatDesign.flatMap { design in
                     !session.isGenerating || (session.hasPartialDesign && design.layout(for: answerSize) != nil)
                         ? design : nil
                 }
@@ -572,7 +574,7 @@ struct SillChatScreen: View {
             }
             if let last = session.turns.last { reply(last) }
             if let message = session.errorMessage { errorCard(message) }
-            if !session.isGenerating, !currentAlreadyShown, session.design != nil,
+            if !session.isGenerating, !currentAlreadyShown, session.chatDesign != nil,
                let onboardingNote, session.question == nil, session.errorMessage == nil {
                 Text(onboardingNote).font(theme.body(size: 17)).foregroundStyle(theme.text)
             }
@@ -711,11 +713,11 @@ struct SillChatScreen: View {
     }
 
     private var canPreviewCurrent: Bool {
-        !session.isGenerating && session.design != nil && (!isOnboarding || session.canSave)
+        !session.isGenerating && session.chatDesign != nil && (!isOnboarding || session.chatCanSave)
     }
 
     private var answerSize: WidgetSize {
-        session.isGenerating ? (session.presentation?.size ?? session.size) : session.size
+        session.isGenerating ? (session.presentation?.size ?? session.chatSize) : session.chatSize
     }
 
     private var loadingLabel: String {
@@ -760,16 +762,12 @@ struct SillChatScreen: View {
         let loading = session.isGenerating && earlier == nil
         let current = !loading && earlier == nil
         let size = earlier?.size ?? answerSize
-        let live = earlier.map { session.shownLive(for: $0) } ?? DraftLiveValues(
-            weather: session.shownWeather, web: session.shownWeb, health: session.shownHealth, phone: session.phoneValues
-        )
+        let live = session.shownLive(for: earlier)
         let label = earlier == nil ? "Open preview" : "Preview earlier version"
         return VStack(alignment: .leading, spacing: 0) {
             Button {
-                guard !session.isGenerating else { return }
-                if let earlier {
-                    session.preview(earlier)
-                } else if !canPreviewCurrent { return }
+                guard !session.isGenerating, earlier != nil || canPreviewCurrent else { return }
+                if let earlier { session.preview(earlier) }
                 onPreview()
             } label: {
                 SillWidgetTile(
@@ -804,15 +802,15 @@ struct SillChatScreen: View {
                 }
             }
             .allowsHitTesting(!loading)
-            if current { exampleNote(design) }
+            if current { exampleNote(design, live: live) }
         }
     }
 
     private var resultTitle: String? {
         guard canShowBuild, session.errorMessage == nil, let build = session.presentation, build.committedAt != nil,
               watchedAttempt == build.attempt, session.latestDesignTurn == build.turn,
-              session.turns.last?.id == build.turn, session.previewRevision == nil,
-              session.design?.layout(for: session.size) != nil else { return nil }
+              session.turns.last?.id == build.turn,
+              session.chatDesign?.layout(for: session.chatSize) != nil else { return nil }
         return build.revision ? "Updated" : "Ready"
     }
 
@@ -828,8 +826,8 @@ struct SillChatScreen: View {
     }
 
     /// Without live weather the renderer draws example weather. Say so.
-    @ViewBuilder private func exampleNote(_ design: WidgetDesign) -> some View {
-        if design.bindings?.weather != nil, session.shownWeather == nil {
+    @ViewBuilder private func exampleNote(_ design: WidgetDesign, live: DraftLiveValues) -> some View {
+        if design.bindings?.weather != nil, live.weather == nil {
             Text(session.isLoadingLive ? "Loading live weather" : "Example weather. The live weather could not load.")
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
@@ -839,7 +837,7 @@ struct SillChatScreen: View {
         }
         // Allowed, but nothing there: dashes alone look like a fault.
         if design.bindings?.music != nil, !session.isLoadingLive, !session.isGenerating,
-           let music = session.phoneValues.music, music.status == "ok", music.items.isEmpty {
+           let music = live.phone?.music, music.status == "ok", music.items.isEmpty {
             Text("Apple Music has no recent songs on this iPhone. Sill can't see what you play in Spotify or other apps.")
                 .font(theme.body(size: 13))
                 .foregroundStyle(theme.textMuted)
@@ -1052,7 +1050,7 @@ struct SillChatScreen: View {
                         Text("Your remaining builds and changes are in use. Check back when they finish.")
                             .foregroundStyle(theme.textMuted)
                     }
-                    if session.canSave {
+                    if session.chatCanSave {
                         Text("You can still preview and save your widget.")
                             .foregroundStyle(theme.textMuted)
                     }

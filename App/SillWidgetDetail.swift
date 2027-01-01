@@ -376,7 +376,8 @@ struct SillWidgetDetail: View {
         .navigationTitle(widget.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if let receipt, !hasLoadedDesign || design?.layout(for: size) != nil {
+            if let receipt, receipt.id == widget.id, receipt.name == widget.name, receipt.presented != false,
+               !hasLoadedDesign || design?.layout(for: size) != nil {
                 ToolbarItem(placement: .principal) { importTitle(receipt) }
             }
         }
@@ -497,7 +498,7 @@ struct SillWidgetDetail: View {
 
     private func importTitle(_ receipt: ImportReceipt) -> some View {
         let largeText = dynamicTypeSize >= .xxLarge
-        let visible = hasLoadedDesign && (!largeText || receipt.presented != nil)
+        let visible = !largeText || receipt.presented == true
         let isCopy = receipt.conflictingName != nil
         let qualifier = HStack(spacing: 3) {
             if !largeText {
@@ -544,8 +545,10 @@ struct SillWidgetDetail: View {
             (isCopy ? "Imported a copy, \(receipt.name)" : "Imported \(receipt.name)"))
         .accessibilityIdentifier(importFinished ? "imported-widget-title" : "import-receipt")
         .accessibilityAddTraits(.isHeader)
-        .task(id: visible) {
-            guard visible, !importFinished else { return }
+        .accessibilityHidden(!visible)
+        .task(id: receipt.presented) {
+            // The native push shouldn't consume any of the reading time.
+            guard receipt.presented == true, !importFinished else { return }
             // Rebuilding the toolbar must not grant another three seconds.
             let clock = ContinuousClock()
             let deadline = importDeadline ?? clock.now.advanced(by: .seconds(3))

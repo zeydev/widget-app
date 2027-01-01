@@ -62,9 +62,23 @@ final class SillStreamMotionTests: XCTestCase {
         sillDriveToPrompt(app)
         _ = reachPartial(app, prompt: "A countdown to Kyoto")
         // An unsent follow-up keeps the finished chat from being auto-saved.
-        let field = sillElement(app, SillID.widgetPrompt)
+        let draft = "Keep the blue"
+        let field = sillWaitFor(app, SillID.widgetPrompt)
+        let keyboard = app.keyboards.firstMatch
+        // Send resigns focus. Wait for that keyboard to leave before refocusing.
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            !keyboard.exists && field.exists && field.label == "Describe a change"
+                && field.isEnabled && field.isHittable
+        }, object: field)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed)
         field.tap()
-        field.typeText("Keep the blue")
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10), "Expected the follow-up keyboard")
+        field.typeText(draft)
+        let complete = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", draft), object: field
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [complete], timeout: 30), .completed,
+                       "Expected the full unsent follow-up before closing")
         sillWaitForButton(app, "Close").tap()
         XCTAssertTrue(sillWaitFor(app, SillID.resumeDraft).label.contains("Kyoto draft"))
         advance()
@@ -73,7 +87,7 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertTrue(finished.waitForExistence(timeout: 10))
         finished.tap()
         XCTAssertEqual(sillWaitFor(app, "build-steps").value as? String, "Collapsed")
-        XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, "Keep the blue")
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, draft)
         XCTAssertTrue(sillWaitFor(app, SillID.openPreview).label.contains("Countdown"))
         sillTap(app, "chat-preview-action")
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
@@ -88,7 +102,9 @@ final class SillStreamMotionTests: XCTestCase {
         let ink = clockInk(original)
         XCTAssertGreaterThan(ink, 0)
 
-        let second = reachPartial(app, prompt: "Make only the clock larger", sameArtwork: true)
+        // Check each prefix before queueing more input on a busy simulator.
+        sillSendPrompt(app, "Make only", " the clock", " larger")
+        let second = waitForPartial(app, sameArtwork: true)
         let earlier = app.buttons["preview-earlier-widget"]
         XCTAssertTrue(earlier.waitForExistence(timeout: 5))
         let priorFrame = earlier.frame
@@ -149,9 +165,23 @@ final class SillStreamMotionTests: XCTestCase {
 
         earlier.tap()
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
-        XCTAssertTrue(app.navigationBars["Focus timer"].waitForExistence(timeout: 5))
-        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        let originalPreview = app.navigationBars["Focus timer"]
+        XCTAssertTrue(originalPreview.waitForExistence(timeout: 5))
+        // On a cancelled Back the earlier design is still the preview.
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.426))
+        let stop = app.coordinate(withNormalizedOffset: CGVector(dx: 0.13, dy: 0.426))
+        edge.press(forDuration: 0.1, thenDragTo: stop, withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertTrue(originalPreview.buttons.firstMatch.isHittable)
+        XCTAssertFalse(app.navigationBars["Study timer"].exists)
+        originalPreview.buttons.firstMatch.tap()
         XCTAssertEqual(sillWaitFor(app, SillID.openPreview).label, updated)
+        XCTAssertEqual(sillWaitFor(app, "build-steps").value as? String, "Collapsed")
+        XCTAssertTrue(app.staticTexts["Study timer"].isHittable)
+        XCTAssertTrue(earlier.label.contains("Focus timer"))
+        let returned = sillElement(app, SillID.openPreview)
+        XCTAssertEqual(returned.frame.width, second.width, accuracy: 2)
+        XCTAssertEqual(returned.frame.height, second.height, accuracy: 2)
+        assertUnchanged(try artwork(returned))
         sillTap(app, "chat-preview-action")
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
         XCTAssertTrue(app.navigationBars["Study timer"].waitForExistence(timeout: 5))
@@ -240,6 +270,12 @@ final class SillStreamMotionTests: XCTestCase {
         _ app: XCUIApplication, prompt: String, sameArtwork: Bool = false, settled: CGRect? = nil
     ) -> CGRect {
         sillSendPrompt(app, prompt)
+        return waitForPartial(app, sameArtwork: sameArtwork, settled: settled)
+    }
+
+    private func waitForPartial(
+        _ app: XCUIApplication, sameArtwork: Bool, settled: CGRect? = nil
+    ) -> CGRect {
         waitForStatus(app, "Designing")
         let loading = sillWaitFor(app, SillID.generationLoading)
         let placeholder = loading.frame

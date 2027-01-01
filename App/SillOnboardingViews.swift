@@ -65,6 +65,9 @@ struct SillOnboardingWelcomeView: View {
         .background(theme.background.ignoresSafeArea())
         .task(id: ready ? nil : start) {
             guard !ready else { return }
+            #if DEBUG
+            if hasReplayed && SillShowcaseColumns.holdReplayForUITests { return }
+            #endif
             let clock = ContinuousClock()
             let flight = start.advanced(by: .seconds(SillOnboardingFlick.hold))
             do {
@@ -96,6 +99,11 @@ struct SillOnboardingWelcomeView: View {
                     .disabled(restoring)
                     .accessibilityLabel(showRestore || settled ? "Replay the glass animation" : "Skip animation")
                     .accessibilityIdentifier("first-run-animation")
+                    #if DEBUG
+                    // A completed replay and the initial resting pose have the same label.
+                    .accessibilityValue(SillUITestOptions().forceOnboarding && hasReplayed && settled
+                                        ? "Replay finished" : "")
+                    #endif
                     .padding(.bottom, 90)
                 }
             }

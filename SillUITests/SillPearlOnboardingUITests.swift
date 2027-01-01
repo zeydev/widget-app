@@ -3,7 +3,9 @@ import XCTest
 
 final class SillPearlOnboardingUITests: XCTestCase {
     func testReplayKeepsPaintedHeadlineAndActionFramesInPlace() throws {
-        let app = sillLaunchApp(extraArguments: ["-sill-ui-onboarding", "-sill-ui-reset-gates"])
+        let app = sillLaunchApp(extraArguments: [
+            "-sill-ui-onboarding", "-sill-ui-reset-gates", "-sill-ui-hold-welcome-replay"
+        ])
         sillTap(app, SillID.firstRunGetStarted)
         sillWaitFor(app, SillID.firstRunBuildFirst)
         sillTap(app, "first-run-back")
@@ -26,15 +28,31 @@ final class SillPearlOnboardingUITests: XCTestCase {
             return try XCTUnwrap(UIImage(cgImage: text).pngData())
         }
 
+        // Compare the center of the artwork, away from the status bar and title.
+        func artworkPixels() throws -> Data {
+            let image = try XCTUnwrap(artwork.screenshot().image.cgImage)
+            let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+            let center = try XCTUnwrap(image.cropping(to: bounds.insetBy(
+                dx: bounds.width / 4, dy: bounds.height / 4
+            )))
+            return try XCTUnwrap(UIImage(cgImage: center).pngData())
+        }
+
         let settled = try headlinePixels()
+        let collage = try artworkPixels()
         artwork.tap()
+        XCTAssertNotEqual(try artworkPixels(), collage)
         XCTAssertEqual(try headlinePixels(), settled)
         XCTAssertEqual(artwork.label, "Skip animation")
         XCTAssertEqual([start.frame, restore.frame], frames)
+        XCTAssertTrue(start.isHittable)
+        XCTAssertTrue(restore.isHittable)
     }
 
     func testBackKeepsWelcomeReadyUntilExplicitReplayAndSkipStaysOnWelcome() {
-        let app = sillLaunchApp(extraArguments: ["-sill-ui-onboarding", "-sill-ui-reset-gates"])
+        let app = sillLaunchApp(extraArguments: [
+            "-sill-ui-onboarding", "-sill-ui-reset-gates", "-sill-ui-hold-welcome-replay"
+        ])
         sillTap(app, SillID.firstRunGetStarted)
         sillWaitFor(app, SillID.firstRunBuildFirst)
         sillTap(app, "first-run-back")
@@ -66,6 +84,25 @@ final class SillPearlOnboardingUITests: XCTestCase {
         sillTap(app, "first-run-back")
         XCTAssertFalse(sillElement(app, "first-run-example").exists)
         XCTAssertEqual(sillWaitFor(app, "first-run-animation").label, "Replay the glass animation")
+        XCTAssertNotNil(sillHittable(app, SillID.firstRunGetStarted))
+        XCTAssertNotNil(sillHittable(app, "first-run-restore"))
+    }
+
+    func testWelcomeReplayFinishesAtNormalSpeed() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-onboarding", "-sill-ui-reset-gates"])
+        sillTap(app, SillID.firstRunGetStarted)
+        sillWaitFor(app, SillID.firstRunBuildFirst)
+        sillTap(app, "first-run-back")
+
+        let artwork = sillWaitFor(app, "first-run-animation")
+        XCTAssertEqual(artwork.label, "Replay the glass animation")
+        XCTAssertNotEqual(artwork.value as? String, "Replay finished")
+        artwork.tap()
+        let finished = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "Replay finished"), object: artwork
+        )
+        wait(for: [finished], timeout: 10)
+        XCTAssertEqual(artwork.label, "Replay the glass animation")
         XCTAssertNotNil(sillHittable(app, SillID.firstRunGetStarted))
         XCTAssertNotNil(sillHittable(app, "first-run-restore"))
     }

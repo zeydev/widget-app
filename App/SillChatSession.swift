@@ -232,7 +232,7 @@ final class SillChatSession {
         let turn: UUID
         let size: WidgetSize
         let revision: Bool
-        var committed = false
+        var committedAt: Date?
     }
     private(set) var presentation: BuildPresentation?
 
@@ -566,6 +566,11 @@ final class SillChatSession {
     /// value in Config.xcconfig cannot ship a personal endpoint to the public.
     /// UI tests, and DEBUG builds without a bridge, run the samples.
     private static func liveGenerator(testOptions: SillUITestOptions) -> (any AsyncWidgetGenerating)? {
+        #if DEBUG
+        if testOptions.enabled && ProcessInfo.processInfo.arguments.contains("-sill-ui-stream") {
+            return SillUITestStream(samples: sampleGenerator())
+        }
+        #endif
         guard !testOptions.enabled else { return nil }
         let config = try? AppConfig.load()
         #if DEBUG || SILL_TESTFLIGHT
@@ -1037,7 +1042,7 @@ final class SillChatSession {
 
     /// Ends the build of a design that landed. Onboarding keeps its own draft.
     private func settleLanded(for attempt: UUID) {
-        if presentation?.attempt == attempt { presentation?.committed = true }
+        if presentation?.attempt == attempt { presentation?.committedAt = .now }
         if billing != nil {
             Telemetry.capture(SillEvent.buildApplied)
             if let buildStarted {
@@ -1085,8 +1090,6 @@ final class SillChatSession {
         buildStarted = .now
         buildSeconds = nil
         draftWeb = nil
-        let delay: Duration = testOptions.holdGeneration ? .seconds(3600)
-            : testOptions.slowGeneration ? .seconds(20) : .milliseconds(700)
         generation = Task { [weak self] in
             let awake = BuildStayAwake { [weak self] in
                 self?.steps.last { $0.status == .running }?.label ?? "Working"
@@ -1094,7 +1097,11 @@ final class SillChatSession {
             defer { awake.end() }
             guard let self else { return }
             do {
-                try await Task.sleep(for: delay)
+                if testOptions.holdGeneration {
+                    try await Task.sleep(for: .seconds(3600))
+                } else if testOptions.slowGeneration {
+                    try await Task.sleep(for: .seconds(20))
+                }
                 try Task.checkCancellation()
                 if !canGenerate {
                     stop()

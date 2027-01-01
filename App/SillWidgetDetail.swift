@@ -52,6 +52,7 @@ struct SillWidgetDetail: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var design: WidgetDesign?
+    @State private var hasLoadedDesign = false
     @State private var importFinished = false
     @State private var selectedSize: WidgetSize?
     @State private var showDeleteConfirmation = false
@@ -279,11 +280,11 @@ struct SillWidgetDetail: View {
         // button and the inline title come from the navigation stack.
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                preview
                 if availableSizes.count > 1 {
                     sizePicker
-                        .padding(.top, 16)
+                        .padding(.bottom, 16)
                 }
+                preview
                 SillAccessCard(bindings: design?.bindings) {
                     reloadPermissionStatuses()
                     reloadDesign()
@@ -291,7 +292,9 @@ struct SillWidgetDetail: View {
                 .padding(.top, 20)
                 actions
                     .padding(.top, 12)
-                placementCaption
+                Text("Placed widgets update when you save a change.")
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
                     .padding(.top, 10)
                 if countdownTarget != nil {
                     countdownCard
@@ -363,6 +366,12 @@ struct SillWidgetDetail: View {
         .background(theme.background)
         .navigationTitle(widget.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if isImport, design?.layout(for: size) != nil {
+                ToolbarItem(placement: .principal) { importTitle }
+            }
+        }
+        .onDisappear { if isImport { importFinished = true } }
         .onAppear { reloadDesign() }
         .onReceive(SillRootScreen.valuesDidChange) { _ in reloadDesign() }
         .onChange(of: widget.id) { _, _ in
@@ -477,41 +486,39 @@ struct SillWidgetDetail: View {
         return parseISODate(text, timeZone: .current)
     }
 
-    // Keep the caption's footprint and accessibility element stable while the
-    // native push brings in the widget. Never move focus or post an announcement.
-    private var placementCaption: some View {
-        let hint = Text("Placed widgets update when you save a change.")
-        let received = isImport && design?.layout(for: size) != nil
-        let showing = received && !importFinished
-        return hint
-            .foregroundStyle(theme.textMuted)
-            .opacity(showing ? 0 : 1)
-            .overlay(alignment: .leading) {
-                if showing {
-                    ViewThatFits(in: .horizontal) {
-                        Label("Imported \(widget.name)", systemImage: "checkmark.circle.fill")
-                            .lineLimit(1)
-                            .fixedSize()
-                        Label("Imported", systemImage: "checkmark.circle.fill")
-                    }
-                    .fontWeight(.semibold)
-                    .foregroundStyle(theme.positive)
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
-                }
+    // Balance the qualifier so the name stays centered when the check fades.
+    private var importTitle: some View {
+        let qualifier = Label("Imported", systemImage: "checkmark.circle.fill")
+            .font(theme.body(size: 13).weight(.semibold))
+            .foregroundStyle(theme.positive)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                qualifier.opacity(importFinished ? 0 : 1)
+                Text(widget.name)
+                qualifier.hidden()
             }
-            .font(theme.body(size: 13))
-            .accessibilityElement(children: .ignore)
-            .accessibilityAddTraits(.isStaticText)
-            .accessibilityLabel(received ? Text("Imported \(widget.name). Placed widgets update when you save a change.") : hint)
-            .onDisappear { if isImport { importFinished = true } }
-            .task(id: showing) {
-                guard showing else { return }
-                do { try await Task.sleep(for: .seconds(3)) } catch { return }
-                withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
-                    importFinished = true
-                }
+            .labelStyle(.titleAndIcon)
+            .fixedSize()
+            HStack(spacing: 5) {
+                qualifier.opacity(importFinished ? 0 : 1)
+                Text(widget.name)
+                qualifier.hidden()
             }
+            .labelStyle(.iconOnly)
+        }
+        .font(.headline)
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Imported \(widget.name)")
+        .accessibilityIdentifier(importFinished ? "imported-widget-title" : "import-receipt")
+        .accessibilityAddTraits(.isHeader)
+        .task {
+            guard !importFinished else { return }
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
+                importFinished = true
+            }
+        }
     }
 
     // MARK: Preview
@@ -530,7 +537,7 @@ struct SillWidgetDetail: View {
                     guard note.object as? String == widget.id else { return }
                     widgetState = WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
                 }
-        } else {
+        } else if hasLoadedDesign {
             VStack(alignment: .leading, spacing: 8) {
                 Text("This widget could not be drawn.")
                     .font(theme.body(size: 16))
@@ -563,11 +570,7 @@ struct SillWidgetDetail: View {
     private var sizeBinding: Binding<WidgetSize?> {
         Binding(
             get: { size },
-            set: { newValue in
-                withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
-                    selectedSize = newValue
-                }
-            }
+            set: { selectedSize = $0 }
         )
     }
 
@@ -2167,6 +2170,7 @@ struct SillWidgetDetail: View {
         design = try? JSONDecoder().decode(
             WidgetDesign.self, from: Data(widget.designJSON.utf8)
         )
+        hasLoadedDesign = true
         weatherSnapshot = WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         calendarSnapshot = CalendarSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
         reloadPermissionStatuses()

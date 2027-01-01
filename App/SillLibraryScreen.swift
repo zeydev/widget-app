@@ -25,9 +25,9 @@ struct SillLibraryScreen: View {
     let onOpen: (String) -> Void
     var onResume: (SillChatSession) -> Void = { _ in }
     var onDiscard: (SillChatSession) -> Void = { _ in }
-    var onStartImport: () -> Void = {}
-    /// A selected file that could not be read yields nil. Cancellation stays silent.
-    var onImport: (Data?) -> Void = { _ in }
+    /// True when Files should supply the URL.
+    var onStartImport: () -> Bool = { true }
+    var onImport: (URL) -> Void = { _ in }
     var onSettings: () -> Void = {}
 
     @Environment(\.theme) private var theme
@@ -106,12 +106,7 @@ struct SillLibraryScreen: View {
             isPresented: $showingImporter,
             allowedContentTypes: [.json, .data]
         ) { result in
-            if case let .success(url) = result {
-                let scoped = url.startAccessingSecurityScopedResource()
-                let data = try? Data(contentsOf: url)
-                if scoped { url.stopAccessingSecurityScopedResource() }
-                onImport(data)
-            }
+            if case let .success(url) = result { onImport(url) }
         }
         .onAppear { rebuildDesigns(widgets) }
         .onChange(of: widgets) { _, newWidgets in
@@ -139,8 +134,7 @@ struct SillLibraryScreen: View {
             SillRoundButton(symbol: "gearshape", label: "Settings") { onSettings() }
                 .accessibilityIdentifier("open-settings")
             SillRoundButton(symbol: "square.and.arrow.down", label: "Import a widget") {
-                onStartImport()
-                showingImporter = true
+                showingImporter = onStartImport()
             }
             .accessibilityIdentifier("import-widget")
             .preference(key: SillPlanNoticeCovered.self, value: showingImporter)

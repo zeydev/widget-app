@@ -244,12 +244,15 @@ final class SillUITests: XCTestCase {
         XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
         XCTAssertFalse(sillIsPresent(app, SillID.openPreview))
         XCTAssertFalse(sillIsPresent(app, SillID.saveChatWidget))
+        XCTAssertFalse(app.staticTexts["Ready"].exists)
+        XCTAssertFalse(app.staticTexts["Updated"].exists)
         sillAttachScreenshot("generation-error")
         sillTap(app, SillID.retryGeneration)
         sillWaitGone(app, SillID.generationError)
         sillWaitForPreviewReady(app)
         XCTAssertNotNil(sillHittable(app, SillID.saveChatWidget))
         XCTAssertFalse(sillIsPresent(app, SillID.retryGeneration))
+        XCTAssertTrue(app.staticTexts["Ready"].waitForExistence(timeout: 5))
 
         sillOpenPreview(app)
         XCTAssertTrue(sillIsPresent(app, SillID.widgetPreview))
@@ -292,6 +295,9 @@ final class SillUITests: XCTestCase {
         let draft = sillElement(app, SillID.resumeDraft)
         XCTAssertTrue(draft.waitForExistence(timeout: 10), "The chat should stay in the library")
         draft.tap()
+        sillWaitForPreviewReady(app)
+        XCTAssertFalse(app.staticTexts["Ready"].exists)
+        XCTAssertFalse(app.staticTexts["Updated"].exists)
         sillOpenPreview(app)
         XCTAssertTrue(sillIsPresent(app, SillID.widgetPreview))
     }
@@ -375,6 +381,8 @@ final class SillUITests: XCTestCase {
         let prompt = sillElement(app, SillID.widgetPrompt)
         sillWaitForButton(app, "Stop generating").tap()
         sillWaitGone(app, SillID.generationLoading)
+        XCTAssertFalse(app.staticTexts["Ready"].exists)
+        XCTAssertFalse(app.staticTexts["Working"].exists)
         XCTAssertEqual(prompt.value as? String, "a quiet evening countdown")
 
         sillTap(app, SillID.sendPrompt)
@@ -537,6 +545,7 @@ final class SillUITests: XCTestCase {
         XCTAssertFalse(sillIsPresent(app, SillID.openPreview))
         XCTAssertFalse(sillIsPresent(app, SillID.saveChatWidget))
         let footprint = loading.frame
+        let status = working.frame
         XCTAssertGreaterThan(footprint.width, footprint.height)
         XCTAssertLessThanOrEqual(working.frame.maxY, footprint.minY)
         sillAttachScreenshot(SillID.generationLoading)
@@ -545,6 +554,11 @@ final class SillUITests: XCTestCase {
         let preview = sillWaitFor(app, SillID.openPreview)
         XCTAssertTrue(preview.isHittable)
         XCTAssertTrue(preview.label.contains("Medium"))
+        let ready = app.staticTexts["Ready"]
+        XCTAssertTrue(ready.waitForExistence(timeout: 5))
+        XCTAssertEqual(ready.frame.minX, status.minX, accuracy: 2)
+        XCTAssertEqual(ready.frame.midY, status.midY, accuracy: 2)
+        XCTAssertLessThanOrEqual(ready.frame.maxY, preview.frame.minY)
         XCTAssertEqual(preview.frame.minX, footprint.minX, accuracy: 2)
         XCTAssertEqual(preview.frame.minY, footprint.minY, accuracy: 2)
         XCTAssertEqual(preview.frame.width, footprint.width, accuracy: 2)

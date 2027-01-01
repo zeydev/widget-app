@@ -86,18 +86,27 @@ struct SillPearlGlow: View {
 struct SillWorkingMark: View {
     let start: Date?
     var width: CGFloat = 43
+    var committedAt: Date? = nil
+    var revision = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
             if let start, !reduceMotion, scenePhase == .active {
-                TimelineView(.animation) { tick in
-                    let elapsed = tick.date.timeIntervalSince(start)
-                    ZStack {
-                        layer("Opal", time: elapsed - 0.310)
-                        layer("Periwinkle", time: elapsed - 0.155)
-                        layer("Cobalt", time: elapsed)
+                if let committedAt {
+                    // Sample each pane where the loop stopped, then gather it
+                    // into the logo. No clock continues after the last frame.
+                    let duration = revision ? Motion.Duration.fast : Motion.Duration.standard
+                    let count = Int(ceil(duration * 120))
+                    let frames = (0...count).map { committedAt.addingTimeInterval(duration * Double($0) / Double(count)) }
+                    TimelineView(.explicit(frames)) { tick in
+                        let progress = tick.date.timeIntervalSince(committedAt) / duration
+                        panes(elapsed: committedAt.timeIntervalSince(start), finish: progress)
+                    }
+                } else {
+                    TimelineView(.animation) { tick in
+                        panes(elapsed: tick.date.timeIntervalSince(start), finish: nil)
                     }
                 }
             } else {
@@ -108,9 +117,24 @@ struct SillWorkingMark: View {
         .accessibilityHidden(true)
     }
 
-    private func layer(_ name: String, time: Double) -> some View {
-        Image("SillLogo" + name).resizable().scaledToFit()
-            .offset(y: Self.rise(time) * width / 242)
+    private func panes(elapsed: Double, finish: Double?) -> some View {
+        ZStack {
+            layer("Opal", time: elapsed - 0.310, finish: finish, delay: 0.18)
+            layer("Periwinkle", time: elapsed - 0.155, finish: finish, delay: 0.09)
+            layer("Cobalt", time: elapsed, finish: finish, delay: 0)
+        }
+    }
+
+    private func layer(_ name: String, time: Double, finish: Double?, delay: Double) -> some View {
+        var y = Self.rise(time)
+        if let finish {
+            let t = min(1, max(0, (finish - delay) / (1 - delay)))
+            let lift = revision ? 12.0 : 23.0
+            let arc = 4 * t * (1 - t)
+            y = y * (1 - UnitCurve.easeInOut.value(at: t)) - lift * arc * arc
+        }
+        return Image("SillLogo" + name).resizable().scaledToFit()
+            .offset(y: y * width / 242)
     }
 
     // Doop sillRipple in the SVG's 242-unit viewBox. Each pane dips,

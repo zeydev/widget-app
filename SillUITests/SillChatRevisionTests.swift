@@ -12,6 +12,8 @@ final class SillChatRevisionTests: XCTestCase {
         let current = sillWaitFor(app, SillID.openPreview)
         XCTAssertTrue(current.label.contains("Winter holiday"))
         XCTAssertNotEqual(current.label, originalLabel)
+        XCTAssertTrue(app.staticTexts["Updated"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Ready"].exists)
         XCTAssertTrue(current.isHittable)
         XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
         XCTAssertFalse(app.buttons["Stop generating"].exists)
@@ -31,6 +33,7 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, "Keep the blue")
         XCTAssertTrue(sillWaitFor(app, SillID.openPreview).label.contains("Winter holiday"))
         XCTAssertTrue(app.staticTexts["I renamed it to Winter holiday."].exists)
+        XCTAssertFalse(app.staticTexts["Updated"].exists)
         XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))
 
         // The same draft can still be selected and explicitly saved.
@@ -45,6 +48,24 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertFalse(saved.label.contains("Winter holiday"))
     }
 
+    func testUnchangedReplyKeepsTheWidgetWithoutAnUpdateReceipt() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-reduce-transparency"])
+        sillDriveToPrompt(app)
+        sillSendPrompt(app, "A countdown to Kyoto")
+        sillWaitForPreviewReady(app)
+        let original = sillWaitFor(app, SillID.openPreview).label
+        XCTAssertTrue(app.staticTexts["Ready"].waitForExistence(timeout: 5))
+
+        sillSendPrompt(app, "Keep it as it is")
+        let unchanged = "In this sample, you can rename the widget or ask for a darker, warmer, or blue palette."
+        XCTAssertTrue(app.staticTexts[unchanged].waitForExistence(timeout: 15))
+        sillWaitForPreviewReady(app)
+        XCTAssertEqual(sillWaitFor(app, SillID.openPreview).label, original)
+        XCTAssertFalse(app.staticTexts["Updated"].exists)
+        XCTAssertFalse(app.staticTexts["Ready"].exists)
+        XCTAssertNotNil(sillHittable(app, SillID.saveChatWidget))
+    }
+
     func testJumpReturnsToLatestLargeAnswerWithReducedMotion() {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-reduce-motion"])
         sillDriveToPrompt(app, sizeID: SillID.sizeLarge)
@@ -56,6 +77,7 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertTrue(current.label.contains("Winter holiday"))
         XCTAssertTrue(current.isHittable)
 
+        XCTAssertTrue(app.staticTexts["Updated"].waitForExistence(timeout: 5))
         app.swipeDown(velocity: .fast)
         let jump = sillWaitForButton(app, "Jump to latest answer")
         XCTAssertTrue(jump.isHittable)

@@ -39,13 +39,18 @@ final class SillPearlPreviewTests: XCTestCase {
         let preview = sillWaitFor(app, SillID.widgetPreview)
         let phone = preview.frame
         let origin = tileInPhone(app).origin
-        for size in ["Small", "Large", "Medium"] {
+        for size in ["Small", "Large", "Small", "Medium"] {
             if sillIsPresent(app, "preview-size-menu") {
                 sillTap(app, "preview-size-menu")
                 sillWaitForButton(app, size).tap()
             } else {
-                sillTap(app, "preview-size-" + size.lowercased())
-                XCTAssertTrue(sillElement(app, "preview-size-" + size.lowercased()).isSelected)
+                let id = "preview-size-" + size.lowercased()
+                let button = sillWaitFor(app, id)
+                let frame = button.frame
+                sillTap(app, id)
+                XCTAssertTrue(button.isSelected)
+                XCTAssertEqual(button.frame.midX, frame.midX, accuracy: 1)
+                XCTAssertEqual(button.frame.width, frame.width, accuracy: 1)
             }
             XCTAssertEqual(preview.value as? String, size)
             XCTAssertEqual(preview.frame.width, phone.width, accuracy: 1)
@@ -103,6 +108,57 @@ final class SillPearlPreviewTests: XCTestCase {
         sillTap(app, SillID.finishGuide)
         sillWaitGone(app, SillID.finishGuide)
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
+    }
+
+    func testAddSizeFromLibraryPreviewLeavesRequestEditable() {
+        let app = sillLaunchApp()
+        sillCreateAndSave(app)
+        sillTap(app, SillID.dismissSaved)
+        sillTap(app, SillID.savedWidget)
+        sillTap(app, SillID.openPreview)
+        continueWithSmallSize(app)
+        let prompt = sillWaitFor(app, SillID.widgetPrompt)
+        XCTAssertEqual(prompt.value as? String, "Make a small version too.")
+        XCTAssertTrue(sillWaitFor(app, SillID.sendPrompt).isEnabled)
+        XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
+
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        // No tap to repair missing focus. Type directly into the returned field.
+        prompt.typeText(" Keep the colors.")
+        XCTAssertEqual(prompt.value as? String, "Make a small version too. Keep the colors.")
+        XCTAssertLessThanOrEqual(prompt.frame.maxY, keyboard.frame.minY + 1)
+    }
+
+    func testReturningSizeRequestYieldsToAttachments() {
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "A countdown to Kyoto")
+        sillOpenPreview(app)
+        continueWithSmallSize(app)
+        sillTap(app, SillID.composerPlus)
+        let photos = sillWaitForButton(app, "Photos")
+        let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
+                                               object: app.keyboards.firstMatch)
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 5), .completed)
+        XCTAssertTrue(photos.isHittable)
+        sillTap(app, SillID.composerPlus)
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, "Make a small version too.")
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
+    }
+
+    private func continueWithSmallSize(_ app: XCUIApplication) {
+        sillWaitFor(app, SillID.widgetPreview)
+        if sillIsPresent(app, "preview-size-menu") {
+            sillTap(app, "preview-size-menu")
+            sillWaitForButton(app, "Add Small").tap()
+        } else {
+            sillTap(app, "preview-size-small")
+        }
+        sillTap(app, "generate-preview-size")
+        sillWaitGone(app, "generate-preview-size")
     }
 
     // The controls may require scrolling on a compact phone or at large type.

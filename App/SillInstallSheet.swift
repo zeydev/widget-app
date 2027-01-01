@@ -134,10 +134,13 @@ private struct InstallAccent<Content: View>: View {
     @ViewBuilder let content: (Double) -> Content
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var presented = false
+    @State private var visible = false
     @State private var started = false
     @State private var interrupted = false
 
     private var canAnimate: Bool { scenePhase == .active && !reduceMotion }
+    private var ready: Bool { presented && visible && canAnimate }
 
     var body: some View {
         Group {
@@ -153,8 +156,21 @@ private struct InstallAccent<Content: View>: View {
                 }
             }
         }
+        .background {
+            if !presented && !interrupted {
+                SillPresentationObserver { presented = $0 }
+            }
+        }
+        .onGeometryChange(for: Bool.self) { geometry in
+            guard let viewport = geometry.bounds(of: .scrollView) else { return false }
+            return viewport.contains(CGRect(origin: .zero, size: geometry.size))
+        } action: { visible = $0 }
+        .onChange(of: ready, initial: true) { _, ready in
+            if ready && !interrupted { started = true }
+            if !ready && started { interrupted = true }
+        }
         .onChange(of: canAnimate, initial: true) { _, enabled in
-            if enabled { started = true } else { interrupted = true }
+            if !enabled { interrupted = true }
         }
         .onDisappear { interrupted = true }
     }

@@ -43,7 +43,34 @@ final class SillPearlLibraryTests: XCTestCase {
         sillWaitForButton(app, starter).tap()
         sillTap(app, SillID.sizeMedium)
         sillTap(app, SillID.continueSize)
+        sillWaitGone(app, SillID.continueSize)
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, starter)
+        XCTAssertNotNil(sillHittable(app, SillID.widgetPrompt))
+        sillWaitForButton(app, "Close").tap()
+        sillWaitGone(app, SillID.widgetPrompt)
+        XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
+    }
+
+    func testDetailSizeTargetsStayPutAsTheWidgetChangesHeight() {
+        continueAfterFailure = false
+        let app = sillLaunchApp()
+        sillCreateAndSave(app, sizeID: SillID.sizeAll)
+        sillDismissSavedIfPresent(app)
+        sillTap(app, SillID.savedWidget)
+        let picker = app.segmentedControls["detail-size"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
+        let original = picker.frame
+        for size in ["Small", "Large", "Small"] {
+            let button = picker.buttons[size]
+            XCTAssertTrue(button.isHittable)
+            button.tap()
+            XCTAssertTrue(button.isSelected)
+            let preview = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label ENDSWITH %@", " preview, \(size)")).firstMatch
+            XCTAssertTrue(preview.waitForExistence(timeout: 5))
+            XCTAssertLessThanOrEqual(picker.frame.maxY, preview.frame.minY)
+            XCTAssertEqual(picker.frame.midY, original.midY, accuracy: 1)
+        }
     }
 
     func testFirstSaveKeepsAddWidgetBelowThePreviewAndStartsAnotherWidget() {

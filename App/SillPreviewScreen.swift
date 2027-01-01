@@ -13,9 +13,21 @@ struct SillPreviewSizePicker: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var request: SizeRequest?
+    @State private var confirmed: SizeRequest?
 
     private struct SizeRequest: Identifiable {
         let id: WidgetSize
+        let source: WidgetSize
+        let design: WidgetDesign
+        let route: (WidgetSize) -> Void
+    }
+
+    private struct SizeBounds: PreferenceKey {
+        static var defaultValue: [WidgetSize: Anchor<CGRect>] { [:] }
+
+        static func reduce(value: inout [WidgetSize: Anchor<CGRect>], nextValue: () -> [WidgetSize: Anchor<CGRect>]) {
+            value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+        }
     }
 
     private var sizes: [WidgetSize] {
@@ -37,16 +49,17 @@ struct SillPreviewSizePicker: View {
                     .accessibilityIdentifier("preview-size-menu")
                 } else {
                     ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 5) { buttons }.fixedSize(horizontal: true, vertical: false)
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: textSize.isAccessibilitySize ? 210 : 125))]) {
-                            buttons
+                        sizeRow
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 125))]) {
+                            buttons(inRow: false)
                         }
                     }
                 }
             }
-            .sheet(item: $request) { request in
+            .sheet(item: $request, onDismiss: finishRequest) { request in
                 confirmation(request.id)
             }
+            .onDisappear { confirmed = nil }
         }
     }
 
@@ -56,40 +69,81 @@ struct SillPreviewSizePicker: View {
 
     private func choose(_ item: WidgetSize) {
         if design.layout(for: item) == nil {
-            request = SizeRequest(id: item)
+            guard let onRequestSize else { return }
+            request = SizeRequest(id: item, source: size, design: design, route: onRequestSize)
         } else {
             size = item
         }
     }
 
-    private var buttons: some View {
+    private func finishRequest() {
+        guard let pending = confirmed else { return }
+        confirmed = nil
+        guard onRequestSize != nil, pending.source == size, pending.design == design,
+              pending.id.isAvailable, design.layout(for: pending.id) == nil else { return }
+        // The original route checks the originating session or saved widget ID.
+        pending.route(pending.id)
+    }
+
+    // Resolve every button in the same coordinate space. Only the capsule
+    // moves, so taps can reverse it without moving the labels or the phone.
+    private var sizeRow: some View {
+        HStack(spacing: 5) { buttons(inRow: true) }
+            .fixedSize(horizontal: true, vertical: false)
+            .backgroundPreferenceValue(SizeBounds.self) { bounds in
+                GeometryReader { proxy in
+                    if !reduceMotion, let anchor = bounds[size] {
+                        let rect = proxy[anchor]
+                        selection
+                            .frame(width: rect.width, height: rect.height)
+                            .position(x: rect.midX, y: rect.midY)
+                            .animation(Motion.out(Motion.Duration.standard, reduceMotion: reduceMotion), value: size)
+                    }
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+            .background(theme.surface, in: Capsule())
+    }
+
+    private var selection: some View {
+        Capsule()
+            .fill(SillTheme().pearlWash)
+            .overlay { Capsule().strokeBorder(theme.accent, lineWidth: 1.5) }
+    }
+
+    private func buttons(inRow: Bool) -> some View {
         ForEach(sizes, id: \.self) { item in
             let selected = item == size
+            let missing = design.layout(for: item) == nil
             Button { choose(item) } label: {
                 HStack(spacing: 3) {
-                    if design.layout(for: item) == nil {
+                    if missing {
                         Image(systemName: "plus")
                             .font(theme.body(size: 12).weight(.bold))
                             .foregroundStyle(theme.accent)
                     }
                     Text(item.title)
                         .font(theme.body(size: 14).weight(.medium))
-                        .foregroundStyle(selected ? theme.surface : theme.text)
+                        .foregroundStyle(theme.text)
                 }
                 .padding(.horizontal, 11)
                 .frame(minWidth: 44, minHeight: 44)
                 .background {
-                    Capsule()
-                        .fill(selected ? theme.text : .clear)
-                        .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) { fill in
-                            fill.scaleEffect(selected || reduceMotion ? 1 : 0.94)
-                        }
+                    if !inRow || missing {
+                        Capsule().fill(theme.surface)
+                            .overlay { Capsule().strokeBorder(theme.rule, lineWidth: 0.5) }
+                    }
+                    if !missing && (!inRow || reduceMotion) {
+                        selection
+                            .opacity(selected ? 1 : 0)
+                            .animation(inRow ? .easeOut(duration: Motion.Duration.exit) : nil, value: selected)
+                    }
                 }
-                .background(theme.surface, in: Capsule())
-                .overlay { Capsule().strokeBorder(theme.rule, lineWidth: selected ? 0 : 0.5) }
                 .contentShape(Capsule())
             }
             .buttonStyle(PressButtonStyle())
+            .anchorPreference(key: SizeBounds.self, value: .bounds) { inRow && !missing ? [item: $0] : [:] }
             .accessibilityLabel(label(item))
             .accessibilityAddTraits(selected ? [.isSelected] : [])
             .accessibilityIdentifier("preview-size-\(item.rawValue)")
@@ -116,10 +170,9 @@ struct SillPreviewSizePicker: View {
         }
         .safeAreaInset(edge: .bottom) {
             SillPrimaryButton(title: "Continue in chat") {
-                guard request?.id == item else { return }
+                guard let current = request, current.id == item else { return }
+                confirmed = current
                 request = nil
-                guard design.layout(for: item) == nil else { return }
-                onRequestSize?(item)
             }
             .accessibilityIdentifier("generate-preview-size")
             .padding(.horizontal, 20)

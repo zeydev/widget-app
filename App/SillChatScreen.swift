@@ -30,6 +30,7 @@ struct SillChatScreen: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.colorScheme) private var systemAppearance
     @FocusState private var composerFocused: Bool
+    @State private var pendingSizePrompt: String?
     /// Light or dark for the widget only. Nil follows the phone.
     @State private var widgetAppearance: ColorScheme?
 
@@ -50,6 +51,7 @@ struct SillChatScreen: View {
     @AccessibilityFocusState private var plusFocused: Bool
     @State private var watchedAttempt: UUID?
     @State private var sawPartial = false
+    @State private var openedTranscript = false
     @State private var nearBottom = true
     @State private var answerBelow = false
     @State private var markVisible = false
@@ -133,6 +135,12 @@ struct SillChatScreen: View {
         isEmptyState && !exhausted && !session.hasUnsent && session.prompt.isEmpty ? Self.createStarters : []
     }
 
+    private var mayFocusSizePrompt: Bool {
+        active && !composerFocused && !scrolling && !exhausted && !session.isGenerating
+            && !session.isPhotoLoading && session.attachment == nil && session.question == nil
+            && session.prompt == pendingSizePrompt
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             headerBar.accessibilityHidden(showAttachMenu)
@@ -144,15 +152,24 @@ struct SillChatScreen: View {
         .onAppear {
             session.preview(nil)
             session.refreshAllowance()
+            // Consume the one-shot intent even if this return is interrupted.
+            if session.focusSizeRequest {
+                session.focusSizeRequest = false
+                pendingSizePrompt = session.prompt
+            }
         }
-        // The preview is still sliding away when the chat appears. A keyboard
-        // that opens during that slide covers the composer and stays there.
-        .task {
-            guard session.focusSizeRequest else { return }
-            do { try await Task.sleep(for: .milliseconds(700)) } catch { return }
-            session.focusSizeRequest = false
-            composerFocused = true
+        .background {
+            if pendingSizePrompt != nil {
+                SillPresentationObserver { presented in
+                    defer { pendingSizePrompt = nil }
+                    if presented && mayFocusSizePrompt { composerFocused = true }
+                }
+                .onChange(of: mayFocusSizePrompt, initial: true) { _, allowed in
+                    if !allowed { pendingSizePrompt = nil }
+                }
+            }
         }
+        .onDisappear { pendingSizePrompt = nil }
         // UTC midnight and local midnight can be hours apart. A fresh
         // status schedules the next reset, even if the chat stays open.
         .task(id: session.allowanceStatus?.resetsAt) {
@@ -366,7 +383,6 @@ struct SillChatScreen: View {
                 .onChange(of: active) { _, visible in
                     if !visible { watchedAttempt = nil }
                 }
-                .onChange(of: reduceMotion) { _, _ in watchedAttempt = nil }
                 .onDisappear { watchedAttempt = nil }
                 .overlay(alignment: .bottomTrailing) {
                     if (answerBelow || tilePosition == .below) && !session.turns.isEmpty {
@@ -387,34 +403,40 @@ struct SillChatScreen: View {
     }
 
     private func follow(_ event: TranscriptEvent, from old: TranscriptEvent, using proxy: ScrollViewProxy) {
-        let opening = old == event
-        let sending = event.building && (!old.building || old.attempt != event.attempt)
-        if sending || opening {
+        let opening = !openedTranscript
+        openedTranscript = true
+        let sending = event.building && old.turn != event.turn
+        if opening || (event.building && old.attempt != event.attempt) {
             watchedAttempt = active ? session.watchBuild() : nil
             sawPartial = false
             stepsExpanded = false
-        } else if !old.building {
-            watchedAttempt = nil
         }
         guard active else { return }
-        if old.building && !event.building, watchedAttempt != nil,
-           watchedAttempt == event.attempt, voiceOver, !answerBelow, tilePosition != .below,
-           let outcome = event.error ?? session.turns.last?.reply, event.turn == old.turn {
-            AccessibilityNotification.Announcement(outcome).post()
+
+        if old.building && !event.building {
+            // Only an attempt observed here can leave a receipt. Never
+            // resurrect an offscreen completion when scrolling back to it.
+            if !markVisible || tilePosition != .visible || event.turn != old.turn {
+                watchedAttempt = nil
+            }
+            if voiceOver, watchedAttempt != nil {
+                if let resultTitle {
+                    AccessibilityNotification.Announcement("Widget \(resultTitle.lowercased()).").post()
+                } else if event.error != nil {
+                    AccessibilityNotification.Announcement("Build stopped. Your sentence is kept.").post()
+                } else if session.question != nil {
+                    AccessibilityNotification.Announcement("Sill has a question.").post()
+                }
+            }
+            if resultTitle == nil { watchedAttempt = nil }
         }
-        // The newly inserted tile consumes an eligible attempt in its own
-        // animation transaction. Offscreen and interrupted attempts expire here.
-        if !event.building && watchedAttempt != nil && !canAnimateResult { watchedAttempt = nil }
-        guard sending || opening || (nearBottom && !stepsExpanded && !scrolling) else { return }
+        guard opening || sending || (nearBottom && !stepsExpanded && !scrolling) else { return }
         if event.block != nil && !event.building && event.block != old.block {
             proxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
-        } else if event.turn != nil {
-            // The reply streams below the reserved tile. Leave its top edge
-            // alone at commit unless the answer needs bringing into view.
-            if sending || opening || event.turn != old.turn || event.error != nil
-                || (old.building && !event.building && tilePosition != .visible) {
-                proxy.scrollTo(Self.answerID, anchor: .top)
-            }
+        } else if event.turn != nil && (opening || sending) {
+            proxy.scrollTo(Self.answerID, anchor: .top)
+        } else if old.building && !event.building && event.turn == old.turn && answerBelow {
+            proxy.scrollTo(Self.answerID, anchor: .top)
         }
     }
 
@@ -478,7 +500,7 @@ struct SillChatScreen: View {
 
     private func latestAnswer(proxyHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if session.isGenerating || !session.steps.isEmpty {
+            if session.isGenerating || !session.steps.isEmpty || resultTitle != nil {
                 buildSteps
             } else if session.design != nil && !currentAlreadyShown {
                 previewLink
@@ -673,8 +695,9 @@ struct SillChatScreen: View {
                 )
                 .frame(maxWidth: tileWidth(session.size))
                 .modifier(SillChatArrival(
-                    size: session.size, revision: session.presentation?.revision == true,
-                    direct: !sawPartial, open: canAnimateResult, close: { watchedAttempt = nil }
+                    direct: resultTitle != nil && session.presentation?.revision == false
+                        && tilePosition == .visible && markVisible && !sawPartial
+                        && !voiceOver && !scrolling && !stepsExpanded
                 ))
                 .shadow(color: .black.opacity(0.08), radius: 5, y: 3)
             }
@@ -705,11 +728,12 @@ struct SillChatScreen: View {
         }
     }
 
-    private var canAnimateResult: Bool {
-        guard let build = session.presentation, build.committed, watchedAttempt == build.attempt else { return false }
-        return active && !reduceMotion && !voiceOver && !scrolling && tilePosition == .visible && !stepsExpanded
-            && session.latestDesignTurn == build.turn && session.turns.last?.id == build.turn
-            && session.previewRevision == nil && session.design?.layout(for: session.size) != nil
+    private var resultTitle: String? {
+        guard active, let build = session.presentation, build.committedAt != nil,
+              watchedAttempt == build.attempt, session.latestDesignTurn == build.turn,
+              session.turns.last?.id == build.turn, session.previewRevision == nil,
+              session.design?.layout(for: session.size) != nil else { return nil }
+        return build.revision ? "Updated" : "Ready"
     }
 
     private var appearanceToggle: some View {
@@ -745,24 +769,54 @@ struct SillChatScreen: View {
         }
     }
 
+    /// Keep tool names, lookup details and model text in the disclosure.
+    private var phaseTitle: String {
+        guard let step = session.steps.last(where: { $0.status == .running }) else { return "Working" }
+        switch step.id {
+        case "data": return "Researching"
+        case "design", "art-plan": return "Designing"
+        case "pen", "art": return "Drawing"
+        case "check", "look": return "Checking"
+        case "repair": return "Fixing"
+        case "revise": return "Refining"
+        default: return step.id.hasPrefix("tool-") ? "Looking up data" : "Working"
+        }
+    }
+
     private var buildSteps: some View {
-        let title = session.isGenerating ? "Working" : "Build steps"
+        let result = resultTitle
+        let title = session.isGenerating ? phaseTitle : result ?? "Build steps"
+        let moving = active && markVisible && !voiceOver && !scrolling
+            && (session.isGenerating || (result != nil && !stepsExpanded))
         return VStack(alignment: .leading, spacing: 10) {
             let label = HStack(spacing: 10) {
-                if session.isGenerating {
-                    SillWorkingMark(start: active && markVisible ? session.buildStarted : nil)
-                        .onGeometryChange(for: Bool.self) { geometry in
-                            guard let bounds = geometry.bounds(of: .scrollView) else { return false }
-                            return bounds.intersects(CGRect(origin: .zero, size: geometry.size))
-                        } action: { markVisible = $0 }
-                }
-                Text(title).font(theme.body(size: session.isGenerating ? 16 : 14).weight(.medium))
+                SillWorkingMark(
+                    start: moving ? session.buildStarted : nil,
+                    committedAt: session.presentation?.committedAt,
+                    revision: session.presentation?.revision == true
+                )
+                .onGeometryChange(for: Bool.self) { geometry in
+                    guard let bounds = geometry.bounds(of: .scrollView) else { return false }
+                    return bounds.intersects(CGRect(origin: .zero, size: geometry.size))
+                } action: { markVisible = $0 }
+                Text(title)
+                    .font(theme.body(size: 16).weight(.medium))
+                    .lineLimit(textSize.isAccessibilitySize ? 2 : 1, reservesSpace: true)
+                    .minimumScaleFactor(0.8)
+                    .foregroundStyle(result == nil ? theme.textMuted : theme.text)
                 if !session.steps.isEmpty {
                     Image(systemName: stepsExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption)
+                        .foregroundStyle(theme.textMuted)
+                        .accessibilityHidden(true)
+                } else if result != nil && !isOnboarding && !textSize.isAccessibilitySize {
+                    Spacer(minLength: 8)
+                    ViewThatFits(in: .horizontal) {
+                        previewLink.fixedSize()
+                        Color.clear.frame(width: 0, height: 0)
+                    }
                 }
             }
-            .foregroundStyle(theme.textMuted)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
 
@@ -775,8 +829,8 @@ struct SillChatScreen: View {
                     }
                 } label: { label }
                 .buttonStyle(.plain)
-                .accessibilityLabel(title)
-                .accessibilityValue(stepsExpanded ? "Expanded" : "Collapsed")
+                .accessibilityLabel("Build steps")
+                .accessibilityValue((title == "Build steps" ? "" : title + ", ") + (stepsExpanded ? "Expanded" : "Collapsed"))
                 .accessibilityIdentifier("build-steps")
             }
             if stepsExpanded {
@@ -814,10 +868,6 @@ struct SillChatScreen: View {
             }
         }
         .frame(maxWidth: tileWidth(size))
-        .modifier(SillChatArrival(
-            size: size, revision: true, direct: false,
-            open: active && revision && watchedAttempt != nil && !voiceOver
-        ))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(revision ? "Updating your widget" : "Building your widget")
         .accessibilityIdentifier("generation-loading")

@@ -28,6 +28,12 @@ struct SillRootScreen: View {
         case libraryPreview(String, WidgetSize)
     }
 
+    private struct NewChat: Identifiable {
+        let id = UUID()
+        let owner: String
+        let starter: String?
+    }
+
     private struct Install: Identifiable {
         var id: UUID = UUID()
         let design: WidgetDesign
@@ -55,12 +61,12 @@ struct SillRootScreen: View {
     @AppStorage("sill.hasEverHadWidget") private var hasEverHadWidget = false
     @State private var path: [Route] = []
     @State private var importOwner: String?
-    @State private var importedID: String?
+    @State private var importRead: Task<Void, Never>?
+    @State private var imported: (id: String, name: String)?
     @State private var widgets: [SavedWidget] = []
     @State private var problem: String?
-    @State private var showingSizes = false
+    @State private var newChat: NewChat?
     @State private var showingSettings = false
-    @State private var starter: String?
     @State private var session: SillChatSession?
     /// Chats left before saving, newest first. They keep building, and each one
     /// is on disk, so they come back after Sill was closed.
@@ -177,9 +183,10 @@ struct SillRootScreen: View {
             openPausedWidget()
         }
         .sillPlanNotice(isCovered: onboardingActive || simulatedOnboarding != nil || planRequest != nil
-            || !path.isEmpty || failure != nil || install != nil || showingSizes || showingSettings)
+            || !path.isEmpty || failure != nil || install != nil || newChat != nil || showingSettings)
         .onChange(of: pausedWidgetID) { _, _ in openPausedWidget() }
         .onDisappear {
+            importRead?.cancel()
             // A presented sheet can also hide the root. Only cancel work
             // when the current customer has actually lost access.
             guard !testOptions.enabled,
@@ -241,7 +248,8 @@ struct SillRootScreen: View {
     private var chatRoot: some View {
         syncedRoot
         .onChange(of: path) { _, newPath in
-            if let importedID, newPath != [.detail(importedID)] { self.importedID = nil }
+            if !newPath.isEmpty { cancelImport() }
+            if let imported, newPath != [.detail(imported.id)] { self.imported = nil }
             guard !newPath.contains(.chat), let left = session else { return }
             session = nil
             left.forgetSeenPhotoProblem()
@@ -272,18 +280,25 @@ struct SillRootScreen: View {
 
     private var content: some View {
         chatRoot
-        .sheet(isPresented: $showingSizes) {
+        .sheet(item: $newChat) { request in
             SillSizePicker { selection in
-                showingSizes = false
+                guard newChat?.id == request.id, request.owner == library.store.ownerId,
+                      canUseLibrary, path.isEmpty, session == nil else { return }
                 let created = SillChatSession(
-                    choice: selection.primary, prompt: starter, testOptions: testOptions,
+                    choice: selection.primary, prompt: request.starter, testOptions: testOptions,
                     selectedSizes: selection.sizes,
                     billing: billing,
                     allowance: settingsEnvironment?.allowance
                 )
                 autosave(created)
-                session = created
-                path.append(.chat)
+                // Seat the editor behind the sheet. Only the native dismissal travels.
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    session = created
+                    path.append(.chat)
+                }
+                newChat = nil
             }
             .sillScreen(.sizePicker)
         }
@@ -350,24 +365,26 @@ struct SillRootScreen: View {
                 },
                 onCreate: { text in
                     withPlan {
-                        starter = text
-                        showingSizes = true
+                        cancelImport()
+                        newChat = NewChat(owner: library.store.ownerId, starter: text)
                     }
                 },
                 onOpen: { path.append(.detail($0)) },
                 onResume: { draft in withPlan { resume(draft) } },
                 onDiscard: { discard($0) },
-                onStartImport: { importOwner = library.store.ownerId },
-                onImport: { data in
-                    defer { importOwner = nil }
-                    guard importOwner == library.store.ownerId, path.isEmpty, canUseLibrary else { return }
-                    guard let data else {
-                        failure = "That file couldn't be read. Try choosing it again."
-                        return
-                    }
-                    withPlan { importWidget(data: data) }
+                onStartImport: {
+                    cancelImport()
+                    importOwner = library.store.ownerId
+                    #if DEBUG
+                    if testOptions.enabled, supplyImportFixture() { return false }
+                    #endif
+                    return true
                 },
-                onSettings: { showingSettings = true }
+                onImport: readImport,
+                onSettings: {
+                    cancelImport()
+                    showingSettings = true
+                }
             )
             .sillScreen(showingSettings ? nil : .library)
             .navigationDestination(for: Route.self) { route in
@@ -432,7 +449,7 @@ struct SillRootScreen: View {
                 let versions = library.versions(id: id)
                 SillWidgetDetail(
                     widget: widget,
-                    isImport: importedID == id && canUseLibrary,
+                    isImport: imported?.id == id && canUseLibrary,
                     createdAt: versions.last?.createdAt,
                     versions: versions,
                     onEdit: { size in withPlan(for: widget) { openEdit(widget, size: size) } },
@@ -523,7 +540,10 @@ struct SillRootScreen: View {
         do {
             if loadFails { throw CocoaError(.fileReadUnknown) }
             widgets = try library.savedWidgets()
-            if let importedID, !widgets.contains(where: { $0.id == importedID }) { self.importedID = nil }
+            // A rename (including one from sync) ends the original title receipt.
+            if let imported, !widgets.contains(where: { $0.id == imported.id && $0.name == imported.name }) {
+                self.imported = nil
+            }
             if !widgets.isEmpty { hasEverHadWidget = true }
             problem = nil
         } catch {
@@ -628,7 +648,7 @@ struct SillRootScreen: View {
               billing.hasLoadedEntitlement || !billing.isConfigured else { return }
         pausedWidgetID = nil
         guard widgets.contains(where: { $0.id == id }) else { return }
-        let sheetWasOpen = install != nil || showingSizes || showingSettings
+        let sheetWasOpen = install != nil || newChat != nil || showingSettings
         closeSheets()
         presentLater(waits: sheetWasOpen) {
             // As it is now. It may have changed or gone in the meantime.
@@ -649,11 +669,11 @@ struct SillRootScreen: View {
     }
 
     private func closeSheets() {
-        importOwner = nil
-        importedID = nil
+        cancelImport()
+        newChat = nil
+        imported = nil
         returnToLibrary = false
         install = nil
-        showingSizes = false
         showingSettings = false
     }
 
@@ -867,7 +887,6 @@ struct SillRootScreen: View {
         planRequest = nil
         pendingWidgetID = nil
         pausedWidgetID = nil
-        starter = nil
         failure = nil
         path = []
         library.draftAssetIDs = []
@@ -1405,6 +1424,61 @@ struct SillRootScreen: View {
         }
     }
 
+    private func cancelImport() {
+        importRead?.cancel()
+        importRead = nil
+        importOwner = nil
+    }
+
+    #if DEBUG
+    // Replace only the Files choice. The regular reader owns the URL until it finishes.
+    private func supplyImportFixture() -> Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        let json: String
+        if arguments.contains("-sill-ui-import-valid") {
+            json = #"{"version":1,"name":"Dawn","layouts":{"small":{"type":"text","value":"Dawn","font":{"size":20}}}}"#
+        } else if arguments.contains("-sill-ui-import-invalid") {
+            json = #"{"version":1,"name":"Dawn","layouts":{}}"#
+        } else {
+            return false
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+        do {
+            try Data(json.utf8).write(to: url, options: .atomic)
+            readImport(url)
+            Task { [read = importRead] in
+                await read?.value
+                try? FileManager.default.removeItem(at: url)
+            }
+        } catch {
+            cancelImport()
+            failure = "Couldn't prepare the import fixture."
+        }
+        return true
+    }
+    #endif
+
+    private func readImport(_ url: URL) {
+        guard let owner = importOwner, owner == library.store.ownerId, canUseLibrary, path.isEmpty else { return }
+        importOwner = nil
+        importRead = Task { @MainActor in
+            let data = await Task.detached(priority: .userInitiated) {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                return try? Data(contentsOf: url)
+            }.value
+            guard !Task.isCancelled else { return }
+            importRead = nil
+            guard owner == library.store.ownerId, canUseLibrary, path.isEmpty,
+                  !showingSettings, newChat == nil, planRequest == nil else { return }
+            guard let data else {
+                failure = "That file couldn't be read. Try choosing it again."
+                return
+            }
+            withPlan { importWidget(data: data) }
+        }
+    }
+
     private func importWidget(data: Data) {
         guard canUseLibrary else { return }
         guard var design = try? JSONDecoder().decode(WidgetDesign.self, from: data) else {
@@ -1420,8 +1494,8 @@ struct SillRootScreen: View {
             Telemetry.capture(SillEvent.widgetImported)
             Telemetry.capture(SillEvent.widgetSaved)
             reload()
-            guard problem == nil, widgets.contains(where: { $0.id == saved.id }) else { return }
-            importedID = saved.id
+            guard problem == nil, let resolved = widgets.first(where: { $0.id == saved.id }) else { return }
+            imported = (resolved.id, resolved.name)
             path = [.detail(saved.id)]
         } catch {
             failure = "The widget couldn't be imported. Try again."

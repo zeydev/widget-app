@@ -53,32 +53,34 @@ struct SillChatArrival: ViewModifier {
     }
 }
 
-/// The label and its hit area are already in place. Clip the moving backing
-/// at the top of the widget, one transcript gap below the action row.
+/// Keep the full label and hit target present while the blue reaches full strength.
+struct SillSaveFill: View {
+    let committedAt: Date?
+    @State private var settled = false
+
+    var body: some View {
+        // A reconstructed header must not replay an old completion.
+        let fresh = committedAt.map { -$0.timeIntervalSinceNow < Motion.Duration.fast } ?? false
+        Capsule()
+            .fill(SillTheme().actionFill)
+            .saturation(fresh && !settled ? 0.6 : 1)
+            .onAppear {
+                guard !settled else { return }
+                withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: !fresh)) {
+                    settled = true
+                }
+            }
+    }
+}
+
 struct SillPreviewBacking: View {
-    let animate: Bool
-    let revision: Bool
-    let gap: CGFloat
-    @State private var shown = false
     @Environment(\.accessibilityReduceTransparency) private var opaque
 
     var body: some View {
-        GeometryReader { proxy in
-            let row = proxy.size.height - gap
-            let height = max(30, row - 12)
-            let inset = (row - height) / 2
-            let travel = revision ? 7 : proxy.size.height - inset
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(opaque ? SillTheme().pearlSelection : SillTheme().pearlLabel.opacity(0.09))
-                .frame(height: height)
-                .offset(y: inset + (animate && !shown ? travel : 0))
-        }
-        .clipped()
-        .padding(.bottom, -gap)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .onAppear {
-            withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: !animate)) { shown = true }
-        }
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(opaque ? SillTheme().pearlSelection : SillTheme().pearlLabel.opacity(0.09))
+            .padding(.vertical, 6)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }

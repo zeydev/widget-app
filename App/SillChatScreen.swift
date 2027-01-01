@@ -311,9 +311,10 @@ struct SillChatScreen: View {
                 .minimumScaleFactor(0.85)
                 .accessibilityAddTraits(.isHeader)
             if !isOnboarding, session.isGenerating {
-                // The size subtitle replaces this space at commit.
-                Text((session.presentation?.size ?? session.size).title)
-                    .font(theme.body(size: 13)).hidden()
+                // Name the footprint currently on screen, including a requested new size.
+                Text(answerSize.title)
+                    .font(theme.body(size: 13))
+                    .foregroundStyle(theme.textMuted)
             } else if !isOnboarding, session.design != nil {
                 if session.availableSizes.count > 1 {
                     Menu {
@@ -361,7 +362,11 @@ struct SillChatScreen: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 18)
                         .frame(minHeight: 40)
-                        .background(SillTheme().actionFill, in: Capsule())
+                        .background {
+                            SillSaveFill(committedAt: !isOnboarding && canAnimateAnswer && resultTitle != nil
+                                ? session.presentation?.committedAt : nil)
+                                .allowsHitTesting(false)
+                        }
                         .frame(minHeight: 44)
                         .contentShape(Capsule())
                 }
@@ -744,9 +749,7 @@ struct SillChatScreen: View {
         Button(action: onPreview) {
             previewLabel.background {
                 if resultTitle != nil {
-                    SillPreviewBacking(animate: canAnimateAnswer,
-                                       revision: session.presentation?.revision == true,
-                                       gap: Self.answerGap)
+                    SillPreviewBacking()
                 }
             }
         }

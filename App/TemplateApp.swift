@@ -48,6 +48,9 @@ struct TemplateApp: App {
     init() {
         let testOptions = SillUITestOptions()
         self.testOptions = testOptions
+        if testOptions.enabled && !testOptions.keepLibrary {
+            UserDefaults.standard.removeObject(forKey: SillChatSession.testFirstChatKey)
+        }
         let fallbackBilling = BillingService(apiKey: "")
         self.fallbackBilling = fallbackBilling
         if testOptions.enabled,

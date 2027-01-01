@@ -48,7 +48,11 @@ struct SillChatScreen: View {
     private static let bottomAnchorID = "sill-chat-bottom"
 
     private static let createStarters = [
-        "Mount Tam at sunrise", "The moon tonight", "Bitcoin price right now", "My steps today",
+        ("My schedule today", "calendar"),
+        ("My steps today", "figure.walk"),
+        ("Today's weather", "cloud.sun"),
+        ("Countdown to my birthday", "birthday.cake"),
+        ("A minimalist digital clock", "clock"),
     ]
 
     private var titleText: String {
@@ -92,8 +96,8 @@ struct SillChatScreen: View {
             && session.errorMessage == nil
     }
 
-    private var suggestions: [String] {
-        isEmptyState && !exhausted && !session.hasUnsent && session.prompt.isEmpty ? Self.createStarters : []
+    private var suggestions: [(String, String)] {
+        session.showsStarters && isEmptyState && !exhausted && !session.hasUnsent && session.prompt.isEmpty ? Self.createStarters : []
     }
 
     var body: some View {
@@ -105,6 +109,7 @@ struct SillChatScreen: View {
         .background(canvasBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
+            session.recordChatOpening()
             session.preview(nil)
             session.refreshAllowance()
         }
@@ -899,16 +904,14 @@ struct SillChatScreen: View {
 
     private var suggestionsRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 0) {
-                ForEach(suggestions, id: \.self) { suggestion in
+            HStack(spacing: 8) {
+                ForEach(suggestions, id: \.0) { suggestion, symbol in
                     Button {
                         session.prompt = suggestion
                         composerFocused = true
                     } label: {
                         HStack(spacing: 8) {
-                            if suggestion == Self.createStarters.first {
-                                Image(systemName: "sun.max").foregroundStyle(theme.accent)
-                            }
+                            Image(systemName: symbol).foregroundStyle(theme.accent).accessibilityHidden(true)
                             Text(suggestion).font(theme.body(size: 15).weight(.medium))
                         }
                         .foregroundStyle(theme.textMuted)
@@ -920,7 +923,6 @@ struct SillChatScreen: View {
                     .buttonStyle(PressButtonStyle())
                     .accessibilityLabel(suggestion)
                     .accessibilityHint("Fills the message box. Nothing is sent yet.")
-                    .containerRelativeFrame(.horizontal, alignment: .leading)
                 }
             }
             .scrollTargetLayout()

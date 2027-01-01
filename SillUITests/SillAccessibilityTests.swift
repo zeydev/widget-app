@@ -44,6 +44,16 @@ final class SillAccessibilityTests: XCTestCase {
         )
     }
 
+    func testAbandoningFirstChatConsumesStartersEvenAcrossLaunches() {
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app)
+        _ = sillWaitForButton(app, "My schedule today")
+        app.terminate()
+        let next = sillLaunchApp(keepLibrary: true)
+        sillDriveToPrompt(next)
+        XCTAssertFalse(next.buttons["My schedule today"].exists)
+    }
+
     // MARK: - Chat prompt
 
     /// Driving to the prompt (create, choose size, continue) lands on the
@@ -65,7 +75,7 @@ final class SillAccessibilityTests: XCTestCase {
             app, SillID.composerPlus, expected: "Attach a photo or file",
             screen: "chat prompt"
         )
-        for chip in ["The moon tonight", "Bitcoin price right now", "My steps today"] {
+        for chip in ["My schedule today", "My steps today", "Today's weather"] {
             _ = sillWaitForButton(app, chip)
         }
         auditTappableLabels(

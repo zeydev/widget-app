@@ -20,6 +20,24 @@ final class SillChatSession {
     /// The same for the life of the chat, also after a relaunch. A new widget
     /// is saved under it.
     let draftID: String
+
+    // Claim on presentation, even if the person backs out without typing.
+    // A navigation round trip to the preview is still the same chat.
+    private(set) var showsStarters = false
+    static let testFirstChatKey = "sill.uiTest.firstCreationChat"
+
+    func recordChatOpening() {
+        guard !isEditing else { return }
+        let defaults = UserDefaults.standard
+        let key = testOptions.enabled ? Self.testFirstChatKey : "sill.firstCreationChat"
+        if defaults.string(forKey: key) == nil {
+            let existing = isRecovered || !turns.isEmpty ||
+                (!testOptions.enabled && defaults.bool(forKey: "sill.hasEverHadWidget"))
+            defaults.set(existing ? "previous" : draftID, forKey: key)
+        }
+        showsStarters = defaults.string(forKey: key) == draftID
+    }
+
     let widgetID: String?
     /// How many turns the saved widget had before this chat.
     private let savedTurns: Int

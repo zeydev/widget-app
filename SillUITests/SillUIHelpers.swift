@@ -139,6 +139,11 @@ extension XCTestCase {
     ) -> XCUIApplication {
         let app = XCUIApplication()
         var arguments = ["-sill-ui-testing"]
+        switch ProcessInfo.processInfo.environment["SILL_SCREENSHOT_VARIANT"] {
+        case "reduce-motion": arguments.append("-sill-ui-reduce-motion")
+        case "reduce-transparency": arguments.append("-sill-ui-reduce-transparency")
+        default: break
+        }
         if keepLibrary {
             arguments.append("-sill-ui-keep-library")
         }

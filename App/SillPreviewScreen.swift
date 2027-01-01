@@ -185,6 +185,12 @@ struct SillPreviewSizePicker: View {
     }
 }
 
+struct SillPreviewArtwork: Equatable {
+    let rect: CGRect
+    let size: WidgetSize
+    let appearance: ColorScheme
+}
+
 struct SillPreviewScreen: View {
     let design: WidgetDesign
     let weather: WeatherData?
@@ -195,7 +201,8 @@ struct SillPreviewScreen: View {
     let actionTitle: String
     let actionEnabled: Bool
     let onRequestSize: ((WidgetSize) -> Void)?
-    let action: (WidgetSize) -> Void
+    let action: (WidgetSize, SillPreviewArtwork?) -> Void
+    @State private var artwork: SillPreviewArtwork?
 
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var systemAppearance
@@ -209,7 +216,7 @@ struct SillPreviewScreen: View {
         health: HealthData? = nil, web: [String: JSONValue]? = nil, phone: PhoneValues = PhoneValues(),
         state: WidgetInteractionState? = nil,
         onRequestSize: ((WidgetSize) -> Void)? = nil,
-        action: @escaping (WidgetSize) -> Void
+        action: @escaping (WidgetSize, SillPreviewArtwork?) -> Void
     ) {
         self.design = design
         self.weather = weather
@@ -243,7 +250,8 @@ struct SillPreviewScreen: View {
                     }
                     SillHomeScreenMock(
                         design: design, size: size, isDark: isDark, previewsTint: previewsTint, weather: weather,
-                        health: health, web: web, phone: phone, state: state
+                        health: health, web: web, phone: phone, state: state,
+                        onArtwork: actionTitle == "Save widget" ? { artwork = $0 } : nil
                     )
                     .frame(width: min(340, proxy.size.width * 0.74, max(195, (proxy.size.height - 140) * 0.489)))
                     .shadow(color: .black.opacity(0.16), radius: 9, y: 7)
@@ -321,7 +329,11 @@ struct SillPreviewScreen: View {
     }
 
     private var saveButton: some View {
-        Button { action(size) } label: {
+        Button {
+            let matches = !previewsTint && artwork?.size == size
+                && artwork?.appearance == (appearance ?? systemAppearance)
+            action(size, matches ? artwork : nil)
+        } label: {
             Text(actionTitle == "Save widget" ? "Save" : (actionTitle == "Add to Home Screen" ? "Add" : actionTitle))
                 .font(theme.body(size: 15).weight(.semibold))
                 .foregroundStyle(.white)
@@ -385,6 +397,7 @@ struct SillHomeScreenMock: View {
     var web: [String: JSONValue]? = nil
     var phone: PhoneValues = PhoneValues()
     var state: WidgetInteractionState? = nil
+    var onArtwork: ((SillPreviewArtwork?) -> Void)? = nil
 
     var body: some View {
         GeometryReader { proxy in
@@ -483,6 +496,13 @@ struct SillHomeScreenMock: View {
                     previewsTint: previewsTint
                 )
                 .frame(width: tileWidth, height: tileHeight)
+                .onGeometryChange(for: SillPreviewArtwork?.self) { [size, isDark, tracking = onArtwork != nil] geometry in
+                    guard tracking, let bounds = geometry.bounds(of: .scrollView),
+                          bounds.contains(CGRect(origin: .zero, size: geometry.size)) else { return nil }
+                    let rect = geometry.frame(in: .global)
+                    guard !rect.isEmpty, rect.midX.isFinite, rect.midY.isFinite else { return nil }
+                    return SillPreviewArtwork(rect: rect, size: size, appearance: isDark ? .dark : .light)
+                } action: { onArtwork?($0) }
                 // The combined element can extend beyond the clipped artwork.
                 // VERIFY: VoiceOver and XCTest use the tile bounds for Mount Tam
                 // Medium while retaining the combined forecast label.
@@ -806,7 +826,7 @@ private struct HomeIconImage: View {
                 design: design,
                 initialSize: .medium,
                 actionTitle: "Add to Home Screen",
-                action: { _ in }
+                action: { _, _ in }
             )
         }
     }

@@ -21,6 +21,7 @@ struct SillLibraryScreen: View {
     /// Both states share the same illustration. First launch also explains how to start.
     var isFirstRun: Bool = true
     var presentingNewSave = false
+    var firstSaveArtwork: SillPreviewArtwork? = nil
     let onReload: () -> Void
     let onCreate: (String?) -> Void
     let onOpen: (String) -> Void
@@ -336,6 +337,7 @@ struct SillLibraryScreen: View {
             VStack(spacing: 8) {
                 if let design = designsByID[widget.id], let size = displaySize(for: widget) {
                     SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
+                        .modifier(FirstSaveLanding(source: firstSaveArtwork, size: size))
                         .frame(maxWidth: .infinity)
                 } else {
                     // The design did not decode. Keep the row tappable so the
@@ -397,6 +399,43 @@ struct SillLibraryScreen: View {
     private func displaySize(for widget: SavedWidget) -> WidgetSize? {
         guard let design = designsByID[widget.id] else { return nil }
         return SillWidgetSizes.preferred(in: design)
+    }
+}
+
+private struct FirstSaveLanding: ViewModifier {
+    let source: SillPreviewArtwork?
+    let size: WidgetSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var appearance
+    @Environment(\.scenePhase) private var phase
+    @State private var opened = false
+
+    func body(content: Content) -> some View {
+        if let source, source.size == size, source.appearance == appearance,
+           !reduceMotion, phase == .active {
+            // Measure in the same layout pass that draws the real tile. Waiting for
+            // a geometry callback here would show its final size for one frame.
+            GeometryReader { geometry in
+                let target = geometry.frame(in: .global)
+                let start = source.rect
+                let scale = target.width > start.width ? start.width / target.width : 1
+                let expand = !opened && scale > 0 && scale < 1
+                    && abs(target.height * scale - start.height) < 1
+                    && target.midX.isFinite && target.midY.isFinite
+                content
+                    .scaleEffect(expand ? scale : 1)
+                    .offset(x: expand ? start.midX - target.midX : 0,
+                            y: expand ? start.midY - target.midY : 0)
+                    .onAppear {
+                        withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
+                            opened = true
+                        }
+                    }
+            }
+            .aspectRatio(CGFloat(size.referenceWidth) / CGFloat(size.referenceHeight), contentMode: .fit)
+        } else {
+            content
+        }
     }
 }
 

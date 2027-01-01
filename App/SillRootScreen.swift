@@ -42,6 +42,7 @@ struct SillRootScreen: View {
         let isNew: Bool
         let showsSaved: Bool
         var savedEditID: String? = nil
+        var landing: (id: String, json: String, artwork: SillPreviewArtwork)? = nil
         var weather: WeatherData? = nil
         var health: HealthData? = nil
         var web: [String: JSONValue]? = nil
@@ -389,6 +390,14 @@ struct SillRootScreen: View {
         return widgets.filter { $0.id != imported.id }
     }
 
+    private var firstSaveArtwork: SillPreviewArtwork? {
+        guard path.isEmpty, let item = install, presentedSaveID != item.id,
+              let landing = item.landing, problem == nil, drafts.isEmpty,
+              widgets.count == 1, let row = widgets.first, row.id == landing.id,
+              row.name == item.design.name, row.designJSON == landing.json else { return nil }
+        return landing.artwork
+    }
+
     private var libraryRoot: some View {
         NavigationStack(path: $path) {
             SillLibraryScreen(
@@ -399,6 +408,7 @@ struct SillRootScreen: View {
                 isFirstRun: !hasEverHadWidget,
                 presentingNewSave: install?.showsSaved == true && install?.isNew == true
                     && presentedSaveID != install?.id,
+                firstSaveArtwork: firstSaveArtwork,
                 onReload: {
                     loadFails = false
                     reload()
@@ -557,9 +567,12 @@ struct SillRootScreen: View {
                     phone: session.phoneValues,
                     state: session.widgetID.map { snapshotState(id: $0) } ?? nil,
                     onRequestSize: sizeRequest(for: session)
-                ) { size in
+                ) { size, artwork in
                     if isDraft {
-                        save(session, size: size)
+                        let first = widgets.isEmpty && drafts.isEmpty
+                            && problem == nil && path.last == .draftPreview && !session.isEditing
+                            && session.design == design && !reduceMotion && scenePhase == .active
+                        save(session, size: size, artwork: first ? artwork : nil)
                     } else {
                         install = Install(
                             design: design, size: size, isNew: false, showsSaved: false,
@@ -583,7 +596,7 @@ struct SillRootScreen: View {
                     phone: PhoneValues.saved(id: widget.id),
                     state: snapshotState(id: widget.id),
                     onRequestSize: librarySizeRequest(for: widget, source: size)
-                ) { size in
+                ) { size, _ in
                     withPlan(for: widget) { openGuide(widget, size: size) }
                 }
                 .sillScreen(.libraryPreview)
@@ -1072,7 +1085,10 @@ struct SillRootScreen: View {
 
     /// Saving ends the chat, so it asks first when something is not in the
     /// design yet. Both the chat and the preview save through here.
-    private func save(_ session: SillChatSession, size: WidgetSize, leavingRest: Bool = false) {
+    private func save(
+        _ session: SillChatSession, size: WidgetSize, leavingRest: Bool = false,
+        artwork: SillPreviewArtwork? = nil
+    ) {
         // A question left on screen may be about a chat that was replaced, or
         // that belongs to another iCloud account.
         guard canUseLibrary, session === self.session else { return }
@@ -1090,6 +1106,7 @@ struct SillRootScreen: View {
             }
             if widgetID == nil { design.name = try library.freeName(design.name) }
             let json = String(decoding: try JSONEncoder().encode(design), as: UTF8.self)
+            var landing: (id: String, json: String, artwork: SillPreviewArtwork)?
             if let id = widgetID {
                 try library.update(
                     id: id, design: json, note: "Edited in chat",
@@ -1097,10 +1114,13 @@ struct SillRootScreen: View {
                     draftID: session.draftID, draft: session.autosave?.written
                 )
             } else {
-                try library.save(
+                let saved = try library.save(
                     design: json, name: design.name, chat: session.completedTurns, live: session.live,
                     draftID: session.draftID, draft: session.autosave?.written
                 )
+                if let artwork, saved.id == session.draftID, saved.name == session.design?.name {
+                    landing = (saved.id, json, artwork)
+                }
             }
             session.markSaved()
             if session.isEditing { Telemetry.capture(SillEvent.widgetEdited) }
@@ -1108,7 +1128,7 @@ struct SillRootScreen: View {
             reload()
             install = Install(
                 design: design, size: size, isNew: widgetID == nil, showsSaved: true,
-                savedEditID: widgetID,
+                savedEditID: widgetID, landing: landing,
                 weather: session.live.weather ?? session.widgetID.flatMap { snapshotWeather(id: $0) },
                 health: session.live.health ?? session.widgetID.flatMap { snapshotHealth(id: $0) },
                 web: session.live.web ?? session.widgetID.flatMap { snapshotWeb(id: $0) },

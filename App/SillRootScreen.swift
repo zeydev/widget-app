@@ -719,7 +719,8 @@ struct SillRootScreen: View {
 
     /// Brings back chats left open when Sill was closed, and follows changes
     /// made to stored drafts from outside. A chat that is still building is
-    /// never replaced. Nothing here uses the network.
+    /// never replaced. Only a build that was running uses the network, to fetch
+    /// what it made.
     private func syncDraftsWithStore() {
         // Without a readable library an edit would look like its widget is gone.
         guard problem == nil else {
@@ -785,6 +786,7 @@ struct SillRootScreen: View {
             allowance: settingsEnvironment?.allowance
         )
         autosave(chat, stored: draft, written: row)
+        chat.rejoinBuild()
         return chat
     }
 

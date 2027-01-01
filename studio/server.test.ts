@@ -619,3 +619,77 @@ test("the bridge defaults to one vision revision round", async () => {
     await stop(running);
   }
 });
+
+const BUILD = "11111111-2222-4333-8444-555555555555";
+
+/** Answers once `go` is called, so a test can hang up first. */
+function heldProvider(): { provider: Provider; go: () => void; aborted: () => boolean } {
+  let go!: () => void;
+  const ready = new Promise<void>((resolve) => { go = resolve; });
+  let signal: AbortSignal | undefined;
+  return {
+    go, aborted: () => signal?.aborted === true,
+    provider: {
+      name: "fake",
+      async *stream(request) {
+        signal = request.signal;
+        yield "";
+        await Promise.race([ready, new Promise((_, reject) => request.signal?.addEventListener("abort", () => reject(new Error("stopped"))))]);
+        yield JSON.stringify(smallDesign());
+      },
+    },
+  };
+}
+
+async function leaveBuild(running: Running): Promise<(path: string, body?: object) => Promise<any>> {
+  const headers = { "content-type": "application/json", authorization: `Bearer ${TEST_TOKEN}` };
+  const response = await fetch(`${running.url}/api/generate`, {
+    method: "POST", headers, body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"], buildID: BUILD }),
+  });
+  const reader = response.body!.getReader();
+  await reader.read();
+  await reader.cancel();
+  return async (path, body = {}) =>
+    await (await fetch(`${running.url}/api/${path}`, { method: "POST", headers, body: JSON.stringify({ p_build: BUILD, ...body }) })).json();
+}
+
+async function until<T>(read: () => Promise<T>, ok: (value: T) => boolean): Promise<T> {
+  for (let i = 0; i < 200; i++) {
+    const value = await read();
+    if (ok(value)) return value;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error("it never happened");
+}
+
+test("a phone that left gets its finished widget from the bridge", async () => {
+  const held = heldProvider();
+  const running = await startBridge(held.provider);
+  try {
+    const call = await leaveBuild(running);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(held.aborted(), false);
+    assert.deepEqual(await call("read_build"), { waiting: true, events: [] });
+    held.go();
+    const build = await until(() => call("read_build"), (value) => !value.waiting);
+    assert.equal(build.events.at(-1).type, "done");
+    assert.equal(build.events.at(-1).ok, true);
+    await call("end_build", { p_stop: false });
+    assert.equal(await call("read_build"), null);
+  } finally {
+    await stop(running);
+  }
+});
+
+test("Stop ends a bridge build that no longer has a phone", async () => {
+  const held = heldProvider();
+  const running = await startBridge(held.provider);
+  try {
+    const call = await leaveBuild(running);
+    await call("end_build", { p_stop: true });
+    await until(async () => held.aborted(), Boolean);
+    assert.equal(await call("read_build"), null);
+  } finally {
+    await stop(running);
+  }
+});

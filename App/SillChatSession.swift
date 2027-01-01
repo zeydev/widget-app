@@ -398,7 +398,8 @@ final class SillChatSession {
 
     /// Continues a chat that was left open when Sill was closed. It starts
     /// nothing: no build, and no live values until the person opens the chat.
-    /// A build that was running shows up as stopped, with Try again.
+    /// A build that was running went on without Sill. `rejoinBuild` waits for it,
+    /// and when it is gone it shows up as stopped, with Try again.
     init(
         recovering draft: ChatDraft, testOptions: SillUITestOptions,
         billing: BillingService?, allowance: BuildAllowanceController?
@@ -436,11 +437,32 @@ final class SillChatSession {
             guard let turnID = UUID(uuidString: turn) else { continue }
             pictures[turnID] = Self.storedThumbnail(asset)
         }
+        let reservation = draft.reservation.map { BuildAllowanceReservation(id: $0.id, createdAt: $0.createdAt) }
+        if let id = snapshot.buildID, asyncGenerator != nil, let turn = state.rejoin(id) {
+            if let reservation { held.start(reservation, attempt: id) }
+            rejoining = (turn, id)
+            return
+        }
         // The build that was running never arrived, so it is not used up.
         // Giving the same one back twice, or after it was counted, does nothing.
-        if let named = draft.reservation {
+        if let named = reservation {
             held = HeldBuild(recovered: BuildAllowanceReservation(id: named.id, createdAt: named.createdAt))
             giveBack()
+        }
+    }
+
+    /// The build to wait for, until `rejoinBuild` picks it up.
+    @ObservationIgnored private var rejoining: (turn: WidgetChatTurn, attempt: UUID)?
+
+    /// Waits for the build that was running when Sill was closed. Called once
+    /// the chat can be written to disk, because the widget may land right away.
+    func rejoinBuild() {
+        guard let (turn, attempt) = rejoining, let asyncGenerator else { return }
+        rejoining = nil
+        settledLive = currentLive
+        buildStarted = nil
+        generation = Task { [weak self] in
+            await self?.deliverRemote(turn, attempt: attempt, using: asyncGenerator, isRejoining: true)
         }
     }
 
@@ -534,6 +556,7 @@ final class SillChatSession {
         guard let config else { return nil }
         return LocalBridgeGenerationService(
             functionsURL: config.supabaseURL.appendingPathComponent("functions/v1"),
+            apiKey: config.supabaseAnonKey,
             accessToken: { @MainActor in
                 guard let account else { throw HostedGenerationError.unreachable }
                 return try await account.accessToken()
@@ -1038,7 +1061,8 @@ final class SillChatSession {
     /// and land the design when `done` arrives. The failure switches from
     /// UI tests apply here too so retry and stop stay exercised.
     private func deliverRemote(
-        _ turn: WidgetChatTurn, attempt: UUID, using service: any AsyncWidgetGenerating
+        _ turn: WidgetChatTurn, attempt: UUID, using service: any AsyncWidgetGenerating,
+        isRejoining: Bool = false
     ) async {
         guard state.isCurrent(attempt) else { return }
         if shouldFailOnce {
@@ -1062,15 +1086,14 @@ final class SillChatSession {
             }
         }
         request.picture = attachedPicture()
+        request.buildID = attempt
         if onNeedsPlan != nil && !isSaved && !isOnboardingSimulation && billing?.isPremium != true {
             request.onboardingPreview = true
         }
         let existing = state.design
         let requestedSizes = sizes
         do {
-            let result = try await service.generate(
-                request: request, sizes: requestedSizes, existing: existing
-            ) { [weak self] event in
+            let onEvent: @Sendable (RemoteGenerationEvent) async -> Void = { [weak self] event in
                 if case .picture(let url, _) = event {
                     await self?.keepWebPicture(url, for: attempt)
                     return
@@ -1100,6 +1123,9 @@ final class SillChatSession {
                     }
                 }
             }
+            let result = isRejoining
+                ? try await service.resume(request: request, existing: existing, onEvent: onEvent)
+                : try await service.generate(request: request, sizes: requestedSizes, existing: existing, onEvent: onEvent)
             guard state.isCurrent(attempt) else {
                 settleRefund(for: attempt)
                 return

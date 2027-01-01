@@ -170,6 +170,7 @@ export async function generateWithArt(options: ArtOptions): Promise<GenerateResu
   const result = await generateWidget({
     ...plain,
     context,
+    onUsable: options.onUsable && ((design) => options.onUsable!(dress(design))),
     onEvent: (event) => {
       if (event.type === "done") return;
       if (edit && event.type === "partial") {

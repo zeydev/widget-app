@@ -23,6 +23,7 @@ import { knownTimeZone } from "../ai/live-data.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../ai/generate.ts";
 import { createOpencodeCliProvider, DEFAULT_MODEL } from "../ai/providers/opencode-cli.ts";
 import { createProviderForSelector, liveModelGroups } from "../ai/providers/index.ts";
+import { keepEvent, type KeptEvent } from "../ai/kept-events.ts";
 import { MAX_RENDER_BODY_BYTES, parseRenderImages } from "../ai/render-images.ts";
 import type { createConnectorBridge } from "./connectors.ts";
 import { validate as checkDesign } from "../lang/validator.ts";
@@ -121,6 +122,8 @@ export type StudioServer = {
 };
 
 type ParsedRequest = {
+  /** Set when the phone can come back for this build. */
+  buildID?: string;
   mode: Mode;
   prompt: string;
   sizes: Size[];
@@ -288,6 +291,8 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
   let busy = false;
   let closed = false;
   let active: AbortController | null = null;
+  /** The newest builds by id, for a phone that left and comes back. Stands in for Sill's database. */
+  const keptBuilds = new Map<string, { waiting: boolean; events: KeptEvent[]; stop: () => void }>();
 
   async function providerFor(model: string): Promise<Provider> {
     if (fixedProvider !== undefined) return fixedProvider;
@@ -455,6 +460,24 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     })();
   }
 
+  /** The same two calls Sill's database answers: read_build and end_build. */
+  async function handleKeptBuild(req: IncomingMessage, res: ServerResponse, isEnd: boolean): Promise<void> {
+    if (!bridge?.token) return sendJson(res, 404, { error: "Not found." });
+    if (req.headers["authorization"] !== `Bearer ${bridge.token}`) return sendJson(res, 401, { error: "unauthorized" });
+    let body: unknown;
+    try {
+      body = JSON.parse(await readBody(req));
+    } catch {
+      return sendJson(res, 400, { error: "The body is not JSON." });
+    }
+    const id = isObject(body) && typeof body["p_build"] === "string" ? body["p_build"].toLowerCase() : "";
+    const build = keptBuilds.get(id);
+    if (!isEnd) return sendJson(res, 200, build === undefined ? null : { waiting: build.waiting, events: build.waiting ? [] : build.events });
+    keptBuilds.delete(id);
+    if (isObject(body) && body["p_stop"] === true && build?.waiting) build.stop();
+    sendJson(res, 200, null);
+  }
+
   async function saveSession(record: SessionRecord): Promise<string> {
     await mkdir(outDir, { recursive: true });
     const path = resolve(outDir, `${timestampName(new Date(record.createdAt))}.json`);
@@ -468,6 +491,8 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       const raw = await readBody(req);
       const body: unknown = raw.length === 0 ? undefined : JSON.parse(raw);
       parsed = parseRequest(body, defaultModel);
+      const id = (body as { buildID?: unknown }).buildID;
+      if (bridge?.token && typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)) parsed.buildID = id.toLowerCase();
     } catch (error) {
       sendJson(res, 400, { error: messageOf(error) });
       return;
@@ -491,11 +516,24 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     const log: string[] = [];
     let settled = false;
     let sentValues = "";
+    /** The phone hung up. A kept build goes on for it, any other one ends. */
+    let gone = false;
+    const kept: KeptEvent[] = [];
+    if (parsed.buildID !== undefined) {
+      for (const old of [...keptBuilds.keys()].slice(0, -19)) keptBuilds.delete(old);
+      keptBuilds.set(parsed.buildID, { waiting: true, events: kept, stop: () => controller.abort() });
+    }
+    const keep = (event: unknown): void => {
+      const item = event as KeptEvent;
+      if (item.type === "done" || item.type === "error" || item.type === "ask") kept.push(item);
+      else keepEvent(kept, item);
+    };
     let asked: Question | undefined;
 
     res.on("close", () => {
       if (!settled) {
-        controller.abort();
+        gone = true;
+        if (parsed.buildID === undefined) controller.abort();
         for (const [id, pending] of renderPending) {
           clearTimeout(pending.timer);
           renderPending.delete(id);
@@ -504,7 +542,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       }
     });
     res.on("error", () => {
-      if (!settled) controller.abort();
+      if (!settled && parsed.buildID === undefined) controller.abort();
     });
 
     res.writeHead(200, {
@@ -536,12 +574,12 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
           drawings: parsed.supports.art,
           sizes: parsed.sizes,
           signal: controller.signal,
-          onEvent: (event) => sendRawEvent(res, event),
+          onEvent: (event) => { keep(event); sendRawEvent(res, event); },
         })
         : undefined;
       const vision = provider.supportsImages !== false && bridge !== undefined && bridge.vision !== false;
       asked = data?.ask;
-      if (asked) sendEvent(res, { type: "ask", ...asked });
+      if (asked) { keep({ type: "ask", ...asked }); sendEvent(res, { type: "ask", ...asked }); }
       result = asked ? { design: undefined, attempts: 0, ok: true } : await generateWithArt({
         provider,
         art: !card && parsed.supports.art,
@@ -563,7 +601,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         judgeSelect: vision,
         judgeRounds: bridge?.judgeRounds ?? 1,
         renderForReview: vision
-          ? (design, sizes, moment) => renderForBridge(res, design, sizes, startedAt, data?.values(design), moment !== undefined)
+          ? async (design, sizes, moment) => gone ? [] : await renderForBridge(res, design, sizes, startedAt, data?.values(design), moment !== undefined)
           : undefined,
         onEvent: (event) => {
           if (event.type === "delta" && firstDeltaMs === null) {
@@ -574,12 +612,14 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
             const why = event.type === "repair" ? ": " + event.errors.map((e) => `${e.code} ${e.message}`).join(" | ").slice(0, 600) : "";
             log.push(`${((Date.now() - startedMs) / 1000).toFixed(1)}s ${event.type}${why}`);
           }
+          keep(event);
           sendEvent(res, event);
           // The draft shows real values as soon as it maps them.
           if (event.type === "partial") {
             const web = JSON.stringify(data?.values(event.design));
             if (web !== undefined && web !== "{}" && web !== sentValues) {
               sentValues = web;
+              keep({ type: "values", web: JSON.parse(web) });
               sendRawEvent(res, { type: "values", web: JSON.parse(web) });
             }
           }
@@ -592,10 +632,13 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       }
     } catch (error) {
       const message = messageOf(error);
+      keep({ type: "error", message: plainFailure(message) });
       sendEvent(res, { type: "error", message: plainFailure(message) });
       result = { design: undefined, attempts: 0, ok: false, error: message };
     } finally {
       settled = true;
+      const done = parsed.buildID === undefined ? undefined : keptBuilds.get(parsed.buildID);
+      if (done) done.waiting = false;
       active = null;
       busy = false;
     }
@@ -704,6 +747,11 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
         return;
       }
       await handleGenerate(req, res);
+      return;
+    }
+
+    if ((pathname === "/api/read_build" || pathname === "/api/end_build") && req.method === "POST") {
+      await handleKeptBuild(req, res, pathname === "/api/end_build");
       return;
     }
 

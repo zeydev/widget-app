@@ -1,7 +1,8 @@
 import BackgroundTasks
 import UIKit
 
-/// A locked phone suspends Sill, which drops the reply and loses the build.
+/// A locked phone suspends Sill. The server goes on without it, but then nobody
+/// draws the widget for the review, so it is worth staying awake.
 /// The screen stays on while one runs. When the person leaves Sill, iOS 26 and
 /// later keep the build going and show its progress. Older versions give about
 /// 30 seconds.

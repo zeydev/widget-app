@@ -99,6 +99,8 @@ export type GenerateOptions = {
   /** Where the person is, so the times in later moments read as they will on the phone. Default UTC. */
   timeZone?: string;
   onEvent?: (event: GenerateEvent) => void;
+  /** Each design that passed every check, before any polish. Kept in case the build is cut short. */
+  onUsable?: (design: unknown) => void;
   /**
    * When true and renderForReview is supplied, a checker-passing design gets
    * one vision revision turn: the caller renders it, the model sees the
@@ -1159,6 +1161,7 @@ export async function generateWidget(options: GenerateOptions): Promise<Generate
       }
 
       if (checked.ok) {
+        options.onUsable?.(parsed);
         if (candidates !== versions) versions.push(parsed);
         if (needsFit) {
           fitRepairs++;

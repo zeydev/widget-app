@@ -70,7 +70,22 @@ a JSON `data` line. The names come from `ai/generate.ts`:
 - `done`: the final design, attempt count and `ok`.
 - `error`: a short message.
 
-The handler aborts the model call when the client disconnects.
+### Leaving the app
+
+A request with a `buildID` (a UUID) goes on after the phone disconnects. Its
+outcome is stored in `kept_builds` before the last event is sent. The phone
+reads it with the database function `read_build` and clears it with
+`end_build`, so coming back uses no function calls. `end_build` with
+`p_stop: true` is Stop: a function whose phone is gone looks for it every 5
+seconds. Rows nobody fetched go after 7 days.
+
+A build ends after `SILL_BUILD_SECONDS` (default 140, because the free plan
+stops a function at 150) with the last design that passed every check. That
+design is also stored early, in case the function is stopped sooner. On a paid
+plan the limit is 400 seconds, so 390 is safe.
+
+Without a `buildID`, or when `kept_builds` is missing, the handler aborts the
+model call when the client disconnects.
 
 ## Picture review
 

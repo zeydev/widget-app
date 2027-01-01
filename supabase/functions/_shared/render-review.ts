@@ -58,6 +58,8 @@ export function phoneRenderer(options: {
   send: (event: Record<string, unknown>) => void;
   web: (design: unknown) => Record<string, unknown> | undefined;
   wait?: RenderWait;
+  /** True once the phone hung up. Nobody is left to draw. */
+  gone?: () => boolean;
 }): (design: unknown, sizes: Size[]) => Promise<ReviewImage[]> {
   const { store, userId, signal, send, web } = options;
   const timeoutMs = options.wait?.timeoutMs ?? 20_000;
@@ -65,13 +67,13 @@ export function phoneRenderer(options: {
   let silent = false;
 
   return async (design, sizes) => {
-    if (silent || signal.aborted) return [];
+    if (silent || signal.aborted || options.gone?.()) return [];
     let id: string | undefined;
     try {
       id = await store.open(userId);
       send({ type: "render-request", id, design, sizes, web: web(design) });
       const until = Date.now() + timeoutMs;
-      while (!signal.aborted && Date.now() < until) {
+      while (!signal.aborted && !options.gone?.() && Date.now() < until) {
         await new Promise((resolve) => setTimeout(resolve, pollMs));
         const images = await store.read(id);
         if (images !== null) return parseRenderImages(images) ?? [];

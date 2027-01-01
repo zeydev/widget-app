@@ -23,13 +23,39 @@ final class SillStreamMotionTests: XCTestCase {
         let brightest = try XCTUnwrap(partial.max())
         let darkest = try XCTUnwrap(partial.min())
         XCTAssertGreaterThan(Int(brightest) - Int(darkest), 40)
-        let difference = zip(partial, committed).reduce(0) { sum, pair in
-            sum + abs(Int(pair.0) - Int(pair.1))
-        }
-        XCTAssertLessThan(Double(difference) / Double(partial.count), 3)
+        XCTAssertLessThan(meanDifference(partial, committed), 3)
         sillTap(app, "chat-preview-action")
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
         XCTAssertNotNil(sillHittable(app, SillID.saveWidget))
+    }
+
+    func testOnlyTheFocusClockGrowsWhenTheRevisionLands() throws {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-stream"])
+        sillDriveToPrompt(app)
+        let first = reachPartial(app, prompt: "A focus timer", sameArtwork: true)
+        let label = finish(app, phase: "Ready", footprint: first)
+        let original = try artwork(sillElement(app, SillID.openPreview))
+        let ink = clockInk(original)
+        XCTAssertGreaterThan(ink, 0)
+
+        let second = reachPartial(app, prompt: "Make only the clock larger", sameArtwork: true)
+        let earlier = sillWaitFor(app, "preview-earlier-widget")
+        let priorFrame = earlier.frame
+        XCTAssertFalse(earlier.isEnabled)
+        let draft = try artwork(sillElement(app, SillID.generationLoading))
+        XCTAssertEqual(clockInk(draft), ink, accuracy: ink * 0.1)
+        XCTAssertLessThan(meanDifference(original, draft), 3)
+
+        let updated = finish(app, phase: "Updated", footprint: second)
+        XCTAssertEqual(updated, label)
+        let revised = try artwork(sillElement(app, SillID.openPreview))
+        XCTAssertGreaterThan(clockInk(revised), ink * 1.25)
+        XCTAssertLessThan(meanDifference(original, revised, excludingClock: true), 3)
+        assertFootprint(earlier.frame, matches: priorFrame)
+        XCTAssertTrue(earlier.isEnabled)
+        let history = try artwork(earlier)
+        XCTAssertEqual(clockInk(history), ink, accuracy: ink * 0.1)
+        XCTAssertLessThan(meanDifference(original, history), 3)
     }
 
     func testPartialKeepsItsFootprintUntilReadyThenUpdates() {
@@ -140,6 +166,21 @@ final class SillStreamMotionTests: XCTestCase {
             let pixels = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
             return Array(UnsafeBufferPointer(start: pixels, count: 64 * 32))
         }
+    }
+
+    // In the 64 x 32 medium interior the digits sit inside the left ring,
+    // above "left". Contrast against the ground works in either appearance.
+    private let clockPixels = Set((11..<18).flatMap { y in (4..<19).map { x in y * 64 + x } })
+
+    private func meanDifference(_ a: [UInt8], _ b: [UInt8], excludingClock: Bool = false) -> Double {
+        let indices = a.indices.filter { !excludingClock || !clockPixels.contains($0) }
+        let total = indices.reduce(0) { $0 + abs(Int(a[$1]) - Int(b[$1])) }
+        return Double(total) / Double(indices.count)
+    }
+
+    private func clockInk(_ pixels: [UInt8]) -> Double {
+        let ground = Int(pixels[0])
+        return Double(clockPixels.reduce(0) { $0 + abs(Int(pixels[$1]) - ground) })
     }
 
     // Sample the medium tile's empty top padding. The title alone

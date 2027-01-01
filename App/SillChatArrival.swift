@@ -1,23 +1,52 @@
 import DesignKit
 import SwiftUI
 
-/// A partial stays planted. Only the new action and a direct first tile settle.
+/// Only insertion of the first drawable design gains definition. Subsequent
+/// partials and the committed result update the same tile in place.
 struct SillChatArrival: ViewModifier {
-    let direct: Bool
-    var preview = false
-    @State private var seated = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let artworkAttempt: UUID?
+    let animate: Bool
+    @State private var shownAttempt: UUID?
+    @Environment(\.accessibilityReduceTransparency) private var opaque
 
     func body(content: Content) -> some View {
-        let arriving = direct && !seated && !reduceMotion
         content
-            .scaleEffect(arriving ? (preview ? 0.94 : 0.97) : 1, anchor: preview ? .trailing : .topLeading)
-            .opacity(arriving && preview ? 0.6 : 1)
-            .onAppear {
-                withAnimation(Motion.out(preview ? Motion.Duration.fast : Motion.Duration.standard,
-                                         reduceMotion: reduceMotion || !direct)) {
-                    seated = true
+            .opacity(animate && !opaque && artworkAttempt != nil && shownAttempt != artworkAttempt ? 0.72 : 1)
+            .onChange(of: artworkAttempt, initial: true) { _, attempt in
+                guard let attempt, shownAttempt != attempt else { return }
+                withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: !animate || opaque)) {
+                    shownAttempt = attempt
                 }
             }
+    }
+}
+
+/// The label and its hit area are already in place. Clip the moving backing
+/// at the top of the widget, one transcript gap below the action row.
+struct SillPreviewBacking: View {
+    let animate: Bool
+    let revision: Bool
+    let gap: CGFloat
+    @State private var shown = false
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+
+    var body: some View {
+        GeometryReader { proxy in
+            let row = proxy.size.height - gap
+            let height = max(30, row - 12)
+            let inset = (row - height) / 2
+            let travel = revision ? 7 : proxy.size.height - inset
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(opaque ? SillTheme().pearlSelection : SillTheme().pearlLabel.opacity(0.09))
+                .frame(height: height)
+                .offset(y: inset + (animate && !shown ? travel : 0))
+        }
+        .clipped()
+        .padding(.bottom, -gap)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: !animate)) { shown = true }
+        }
     }
 }

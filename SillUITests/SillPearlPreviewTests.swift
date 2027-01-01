@@ -194,16 +194,46 @@ final class SillPearlPreviewTests: XCTestCase {
         sillSendPrompt(app, "A countdown to Kyoto")
         sillOpenPreview(app)
         continueWithSmallSize(app)
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        let plus = sillElement(app, SillID.composerPlus)
+        let prompt = sillElement(app, SillID.widgetPrompt)
+        let send = sillElement(app, SillID.sendPrompt)
+        let typing = plus.frame
+        let textOffset = prompt.frame.midY - typing.midY
+        let arrowOffset = send.frame.midY - typing.midY
+        XCTAssertLessThanOrEqual(typing.maxY, keyboard.frame.minY + 1)
+
         sillTap(app, SillID.composerPlus)
         let photos = sillWaitForButton(app, "Photos")
         let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
-                                               object: app.keyboards.firstMatch)
+                                               object: keyboard)
         XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 5), .completed)
         XCTAssertTrue(photos.isHittable)
+        let close = plus.frame
+        XCTAssertGreaterThan(close.midY, typing.midY)
+        XCTAssertEqual(close.midX, typing.midX, accuracy: 1)
+        XCTAssertEqual(prompt.frame.midY - close.midY, textOffset, accuracy: 1)
+        XCTAssertEqual(send.frame.midY - close.midY, arrowOffset, accuracy: 1)
+        XCTAssertEqual(prompt.value as? String, "Make a small version too.")
+        XCTAssertTrue(send.isEnabled)
+        let files = sillWaitFor(app, "attach-files")
+        XCTAssertLessThan(files.frame.maxY, close.minY)
+        XCTAssertLessThan(close.minY - files.frame.maxY, close.height / 2)
+
         sillTap(app, SillID.composerPlus)
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, "Make a small version too.")
+        XCTAssertEqual(plus.frame.midY, close.midY, accuracy: 1)
+        XCTAssertTrue(send.isHittable)
+        XCTAssertFalse(files.exists)
         XCTAssertFalse(app.keyboards.firstMatch.exists)
         XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
+
+        prompt.tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        XCTAssertEqual(prompt.value as? String, "Make a small version too.")
+        XCTAssertEqual(prompt.frame.midY - plus.frame.midY, textOffset, accuracy: 1)
+        XCTAssertEqual(send.frame.midY - plus.frame.midY, arrowOffset, accuracy: 1)
     }
 
     private func continueWithSmallSize(_ app: XCUIApplication) {

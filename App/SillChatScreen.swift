@@ -50,7 +50,7 @@ struct SillChatScreen: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @AccessibilityFocusState private var plusFocused: Bool
     @State private var watchedAttempt: UUID?
-    @State private var sawPartial = false
+    @State private var heldPhase: BuildPhase?
     @State private var openedTranscript = false
     @State private var nearBottom = true
     @State private var answerBelow = false
@@ -417,7 +417,6 @@ struct SillChatScreen: View {
         let sending = event.building && old.turn != event.turn
         if opening || (event.building && old.attempt != event.attempt) {
             watchedAttempt = active ? session.watchBuild() : nil
-            sawPartial = false
             stepsExpanded = false
         }
         guard active else { return }
@@ -507,21 +506,36 @@ struct SillChatScreen: View {
         .id(Self.bottomAnchorID)
     }
 
+    private static let answerGap: CGFloat = 10
+
     private func latestAnswer(proxyHeight: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Self.answerGap) {
             if session.isGenerating || !session.steps.isEmpty || resultTitle != nil {
                 buildSteps
             } else if canPreviewCurrent && !currentAlreadyShown {
                 previewLink
             }
             if session.isGenerating || (session.design != nil && !currentAlreadyShown) {
+                let artwork = session.design.flatMap { design in
+                    !session.isGenerating || (session.hasPartialDesign && design.layout(for: answerSize) != nil)
+                        ? design : nil
+                }
                 VStack(alignment: .leading, spacing: 0) {
-                    if session.isGenerating {
-                        buildingCard
-                    } else if let design = session.design {
+                    if let design = artwork {
                         buildCard(design: design)
+                    } else {
+                        SillChatPlaceholder(size: answerSize)
+                            .frame(maxWidth: tileWidth(answerSize))
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(loadingLabel)
+                            .accessibilityIdentifier("generation-loading")
                     }
                 }
+                .modifier(SillChatArrival(
+                    artworkAttempt: artwork == nil ? nil : session.presentation?.attempt,
+                    animate: canAnimateAnswer && session.presentation?.revision == false
+                        && (session.isGenerating || resultTitle != nil)
+                ))
                 .id(Self.tileID)
                 .onGeometryChange(for: TilePosition.self) { geometry in
                     let frame = geometry.frame(in: .scrollView)
@@ -687,55 +701,70 @@ struct SillChatScreen: View {
         !session.isGenerating && session.design != nil && (!isOnboarding || session.canSave)
     }
 
+    private var answerSize: WidgetSize {
+        session.isGenerating ? (session.presentation?.size ?? session.size) : session.size
+    }
+
+    private var loadingLabel: String {
+        let revision = session.presentation?.revision ?? !session.availableSizes.isEmpty
+        return revision ? "Updating your widget" : "Building your widget"
+    }
+
+    private var canAnimateAnswer: Bool {
+        active && !reduceMotion && !voiceOver && !scrolling && !stepsExpanded
+            && markVisible && tilePosition == .visible && watchedAttempt != nil
+            && watchedAttempt == session.presentation?.attempt
+    }
+
     private var previewLabel: some View {
         HStack(spacing: 5) {
             Text("Preview").font(theme.body(size: 15).weight(.semibold))
             Image(systemName: "chevron.right").font(.caption2).accessibilityHidden(true)
         }
         .foregroundStyle(SillTheme().pearlLabel)
+        .padding(.horizontal, 9)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
 
     private var previewLink: some View {
         Button(action: onPreview) {
-            previewLabel
-                .modifier(SillChatArrival(
-                    direct: resultTitle != nil && markVisible && tilePosition == .visible
-                        && !voiceOver && !scrolling && !stepsExpanded,
-                    preview: true
-                ))
+            previewLabel.background {
+                if resultTitle != nil {
+                    SillPreviewBacking(animate: canAnimateAnswer,
+                                       revision: session.presentation?.revision == true,
+                                       gap: Self.answerGap)
+                }
+            }
         }
         .buttonStyle(PressButtonStyle())
         .accessibilityIdentifier("chat-preview-action")
         .fixedSize(horizontal: true, vertical: false)
-        .frame(maxWidth: .infinity, alignment: .trailing)
+        .frame(maxWidth: tileWidth(answerSize), alignment: .trailing)
     }
 
     private func buildCard(design: WidgetDesign) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let loading = session.isGenerating
+        let size = answerSize
+        return VStack(alignment: .leading, spacing: 0) {
             Button(action: onPreview) {
                 SillWidgetTile(
-                    design: design, size: session.size, appearance: widgetAppearance,
+                    design: design, size: size, appearance: widgetAppearance,
                     weather: session.shownWeather, health: session.shownHealth, web: session.shownWeb,
                     phone: session.phoneValues, state: session.shownState
                 )
-                .frame(maxWidth: tileWidth(session.size))
-                .modifier(SillChatArrival(
-                    direct: resultTitle != nil && session.presentation?.revision == false
-                        && tilePosition == .visible && markVisible && !sawPartial
-                        && !voiceOver && !scrolling && !stepsExpanded
-                ))
-                .shadow(color: .black.opacity(0.08), radius: 5, y: 3)
+                .frame(maxWidth: tileWidth(size))
+                .shadow(color: .black.opacity(loading ? 0 : 0.08), radius: 5, y: 3)
             }
             .buttonStyle(PressButtonStyle(surface: .card))
             .disabled(!canPreviewCurrent)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Open preview, \(design.name), \(session.size.title)")
-            .accessibilityIdentifier("open-preview")
+            .accessibilityLabel(loading ? loadingLabel : "Open preview, \(design.name), \(size.title)")
+            .accessibilityIdentifier(loading ? "generation-loading" : "open-preview")
+            .accessibilityRemoveTraits(loading ? .isButton : [])
             .contextMenu {
-                appearanceToggle
-                if !session.hasUnsent, session.question == nil, session.errorMessage == nil {
+                if !loading { appearanceToggle }
+                if !loading, !session.hasUnsent, session.question == nil, session.errorMessage == nil {
                     ForEach(["Make it simpler", "Make the text bigger", "Try different colors"], id: \.self) { edit in
                         Button(edit) {
                             session.prompt = edit
@@ -743,13 +772,14 @@ struct SillChatScreen: View {
                         }
                     }
                 }
-                if session.canUndo {
+                if !loading, session.canUndo {
                     Button("Undo last change", systemImage: "arrow.uturn.backward") {
                         session.sendTapped("Undo that")
                     }
                 }
             }
-            exampleNote(design)
+            .allowsHitTesting(!loading)
+            if !loading { exampleNote(design) }
         }
     }
 
@@ -794,9 +824,15 @@ struct SillChatScreen: View {
         }
     }
 
-    /// Keep tool names, lookup details and model text in the disclosure.
-    private var phaseTitle: String {
-        guard let step = session.steps.last(where: { $0.status == .running }) else { return "Working" }
+    private struct BuildPhase: Equatable {
+        let attempt: UUID?
+        let title: String?
+    }
+
+    /// A gap between events has no running step. An unknown running step
+    /// is different and must replace the previous verb immediately.
+    private var phaseTitle: String? {
+        guard let step = session.steps.last(where: { $0.status == .running }) else { return nil }
         switch step.id {
         case "data": return "Researching"
         case "design", "art-plan": return "Designing"
@@ -810,9 +846,12 @@ struct SillChatScreen: View {
 
     private var buildSteps: some View {
         let result = resultTitle
-        let title = session.isGenerating ? phaseTitle : result ?? "Build steps"
-        let moving = active && watchedAttempt != nil && markVisible && !voiceOver && !scrolling
-            && (session.isGenerating || (result != nil && !stepsExpanded))
+        let phase = BuildPhase(attempt: session.isGenerating && active && watchedAttempt == session.presentation?.attempt
+                               ? watchedAttempt : nil,
+                               title: phaseTitle)
+        let previous = heldPhase?.attempt == phase.attempt ? heldPhase?.title : nil
+        let title = session.isGenerating ? (phase.title ?? previous ?? "Working") : (result ?? "Build steps")
+        let moving = canAnimateAnswer && (session.isGenerating || result != nil)
         let layout = textSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
             : AnyLayout(HStackLayout(spacing: 8))
@@ -857,9 +896,29 @@ struct SillChatScreen: View {
                     .accessibilityIdentifier("build-steps")
                 }
                 if canPreviewCurrent && !currentAlreadyShown {
-                    previewLink
+                    previewLink.fixedSize(horizontal: answerSize == .small && !textSize.isAccessibilitySize,
+                                          vertical: false)
                 } else if session.isGenerating && textSize.isAccessibilitySize {
                     previewLabel.hidden()
+                }
+            }
+            // A 165-point Small tile cannot fit both controls. Keep the
+            // status legible and use the available row in that case.
+            .frame(maxWidth: answerSize == .small ? nil : tileWidth(answerSize), alignment: .leading)
+            .task(id: phase) {
+                guard phase.attempt != nil, phase.title != "Working" else {
+                    heldPhase = nil
+                    return
+                }
+                if phase.title != nil {
+                    heldPhase = phase
+                } else if previous != nil {
+                    // Bridge short gaps only. A new phase, retry or terminal
+                    // state cancels this task and wins in the same render.
+                    do { try await Task.sleep(for: .seconds(Motion.Duration.standard)) }
+                    catch { return }
+                    guard !Task.isCancelled else { return }
+                    heldPhase = nil
                 }
             }
             if stepsExpanded {
@@ -878,28 +937,6 @@ struct SillChatScreen: View {
                 }
             }
         }
-    }
-
-    private var buildingCard: some View {
-        let size = session.presentation?.size ?? session.size
-        let revision = session.presentation?.revision ?? !session.availableSizes.isEmpty
-        return Group {
-            if session.hasPartialDesign, let design = session.design, design.layout(for: size) != nil {
-                SillWidgetTile(
-                    design: design, size: size, appearance: widgetAppearance,
-                    weather: session.shownWeather, health: session.shownHealth,
-                    web: session.shownWeb, phone: session.phoneValues, state: session.shownState
-                )
-                .allowsHitTesting(false)
-                .onAppear { sawPartial = true }
-            } else {
-                SillChatPlaceholder(size: size)
-            }
-        }
-        .frame(maxWidth: tileWidth(size))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(revision ? "Updating your widget" : "Building your widget")
-        .accessibilityIdentifier("generation-loading")
     }
 
     private func errorCard(_ message: String) -> some View {
@@ -972,6 +1009,9 @@ struct SillChatScreen: View {
         .padding(.top, 10)
         .padding(.bottom, 8)
         .background(canvasBackground)
+        // Let keyboard avoidance move the whole composer, including a menu
+        // inserted mid-dismissal. The reveal and glyph rotation stay local.
+        .geometryGroup()
     }
 
     @ViewBuilder private var usageNotice: some View {
@@ -1254,10 +1294,11 @@ struct SillChatScreen: View {
                 .rotationEffect(.degrees(showAttachMenu ? 45 : 0))
                 .animation(attachAnimation, value: showAttachMenu)
                 .frame(width: Self.attachButtonSize, height: Self.attachButtonSize)
-                .sillGlass(in: Circle(), interactive: true)
+                .sillGlass(in: Circle())
                 .contentShape(Circle())
         }
-        .buttonStyle(PressButtonStyle())
+        // Interactive glass can spring back from the keyboard's old position.
+        .buttonStyle(PressButtonStyle(surface: .filled))
         // Keep the button's accessibility bounds independent of the rotating glyph.
         .contentShape(.accessibility, Circle())
         .accessibilityLabel(showAttachMenu ? "Close attachments" : "Attach a photo or file")

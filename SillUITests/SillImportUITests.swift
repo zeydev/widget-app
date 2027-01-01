@@ -30,6 +30,25 @@ final class SillImportUITests: XCTestCase {
         }
     }
 
+    func testGraphicImportKeepsBothSavedDesignsAndTheResolvedHeading() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-import-graphic"])
+        let name = "Mount Tam sunrise"
+        importWidget(in: app, named: name, size: "Medium")
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        sillWaitFor(app, SillID.savedWidget)
+        importWidget(in: app, named: "\(name) 2", size: "Medium")
+        let title = sillWaitFor(app, "imported-widget-title")
+        XCTAssertEqual(title.label, "Imported \(name) 2")
+        XCTAssertFalse(sillIsPresent(app, "import-receipt"))
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        let rows = app.buttons.matching(identifier: SillID.savedWidget)
+        XCTAssertTrue(rows.element(boundBy: 1).waitForExistence(timeout: 10))
+        XCTAssertEqual(rows.count, 2)
+        for title in [name, "\(name) 2"] {
+            XCTAssertTrue(rows.matching(NSPredicate(format: "label BEGINSWITH %@", "\(title), ")).firstMatch.exists)
+        }
+    }
+
     func testLongDuplicateNameSurvivesTheReceiptAtLargeText() {
         let app = sillLaunchApp(extraArguments: [
             "-sill-ui-import-long", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"
@@ -82,13 +101,13 @@ final class SillImportUITests: XCTestCase {
         assertNoReceipt(in: app)
     }
 
-    private func importWidget(in app: XCUIApplication, named name: String) {
+    private func importWidget(in app: XCUIApplication, named name: String, size: String = "Small") {
         sillTap(app, "import-widget")
         let receipt = sillWaitFor(app, "import-receipt")
         XCTAssertEqual(receipt.label, "Imported \(name)")
         XCTAssertTrue(receipt.frame.intersects(app.navigationBars.firstMatch.frame))
         let preview = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == %@", "\(name) preview, Small")).firstMatch
+            .matching(NSPredicate(format: "label == %@", "\(name) preview, \(size)")).firstMatch
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         XCTAssertTrue(sillWaitFor(app, SillID.editWidget).isHittable)
         XCTAssertFalse(app.staticTexts["This widget could not be drawn."].exists)

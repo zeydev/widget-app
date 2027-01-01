@@ -64,7 +64,7 @@ struct SillRootScreen: View {
     @State private var path: [Route] = []
     @State private var importOwner: String?
     @State private var importRead: Task<Void, Never>?
-    @State private var imported: (id: String, name: String)?
+    @State private var imported: SillWidgetDetail.ImportReceipt?
     @State private var widgets: [SavedWidget] = []
     @State private var problem: String?
     @State private var newChat: NewChat?
@@ -369,10 +369,17 @@ struct SillRootScreen: View {
         saveToConfirm?.session.previewRevision == nil ? "Save without finishing?" : "Save this earlier version?"
     }
 
+    // The destination needs the saved row immediately. Keep the outgoing grid
+    // in place until the native push finishes, including on the first import.
+    private var libraryWidgets: [SavedWidget] {
+        guard let imported, imported.presented == nil, path == [.detail(imported.id)] else { return widgets }
+        return widgets.filter { $0.id != imported.id }
+    }
+
     private var libraryRoot: some View {
         NavigationStack(path: $path) {
             SillLibraryScreen(
-                widgets: widgets,
+                widgets: libraryWidgets,
                 drafts: drafts,
                 problem: problem,
                 valuesVersion: valuesVersion,
@@ -474,7 +481,7 @@ struct SillRootScreen: View {
                 let versions = library.versions(id: id)
                 SillWidgetDetail(
                     widget: widget,
-                    isImport: imported?.id == id && canUseLibrary,
+                    receipt: imported?.id == id && canUseLibrary ? imported : nil,
                     createdAt: versions.last?.createdAt,
                     versions: versions,
                     onEdit: { size in withPlan(for: widget) { openEdit(widget, size: size) } },
@@ -500,6 +507,14 @@ struct SillRootScreen: View {
                     onResetState: { library.resetState(id: widget.id) },
                     onSaveCode: { try saveCode($0, widget: widget) }
                 )
+                .background {
+                    if imported?.id == id, imported?.presented == nil {
+                        SillPresentationObserver { presented in
+                            guard imported?.id == id, path == [.detail(id)] else { return }
+                            imported?.presented = presented
+                        }
+                    }
+                }
                 .sillScreen(.detail)
             } else {
                 ContentUnavailableView("Widget unavailable", systemImage: "square.stack")
@@ -1470,7 +1485,15 @@ struct SillRootScreen: View {
             return true
         }
         let json: String
-        if arguments.contains("-sill-ui-import-long") {
+        if arguments.contains("-sill-ui-import-graphic") {
+            guard let sample = ExampleLibrary.design(kind: .mountTam),
+                  let encoded = try? encode(sample) else {
+                cancelImport()
+                failure = "Couldn't prepare the import fixture."
+                return true
+            }
+            json = encoded
+        } else if arguments.contains("-sill-ui-import-long") {
             json = #"{"version":1,"name":"Dawn over the mountains by the sea","layouts":{"small":{"type":"text","value":"Dawn","font":{"size":20}}}}"#
         } else if arguments.contains("-sill-ui-import-valid") {
             json = #"{"version":1,"name":"Dawn","layouts":{"small":{"type":"text","value":"Dawn","font":{"size":20}}}}"#
@@ -1533,7 +1556,8 @@ struct SillRootScreen: View {
             return
         }
         do {
-            let name = try library.freeName(design.name.isEmpty ? "Imported widget" : design.name)
+            let requested = design.name.isEmpty ? "Imported widget" : design.name
+            let name = try library.freeName(requested)
             design.name = name
             // Only the person here can ask for weather that shares their location.
             design.bindings?.weather?.followsLocation = nil
@@ -1542,7 +1566,7 @@ struct SillRootScreen: View {
             Telemetry.capture(SillEvent.widgetSaved)
             reload()
             guard problem == nil, let resolved = widgets.first(where: { $0.id == saved.id }) else { return }
-            imported = (resolved.id, resolved.name)
+            imported = .init(id: resolved.id, name: resolved.name, requested: requested)
             path = [.detail(saved.id)]
         } catch {
             failure = "The widget couldn't be imported. Try again."

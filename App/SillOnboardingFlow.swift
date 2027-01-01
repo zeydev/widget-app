@@ -299,6 +299,12 @@ struct SillOnboardingFlow: View {
     // MARK: Steps
 
     private func go(_ next: SillOnboardingStep) {
+        // Swap pages together so the example never crossfades through the
+        // welcome headline or prompt. The card owns its first reveal.
+        if step == .sentence || next == .sentence {
+            withAnimation(nil) { step = next }
+            return
+        }
         // The size guide is a detour from the prompt, not another step.
         if next == .size || step == .size {
             step = next

@@ -324,14 +324,21 @@ extension XCTestCase {
     ) {
         let deadline = Date().addingTimeInterval(timeout)
         var swipes = 0
-        while Date() < deadline {
+        // A slow accessibility query or swipe can consume the remaining time.
+        // Always inspect the result of that swipe before deciding to fail.
+        var checkingSwipe = false
+        while checkingSwipe || Date() < deadline {
             if let element = sillHittable(app, id) {
                 element.tap()
                 return
             }
-            if sillIsPresent(app, id), swipes < 8 {
+            if checkingSwipe && Date() >= deadline { break }
+            checkingSwipe = false
+            if swipes < 8, sillIsPresent(app, id) {
                 app.swipeUp()
                 swipes += 1
+                checkingSwipe = true
+                continue
             }
             _ = sillElement(app, id).waitForExistence(timeout: 0.5)
             Thread.sleep(forTimeInterval: 0.2)

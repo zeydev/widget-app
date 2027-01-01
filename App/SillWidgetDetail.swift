@@ -19,8 +19,15 @@ private struct WebMappingRow: Identifiable {
 }
 
 struct SillWidgetDetail: View {
+    struct ImportReceipt {
+        let id: String
+        let name: String
+        let requested: String
+        var presented: Bool?
+    }
+
     let widget: SavedWidget
-    var isImport = false
+    var receipt: ImportReceipt? = nil
     let createdAt: Date?
     /// Newest first, as `WidgetLibrary.versions(id:)` returns them.
     let versions: [WidgetVersion]
@@ -54,7 +61,6 @@ struct SillWidgetDetail: View {
     @State private var design: WidgetDesign?
     @State private var hasLoadedDesign = false
     @State private var importFinished = false
-    @ScaledMetric(relativeTo: .headline) private var importNameWidth: CGFloat = 64
     @State private var selectedSize: WidgetSize?
     @State private var showDeleteConfirmation = false
     @State private var showRenameAlert = false
@@ -368,11 +374,11 @@ struct SillWidgetDetail: View {
         .navigationTitle(widget.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if isImport, design?.layout(for: size) != nil {
-                ToolbarItem(placement: .principal) { importTitle }
+            if let receipt, design?.layout(for: size) != nil {
+                ToolbarItem(placement: .principal) { importTitle(receipt) }
             }
         }
-        .onDisappear { if isImport { importFinished = true } }
+        .onDisappear { if receipt != nil { importFinished = true } }
         .onAppear { reloadDesign() }
         .onReceive(SillRootScreen.valuesDidChange) { _ in reloadDesign() }
         .onChange(of: widget.id) { _, _ in
@@ -487,31 +493,41 @@ struct SillWidgetDetail: View {
         return parseISODate(text, timeZone: .current)
     }
 
-    private var importTitle: some View {
-        let qualifier = Label("Imported", systemImage: "checkmark.circle.fill")
-            .font(theme.body(size: 13).weight(.semibold))
-            .foregroundStyle(theme.positive)
-        let name = Text(widget.name).truncationMode(.middle)
+    private func importTitle(_ receipt: ImportReceipt) -> some View {
+        let checked = reduceMotion || receipt.presented == true
+        let qualifier = HStack(spacing: 3) {
+            Image(systemName: "checkmark.circle.fill")
+                .scaleEffect(checked ? 1 : 0.8)
+                .opacity(checked ? 1 : 0)
+                .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: checked)
+            Text("Imported")
+        }
+        .foregroundStyle(theme.positive)
+        .opacity(importFinished ? 0 : 1)
+        // Reserve only the suffix actually added by freeName, never a number
+        // that was part of the file's own title.
+        let name = HStack(spacing: 0) {
+            if receipt.name.hasPrefix(receipt.requested + " ") {
+                Text(receipt.requested).truncationMode(.middle)
+                Text(String(receipt.name.dropFirst(receipt.requested.count)))
+                    .fixedSize()
+            } else {
+                Text(receipt.name).truncationMode(.middle)
+            }
+        }
         return ViewThatFits(in: .horizontal) {
-            // Balance short names so the check can fade in place.
             HStack(spacing: 6) {
-                qualifier.opacity(importFinished ? 0 : 1)
+                qualifier.font(.footnote.weight(.semibold))
                 name
-                qualifier.hidden()
+                qualifier.font(.footnote.weight(.semibold)).hidden()
             }
-            .labelStyle(.titleAndIcon)
             .fixedSize()
-            // Keep the word if there's room for both ends of the name, including " 2".
-            HStack(spacing: 5) {
-                if !importFinished { qualifier.fixedSize() }
-                name.frame(minWidth: 0, idealWidth: importNameWidth, maxWidth: .infinity)
-            }
-            .labelStyle(.titleOnly)
-            HStack(spacing: 5) {
-                if !importFinished { qualifier.fixedSize() }
+            // Keep both lines in the inline bar even after the qualifier fades.
+            VStack(spacing: 0) {
+                qualifier.font(.caption.weight(.semibold))
                 name
             }
-            .labelStyle(.iconOnly)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
         .font(.headline)
         .lineLimit(1)

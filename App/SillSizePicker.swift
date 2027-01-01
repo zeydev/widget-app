@@ -102,6 +102,8 @@ struct SillSizePicker: View {
             .frame(maxWidth: .infinity, minHeight: usesFullRow(choice) ? 84 : 136, alignment: .leading)
             .background { selectionSurface(isSelected) }
             .overlay(alignment: .topTrailing) {
+                // The check and count report the same change. Only the
+                // diagram and card colors ease into their new state.
                 Image(systemName: "checkmark")
                     .font(theme.body(size: 13))
                     .fontWeight(.bold)
@@ -110,7 +112,7 @@ struct SillSizePicker: View {
                     .background(theme.accent, in: Circle())
                     .padding(10)
                     .opacity(isSelected ? 1 : 0)
-                    .animation(selectionAnimation, value: isSelected)
+                    .transaction { $0.animation = nil }
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -147,7 +149,6 @@ struct SillSizePicker: View {
                     Text("\(selection.sizes.count) selected")
                         .font(theme.body(size: 14))
                         .foregroundStyle(theme.textMuted)
-                        // Press release can supply an animation on the same update.
                         .contentTransition(.identity)
                         .transition(.identity)
                         .transaction { $0.animation = nil }
@@ -161,7 +162,7 @@ struct SillSizePicker: View {
                         .opacity(selection.isMixing ? 1 : 0)
                 }
                 .font(.system(size: 24))
-                .animation(selectionAnimation, value: selection.isMixing)
+                .transaction { $0.animation = nil }
                 .accessibilityHidden(true)
             }
             .padding(.horizontal, 16)
@@ -177,7 +178,7 @@ struct SillSizePicker: View {
     }
 
     private var selectionAnimation: Animation? {
-        Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)
+        Motion.out(Motion.Duration.exit, reduceMotion: reduceMotion)
     }
 
     private func selectionSurface(_ selected: Bool) -> some View {

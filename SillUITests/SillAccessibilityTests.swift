@@ -135,10 +135,11 @@ final class SillAccessibilityTests: XCTestCase {
         let footer = sillWaitFor(app, SillID.continueSize)
         let initialFooter = footer.frame
 
-        func checkMix(_ value: String, small: Bool, medium: Bool) {
+        func checkMix(_ value: String, small: Bool, medium: Bool, large: Bool = false) {
             assertSelectedState(app, SillID.sizeAll, expected: value != "Off", screen: "size picker")
             assertSelectedState(app, SillID.sizeSmall, expected: small, screen: "size picker")
             assertSelectedState(app, SillID.sizeMedium, expected: medium, screen: "size picker")
+            assertSelectedState(app, SillID.sizeLarge, expected: large, screen: "size picker")
             XCTAssertEqual(mix.value as? String, value)
             XCTAssertTrue(footer.isHittable)
             XCTAssertEqual(footer.frame, initialFooter)
@@ -154,12 +155,17 @@ final class SillAccessibilityTests: XCTestCase {
         sillTap(app, SillID.sizeMedium)
         checkMix("1 selected", small: true, medium: false)
         sillTap(app, SillID.sizeMedium)
+        checkMix("2 selected", small: true, medium: true)
         sillTap(app, SillID.sizeLarge)
-        checkMix("3 selected", small: true, medium: true)
-        assertSelectedState(app, SillID.sizeLarge, expected: true, screen: "size picker")
+        checkMix("3 selected", small: true, medium: true, large: true)
+        sillTap(app, SillID.sizeLarge)
+        checkMix("2 selected", small: true, medium: true)
+        sillTap(app, SillID.sizeLarge)
+        checkMix("3 selected", small: true, medium: true, large: true)
         sillTap(app, SillID.sizeAll)
         checkMix("Off", small: true, medium: false)
-        assertSelectedState(app, SillID.sizeLarge, expected: false, screen: "size picker")
+        sillTap(app, SillID.sizeLarge)
+        checkMix("Off", small: false, medium: false, large: true)
     }
 
     // MARK: - Largest accessibility content size

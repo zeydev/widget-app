@@ -71,6 +71,7 @@ struct SillRootScreen: View {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var showingSettings = false
     @State private var session: SillChatSession?
     /// Chats left before saving, newest first. They keep building, and each one
@@ -174,6 +175,18 @@ struct SillRootScreen: View {
                 onboardingView(simulation: nil)
             } else {
                 libraryRoot
+                    .overlay {
+                        // Soften only the seated destination, never the outgoing editor.
+                        if let item = install, item.showsSaved, !reduceMotion, !reduceTransparency,
+                           !voiceOver, path == (savedDetail(for: item).map { [$0] } ?? []) {
+                            Rectangle()
+                                .fill(.ultraThinMaterial)
+                                .ignoresSafeArea()
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                                .transition(.asymmetric(insertion: .identity, removal: .opacity))
+                        }
+                    }
                     // The two headers swap before the sheet moves. Cover the
                     // bar (44pt controls + 6pt each side), leaving the library
                     // visible below it during an interactive cancellation.

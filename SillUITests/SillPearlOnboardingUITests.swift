@@ -16,7 +16,7 @@ final class SillPearlOnboardingUITests: XCTestCase {
         XCTAssertFalse(sillElement(app, SillID.firstRunSizeContinue).exists)
 
         sillTap(app, "first-run-suggestion-0")
-        XCTAssertEqual(field.value as? String, "Count down the days until my trip to Kyoto on January 4.")
+        XCTAssertEqual(field.value as? String, "My schedule today")
         XCTAssertTrue(send.isEnabled)
         sillTap(app, "first-run-change-size")
         sillTap(app, "first-run-size-large")
@@ -26,7 +26,7 @@ final class SillPearlOnboardingUITests: XCTestCase {
         sillTap(app, "first-run-skip")
         sillWaitFor(app, SillID.firstRunPromptField)
         XCTAssertEqual(menu.value as? String, "Large")
-        XCTAssertEqual(field.value as? String, "Count down the days until my trip to Kyoto on January 4.")
+        XCTAssertEqual(field.value as? String, "My schedule today")
         XCTAssertTrue(send.isEnabled)
     }
 

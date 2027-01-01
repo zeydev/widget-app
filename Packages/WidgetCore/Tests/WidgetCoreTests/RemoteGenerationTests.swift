@@ -51,6 +51,8 @@ final class RemoteGenerationTests: XCTestCase {
     }
 
     func testAskCarriesOptions() {
+        XCTAssertEqual(parse(#"{"type":"ask","question":"Connect Todoist?","connectorId":"todoist"}"#),
+                       .ask(question: "Connect Todoist?", options: [], connectorID: "todoist"))
         XCTAssertEqual(parse(#"{"type":"ask","question":"Which team?","options":["Lakers","Ginebra"]}"#), .ask(question: "Which team?", options: ["Lakers", "Ginebra"]))
         XCTAssertEqual(parse(#"{"type":"ask","question":"Which flight?"}"#), .ask(question: "Which flight?", options: []))
         XCTAssertNil(parse(#"{"type":"ask"}"#))

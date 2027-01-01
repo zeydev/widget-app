@@ -27,15 +27,18 @@ final class SillChatSession {
     static let testFirstChatKey = "sill.uiTest.firstCreationChat"
 
     func recordChatOpening() {
-        guard !isEditing else { return }
+        guard !isEditing, !isOnboardingSimulation else { return }
+        showsStarters = Self.claimStarters(for: draftID, testing: testOptions.enabled, existing: isRecovered || !turns.isEmpty)
+    }
+
+    static func claimStarters(for id: String, testing: Bool, existing: Bool = false) -> Bool {
         let defaults = UserDefaults.standard
-        let key = testOptions.enabled ? Self.testFirstChatKey : "sill.firstCreationChat"
+        let key = testing ? Self.testFirstChatKey : "sill.firstCreationChat"
         if defaults.string(forKey: key) == nil {
-            let existing = isRecovered || !turns.isEmpty ||
-                (!testOptions.enabled && defaults.bool(forKey: "sill.hasEverHadWidget"))
-            defaults.set(existing ? "previous" : draftID, forKey: key)
+            let hasHistory = existing || (!testing && defaults.bool(forKey: "sill.hasEverHadWidget"))
+            defaults.set(hasHistory ? "previous" : id, forKey: key)
         }
-        showsStarters = defaults.string(forKey: key) == draftID
+        return defaults.string(forKey: key) == id
     }
 
     let widgetID: String?
@@ -251,8 +254,6 @@ final class SillChatSession {
     var question: ChatQuestion? {
         state.isGenerating || state.errorMessage != nil ? nil : state.question
     }
-    /// The newest request in full, including answers to questions.
-    var lastSentence: String? { state.lastRequest?.sentence }
     var prompt: String
     var turns: [WidgetChatTurn] { state.turns }
     var design: WidgetDesign? { previewRevision?.design ?? state.design }
@@ -799,10 +800,10 @@ final class SillChatSession {
 
     /// Sends a sentence the person tapped. What they typed or attached stays in
     /// the composer.
-    func sendTapped(_ sentence: String) {
+    func sendTapped(_ sentence: String, connectionConfirmed: Bool = false) {
         let typed = hasTyped ? prompt : nil
         prompt = sentence
-        send()
+        send(connectionConfirmed: connectionConfirmed)
         guard let typed else { return }
         prompt = typed
         autosave?.flush()
@@ -845,7 +846,7 @@ final class SillChatSession {
 
     /// False when nothing was sent and an attached photo was not used.
     @discardableResult
-    func send(attaching photo: ChatDraft.Attachment? = nil) -> Bool {
+    func send(attaching photo: ChatDraft.Attachment? = nil, connectionConfirmed: Bool = false) -> Bool {
         guard previewRevision == nil else { return false }
         if state.canUndo && WidgetChatState.isUndo(prompt) { rememberCurrentDesign() }
         if state.undo(prompt) {
@@ -882,7 +883,7 @@ final class SillChatSession {
             reservation = value
         }
         let replacingPhoto = state.shouldRestoreQuestionPhoto(hasNewAttachment: photo != nil)
-        guard let turn = state.send(prompt) else {
+        guard let turn = state.send(prompt, connectionConfirmed: connectionConfirmed) else {
             giveBack(unused: reservation)
             return false
         }
@@ -1131,6 +1132,7 @@ final class SillChatSession {
         if onNeedsPlan != nil && !isSaved && !isOnboardingSimulation && billing?.isPremium != true {
             request.onboardingPreview = true
         }
+        let sample = request.answers.last?.answer == "Use sample data" && state.question?.connectorID != nil
         let existing = state.design
         let requestedSizes = sizes
         do {
@@ -1147,6 +1149,8 @@ final class SillChatSession {
                     self.state.note(event)
                     switch event {
                     case .partial(let data):
+                        // An unverified draft can still carry a live binding or lack the sample label.
+                        guard !sample else { return }
                         if var design = try? JSONDecoder().decode(WidgetDesign.self, from: data) {
                             if let id = self.pictureID { design = design.placingAttachment(assetID: id) }
                             design = self.keepingOtherSizes(design, existing: existing, target: target)
@@ -1177,7 +1181,12 @@ final class SillChatSession {
             featuredAssetID = nil
             attachedUnreadable = false
             buildSeconds = buildStarted.map { max(1, Int(Date.now.timeIntervalSince($0))) }
-            let applied = state.complete(turn.id, result: .init(design: design, reply: result.reply))
+            if sample {
+                design.bindings?.web = nil
+                design.name = "Sample: " + design.name
+            }
+            let reply = sample ? "Sample preview. These examples are not live." : result.reply
+            let applied = state.complete(turn.id, result: .init(design: design, reply: reply))
             latestDesignTurn = turn.id
             pendingWebPicture = nil
             refreshLive(for: design, force: true)

@@ -252,6 +252,26 @@ final class WidgetChatStateTests: XCTestCase {
         XCTAssertEqual(state.changes, 3)
     }
 
+    func testConnectorQuestionSurvivesRestoreAndResumesOnce() throws {
+        var state = WidgetChatState()
+        let first = try XCTUnwrap(state.send("My Todoist tasks"))
+        state.begin(first)
+        let question = ChatQuestion(text: "Connect Todoist?", options: ["Use sample data"], connectorID: "todoist")
+        state.ask(first.id, question, photo: .init(name: "Photo", assetID: "photo"))
+        let saved = try JSONEncoder().encode(state.snapshot)
+        state = WidgetChatState(restoring: try JSONDecoder().decode(WidgetChatState.Snapshot.self, from: saved))
+        XCTAssertEqual(state.question, question)
+        XCTAssertEqual(state.questionPhoto?.assetID, "photo")
+        var typed = state
+        XCTAssertNil(typed.send("Todoist connected")?.isConnectionConfirmation)
+        let next = try XCTUnwrap(state.send("Todoist connected", connectionConfirmed: true))
+        XCTAssertEqual(next.isConnectionConfirmation, true)
+        state.begin(next)
+        XCTAssertNil(state.send("Todoist connected"))
+        XCTAssertEqual(state.lastRequest?.prompt, first.prompt)
+        XCTAssertEqual(state.lastRequest?.answers, [.init(question: question.text, answer: next.prompt)])
+    }
+
     func testAnswerGoesOutWithTheFirstSentence() throws {
         var state = WidgetChatState()
         let first = try XCTUnwrap(state.send("My team's next game"))

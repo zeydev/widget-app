@@ -47,7 +47,7 @@ struct SillChatScreen: View {
 
     private static let bottomAnchorID = "sill-chat-bottom"
 
-    private static let createStarters = [
+    static let createStarters = [
         ("My schedule today", "calendar"),
         ("My steps today", "figure.walk"),
         ("Today's weather", "cloud.sun"),
@@ -383,13 +383,6 @@ struct SillChatScreen: View {
 
             if let design = session.design, !session.isGenerating, session.question == nil {
                 SillAccessCard(bindings: design.bindings) { session.reloadLive() }
-                if session.missing != nil, let last = session.lastSentence {
-                    SillConnectCard(prompt: last, account: account) {
-                        guard session.prompt.isEmpty else { return }
-                        session.prompt = last
-                        session.send()
-                    }
-                }
             }
             if !session.isGenerating, !session.steps.isEmpty {
                 buildSteps
@@ -448,33 +441,47 @@ struct SillChatScreen: View {
 
     private func turnView(_ turn: WidgetChatTurn) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 0) {
-                Spacer(minLength: textSize.isAccessibilitySize ? 12 : 48)
-                VStack(alignment: .trailing, spacing: 6) {
-                    if let picture = session.pictures[turn.id] {
-                        Image(uiImage: picture)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 112, height: 112)
-                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                            .accessibilityLabel("Attached picture")
+            if turn.isConnectionConfirmation == true {
+                Label(turn.prompt, systemImage: "checkmark.circle.fill")
+                    .font(theme.body(size: 15).weight(.medium))
+                    .foregroundStyle(theme.textMuted)
+            } else {
+                HStack(alignment: .top, spacing: 0) {
+                    Spacer(minLength: textSize.isAccessibilitySize ? 12 : 48)
+                    VStack(alignment: .trailing, spacing: 6) {
+                        if let picture = session.pictures[turn.id] {
+                            Image(uiImage: picture)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 112, height: 112)
+                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .accessibilityLabel("Attached picture")
+                        }
+                        Text(turn.prompt)
+                            .font(theme.body(size: 17))
+                            .lineLimit(nil)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .foregroundStyle(theme.text)
+                            .lineSpacing(2)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 13)
+                            .background(fillColor, in: UnevenRoundedRectangle(
+                                topLeadingRadius: 22, bottomLeadingRadius: 22,
+                                bottomTrailingRadius: 6, topTrailingRadius: 22
+                            ))
                     }
-                    Text(turn.prompt)
-                        .font(theme.body(size: 17))
-                        .lineLimit(nil)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .foregroundStyle(theme.text)
-                        .lineSpacing(2)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 13)
-                        .background(fillColor, in: UnevenRoundedRectangle(
-                            topLeadingRadius: 22, bottomLeadingRadius: 22,
-                            bottomTrailingRadius: 6, topTrailingRadius: 22
-                        ))
                 }
             }
 
-            if let reply = turn.reply, !reply.isEmpty {
+            if turn.id == session.turns.last?.id, let id = session.question?.connectorID {
+                SillConnectCard(connectorID: id, account: account) { answer, connected in
+                    guard session.turns.last?.id == turn.id, session.question?.connectorID == id else { return }
+                    composerFocused = false
+                    session.sendTapped(answer, connectionConfirmed: connected)
+                }
+                .id(turn.id)
+                .disabled(exhausted)
+            } else if let reply = turn.reply, !reply.isEmpty {
                 Text(reply)
                     .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
@@ -484,7 +491,7 @@ struct SillChatScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            if turn.id == session.turns.last?.id, let question = session.question, !question.options.isEmpty {
+            if turn.id == session.turns.last?.id, let question = session.question, question.connectorID == nil, !question.options.isEmpty {
                 answerOptions(question)
             }
         }

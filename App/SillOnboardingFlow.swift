@@ -48,6 +48,8 @@ struct SillOnboardingFlow: View {
     @State private var moment: PaywallScreen.Moment = .ready
     @State private var sizeChoice: WidgetSizeChoice = .medium
     @State private var promptText = ""
+    @State private var promptID = UUID().uuidString
+    @State private var showsStarters = false
     @State private var session: SillChatSession?
     @State private var saveWarning: String?
     @State private var savedWidgetID: String?
@@ -160,6 +162,7 @@ struct SillOnboardingFlow: View {
         case .prompt:
             SillOnboardingPromptView(
                 prompt: $promptText,
+                showsStarters: showsStarters,
                 selection: $sizeChoice,
                 privacyURL: privacyURL,
                 offersTrial: offersTrial,
@@ -167,6 +170,11 @@ struct SillOnboardingFlow: View {
                 onSizeGuide: { go(.size) },
                 onSend: startBuild
             )
+            .onAppear {
+                showsStarters = simulation != nil || (!isReplay && SillChatSession.claimStarters(
+                    for: promptID, testing: testOptions.enabled
+                ))
+            }
 
         case .build:
             if let session {
@@ -347,6 +355,8 @@ struct SillOnboardingFlow: View {
             allowance: simulation == nil ? allowance : nil
         )
         adopt(created)
+        promptID = UUID().uuidString
+        showsStarters = false
         created.send()
         go(.build)
     }

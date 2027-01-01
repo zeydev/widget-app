@@ -72,6 +72,7 @@ public struct WidgetChatTurn: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public let prompt: String
     public var reply: String?
+    public internal(set) var isConnectionConfirmation: Bool?
     /// The address the finished widget reads, so "the first source" can be found again.
     public var source: String?
     /// Local focus edits stay in the transcript but never steer later generation.
@@ -107,7 +108,11 @@ public struct ChatQuestion: Error, Codable, Equatable, Sendable {
     /// Likely answers to tap. Empty when only the user can know.
     public let options: [String]
 
-    public init(text: String, options: [String]) {
+    /// A catalog ID, never a sign-in URL. Absent in older saved chats.
+    public let connectorID: String?
+
+    public init(text: String, options: [String], connectorID: String? = nil) {
+        self.connectorID = connectorID
         self.text = text
         self.options = options
     }
@@ -251,11 +256,14 @@ public struct WidgetChatState {
     }
 
     @discardableResult
-    public mutating func send(_ prompt: String) -> WidgetChatTurn? {
+    public mutating func send(_ prompt: String, connectionConfirmed: Bool = false) -> WidgetChatTurn? {
         let sentence = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !isGenerating, !sentence.isEmpty else { return nil }
         if errorMessage != nil { _ = removeUnfinishedTurn() }
-        let turn = WidgetChatTurn(prompt: String(sentence.prefix(Self.promptLimit)))
+        var turn = WidgetChatTurn(prompt: String(sentence.prefix(Self.promptLimit)))
+        if connectionConfirmed, question?.connectorID != nil {
+            turn.isConnectionConfirmation = true
+        }
         turns.append(turn)
         return turn
     }
@@ -805,8 +813,8 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
                 if ok, let decoded = try? JSONDecoder().decode(WidgetDesign.self, from: data) { design = decoded }
             case .picture(_, let by):
                 credit = by
-            case .ask(let question, let options):
-                failure = ChatQuestion(text: question, options: options)
+            case .ask(let question, let options, let connectorID):
+                failure = ChatQuestion(text: question, options: options, connectorID: connectorID)
             case .error(let message):
                 failure = BridgeGenerationError.remote(message)
                 // The hosted server sends codes. The thrown error has the words.
@@ -932,7 +940,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
             "answers": chat.answers.map { ["question": $0.question, "answer": $0.answer] },
             "canAsk": true,
             // What this build understands, so an older one never gets it.
-            "supports": ["fonts", "pictures", "art", "renders", "fineCharts", "pen"] + (WidgetSize.extraLarge.isAvailable ? ["extraLarge"] : []),
+            "supports": ["connectorCards", "fonts", "pictures", "art", "renders", "fineCharts", "pen"] + (WidgetSize.extraLarge.isAvailable ? ["extraLarge"] : []),
             "sizes": sizes.map(\.rawValue),
             // "Today" in a request means the user's day, not the server's.
             "timeZone": TimeZone.current.identifier,

@@ -22,8 +22,7 @@ struct SillLibraryScreen: View {
     var isFirstRun: Bool = true
     let onReload: () -> Void
     let onCreate: (String?) -> Void
-    var tileNamespace: Namespace.ID? = nil
-    let onOpen: (SavedWidget, Bool) -> Void
+    let onOpen: (String) -> Void
     var onResume: (SillChatSession) -> Void = { _ in }
     var onDiscard: (SillChatSession) -> Void = { _ in }
     var readingImport = false
@@ -34,7 +33,7 @@ struct SillLibraryScreen: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var designsByID: [String: (json: String, design: WidgetDesign)] = [:]
+    @State private var designsByID: [String: WidgetDesign] = [:]
     @State private var showingImporter = false
     @State private var showReadActivity = false
 
@@ -325,21 +324,12 @@ struct SillLibraryScreen: View {
     }
 
     private func widgetCell(_ widget: SavedWidget) -> some View {
-        let cached = designsByID[widget.id]
-        return Button {
-            // Do not match a fallback, a stale decode, or a grid about to repack.
-            if #available(iOS 18.0, *), tileNamespace != nil, problem == nil,
-               !drafts.contains(where: { $0.isGenerating || $0.isLoadingLive || $0.isPhotoLoading || $0.isReadyToKeep }),
-               let cached, cached.json == widget.designJSON, canMatch(cached.design) {
-                onOpen(widget, true)
-            } else {
-                onOpen(widget, false)
-            }
+        Button {
+            onOpen(widget.id)
         } label: {
             VStack(spacing: 8) {
-                if let design = cached?.design, let size = displaySize(for: widget) {
+                if let design = designsByID[widget.id], let size = displaySize(for: widget) {
                     SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
-                        .libraryTileSource(widget.id, in: tileNamespace)
                         .frame(maxWidth: .infinity)
                 } else {
                     // The design did not decode. Keep the row tappable so the
@@ -369,18 +359,10 @@ struct SillLibraryScreen: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressButtonStyle(surface: .card))
+        .buttonStyle(SavedTileStyle())
         .accessibilityIdentifier("saved-widget")
         .accessibilityLabel(accessibilityLabel(for: widget))
         .accessibilityHint("Opens the widget detail")
-    }
-
-    private func canMatch(_ design: WidgetDesign) -> Bool {
-        // File-backed images may still be arriving through sync. Avoid a
-        // second disk read on tap just to decide how to navigate.
-        design.layout(for: SillWidgetSizes.preferred(in: design)) != nil
-            && design.bindings?.photos == nil && design.bindings?.music == nil
-            && design.referencedAssetIDs.isEmpty
     }
 
     private func accessibilityLabel(for widget: SavedWidget) -> String {
@@ -391,12 +373,12 @@ struct SillLibraryScreen: View {
     // MARK: Decoding and size choice
 
     private func rebuildDesigns(_ widgets: [SavedWidget]) {
-        var decoded: [String: (json: String, design: WidgetDesign)] = [:]
+        var decoded: [String: WidgetDesign] = [:]
         for widget in widgets {
             if let design = try? JSONDecoder().decode(
                 WidgetDesign.self, from: Data(widget.designJSON.utf8)
             ) {
-                decoded[widget.id] = (widget.designJSON, design)
+                decoded[widget.id] = design
             }
         }
         designsByID = decoded
@@ -407,18 +389,39 @@ struct SillLibraryScreen: View {
     /// made for all sizes reads best as a full row. A small-only design pairs
     /// up in the grid. Anything else falls back to what exists.
     private func displaySize(for widget: SavedWidget) -> WidgetSize? {
-        guard let design = designsByID[widget.id]?.design else { return nil }
+        guard let design = designsByID[widget.id] else { return nil }
         return SillWidgetSizes.preferred(in: design)
     }
 }
 
-private extension SillWidgetTile {
-    @ViewBuilder
-    func libraryTileSource(_ id: String, in namespace: Namespace.ID?) -> some View {
-        if #available(iOS 18.0, *), let namespace {
-            matchedTransitionSource(id: id, in: namespace)
-        } else {
-            self
+private struct SavedTileStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.modifier(Contact(isPressed: configuration.isPressed))
+    }
+
+    private struct Contact: ViewModifier {
+        let isPressed: Bool
+        @GestureState private var touching = false
+        @Environment(\.isEnabled) private var enabled
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+        func body(content: Content) -> some View {
+            let down = enabled && (touching || isPressed)
+            let duration = down ? Motion.Duration.fast : Motion.Duration.press
+            content
+                .animation(Motion.out(duration, reduceMotion: reduceMotion)) { label in
+                    label
+                        .scaleEffect(down && !reduceMotion ? 0.98 : 1)
+                        .brightness(down && reduceTransparency ? -0.08 : 0)
+                        .opacity(down && !reduceTransparency ? 0.92 : 1)
+                }
+                // ScrollView delays isPressed. Observe just the stationary
+                // contact until Button takes over. Only Button opens a widget.
+                .simultaneousGesture(
+                    LongPressGesture(maximumDistance: 6)
+                        .updating($touching) { pressing, state, _ in state = pressing }
+                )
         }
     }
 }
@@ -452,7 +455,7 @@ private func editedDescription(_ date: Date) -> String {
 // MARK: - Previews
 
 #Preview("Library empty") {
-    SillLibraryScreen(widgets: [], problem: nil, onReload: {}, onCreate: { _ in }, onOpen: { _, _ in })
+    SillLibraryScreen(widgets: [], problem: nil, onReload: {}, onCreate: { _ in }, onOpen: { _ in })
 }
 
 #Preview("Library populated") {
@@ -461,14 +464,14 @@ private func editedDescription(_ date: Date) -> String {
         problem: nil,
         onReload: {},
         onCreate: { _ in },
-        onOpen: { _, _ in }
+        onOpen: { _ in }
     )
 }
 
 #Preview("Mixed library with larger text") {
     SillLibraryScreen(
         widgets: SillLibraryPreviewFixtures.mixed,
-        problem: nil, onReload: {}, onCreate: { _ in }, onOpen: { _, _ in }
+        problem: nil, onReload: {}, onCreate: { _ in }, onOpen: { _ in }
     )
     .environment(\.dynamicTypeSize, .xxxLarge)
 }

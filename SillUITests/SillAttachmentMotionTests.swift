@@ -10,13 +10,19 @@ final class SillAttachmentMotionTests: XCTestCase {
         let prompt = field.frame
         let suggestion = sillWaitForButton(app, "Mount Tam at sunrise")
 
-        plus.tap()
+        XCTAssertEqual(trigger.width, 50, accuracy: 1)
+        XCTAssertEqual(trigger.height, 50, accuracy: 1)
+        // Exercise opposite sides of the circle, outside the symbol itself.
+        plus.coordinate(withNormalizedOffset: CGVector(dx: 0.18, dy: 0.5)).tap()
         let camera = sillWaitFor(app, "attach-camera")
         let photos = sillWaitFor(app, "attach-photos")
         let files = sillWaitFor(app, "attach-files")
         XCTAssertEqual(plus.label, "Close attachments")
-        XCTAssertEqual(plus.frame.midX, trigger.midX, accuracy: 1)
-        XCTAssertEqual(plus.frame.midY, trigger.midY, accuracy: 1)
+        let close = plus.frame
+        XCTAssertEqual(close.midX, trigger.midX, accuracy: 1)
+        XCTAssertEqual(close.midY, trigger.midY, accuracy: 1)
+        XCTAssertEqual(close.width, trigger.width, accuracy: 1)
+        XCTAssertEqual(close.height, trigger.height, accuracy: 1)
         XCTAssertEqual(field.frame.minY, prompt.minY, accuracy: 1)
         XCTAssertFalse(suggestion.exists)
         for row in [camera, photos, files] {
@@ -29,7 +35,7 @@ final class SillAttachmentMotionTests: XCTestCase {
         XCTAssertLessThan(files.frame.maxY, trigger.minY)
         XCTAssertLessThan(trigger.minY - files.frame.maxY, trigger.height / 2)
 
-        plus.tap()
+        plus.coordinate(withNormalizedOffset: CGVector(dx: 0.82, dy: 0.5)).tap()
         XCTAssertTrue(suggestion.waitForExistence(timeout: 5))
         XCTAssertEqual(plus.label, "Attach a photo or file")
         XCTAssertFalse(camera.exists || photos.exists || files.exists)

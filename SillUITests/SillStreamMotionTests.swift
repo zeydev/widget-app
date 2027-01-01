@@ -175,7 +175,7 @@ final class SillStreamMotionTests: XCTestCase {
     }
 
     private func advance() {
-        // VERIFY: delivery from the simulator test runner to the DEBUG app.
+        // Advance the DEBUG stream only after the previous state was observed.
         let name = CFNotificationName(rawValue: "com.zeydev.sill.ui-test.stream.advance" as CFString)
         CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), name, nil, nil, true)
     }

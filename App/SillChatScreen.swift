@@ -1255,8 +1255,11 @@ struct SillChatScreen: View {
                 .animation(attachAnimation, value: showAttachMenu)
                 .frame(width: Self.attachButtonSize, height: Self.attachButtonSize)
                 .sillGlass(in: Circle(), interactive: true)
+                .contentShape(Circle())
         }
         .buttonStyle(PressButtonStyle())
+        // Keep the button's accessibility bounds independent of the rotating glyph.
+        .contentShape(.accessibility, Circle())
         .accessibilityLabel(showAttachMenu ? "Close attachments" : "Attach a photo or file")
         .accessibilityIdentifier("composer-plus")
         .accessibilityFocused($plusFocused)

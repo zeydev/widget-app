@@ -154,6 +154,8 @@ final class SillUITests: XCTestCase {
 
         sillDismissSavedIfPresent(app)
         sillWaitFor(app, SillID.savedWidget)
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPrompt))
         sillAttachScreenshot("library-saved")
     }
 
@@ -166,6 +168,37 @@ final class SillUITests: XCTestCase {
         sillCompleteGuide(app)
 
         sillWaitFor(app, SillID.savedWidget)
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPrompt))
+        sillTap(app, SillID.savedWidget)
+        sillWaitFor(app, SillID.editWidget)
+    }
+
+    func testSavedSheetKeepsThumbnailThroughGuideAndSwipeDismissal() {
+        let app = sillLaunchApp()
+        sillCreateAndSave(app)
+        let thumbnail = sillWaitFor(app, "install-thumbnail")
+        let saved = thumbnail.frame
+        XCTAssertGreaterThan(saved.width, 0)
+
+        // A short pull released at rest cancels dismissal. The same receipt
+        // must still accept Add, with no second save or navigation.
+        let start = thumbnail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 35)),
+                    withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetSaved).label, "Saved")
+        sillTap(app, SillID.addToHomeScreen)
+        sillWaitFor(app, SillID.finishGuide)
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))
+        XCTAssertEqual(thumbnail.frame.width, saved.width, accuracy: 1)
+        XCTAssertEqual(thumbnail.frame.height, saved.height, accuracy: 1)
+        XCTAssertEqual(thumbnail.frame.midX, saved.midX, accuracy: 1)
+        let guideStart = thumbnail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        guideStart.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        sillWaitGone(app, SillID.finishGuide)
+        XCTAssertTrue(sillWaitFor(app, SillID.savedWidget).isHittable)
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPrompt))
     }
 
     /// A saved widget survives a relaunch that keeps the test library.
@@ -199,6 +232,10 @@ final class SillUITests: XCTestCase {
 
         sillDismissSavedIfPresent(relaunched)
         sillWaitFor(relaunched, SillID.editWidget)
+        XCTAssertFalse(sillIsPresent(relaunched, SillID.widgetPreview))
+        XCTAssertFalse(sillIsPresent(relaunched, SillID.widgetPrompt))
+        relaunched.navigationBars.firstMatch.buttons.firstMatch.tap()
+        sillWaitFor(relaunched, SillID.savedWidget)
     }
 
     /// The widget menu deletes the widget after confirmation, and the

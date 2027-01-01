@@ -1,5 +1,6 @@
 import BillingKit
 import Combine
+import DesignKit
 import Foundation
 import SharedStore
 import ShellKit
@@ -23,8 +24,6 @@ struct SillRootScreen: View {
 
     private enum Route: Hashable {
         case detail(String)
-        // Only a tap on a rendered tile owns a return target.
-        case tile(String)
         case chat
         case draftPreview
         case libraryPreview(String, WidgetSize)
@@ -42,6 +41,7 @@ struct SillRootScreen: View {
         let size: WidgetSize
         let isNew: Bool
         let showsSaved: Bool
+        var savedEditID: String? = nil
         var weather: WeatherData? = nil
         var health: HealthData? = nil
         var web: [String: JSONValue]? = nil
@@ -62,21 +62,21 @@ struct SillRootScreen: View {
     // is correct here. Scope it by owner when accounts land.
     @AppStorage("sill.hasEverHadWidget") private var hasEverHadWidget = false
     @State private var path: [Route] = []
-    @Namespace private var savedTiles
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var importOwner: String?
     @State private var importRead: Task<Void, Never>?
     @State private var imported: (id: String, name: String)?
     @State private var widgets: [SavedWidget] = []
     @State private var problem: String?
     @State private var newChat: NewChat?
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var showingSettings = false
     @State private var session: SillChatSession?
     /// Chats left before saving, newest first. They keep building, and each one
     /// is on disk, so they come back after Sill was closed.
     @State private var drafts: [SillChatSession] = []
     @State private var install: Install?
-    @State private var returnToLibrary = false
     @State private var failure: String?
     /// Said once, not after every letter typed on a full iPhone.
     @State private var toldAboutAutosave = false
@@ -173,6 +173,17 @@ struct SillRootScreen: View {
                 onboardingView(simulation: nil)
             } else {
                 libraryRoot
+                    // Keep the same canvas over both routes while the picker is up.
+                    // Its dismissal reveals the editor or, on cancel, the library.
+                    .overlay {
+                        theme.background
+                            .ignoresSafeArea()
+                            .opacity(newChat != nil && !reduceMotion && !reduceTransparency ? 0.65 : 0)
+                            .animation(Motion.inOut(Motion.Duration.standard, reduceMotion: reduceMotion),
+                                       value: newChat != nil)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
             }
         }
         .task {
@@ -306,7 +317,7 @@ struct SillRootScreen: View {
             }
             .sillScreen(.sizePicker)
         }
-        .sheet(item: $install, onDismiss: finishInstall) { item in
+        .sheet(item: $install) { item in
             SillInstallSheet(
                 design: item.design,
                 size: item.size,
@@ -318,6 +329,9 @@ struct SillRootScreen: View {
                 phone: item.phone,
                 state: item.state
             )
+            .onChange(of: savedDetail(for: item), initial: true) { _, detail in
+                prepareSaveDestination(item, detail: detail)
+            }
         }
         .sheet(isPresented: $showingSettings) {
             SettingsScreen(
@@ -373,13 +387,12 @@ struct SillRootScreen: View {
                         newChat = NewChat(owner: library.store.ownerId, starter: text)
                     }
                 },
-                tileNamespace: reduceMotion ? nil : savedTiles,
-                onOpen: { widget, hasSource in
+                onOpen: { id in
                     guard path.isEmpty, canUseLibrary,
-                          let current = widgets.first(where: { $0.id == widget.id }) else { return }
-                    // A refresh may have replaced the pressed tile before release.
-                    let zoom = hasSource && !reduceMotion && problem == nil && current == widget
-                    path.append(zoom ? .tile(widget.id) : .detail(widget.id))
+                          widgets.contains(where: { $0.id == id }) else { return }
+                    // Use a standard push. Cancelling a zoom back to the
+                    // library can leave the detail's navigation bar hidden.
+                    path.append(.detail(id))
                 },
                 onResume: { draft in withPlan { resume(draft) } },
                 onDiscard: { discard($0) },
@@ -405,11 +418,6 @@ struct SillRootScreen: View {
                 // button above the custom one, so only force it elsewhere.
                 if case .chat = route {
                     destination(route)
-                } else if #available(iOS 18.0, *), case let .tile(id) = route,
-                          !reduceMotion, widgets.contains(where: { $0.id == id }) {
-                    destination(route)
-                        .toolbar(.visible, for: .navigationBar)
-                        .navigationTransition(.zoom(sourceID: id, in: savedTiles))
                 } else {
                     destination(route).toolbar(.visible, for: .navigationBar)
                 }
@@ -461,7 +469,7 @@ struct SillRootScreen: View {
     @ViewBuilder
     private func destination(_ route: Route) -> some View {
         switch route {
-        case let .detail(id), let .tile(id):
+        case let .detail(id):
             if let widget = widgets.first(where: { $0.id == id }) {
                 let versions = library.versions(id: id)
                 SillWidgetDetail(
@@ -689,7 +697,6 @@ struct SillRootScreen: View {
         cancelImport()
         newChat = nil
         imported = nil
-        returnToLibrary = false
         install = nil
         showingSettings = false
     }
@@ -1069,9 +1076,9 @@ struct SillRootScreen: View {
             if session.isEditing { Telemetry.capture(SillEvent.widgetEdited) }
             Telemetry.capture(SillEvent.widgetSaved)
             reload()
-            returnToLibrary = true
             install = Install(
                 design: design, size: size, isNew: widgetID == nil, showsSaved: true,
+                savedEditID: widgetID,
                 weather: session.live.weather ?? session.widgetID.flatMap { snapshotWeather(id: $0) },
                 health: session.live.health ?? session.widgetID.flatMap { snapshotHealth(id: $0) },
                 web: session.live.web ?? session.widgetID.flatMap { snapshotWeb(id: $0) },
@@ -1087,14 +1094,20 @@ struct SillRootScreen: View {
         }
     }
 
-    private func finishInstall() {
-        guard returnToLibrary else { return }
-        returnToLibrary = false
-        if let id = session?.widgetID, widgets.contains(where: { $0.id == id }) {
-            // Pop back to the original detail instead of replacing it after an edit.
-            path = path.first == .tile(id) ? [.tile(id)] : [.detail(id)]
-        } else {
-            path = []
+    // Sync can remove the edited widget while the guide is open.
+    private func savedDetail(for item: Install) -> Route? {
+        guard let id = item.savedEditID, widgets.contains(where: { $0.id == id }) else { return nil }
+        return .detail(id)
+    }
+
+    // The write is final before the receipt appears. Seat its destination
+    // underneath it so a tap or interactive dismissal reveals the same screen.
+    private func prepareSaveDestination(_ item: Install, detail: Route?) {
+        guard item.showsSaved, install?.id == item.id, canUseLibrary else { return }
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            path = detail.map { [$0] } ?? []
         }
     }
 

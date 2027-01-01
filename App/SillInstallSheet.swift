@@ -33,15 +33,21 @@ struct SillInstallSheet: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: showingGuide ? 18 : 13) {
-                if !showingGuide { savedHeader }
+            VStack(spacing: 18) {
+                // The sheet can grow, but its one live thumbnail stays at
+                // the same inset and scale while the instructions replace Saved.
                 SillWidgetTile(
                     design: design, size: size, weather: weather, health: health,
                     web: web, phone: phone, state: state
                 )
-                .frame(maxWidth: showingGuide ? guideTileWidth : (size == .small ? 170 : size.tileWidth))
+                .frame(maxWidth: thumbnailWidth)
+                .contentShape(.accessibility, Rectangle())
+                .accessibilityIdentifier("install-thumbnail")
                 if showingGuide {
                     SillInstallGuide(design: design, size: size, designStepTitle: "Choose \(design.name)")
+                } else {
+                    savedHeader
+                        .accessibilitySortPriority(1)
                 }
             }
             .frame(maxWidth: 480)
@@ -123,8 +129,9 @@ struct SillInstallSheet: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var guideTileWidth: CGFloat {
-        min(280, 132 * CGFloat(size.referenceWidth / size.referenceHeight))
+    private var thumbnailWidth: CGFloat {
+        let height: CGFloat = size == .large || size == .extraLarge ? 190 : 132
+        return min(280, height * CGFloat(size.referenceWidth / size.referenceHeight))
     }
 }
 

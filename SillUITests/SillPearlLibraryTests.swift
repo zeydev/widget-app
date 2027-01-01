@@ -95,6 +95,75 @@ final class SillPearlLibraryTests: XCTestCase {
         XCTAssertTrue(picker.buttons["Medium"].isSelected)
     }
 
+    func testDraggingFromASavedTileScrollsAndTheNextShortPressOpensOnce() {
+        continueAfterFailure = false
+        let app = sillLaunchApp()
+        for prompt in ["The moon tonight", "A countdown to the weekend", "Mount Tam sunrise"] {
+            sillCreateAndSave(app, sizeID: SillID.sizeLarge, prompt: prompt)
+            sillDismissSavedIfPresent(app)
+            sillWaitFor(app, SillID.createWidget)
+        }
+        let tiles = app.buttons.matching(identifier: SillID.savedWidget)
+        XCTAssertTrue(tiles.element(boundBy: 2).waitForExistence(timeout: 5))
+        let first = tiles.element(boundBy: 0)
+        let second = tiles.element(boundBy: 1)
+        let originalY = second.frame.minY
+        let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        let end = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
+        XCTAssertLessThan(second.frame.minY, originalY - 50)
+        XCTAssertTrue(second.isHittable)
+
+        let name = second.label.components(separatedBy: ", Large widget,")[0]
+        second.press(forDuration: 0.17)
+        let bar = app.navigationBars[name]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        bar.buttons.firstMatch.tap()
+        XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
+        XCTAssertTrue(second.isHittable)
+    }
+
+    func testCancelledEdgeSwipeKeepsDetailTitleBackButtonAndPreviewInPlace() {
+        continueAfterFailure = false
+        let app = sillLaunchApp()
+        sillCreateAndSave(app, sizeID: SillID.sizeLarge)
+        sillDismissSavedIfPresent(app)
+        let tile = sillWaitFor(app, SillID.savedWidget)
+        let tileFrame = tile.frame
+        let name = tile.label.components(separatedBy: ", Large widget,")[0]
+        tile.tap()
+
+        let bar = app.navigationBars[name]
+        let title = bar.staticTexts[name]
+        let back = bar.buttons.firstMatch
+        let preview = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "\(name) preview, Large")).firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.exists)
+        XCTAssertTrue(back.isHittable)
+        let original = preview.frame
+        XCTAssertGreaterThanOrEqual(original.minY, bar.frame.maxY)
+
+        // Release at rest after travelling only 11% of the screen width.
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.426))
+        let stop = app.coordinate(withNormalizedOffset: CGVector(dx: 0.13, dy: 0.426))
+        edge.press(forDuration: 0.1, thenDragTo: stop, withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(back.isHittable)
+        XCTAssertEqual(preview.frame, original)
+        back.tap()
+        XCTAssertEqual(sillWaitFor(app, SillID.savedWidget).frame, tileFrame)
+        XCTAssertTrue(tile.isHittable)
+
+        // A disabled edge gesture would also leave the detail in place.
+        tile.tap()
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        edge.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.426)))
+        XCTAssertTrue(sillWaitFor(app, SillID.savedWidget).isHittable)
+        XCTAssertFalse(bar.exists)
+    }
+
     func testReducedMotionReopensAnOrdinaryDetailAndReturnsToTheSavedTile() {
         continueAfterFailure = false
         let app = sillLaunchApp(extraArguments: ["-sill-ui-reduce-motion"])

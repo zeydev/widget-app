@@ -2,6 +2,7 @@ import DesignKit
 import Foundation
 import SharedStore
 import SwiftUI
+import UIKit.UIGestureRecognizerSubclass
 import UniformTypeIdentifiers
 import WidgetCore
 
@@ -365,7 +366,7 @@ struct SillLibraryScreen: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressButtonStyle(surface: .card))
+        .modifier(SavedWidgetContact())
         .accessibilityIdentifier("saved-widget")
         .accessibilityLabel(accessibilityLabel(for: widget))
         .accessibilityHint("Opens the widget detail")
@@ -409,6 +410,89 @@ enum SillWidgetSizes {
 
     static func available(in design: WidgetDesign) -> [WidgetSize] {
         WidgetSize.allCases.filter { design.layout(for: $0) != nil }
+    }
+}
+
+// MARK: - Saved widget contact
+
+private struct SavedWidgetContact: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var touching = false
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            let down = touching && isEnabled
+            content
+                .buttonStyle(PressButtonStyle(surface: .none))
+                .animation(down ? nil : Motion.out(0.10, reduceMotion: reduceMotion)) { tile in
+                    tile.opacity(down ? 0.92 : 1)
+                        .scaleEffect(down && !reduceMotion ? 0.98 : 1)
+                }
+                .gesture(ContactObserver(touching: $touching))
+                .onDisappear { touching = false }
+        } else {
+            content.buttonStyle(PressButtonStyle(surface: .card))
+        }
+    }
+}
+
+// VERIFY: Film short presses and scroll cancellation in the refreshable grid.
+// Observe only. The Button remains the sole owner of activation.
+@available(iOS 18, *)
+private struct ContactObserver: UIGestureRecognizerRepresentable {
+    @Binding var touching: Bool
+
+    func makeUIGestureRecognizer(context: Context) -> Observer {
+        let observer = Observer(target: nil, action: nil)
+        observer.cancelsTouchesInView = false
+        observer.delaysTouchesBegan = false
+        observer.delaysTouchesEnded = false
+        observer.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        observer.contact = $touching
+        return observer
+    }
+
+    func updateUIGestureRecognizer(_ observer: Observer, context: Context) {
+        observer.contact = $touching
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: Observer, context: Context) {}
+
+    final class Observer: UIGestureRecognizer {
+        var contact: Binding<Bool>?
+        private var origin: CGPoint?
+
+        override func canPrevent(_ other: UIGestureRecognizer) -> Bool { false }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard origin == nil, touches.count == 1, let touch = touches.first else {
+                finish()
+                return
+            }
+            origin = touch.location(in: nil)
+            contact?.wrappedValue = true
+        }
+
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let origin, let point = touches.first?.location(in: nil) else { return }
+            if hypot(point.x - origin.x, point.y - origin.y) > 6 { finish() }
+        }
+
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { finish() }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { finish() }
+
+        private func finish() {
+            contact?.wrappedValue = false
+            origin = nil
+            state = .failed
+        }
+
+        override func reset() {
+            if origin != nil { contact?.wrappedValue = false }
+            origin = nil
+            super.reset()
+        }
     }
 }
 

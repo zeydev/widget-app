@@ -1,26 +1,33 @@
 import SwiftUI
 
-/// Sinks 2pt and dims to 0.82 on press. No scale: scaling blurs text.
-/// 80ms in, 200ms out, instant under reduce motion.
-struct PressEffect: ViewModifier {
+private struct PressEffect: ViewModifier {
     let isPressed: Bool
+    let surface: PressButtonStyle.Surface
+    @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        content
-            .opacity(isPressed ? Motion.pressOpacity : 1)
-            .offset(y: isPressed ? Motion.sinkDepth : 0)
-            .animation(
-                Motion.out(isPressed ? Motion.Duration.press : 0.2, reduceMotion: reduceMotion),
-                value: isPressed
-            )
+        let feedback = Motion.Press(surface, isPressed: isPressed, isEnabled: isEnabled, reduceMotion: reduceMotion)
+        // Scope the transaction to the contact effect. A simultaneous label
+        // change (e.g. a count or progress indicator) stays immediate.
+        content.animation(feedback.animation) { label in
+            label.opacity(feedback.opacity).scaleEffect(feedback.scale)
+        }
     }
 }
 
 public struct PressButtonStyle: ButtonStyle {
-    public init() {}
+    public enum Surface: Sendable {
+        case label, filled, card, none
+    }
+
+    private let surface: Surface
+
+    public init() { surface = .label }
+    public init(surface: Surface) { self.surface = surface }
+
     public func makeBody(configuration: Configuration) -> some View {
-        configuration.label.modifier(PressEffect(isPressed: configuration.isPressed))
+        configuration.label.modifier(PressEffect(isPressed: configuration.isPressed, surface: surface))
     }
 }
 
@@ -40,8 +47,8 @@ public struct PrimaryButtonStyle: ButtonStyle {
                 .foregroundStyle(theme.background)
                 .frame(maxWidth: .infinity, minHeight: 56)
                 .background(theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .modifier(PressEffect(isPressed: configuration.isPressed, surface: .filled))
                 .contentShape(Rectangle())
-                .modifier(PressEffect(isPressed: configuration.isPressed))
         }
     }
 }
@@ -63,8 +70,8 @@ public struct SecondaryButtonStyle: ButtonStyle {
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(theme.rule))
+                .modifier(PressEffect(isPressed: configuration.isPressed, surface: .filled))
                 .contentShape(Rectangle())
-                .modifier(PressEffect(isPressed: configuration.isPressed))
         }
     }
 }

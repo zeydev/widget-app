@@ -43,6 +43,8 @@ struct SillOnboardingFlow: View {
     @Environment(SillPlanCenter.self) private var plan: SillPlanCenter?
 
     @State private var step: SillOnboardingStep = .welcome
+    @State private var welcomeSettled = false
+    @State private var exampleShown = false
     @State private var isGoingBack = false
     @State private var paywallOrigin: SillOnboardingStep = .preview
     @State private var moment: PaywallScreen.Moment = .ready
@@ -137,6 +139,7 @@ struct SillOnboardingFlow: View {
         switch step {
         case .welcome:
             SillOnboardingWelcomeView(
+                settled: $welcomeSettled,
                 onContinue: { go(.sentence) },
                 onRestore: restore,
                 onDeveloper: onDeveloper
@@ -144,6 +147,7 @@ struct SillOnboardingFlow: View {
 
         case .sentence:
             SillOnboardingSentenceView(
+                exampleShown: $exampleShown,
                 onBack: { go(.welcome) },
                 onSkip: { go(.prompt) },
                 onContinue: { go(.prompt) }
@@ -295,6 +299,11 @@ struct SillOnboardingFlow: View {
     // MARK: Steps
 
     private func go(_ next: SillOnboardingStep) {
+        // The size guide is a detour from the prompt, not another step.
+        if next == .size || step == .size {
+            step = next
+            return
+        }
         isGoingBack = next.rawValue < step.rawValue
         withAnimation(Motion.out(Motion.Duration.standard, reduceMotion: reduceMotion)) {
             step = next
@@ -329,7 +338,7 @@ struct SillOnboardingFlow: View {
         next.isOnboardingSimulation = simulation != nil
         next.onNeedsPlan = {
             moment = .keepChanging
-            go(.paywall)
+            step = .paywall
         }
         session = next
     }
@@ -420,10 +429,10 @@ struct SillOnboardingFlow: View {
         guard let session, save(session) else { return }
         if moment == .keepChanging {
             // They asked for one more change, so that comes first.
-            go(.build)
+            step = .build
             session.sendAfterPlan()
         } else {
-            go(.place)
+            step = .place
         }
     }
 

@@ -5,8 +5,17 @@ import Foundation
 enum SillOnboardingFlick {
     static let hold = 0.7
     static let actions = 2.007
+    static let restore = actions + 0.055
     static let end = 2.3333
     static let rolling = 1.9833
+
+    // Carry the original column speed into the handoff, then coast to rest.
+    static func drift(_ t: Double) -> Double {
+        let duration = end - rolling
+        let elapsed = min(duration, max(0, t - rolling))
+        return elapsed * (1 - elapsed / (2 * duration))
+    }
+
     static let flights = [
         Flight(image: 1, light: 1.3333, keys: [
             [0, 177, 306, 1.81, -51, -9, -28, -10],

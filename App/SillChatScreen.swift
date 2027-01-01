@@ -45,7 +45,44 @@ struct SillChatScreen: View {
     @State private var cameraUnavailable = false
     @State private var showFileImporter = false
 
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @AccessibilityFocusState private var plusFocused: Bool
+    @State private var watchedAttempt: UUID?
+    @State private var sawPartial = false
+    @State private var nearBottom = true
+    @State private var answerBelow = false
+    @State private var markVisible = false
+    @State private var scrolling = false
+    private enum TilePosition: Equatable { case above, visible, below }
+    @State private var tilePosition: TilePosition = .above
+
+    private static let tileID = "sill-chat-tile"
+    private static let answerID = "sill-chat-answer"
     private static let bottomAnchorID = "sill-chat-bottom"
+
+    private var attaching: Bool {
+        showAttachMenu || showPhotoPicker || showFileImporter || showCameraPicker || cameraUnavailable
+    }
+
+    private var active: Bool {
+        scenePhase == .active && !showingUsage && !attaching
+            && !session.isAskingToSendEarlierPhoto && !session.isAskingToReplace && !session.showsHomeScreenOnly
+    }
+
+    private struct TranscriptEvent: Equatable {
+        let turn: UUID?
+        let building: Bool
+        let attempt: UUID?
+        let error: String?
+        let block: String?
+    }
+
+    private var transcriptEvent: TranscriptEvent {
+        TranscriptEvent(turn: session.turns.last?.id, building: session.isGenerating,
+                        attempt: session.presentation?.attempt, error: session.errorMessage,
+                        block: session.allowanceBlockMessage)
+    }
 
     private static let createStarters = [
         "Mount Tam at sunrise", "The moon tonight", "Bitcoin price right now", "My steps today",
@@ -98,8 +135,8 @@ struct SillChatScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            headerBar
-            chatContent
+            headerBar.accessibilityHidden(showAttachMenu)
+            chatContent.accessibilityHidden(showAttachMenu)
             composerArea
         }
         .background(canvasBackground.ignoresSafeArea())
@@ -205,6 +242,9 @@ struct SillChatScreen: View {
         } message: {
             Text("This device has no camera, or Sill does not have permission to use it.")
         }
+        .onChange(of: exhausted) { _, blocked in
+            if blocked { showAttachMenu = false }
+        }
         .onChange(of: composerFocused) { _, focused in
             if focused { showAttachMenu = false }
         }
@@ -293,7 +333,7 @@ struct SillChatScreen: View {
                         .frame(minHeight: 44)
                         .contentShape(Capsule())
                 }
-                .buttonStyle(PressButtonStyle())
+                .buttonStyle(PressButtonStyle(surface: .filled))
                 .accessibilityLabel(isOnboarding ? "Continue" : "Save widget")
                 .accessibilityIdentifier(isOnboarding ? "preview-chat-widget" : "save-chat-widget")
             } else if isEmptyState {
@@ -314,34 +354,66 @@ struct SillChatScreen: View {
                     transcript(proxyHeight: proxy.size.height)
                 }
                 .scrollIndicators(.hidden)
+                .modifier(ChatScrollActivity(scrolling: $scrolling))
                 .scrollDismissesKeyboard(.interactively)
                 .simultaneousGesture(TapGesture().onEnded {
                     composerFocused = false
                     showAttachMenu = false
                 })
-                .onAppear {
-                    if !session.turns.isEmpty {
-                        scrollProxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
+                .onChange(of: transcriptEvent, initial: true) { old, event in
+                    follow(event, from: old, using: scrollProxy)
+                }
+                .onChange(of: active) { _, visible in
+                    if !visible { watchedAttempt = nil }
+                }
+                .onChange(of: reduceMotion) { _, _ in watchedAttempt = nil }
+                .onDisappear { watchedAttempt = nil }
+                .overlay(alignment: .bottomTrailing) {
+                    if (answerBelow || tilePosition == .below) && !session.turns.isEmpty {
+                        Button {
+                            scrollProxy.scrollTo(tilePosition == .below ? Self.tileID : Self.answerID, anchor: .top)
+                        } label: {
+                            Image(systemName: "arrow.down")
+                                .frame(width: 44, height: 44)
+                                .contentShape(Circle())
+                        }
+                        .accessibilityLabel("Jump to latest answer")
+                        .background(theme.surface, in: Circle())
+                        .padding(8)
                     }
                 }
-                .onChange(of: proxy.size.height) { old, height in
-                    if height < old && composerFocused && !isEmptyState {
-                        scrollProxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
-                    }
-                }
-                .onChange(of: session.allowanceBlockMessage) { _, message in
-                    if message != nil && !session.isGenerating { scrollToBottom(scrollProxy) }
-                }
-                .onChange(of: session.turns.last?.id) { _, _ in scrollToBottom(scrollProxy) }
-                .onChange(of: session.isGenerating) { _, _ in
-                    stepsExpanded = false
-                    scrollToBottom(scrollProxy)
-                }
-                .onChange(of: session.steps.count) { _, _ in
-                    if stepsExpanded { scrollToBottom(scrollProxy) }
-                }
-                .onChange(of: session.errorMessage) { _, _ in scrollToBottom(scrollProxy) }
-                .onChange(of: session.size) { _, _ in scrollToBottom(scrollProxy) }
+            }
+        }
+    }
+
+    private func follow(_ event: TranscriptEvent, from old: TranscriptEvent, using proxy: ScrollViewProxy) {
+        let opening = old == event
+        let sending = event.building && (!old.building || old.attempt != event.attempt)
+        if sending || opening {
+            watchedAttempt = active ? session.watchBuild() : nil
+            sawPartial = false
+            stepsExpanded = false
+        } else if !old.building {
+            watchedAttempt = nil
+        }
+        guard active else { return }
+        if old.building && !event.building, watchedAttempt != nil,
+           watchedAttempt == event.attempt, voiceOver, !answerBelow, tilePosition != .below,
+           let outcome = event.error ?? session.turns.last?.reply, event.turn == old.turn {
+            AccessibilityNotification.Announcement(outcome).post()
+        }
+        // The newly inserted tile consumes an eligible attempt in its own
+        // animation transaction. Offscreen and interrupted attempts expire here.
+        if !event.building && watchedAttempt != nil && !canAnimateResult { watchedAttempt = nil }
+        guard sending || opening || (nearBottom && !stepsExpanded && !scrolling) else { return }
+        if event.block != nil && !event.building && event.block != old.block {
+            proxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
+        } else if event.turn != nil {
+            // The reply streams below the reserved tile. Leave its top edge
+            // alone at commit unless the answer needs bringing into view.
+            if sending || opening || event.turn != old.turn || event.error != nil
+                || (old.building && !event.building && tilePosition != .visible) {
+                proxy.scrollTo(Self.answerID, anchor: .top)
             }
         }
     }
@@ -365,15 +437,13 @@ struct SillChatScreen: View {
                 if let revision = session.revisions[turn.id] {
                     revisionTile(revision)
                 }
+                if turn.id != session.turns.last?.id {
+                    reply(turn)
+                }
             }
 
-            if session.isGenerating {
-                buildingCard
-            } else if let design = session.design, !currentAlreadyShown {
-                buildCard(design: design)
-                if let onboardingNote, session.question == nil, session.errorMessage == nil {
-                    Text(onboardingNote).font(theme.body(size: 17)).foregroundStyle(theme.text)
-                }
+            if !isEmptyState {
+                latestAnswer(proxyHeight: proxyHeight)
             }
 
             if let design = session.design, !session.isGenerating, session.question == nil {
@@ -386,10 +456,6 @@ struct SillChatScreen: View {
                     }
                 }
             }
-            if !session.isGenerating, !session.steps.isEmpty {
-                buildSteps
-            }
-            if let message = session.errorMessage { errorCard(message) }
             if !session.isGenerating { usageNotice }
         }
         .padding(.horizontal, 20)
@@ -402,21 +468,53 @@ struct SillChatScreen: View {
             if isEmptyState {
                 SillPearlGlow(placement: .chat)
                     .opacity(composerFocused ? 0 : 1)
-                    .animation(Motion.out(0.28, reduceMotion: reduceMotion), value: composerFocused)
             }
         }
+        .onGeometryChange(for: Bool.self) { geometry in
+            geometry.frame(in: .scrollView).maxY <= proxyHeight + 64
+        } action: { nearBottom = $0 }
         .id(Self.bottomAnchorID)
+    }
+
+    private func latestAnswer(proxyHeight: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if session.isGenerating || !session.steps.isEmpty {
+                buildSteps
+            } else if session.design != nil && !currentAlreadyShown {
+                previewLink
+            }
+            if session.isGenerating || (session.design != nil && !currentAlreadyShown) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if session.isGenerating {
+                        buildingCard
+                    } else if let design = session.design {
+                        buildCard(design: design)
+                    }
+                }
+                .id(Self.tileID)
+                .onGeometryChange(for: TilePosition.self) { geometry in
+                    let frame = geometry.frame(in: .scrollView)
+                    if frame.minY >= proxyHeight - 12 { return .below }
+                    return frame.maxY <= 0 ? .above : .visible
+                } action: { tilePosition = $0 }
+                .onDisappear { tilePosition = .above }
+            }
+            if let last = session.turns.last { reply(last) }
+            if let message = session.errorMessage { errorCard(message) }
+            if !session.isGenerating, !currentAlreadyShown, session.design != nil,
+               let onboardingNote, session.question == nil, session.errorMessage == nil {
+                Text(onboardingNote).font(theme.body(size: 17)).foregroundStyle(theme.text)
+            }
+        }
+        .id(Self.answerID)
+        .onGeometryChange(for: Bool.self) { geometry in
+            geometry.frame(in: .scrollView).minY >= proxyHeight - 44
+        } action: { answerBelow = $0 }
     }
 
     private var currentAlreadyShown: Bool {
         if let id = session.latestDesignTurn { return session.revisions[id] != nil }
         return session.startingRevision != nil
-    }
-
-    private func scrollToBottom(_ proxy: ScrollViewProxy) {
-        withAnimation(Motion.inOut(Motion.Duration.standard, reduceMotion: reduceMotion)) {
-            proxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
-        }
     }
 
     // MARK: Empty state
@@ -468,23 +566,25 @@ struct SillChatScreen: View {
                         ))
                 }
             }
-
-            if let reply = turn.reply, !reply.isEmpty {
-                Text(reply)
-                    .lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, session.turns.count == 1 ? 14 : 4)
-                    .font(theme.body(size: 17))
-                    .foregroundStyle(theme.text)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            if turn.id == session.turns.last?.id, let question = session.question, !question.options.isEmpty {
-                answerOptions(question)
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .id(turn.id)
+    }
+
+    @ViewBuilder private func reply(_ turn: WidgetChatTurn) -> some View {
+        if let reply = turn.reply, !reply.isEmpty {
+            Text(reply)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+                .font(theme.body(size: 17))
+                .foregroundStyle(theme.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+
+        if turn.id == session.turns.last?.id, let question = session.question, !question.options.isEmpty {
+            answerOptions(question)
+        }
     }
 
     /// Likely answers to a question from Sill. One tap sends it. Typing
@@ -535,7 +635,7 @@ struct SillChatScreen: View {
                     .frame(maxWidth: tileWidth(revision.size))
                     .shadow(color: .black.opacity(0.08), radius: 5, y: 3)
                 }
-                .buttonStyle(PressButtonStyle())
+                .buttonStyle(PressButtonStyle(surface: .card))
                 .disabled(session.isGenerating)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Preview earlier version, \(revision.design.name), \(revision.size.title)")
@@ -549,6 +649,20 @@ struct SillChatScreen: View {
         size == .small ? 165 : min(size.tileWidth, 440)
     }
 
+    private var previewLink: some View {
+        Button(action: onPreview) {
+            HStack(spacing: 8) {
+                Text(isOnboarding ? "Preview" : "Preview & sizes")
+                    .font(theme.body(size: 15).weight(.medium))
+                Image(systemName: "chevron.right").font(.caption2)
+            }
+            .foregroundStyle(theme.textMuted)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     private func buildCard(design: WidgetDesign) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onPreview) {
@@ -558,9 +672,13 @@ struct SillChatScreen: View {
                     phone: session.phoneValues, state: session.shownState
                 )
                 .frame(maxWidth: tileWidth(session.size))
+                .modifier(SillChatArrival(
+                    size: session.size, revision: session.presentation?.revision == true,
+                    direct: !sawPartial, open: canAnimateResult, close: { watchedAttempt = nil }
+                ))
                 .shadow(color: .black.opacity(0.08), radius: 5, y: 3)
             }
-            .buttonStyle(PressButtonStyle())
+            .buttonStyle(PressButtonStyle(surface: .card))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Open preview, \(design.name), \(session.size.title)")
             .accessibilityIdentifier("open-preview")
@@ -580,20 +698,18 @@ struct SillChatScreen: View {
                     }
                 }
             }
-            if !isOnboarding && session.revisions.isEmpty {
-                Button(action: onPreview) {
-                    HStack(spacing: 8) {
-                        Text("Preview & sizes").font(theme.body(size: 14).weight(.medium))
-                        Image(systemName: "chevron.right").font(.caption2)
-                    }
-                    .foregroundStyle(theme.textMuted)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+            if !isOnboarding && !session.steps.isEmpty && session.revisions.isEmpty {
+                previewLink
             }
             exampleNote(design)
         }
+    }
+
+    private var canAnimateResult: Bool {
+        guard let build = session.presentation, build.committed, watchedAttempt == build.attempt else { return false }
+        return active && !reduceMotion && !voiceOver && !scrolling && tilePosition == .visible && !stepsExpanded
+            && session.latestDesignTurn == build.turn && session.turns.last?.id == build.turn
+            && session.previewRevision == nil && session.design?.layout(for: session.size) != nil
     }
 
     private var appearanceToggle: some View {
@@ -633,7 +749,13 @@ struct SillChatScreen: View {
         let title = session.isGenerating ? "Working" : "Build steps"
         return VStack(alignment: .leading, spacing: 10) {
             let label = HStack(spacing: 10) {
-                if session.isGenerating { SillWorkingMark(start: session.buildStarted ?? .now) }
+                if session.isGenerating {
+                    SillWorkingMark(start: active && markVisible ? session.buildStarted : nil)
+                        .onGeometryChange(for: Bool.self) { geometry in
+                            guard let bounds = geometry.bounds(of: .scrollView) else { return false }
+                            return bounds.intersects(CGRect(origin: .zero, size: geometry.size))
+                        } action: { markVisible = $0 }
+                }
                 Text(title).font(theme.body(size: session.isGenerating ? 16 : 14).weight(.medium))
                 if !session.steps.isEmpty {
                     Image(systemName: stepsExpanded ? "chevron.up" : "chevron.down")
@@ -676,26 +798,29 @@ struct SillChatScreen: View {
     }
 
     private var buildingCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            buildSteps
-            Group {
-                if session.hasPartialDesign, let design = session.design,
-                   design.layout(for: session.size) != nil {
-                    SillWidgetTile(
-                        design: design, size: session.size, appearance: widgetAppearance,
-                        weather: session.shownWeather, health: session.shownHealth,
-                        web: session.shownWeb, phone: session.phoneValues, state: session.shownState
-                    )
-                    .allowsHitTesting(false)
-                } else {
-                    SillChatPlaceholder(size: session.size, start: session.buildStarted ?? .now)
-                }
+        let size = session.presentation?.size ?? session.size
+        let revision = session.presentation?.revision ?? !session.availableSizes.isEmpty
+        return Group {
+            if session.hasPartialDesign, let design = session.design, design.layout(for: size) != nil {
+                SillWidgetTile(
+                    design: design, size: size, appearance: widgetAppearance,
+                    weather: session.shownWeather, health: session.shownHealth,
+                    web: session.shownWeb, phone: session.phoneValues, state: session.shownState
+                )
+                .allowsHitTesting(false)
+                .onAppear { sawPartial = true }
+            } else {
+                SillChatPlaceholder(size: size)
             }
-                .frame(maxWidth: tileWidth(session.size))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(session.latestDesignTurn == nil ? "Building your widget" : "Updating your widget")
-                .accessibilityIdentifier("generation-loading")
         }
+        .frame(maxWidth: tileWidth(size))
+        .modifier(SillChatArrival(
+            size: size, revision: true, direct: false,
+            open: active && revision && watchedAttempt != nil && !voiceOver
+        ))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(revision ? "Updating your widget" : "Building your widget")
+        .accessibilityIdentifier("generation-loading")
     }
 
     private func errorCard(_ message: String) -> some View {
@@ -746,14 +871,11 @@ struct SillChatScreen: View {
         VStack(alignment: .leading, spacing: 10) {
             if !textSize.isAccessibilitySize && !suggestions.isEmpty {
                 suggestionsRow
-                    .transition(.opacity)
             }
             if session.isPhotoLoading {
                 photoLoadingChip
-                    .transition(.opacity)
             } else if let attachment = session.attachment {
                 attachmentChip(attachment.name)
-                    .transition(.opacity)
             }
             if let problem = session.photoProblem {
                 Text(problem).font(theme.body(size: 13)).foregroundStyle(theme.warning)
@@ -762,26 +884,11 @@ struct SillChatScreen: View {
             }
             composerRow
                 .padding(.horizontal, 16)
+                .zIndex(1)
         }
         .padding(.top, 10)
         .padding(.bottom, 8)
         .background(canvasBackground)
-        .animation(
-            Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
-            value: suggestions.isEmpty
-        )
-        .animation(
-            Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
-            value: session.attachment != nil
-        )
-        .animation(
-            Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
-            value: session.isPhotoLoading
-        )
-        .animation(
-            Motion.inOut(Motion.Duration.fast, reduceMotion: reduceMotion),
-            value: showAttachMenu
-        )
     }
 
     @ViewBuilder private var usageNotice: some View {
@@ -929,21 +1036,7 @@ struct SillChatScreen: View {
         .padding(.horizontal, 16)
     }
 
-    private var composerRow: some View {
-        innerComposerRow
-            // The pop-up floats above the composer instead of pushing the
-            // transcript up. It anchors to the leading edge, under the plus
-            // button, and clears it by the button height plus spacing.
-            .overlay(alignment: .bottomLeading) {
-                if showAttachMenu {
-                    attachMenu
-                        .padding(.bottom, 56)
-                        .transition(.opacity.combined(with: .offset(y: 6)))
-                }
-            }
-    }
-
-    @ViewBuilder private var innerComposerRow: some View {
+    @ViewBuilder private var composerRow: some View {
         if #available(iOS 26, *) {
             GlassEffectContainer(spacing: 8) { composerInner }
         } else {
@@ -1058,6 +1151,27 @@ struct SillChatScreen: View {
         .buttonStyle(PressButtonStyle())
         .accessibilityLabel(showAttachMenu ? "Close attachments" : "Attach a photo or file")
         .accessibilityIdentifier("composer-plus")
+        .accessibilityFocused($plusFocused)
+        .overlay(alignment: .bottomLeading) {
+            ZStack(alignment: .bottomLeading) {
+                if showAttachMenu {
+                    attachMenu
+                        .fixedSize()
+                        .padding(.bottom, 56)
+                        .transition(reduceMotion ? .identity : .scale(
+                            scale: 0.97, anchor: UnitPoint(x: 25.0 / 280, y: 0.9)
+                        ).combined(with: .opacity))
+                        .accessibilityElement(children: .contain)
+                        .accessibilityAddTraits(.isModal)
+                        .accessibilityAction(.escape) { showAttachMenu = false }
+                }
+            }
+            .animation(Motion.out(showAttachMenu ? Motion.Duration.fast : Motion.Duration.exit,
+                                  reduceMotion: reduceMotion), value: showAttachMenu)
+        }
+        .onChange(of: attaching) { _, shown in
+            if !shown && !composerFocused && voiceOver { plusFocused = true }
+        }
     }
 
     private var composerField: some View {
@@ -1095,7 +1209,7 @@ struct SillChatScreen: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(PressButtonStyle())
+            .buttonStyle(PressButtonStyle(surface: .filled))
             .accessibilityLabel("Stop generating")
         } else if trimmedPrompt.isEmpty && session.attachment == nil && !exhausted {
             // Typing only. No mic button: dictation comes from the native
@@ -1120,12 +1234,26 @@ struct SillChatScreen: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(PressButtonStyle())
+            .buttonStyle(PressButtonStyle(surface: .filled))
             .disabled(!canSend)
             .opacity(canSend ? 1 : 0.35)
             .accessibilityLabel("Send prompt")
             .accessibilityHint(session.isPhotoLoading ? "Available once the photo is added." : "")
             .accessibilityIdentifier("send-prompt")
+        }
+    }
+}
+
+private struct ChatScrollActivity: ViewModifier {
+    @Binding var scrolling: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.onScrollPhaseChange { _, phase in scrolling = phase.isScrolling }
+        } else {
+            content.simultaneousGesture(DragGesture()
+                .onChanged { _ in scrolling = true }
+                .onEnded { _ in scrolling = false })
         }
     }
 }

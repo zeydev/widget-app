@@ -72,7 +72,7 @@ struct SillPrimaryButton: View {
                 )
                 .contentShape(Capsule())
         }
-        .buttonStyle(PressButtonStyle())
+        .buttonStyle(PressButtonStyle(surface: .filled))
     }
 }
 
@@ -135,6 +135,8 @@ private struct SillGlassModifier<S: Shape>: ViewModifier {
     /// iOS 26 the tint is an accent wash over ultra-thin material.
     var tint: Bool = false
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
@@ -170,9 +172,9 @@ private struct SillGlassModifier<S: Shape>: ViewModifier {
                         shape.stroke(theme.rule, lineWidth: 0.5)
                     }
             case .glassInteractiveTinted:
-                content.glassEffect(.regular.tint(theme.accent.opacity(0.9)).interactive(), in: shape)
+                content.glassEffect(.regular.tint(theme.accent.opacity(0.9)).interactive(isEnabled && !reduceMotion), in: shape)
             case .glassInteractive:
-                content.glassEffect(.regular.interactive(), in: shape)
+                content.glassEffect(.regular.interactive(isEnabled && !reduceMotion), in: shape)
             case .glassClear:
                 content.glassEffect(.clear, in: shape)
             case .glassTinted:

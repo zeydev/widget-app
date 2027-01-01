@@ -6,6 +6,7 @@ import SwiftUI
 public enum Motion {
     public enum Duration {
         public static let press: Double = 0.08
+        static let release: Double = 0.10
         public static let fast: Double = 0.16
         public static let standard: Double = 0.22
         public static let exit: Double = 0.14
@@ -13,6 +14,31 @@ public enum Motion {
 
     public static let pressOpacity: Double = 0.82
     public static let sinkDepth: CGFloat = 2
+
+    struct Press {
+        let scale: CGFloat
+        let opacity: Double
+        let animation: Animation?
+
+        init(_ surface: PressButtonStyle.Surface, isPressed: Bool, isEnabled: Bool, reduceMotion: Bool) {
+            let active = isEnabled && isPressed && surface != .none
+            let compressed = active && !reduceMotion
+            switch surface {
+            case .label, .none:
+                scale = 1
+                opacity = active ? Motion.pressOpacity : 1
+            case .filled:
+                scale = compressed ? 0.97 : 1
+                opacity = active ? 0.88 : 1
+            case .card:
+                scale = compressed ? 0.98 : 1
+                opacity = active ? 0.92 : 1
+            }
+            animation = isEnabled && surface != .none
+                ? Motion.out(active ? Duration.fast : Duration.release, reduceMotion: reduceMotion)
+                : nil
+        }
+    }
 
     public static func out(_ duration: Double, reduceMotion: Bool) -> Animation? {
         reduceMotion ? nil : .timingCurve(0.23, 1, 0.32, 1, duration: duration)

@@ -464,23 +464,20 @@ struct PaywallScreen: View {
         return Button {
             guard !working else { return }
             message = nil
-            withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
-                selectedId = row.id
-            }
+            selectedId = row.id
         } label: {
             planTileBody(row, note: tileNote(row), selected: selected, badge: savingsBadge(row))
-            .background(
-                selected ? SillTheme().pearlSelection : Color.clear,
-                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-            )
-            .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(selected ? theme.accent : theme.rule, lineWidth: selected ? 2 : 1)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+                shape.fill(selected ? SillTheme().pearlSelection : theme.surface)
+                    .overlay {
+                        shape.strokeBorder(selected ? theme.accent : theme.rule, lineWidth: selected ? 2 : 1)
+                    }
+                    .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: selected)
             }
             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
-        .buttonStyle(PressButtonStyle())
+        .buttonStyle(PressButtonStyle(surface: .card))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel(for: row))
         .accessibilityValue(row.trialText ?? row.eligibilityNote ?? "")
@@ -498,6 +495,8 @@ struct PaywallScreen: View {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(selected ? theme.accent : theme.textMuted)
+                    .contentTransition(.opacity)
+                    .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: selected)
                     .accessibilityHidden(true)
             }
             ViewThatFits(in: .horizontal) {

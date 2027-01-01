@@ -42,7 +42,7 @@ struct SillDraftCell: View {
     private var cell: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button(action: onResume) { preview }
-                .buttonStyle(SillLibraryPressStyle())
+                .buttonStyle(PressButtonStyle(surface: .card))
                 .accessibilityElement(children: .ignore)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel("\(name). \(status)")
@@ -73,7 +73,9 @@ struct SillDraftCell: View {
             .frame(maxWidth: .infinity)
             .overlay {
                 if draft.isGenerating {
-                    SillWorkingMark(start: draft.buildStarted ?? .now, width: 64)
+                    // Several builds can be listed here. Only the open chat
+                    // runs the moving mark. The status below stays live.
+                    SillWorkingMark(start: nil, width: 64)
                 } else if draft.design == nil {
                     Image(systemName: emptySymbol)
                         .font(.system(size: 26, weight: .semibold))

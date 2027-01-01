@@ -12,6 +12,13 @@ final class SillChatRevisionTests: XCTestCase {
         let current = sillWaitFor(app, SillID.openPreview)
         XCTAssertTrue(current.label.contains("Winter holiday"))
         XCTAssertNotEqual(current.label, originalLabel)
+        XCTAssertTrue(current.isHittable)
+        XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
+        XCTAssertFalse(app.buttons["Stop generating"].exists)
+        XCTAssertNotNil(sillHittable(app, SillID.saveChatWidget))
+        let previous = sillWaitFor(app, "preview-earlier-widget")
+        XCTAssertFalse(previous.label.contains("Winter holiday"))
+        XCTAssertLessThan(previous.frame.maxY, current.frame.minY)
 
         let field = sillWaitFor(app, SillID.widgetPrompt)
         field.tap()
@@ -36,6 +43,27 @@ final class SillChatRevisionTests: XCTestCase {
         sillDismissSavedIfPresent(app)
         let saved = sillWaitFor(app, SillID.savedWidget)
         XCTAssertFalse(saved.label.contains("Winter holiday"))
+    }
+
+    func testJumpReturnsToLatestLargeAnswerWithReducedMotion() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-reduce-motion"])
+        sillDriveToPrompt(app, sizeID: SillID.sizeLarge)
+        for sentence in ["A countdown to Kyoto", "Call it Holidays", "Call it Winter holiday"] {
+            sillSendPrompt(app, sentence)
+            sillWaitForPreviewReady(app)
+        }
+        let current = sillWaitFor(app, SillID.openPreview)
+        XCTAssertTrue(current.label.contains("Winter holiday"))
+        XCTAssertTrue(current.isHittable)
+
+        app.swipeDown(velocity: .fast)
+        let jump = sillWaitForButton(app, "Jump to latest answer")
+        XCTAssertTrue(jump.isHittable)
+        jump.tap()
+        XCTAssertNotNil(sillHittable(app, SillID.openPreview))
+        XCTAssertFalse(jump.exists)
+        XCTAssertTrue(current.label.contains("Winter holiday"))
+        XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
     }
 
     func testSizeRequestNeverOverwritesOrCombinesWithAnUnsentEdit() {
@@ -75,6 +103,11 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertTrue(sillWaitFor(app, SillID.openPreview).label.contains("Medium"))
         sillTap(app, SillID.sendPrompt)
         XCTAssertTrue(app.staticTexts["I added Small. Open the preview to switch sizes."].waitForExistence(timeout: 15))
+        let added = sillWaitFor(app, SillID.openPreview)
+        XCTAssertTrue(added.isHittable)
+        XCTAssertTrue(added.label.contains("Small"))
+        XCTAssertEqual(added.frame.width, added.frame.height, accuracy: 2)
+        XCTAssertTrue(sillWaitFor(app, "preview-earlier-widget").label.contains("Medium"))
         sillOpenPreview(app)
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Small")
         if sillIsPresent(app, "preview-size-menu") {

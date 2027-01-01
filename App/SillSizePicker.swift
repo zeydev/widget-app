@@ -76,10 +76,9 @@ struct SillSizePicker: View {
 
     private func sizeCard(_ choice: WidgetSizeChoice) -> some View {
         let isSelected = selection.sizes.contains(choice.initialSize)
+        let keepsLastSize = selection.isMixing && isSelected && selection.sizes.count == 1
         return Button {
-            withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
-                selection.pick(choice)
-            }
+            selection.pick(choice)
         } label: {
             let horizontal = usesFullRow(choice) && !textSize.isAccessibilitySize
             let layout = horizontal
@@ -98,34 +97,25 @@ struct SillSizePicker: View {
                 }
             }
             .padding(14)
-            .padding(.trailing, usesFullRow(choice) && isSelected ? 28 : 0)
+            .padding(.trailing, usesFullRow(choice) ? 28 : 0)
             .frame(maxWidth: .infinity, minHeight: usesFullRow(choice) ? 84 : 136, alignment: .leading)
-            .background(
-                (isSelected ? theme.accent.opacity(0.11) : theme.surface),
-                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(
-                        isSelected ? theme.accent : theme.rule,
-                        lineWidth: isSelected ? 2 : 1
-                    )
-            }
+            .background { selectionSurface(isSelected) }
             .overlay(alignment: .topTrailing) {
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(theme.body(size: 13))
-                        .fontWeight(.bold)
-                        .foregroundStyle(theme.surface)
-                        .frame(width: 26, height: 26)
-                        .background(theme.accent, in: Circle())
-                        .padding(10)
-                        .accessibilityHidden(true)
-                }
+                Image(systemName: "checkmark")
+                    .font(theme.body(size: 13))
+                    .fontWeight(.bold)
+                    .foregroundStyle(theme.surface)
+                    .frame(width: 26, height: 26)
+                    .background(theme.accent, in: Circle())
+                    .padding(10)
+                    .opacity(isSelected ? 1 : 0)
+                    .animation(selectionAnimation, value: isSelected)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressButtonStyle(surface: keepsLastSize ? .none : .card))
         .accessibilityIdentifier("size-\(choice.rawValue)")
         .accessibilityLabel(spokenLabel(for: choice))
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
@@ -142,9 +132,7 @@ struct SillSizePicker: View {
 
     private var mixButton: some View {
         Button {
-            withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
-                selection.toggleMixing()
-            }
+            selection.toggleMixing()
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "square.grid.2x2")
@@ -159,31 +147,44 @@ struct SillSizePicker: View {
                         .font(theme.body(size: 14))
                         .foregroundStyle(theme.textMuted)
                 }
-                Image(systemName: selection.isMixing ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 24))
-                    .foregroundStyle(selection.isMixing ? theme.accent : theme.textMuted)
-                    .accessibilityHidden(true)
+                ZStack {
+                    Image(systemName: "circle")
+                        .foregroundStyle(theme.textMuted)
+                        .opacity(selection.isMixing ? 0 : 1)
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(theme.accent)
+                        .opacity(selection.isMixing ? 1 : 0)
+                }
+                .font(.system(size: 24))
+                .animation(selectionAnimation, value: selection.isMixing)
+                .accessibilityHidden(true)
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 56)
             .contentShape(Rectangle())
-            .background(
-                (selection.isMixing ? theme.accent.opacity(0.11) : theme.surface),
-                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(
-                        selection.isMixing ? theme.accent : theme.rule,
-                        lineWidth: selection.isMixing ? 2 : 1
-                    )
-            }
+            .background { selectionSurface(selection.isMixing) }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressButtonStyle(surface: .card))
         .accessibilityLabel("Mix sizes")
         .accessibilityValue(selection.isMixing ? "\(selection.sizes.count) selected" : "Off")
         .accessibilityAddTraits(selection.isMixing ? [.isSelected] : [])
         .accessibilityIdentifier("size-all")
+    }
+
+    private var selectionAnimation: Animation? {
+        Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)
+    }
+
+    private func selectionSurface(_ selected: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        return shape
+            .fill(selected ? theme.accent.opacity(0.11) : theme.surface)
+            .overlay {
+                shape.strokeBorder(selected ? theme.accent : theme.rule, lineWidth: selected ? 2 : 1)
+            }
+            .animation(selectionAnimation, value: selected)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private func subtitle(for choice: WidgetSizeChoice) -> String {

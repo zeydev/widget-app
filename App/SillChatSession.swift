@@ -226,6 +226,35 @@ final class SillChatSession {
 
     private(set) var hasPartialDesign = false
 
+    // Presentation only. A restored build never goes through generate().
+    struct BuildPresentation {
+        let attempt: UUID
+        let turn: UUID
+        let size: WidgetSize
+        let revision: Bool
+        var committed = false
+    }
+    private(set) var presentation: BuildPresentation?
+
+    // Onboarding sends just before presenting chat. Allow that first
+    // appearance to watch, but never re-arm on return from another screen.
+    @ObservationIgnored private var lastWatchedAttempt: UUID?
+    func watchBuild() -> UUID? {
+        guard isGenerating, let attempt = presentation?.attempt, attempt != lastWatchedAttempt else { return nil }
+        lastWatchedAttempt = attempt
+        return attempt
+    }
+
+    private func beginPresentation(_ attempt: UUID, turn: UUID) {
+        var footprint = size
+        if state.design != nil, let prompt = state.lastRequest?.prompt,
+           let requested = SampleWidgetGeneration.requestedSizes(prompt) {
+            let added = requested.filter { $0.isAvailable && !availableSizes.contains($0) }
+            footprint = added.contains(.medium) ? .medium : added.first ?? size
+        }
+        presentation = BuildPresentation(attempt: attempt, turn: turn, size: footprint, revision: state.design != nil)
+    }
+
     var steps: [BuildStep] { state.progress.steps }
     /// What the last build found no live source for.
     var missing: String? { state.progress.missing }
@@ -1008,6 +1037,7 @@ final class SillChatSession {
 
     /// Ends the build of a design that landed. Onboarding keeps its own draft.
     private func settleLanded(for attempt: UUID) {
+        if presentation?.attempt == attempt { presentation?.committed = true }
         if billing != nil {
             Telemetry.capture(SillEvent.buildApplied)
             if let buildStarted {
@@ -1051,6 +1081,7 @@ final class SillChatSession {
                 ? .all : SillMetric.Size(rawValue: size.rawValue) ?? .medium
             Telemetry.capture(SillMetric.build(size: choice, editing: isEditing))
         }
+        beginPresentation(attempt, turn: turn.id)
         buildStarted = .now
         buildSeconds = nil
         draftWeb = nil

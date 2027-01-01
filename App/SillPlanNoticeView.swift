@@ -45,12 +45,14 @@ private struct SillPlanNoticeModifier: ViewModifier {
         content
             .onPreferenceChange(SillPlanNoticeCovered.self) { childPresented = $0 }
             .overlay(alignment: .top) {
-                if let plan, let notice {
-                    SillPlanNoticeCard(notice: notice, plan: plan)
-                        .transition(transition)
+                ZStack {
+                    if let plan, let notice {
+                        SillPlanNoticeCard(notice: notice, plan: plan)
+                            .transition(transition)
+                    }
                 }
+                .animation(Motion.out(Motion.Duration.standard, reduceMotion: reduceMotion), value: notice)
             }
-            .animation(Motion.out(Motion.Duration.standard, reduceMotion: reduceMotion), value: notice)
     }
 }
 
@@ -60,6 +62,7 @@ private struct SillPlanNoticeCard: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.scenePhase) private var phase
     @State private var busy = false
     @State private var result: String?
 
@@ -71,7 +74,7 @@ private struct SillPlanNoticeCard: View {
     private var detail: String? { result ?? notice.detail(date: SillPlanCenter.dateText) }
 
     /// A question waits for an answer, and VoiceOver needs time to get here.
-    private var staysOpen: Bool { offersReminder || busy || voiceOver }
+    private var staysOpen: Bool { offersReminder || busy || voiceOver || phase != .active }
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {

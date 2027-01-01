@@ -22,7 +22,7 @@ final class SillPearlPreviewTests: XCTestCase {
         if sillIsPresent(app, "preview-size-menu") {
             sillTap(app, "preview-size-menu")
             XCTAssertTrue(app.buttons["Add Large"].waitForExistence(timeout: 5))
-            sillTap(app, "Small")
+            sillWaitForButton(app, "Small").tap()
         } else {
             XCTAssertEqual(sillWaitFor(app, "preview-size-large").label, "Add Large")
             sillTap(app, "preview-size-small")
@@ -37,14 +37,25 @@ final class SillPearlPreviewTests: XCTestCase {
         sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
         sillOpenPreview(app)
         let preview = sillWaitFor(app, SillID.widgetPreview)
+        let phone = preview.frame
+        let origin = tileInPhone(app).origin
         for size in ["Small", "Large", "Medium"] {
             if sillIsPresent(app, "preview-size-menu") {
                 sillTap(app, "preview-size-menu")
-                sillTap(app, size)
+                sillWaitForButton(app, size).tap()
             } else {
                 sillTap(app, "preview-size-" + size.lowercased())
+                XCTAssertTrue(sillElement(app, "preview-size-" + size.lowercased()).isSelected)
             }
             XCTAssertEqual(preview.value as? String, size)
+            XCTAssertEqual(preview.frame.width, phone.width, accuracy: 1)
+            XCTAssertEqual(preview.frame.height, phone.height, accuracy: 1)
+            let tile = tileInPhone(app)
+            XCTAssertEqual(tile.minX, origin.x, accuracy: 1)
+            XCTAssertEqual(tile.minY, origin.y, accuracy: 1)
+            let aspect: CGFloat = size == "Small" ? 1 : (size == "Large" ? 364 / 382 : 364 / 170)
+            XCTAssertGreaterThan(tile.width, 0)
+            XCTAssertEqual(tile.height, tile.width / aspect, accuracy: 2)
             XCTAssertFalse(sillIsPresent(app, "generate-preview-size"))
             XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
         }
@@ -56,9 +67,10 @@ final class SillPearlPreviewTests: XCTestCase {
         sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
         sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
         sillOpenPreview(app)
+        let original = tileInPhone(app)
         if sillIsPresent(app, "preview-size-menu") {
             sillTap(app, "preview-size-menu")
-            sillTap(app, "Add Small")
+            sillWaitForButton(app, "Add Small").tap()
         } else {
             sillTap(app, "preview-size-small")
         }
@@ -66,7 +78,36 @@ final class SillPearlPreviewTests: XCTestCase {
         sillTap(app, "cancel-preview-size")
         sillWaitGone(app, "generate-preview-size")
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
+        let restored = tileInPhone(app)
+        XCTAssertEqual(restored.minX, original.minX, accuracy: 1)
+        XCTAssertEqual(restored.minY, original.minY, accuracy: 1)
+        XCTAssertEqual(restored.width, original.width, accuracy: 1)
+        XCTAssertEqual(restored.height, original.height, accuracy: 1)
         XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
         sillSaveCurrentPreview(app)
+    }
+
+    func testSavedPreviewOpensGuideWithoutAnotherSaveConfirmation() {
+        let app = sillLaunchApp()
+        sillCreateAndSave(app)
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetSaved).label, "Saved")
+        XCTAssertTrue(sillWaitFor(app, SillID.addToHomeScreen).isEnabled)
+        sillTap(app, SillID.dismissSaved)
+        sillTap(app, SillID.savedWidget)
+        sillTap(app, SillID.openPreview)
+        sillWaitFor(app, SillID.widgetPreview)
+        sillTap(app, SillID.addToHomeScreen)
+        sillWaitFor(app, SillID.finishGuide)
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))
+        XCTAssertFalse(sillIsPresent(app, SillID.dismissSaved))
+        sillTap(app, SillID.finishGuide)
+        sillWaitGone(app, SillID.finishGuide)
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
+    }
+
+    // The controls may require scrolling on a compact phone or at large type.
+    private func tileInPhone(_ app: XCUIApplication) -> CGRect {
+        let phone = sillWaitFor(app, SillID.widgetPreview).frame
+        return sillWaitFor(app, "preview-tile").frame.offsetBy(dx: -phone.minX, dy: -phone.minY)
     }
 }

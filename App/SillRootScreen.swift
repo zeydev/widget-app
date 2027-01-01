@@ -54,6 +54,8 @@ struct SillRootScreen: View {
     // is correct here. Scope it by owner when accounts land.
     @AppStorage("sill.hasEverHadWidget") private var hasEverHadWidget = false
     @State private var path: [Route] = []
+    @State private var importOwner: String?
+    @State private var importedID: String?
     @State private var widgets: [SavedWidget] = []
     @State private var problem: String?
     @State private var showingSizes = false
@@ -239,6 +241,7 @@ struct SillRootScreen: View {
     private var chatRoot: some View {
         syncedRoot
         .onChange(of: path) { _, newPath in
+            if let importedID, newPath != [.detail(importedID)] { self.importedID = nil }
             guard !newPath.contains(.chat), let left = session else { return }
             session = nil
             left.forgetSeenPhotoProblem()
@@ -354,7 +357,16 @@ struct SillRootScreen: View {
                 onOpen: { path.append(.detail($0)) },
                 onResume: { draft in withPlan { resume(draft) } },
                 onDiscard: { discard($0) },
-                onImport: { data in withPlan { importWidget(data: data) } },
+                onStartImport: { importOwner = library.store.ownerId },
+                onImport: { data in
+                    defer { importOwner = nil }
+                    guard importOwner == library.store.ownerId, path.isEmpty, canUseLibrary else { return }
+                    guard let data else {
+                        failure = "That file couldn't be read. Try choosing it again."
+                        return
+                    }
+                    withPlan { importWidget(data: data) }
+                },
                 onSettings: { showingSettings = true }
             )
             .sillScreen(showingSettings ? nil : .library)
@@ -420,6 +432,7 @@ struct SillRootScreen: View {
                 let versions = library.versions(id: id)
                 SillWidgetDetail(
                     widget: widget,
+                    isImport: importedID == id && canUseLibrary,
                     createdAt: versions.last?.createdAt,
                     versions: versions,
                     onEdit: { size in withPlan(for: widget) { openEdit(widget, size: size) } },
@@ -510,6 +523,7 @@ struct SillRootScreen: View {
         do {
             if loadFails { throw CocoaError(.fileReadUnknown) }
             widgets = try library.savedWidgets()
+            if let importedID, !widgets.contains(where: { $0.id == importedID }) { self.importedID = nil }
             if !widgets.isEmpty { hasEverHadWidget = true }
             problem = nil
         } catch {
@@ -635,6 +649,8 @@ struct SillRootScreen: View {
     }
 
     private func closeSheets() {
+        importOwner = nil
+        importedID = nil
         returnToLibrary = false
         install = nil
         showingSizes = false
@@ -1019,7 +1035,7 @@ struct SillRootScreen: View {
             reload()
             returnToLibrary = true
             install = Install(
-                design: design, size: size, isNew: !session.isEditing, showsSaved: true,
+                design: design, size: size, isNew: widgetID == nil, showsSaved: true,
                 weather: session.live.weather ?? session.widgetID.flatMap { snapshotWeather(id: $0) },
                 health: session.live.health ?? session.widgetID.flatMap { snapshotHealth(id: $0) },
                 web: session.live.web ?? session.widgetID.flatMap { snapshotWeb(id: $0) },
@@ -1404,6 +1420,8 @@ struct SillRootScreen: View {
             Telemetry.capture(SillEvent.widgetImported)
             Telemetry.capture(SillEvent.widgetSaved)
             reload()
+            guard problem == nil, widgets.contains(where: { $0.id == saved.id }) else { return }
+            importedID = saved.id
             path = [.detail(saved.id)]
         } catch {
             failure = "The widget couldn't be imported. Try again."

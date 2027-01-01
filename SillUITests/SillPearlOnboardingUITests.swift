@@ -1,6 +1,28 @@
 import XCTest
 
 final class SillPearlOnboardingUITests: XCTestCase {
+    func testBackKeepsWelcomeReadyUntilExplicitReplayAndSkipStaysOnWelcome() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-onboarding", "-sill-ui-reset-gates"])
+        sillTap(app, SillID.firstRunGetStarted)
+        sillWaitFor(app, SillID.firstRunBuildFirst)
+        sillTap(app, "first-run-back")
+
+        let artwork = sillWaitFor(app, "first-run-animation")
+        XCTAssertEqual(artwork.label, "Replay the glass animation")
+        XCTAssertNotNil(sillHittable(app, SillID.firstRunGetStarted))
+        XCTAssertNotNil(sillHittable(app, "first-run-restore"))
+        artwork.tap()
+        XCTAssertEqual(artwork.label, "Skip animation")
+        let actions = app.buttons.matching(NSPredicate(
+            format: "identifier IN %@", [SillID.firstRunGetStarted, "first-run-restore"] as NSArray
+        ))
+        XCTAssertEqual(actions.count, 0)
+        artwork.tap()
+        XCTAssertNotNil(sillHittable(app, SillID.firstRunGetStarted))
+        XCTAssertNotNil(sillHittable(app, "first-run-restore"))
+        XCTAssertFalse(sillElement(app, SillID.firstRunBuildFirst).exists)
+    }
+
     func testReducedMotionStartsReadyAndSizeChangesKeepTheDraft() {
         let app = sillLaunchApp(extraArguments: [
             "-sill-ui-onboarding", "-sill-ui-reset-gates", "-sill-ui-reduce-motion"
@@ -9,6 +31,9 @@ final class SillPearlOnboardingUITests: XCTestCase {
         XCTAssertTrue(start.isEnabled)
         XCTAssertFalse(sillElement(app, "first-run-animation").exists)
         start.tap()
+        let example = sillWaitFor(app, "first-run-example")
+        XCTAssertTrue(example.label.contains("My next class, with the room"))
+        XCTAssertTrue(example.label.contains("Chemistry at 8:30 AM in Room 214"))
         sillTap(app, SillID.firstRunBuildFirst)
         let field = sillWaitFor(app, SillID.firstRunPromptField)
         let send = sillWaitFor(app, SillID.firstRunPromptSend)
@@ -28,6 +53,15 @@ final class SillPearlOnboardingUITests: XCTestCase {
         XCTAssertEqual(menu.value as? String, "Large")
         XCTAssertEqual(field.value as? String, "Count down the days until my trip to Kyoto on January 4.")
         XCTAssertTrue(send.isEnabled)
+
+        sillTap(app, "first-run-change-size")
+        sillTap(app, "first-run-size-guide")
+        XCTAssertTrue(sillWaitFor(app, "first-run-size-large").isSelected)
+        sillTap(app, "first-run-size-small")
+        XCTAssertTrue(sillWaitFor(app, "first-run-size-small").isSelected)
+        sillTap(app, SillID.firstRunSizeContinue)
+        XCTAssertEqual(sillWaitFor(app, "first-run-change-size").value as? String, "Small")
+        XCTAssertEqual(field.value as? String, "Count down the days until my trip to Kyoto on January 4.")
     }
 
     func testContinueProtectsUnsentChangesAndKeepEditingPreservesText() {

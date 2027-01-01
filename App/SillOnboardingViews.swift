@@ -10,6 +10,7 @@ import WidgetCore
 // MARK: - Welcome
 
 struct SillOnboardingWelcomeView: View {
+    @Binding var settled: Bool
     let onContinue: () -> Void
     /// For someone who already has a plan, for example after a reinstall.
     /// Returns what to say when nothing was found.
@@ -25,13 +26,13 @@ struct SillOnboardingWelcomeView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @State private var start = Date.now
-    @State private var skipped = false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var start = ContinuousClock().now
     @State private var showStart = false
     @State private var showRestore = false
 
     private var still: Bool { reduceMotion || voiceOver || textSize > .large }
-    private var ready: Bool { still || skipped }
+    private var ready: Bool { still || settled }
 
     var body: some View {
         Group {
@@ -60,19 +61,26 @@ struct SillOnboardingWelcomeView: View {
         .frame(maxWidth: .infinity)
         .safeAreaInset(edge: .bottom, spacing: 0) { actions }
         .background(theme.background.ignoresSafeArea())
-        .task(id: start) {
+        .task(id: ready ? nil : start) {
             guard !ready else { return }
+            let clock = ContinuousClock()
+            let flight = start.advanced(by: .seconds(SillOnboardingFlick.hold))
             do {
-                try await Task.sleep(for: .seconds(SillOnboardingFlick.hold + SillOnboardingFlick.actions))
+                try await clock.sleep(until: flight.advanced(by: .seconds(SillOnboardingFlick.actions)))
                 showStart = true
-                try await Task.sleep(for: .milliseconds(55))
+                try await clock.sleep(until: flight.advanced(by: .seconds(SillOnboardingFlick.restore)))
                 showRestore = true
+                try await clock.sleep(until: flight.advanced(by: .seconds(SillOnboardingFlick.end)))
+                settled = true
             } catch { return }
         }
-        .onChange(of: still) { _, active in
-            if active { finishMotion() }
+        .onChange(of: still, initial: true) { _, active in
+            if active { settled = true }
         }
-        .onAppear { if still { finishMotion() } }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { settled = true }
+        }
+        .onDisappear { settled = true }
     }
 
     private var showcase: some View {
@@ -83,7 +91,8 @@ struct SillOnboardingWelcomeView: View {
                         Color.clear.contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(showRestore || skipped ? "Replay the glass animation" : "Skip animation")
+                    .disabled(restoring)
+                    .accessibilityLabel(showRestore || settled ? "Replay the glass animation" : "Skip animation")
                     .accessibilityIdentifier("first-run-animation")
                     .padding(.bottom, 90)
                 }
@@ -101,19 +110,14 @@ struct SillOnboardingWelcomeView: View {
     }
 
     private func toggleMotion() {
-        if skipped || showRestore {
+        if settled || showRestore {
             start = .now
-            skipped = false
+            settled = false
             showStart = false
             showRestore = false
         } else {
-            finishMotion()
+            settled = true
         }
-    }
-
-    private func finishMotion() {
-        start = Date.now.addingTimeInterval(-SillOnboardingFlick.hold - SillOnboardingFlick.end)
-        skipped = true
     }
 
     private var restoreNote: some View {
@@ -161,7 +165,7 @@ private struct WelcomeReveal: ViewModifier {
         content
             .opacity(visible ? 1 : 0)
             .offset(y: visible ? 0 : 14)
-            .animation(immediate || !visible ? nil : .timingCurve(0.23, 1, 0.32, 1, duration: 0.26), value: visible)
+            .animation(Motion.out(0.26, reduceMotion: immediate || !visible), value: visible)
             .disabled(!visible)
             .allowsHitTesting(visible)
             .accessibilityHidden(!visible)
@@ -171,6 +175,7 @@ private struct WelcomeReveal: ViewModifier {
 // MARK: - Sentence
 
 struct SillOnboardingSentenceView: View {
+    @Binding var exampleShown: Bool
     let onBack: () -> Void
     let onSkip: () -> Void
     let onContinue: () -> Void
@@ -191,7 +196,7 @@ struct SillOnboardingSentenceView: View {
                         .foregroundStyle(theme.textMuted)
                         .padding(.top, 6)
 
-                    SillShowcaseDemo()
+                    SillShowcaseDemo(shown: $exampleShown)
                         .padding(.top, 40)
 
                     Text("Want it different? Say that too, and Sill changes it.")
@@ -235,7 +240,7 @@ struct SillOnboardingSizeView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SillOnboardingTopBar(progress: 0.75, onBack: onBack, onSkip: onSkip)
+            SillOnboardingTopBar(progress: nil, onBack: onBack, onSkip: onSkip)
             // The cards sit in the middle of the space left, and scroll when
             // the phone or the text size leaves none.
             ViewThatFits(in: .vertical) {
@@ -287,9 +292,8 @@ struct SillOnboardingSizeView: View {
     private func sizeCard(_ choice: WidgetSizeChoice) -> some View {
         let selected = selection == choice
         return Button {
-            withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
-                selection = choice
-            }
+            guard !selected else { return }
+            selection = choice
             HapticEngine.shared.play(.tap)
         } label: {
             VStack(spacing: 12) {
@@ -322,6 +326,7 @@ struct SillOnboardingSizeView: View {
                     }
                 }
                 .frame(maxWidth: textSize.isAccessibilitySize ? 140 : .infinity)
+                .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: selected)
 
                 Text(choice.title)
                     .font(theme.body(size: 17).weight(selected ? .semibold : .regular))
@@ -400,7 +405,6 @@ struct SillOnboardingPromptView: View {
     let onSend: () -> Void
 
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
 
     private var canSend: Bool {
@@ -440,12 +444,7 @@ struct SillOnboardingPromptView: View {
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
         .background(theme.background.ignoresSafeArea())
-        .task {
-            if !reduceMotion {
-                do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
-            }
-            focused = true
-        }
+        .onAppear { focused = true }
     }
 
     private var composer: some View {
@@ -490,7 +489,6 @@ struct SillOnboardingPromptView: View {
                 .allowsHitTesting(false)
         }
         .shadow(color: theme.accent.opacity(focused ? 0.08 : 0), radius: 6, y: 3)
-        .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: focused)
     }
 
     private var sizeMenu: some View {

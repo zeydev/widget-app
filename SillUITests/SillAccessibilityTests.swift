@@ -127,6 +127,36 @@ final class SillAccessibilityTests: XCTestCase {
         assertSelectedState(app, SillID.sizeMedium, expected: false, screen: "size picker")
     }
 
+    func testMixCountAndChecksFollowOnlyAcceptedSizeChanges() {
+        continueAfterFailure = false
+        let app = sillLaunchApp()
+        sillTap(app, SillID.createWidget)
+        let mix = sillWaitFor(app, SillID.sizeAll)
+        let footer = sillWaitFor(app, SillID.continueSize)
+        let initialFooter = footer.frame
+
+        func checkMix(_ value: String, small: Bool, medium: Bool) {
+            assertSelectedState(app, SillID.sizeAll, expected: value != "Off", screen: "size picker")
+            assertSelectedState(app, SillID.sizeSmall, expected: small, screen: "size picker")
+            assertSelectedState(app, SillID.sizeMedium, expected: medium, screen: "size picker")
+            XCTAssertEqual(mix.value as? String, value)
+            XCTAssertTrue(footer.isHittable)
+            XCTAssertEqual(footer.frame, initialFooter)
+        }
+
+        checkMix("Off", small: false, medium: true)
+        sillTap(app, SillID.sizeAll)
+        checkMix("1 selected", small: false, medium: true)
+        sillTap(app, SillID.sizeMedium) // Cannot remove the last size.
+        checkMix("1 selected", small: false, medium: true)
+        sillTap(app, SillID.sizeSmall)
+        checkMix("2 selected", small: true, medium: true)
+        sillTap(app, SillID.sizeMedium)
+        checkMix("1 selected", small: true, medium: false)
+        sillTap(app, SillID.sizeAll)
+        checkMix("Off", small: true, medium: false)
+    }
+
     // MARK: - Largest accessibility content size
 
     /// `sillLaunchApp` has no content-size parameter, so this cannot be

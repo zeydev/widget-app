@@ -17,7 +17,6 @@ struct SillInstallSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var textSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingGuide: Bool
 
     init(design: WidgetDesign, size: WidgetSize, isNew: Bool, showsSaved: Bool, weather: WeatherData? = nil, health: HealthData? = nil, web: [String: JSONValue]? = nil, phone: PhoneValues = PhoneValues(), state: WidgetInteractionState? = nil) {
@@ -34,8 +33,16 @@ struct SillInstallSheet: View {
 
     var body: some View {
         ScrollView {
-            Group {
-                if showingGuide { guide } else { saved }
+            VStack(spacing: showingGuide ? 18 : 13) {
+                if !showingGuide { savedHeader }
+                SillWidgetTile(
+                    design: design, size: size, weather: weather, health: health,
+                    web: web, phone: phone, state: state
+                )
+                .frame(maxWidth: showingGuide ? guideTileWidth : (size == .small ? 170 : size.tileWidth))
+                if showingGuide {
+                    SillInstallGuide(design: design, size: size, designStepTitle: "Choose \(design.name)")
+                }
             }
             .frame(maxWidth: 480)
             .padding(.horizontal, 20)
@@ -54,9 +61,7 @@ struct SillInstallSheet: View {
                         .accessibilityIdentifier("finish-guide")
                 } else {
                     SillPrimaryButton(title: "Add to Home Screen") {
-                        withAnimation(Motion.out(0.24, reduceMotion: reduceMotion)) {
-                            showingGuide = true
-                        }
+                        showingGuide = true
                     }
                         .accessibilityIdentifier("add-to-home-screen")
                     Button("Done") { dismiss() }
@@ -87,13 +92,20 @@ struct SillInstallSheet: View {
         )
     }
 
-    private var saved: some View {
+    private var savedHeader: some View {
         VStack(spacing: 13) {
-            Image(systemName: "checkmark")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(theme.surface)
+            Circle()
+                .fill(theme.positive)
                 .frame(width: 52, height: 52)
-                .background(theme.positive, in: Circle())
+                .overlay {
+                    InstallAccent { amount in
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(theme.surface)
+                            .scaleEffect(1 + 0.16 * amount, anchor: .bottomLeading)
+                            .rotationEffect(.degrees(-5 * amount), anchor: .bottomLeading)
+                    }
+                }
                 .accessibilityHidden(true)
             Text(isNew ? "Saved" : "Changes saved")
                 .font(theme.display(size: 22))
@@ -107,25 +119,44 @@ struct SillInstallSheet: View {
                 .foregroundStyle(theme.textMuted)
                 .multilineTextAlignment(.center)
                 .padding(.bottom, 6)
-            SillWidgetTile(design: design, size: size, weather: weather, health: health, web: web, phone: phone, state: state)
-                .frame(maxWidth: size == .small ? 170 : size.tileWidth)
         }
         .frame(maxWidth: .infinity)
     }
 
-    private var guide: some View {
-        VStack(spacing: 18) {
-            SillWidgetTile(
-                design: design, size: size, weather: weather, health: health,
-                web: web, phone: phone, state: state
-            )
-            .frame(maxWidth: guideTileWidth)
-            SillInstallGuide(design: design, size: size, designStepTitle: "Choose \(design.name)")
-        }
-    }
-
     private var guideTileWidth: CGFloat {
         min(280, 132 * CGFloat(size.referenceWidth / size.referenceHeight))
+    }
+}
+
+/// A single impulse and a smaller return, local to the illustration. Removing
+/// the animator on interruption leaves the resting pose for this presentation.
+private struct InstallAccent<Content: View>: View {
+    @ViewBuilder let content: (Double) -> Content
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var started = false
+    @State private var interrupted = false
+
+    private var canAnimate: Bool { scenePhase == .active && !reduceMotion }
+
+    var body: some View {
+        Group {
+            if interrupted || !canAnimate {
+                content(0)
+            } else {
+                KeyframeAnimator(initialValue: 0.0, trigger: started) { amount in
+                    content(amount)
+                } keyframes: { _ in
+                    CubicKeyframe(1.0, duration: Motion.Duration.press)
+                    CubicKeyframe(-0.45, duration: Motion.Duration.standard / 2)
+                    CubicKeyframe(0.0, duration: Motion.Duration.fast / 2)
+                }
+            }
+        }
+        .onChange(of: canAnimate, initial: true) { _, enabled in
+            if enabled { started = true } else { interrupted = true }
+        }
+        .onDisappear { interrupted = true }
     }
 }
 
@@ -159,8 +190,10 @@ struct SillInstallGuide: View {
             }
             step(1, "Touch and hold the Home Screen", "Hold an empty spot until the apps jiggle.") {
                 HStack(spacing: 7) {
-                    SillHomeIcons(rows: 1, iconWidth: 28, showsLabels: false, jiggles: true)
-                        .frame(width: 130)
+                    InstallAccent { amount in
+                        SillHomeIcons(rows: 1, iconWidth: 28, showsLabels: false, editModeOffset: 4 * amount)
+                    }
+                    .frame(width: 130)
                     Image(systemName: "hand.tap.fill")
                         .font(theme.display(size: 22))
                         .foregroundStyle(theme.accent)

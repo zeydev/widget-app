@@ -58,9 +58,7 @@ struct SillPreviewSizePicker: View {
         if design.layout(for: item) == nil {
             request = SizeRequest(id: item)
         } else {
-            withAnimation(Motion.out(0.28, reduceMotion: reduceMotion)) {
-                size = item
-            }
+            size = item
         }
     }
 
@@ -80,7 +78,14 @@ struct SillPreviewSizePicker: View {
                 }
                 .padding(.horizontal, 11)
                 .frame(minWidth: 44, minHeight: 44)
-                .background(selected ? theme.text : theme.surface, in: Capsule())
+                .background {
+                    Capsule()
+                        .fill(selected ? theme.text : .clear)
+                        .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) { fill in
+                            fill.scaleEffect(selected || reduceMotion ? 1 : 0.94)
+                        }
+                }
+                .background(theme.surface, in: Capsule())
                 .overlay { Capsule().strokeBorder(theme.rule, lineWidth: selected ? 0 : 0.5) }
                 .contentShape(Capsule())
             }
@@ -139,7 +144,6 @@ struct SillPreviewScreen: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var systemAppearance
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appearance: ColorScheme?
     @State private var previewsTint = false
     @State private var size: WidgetSize
@@ -169,7 +173,6 @@ struct SillPreviewScreen: View {
     private var isDark: Bool { (appearance ?? systemAppearance) == .dark }
 
     @Environment(\.dynamicTypeSize) private var textSize
-    @State private var presented = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -185,8 +188,7 @@ struct SillPreviewScreen: View {
                     }
                     SillHomeScreenMock(
                         design: design, size: size, isDark: isDark, previewsTint: previewsTint, weather: weather,
-                        health: health, web: web, phone: phone, state: state,
-                        settled: presented || reduceMotion
+                        health: health, web: web, phone: phone, state: state
                     )
                     .frame(width: min(340, proxy.size.width * 0.74, max(195, (proxy.size.height - 140) * 0.489)))
                     .shadow(color: .black.opacity(0.16), radius: 9, y: 7)
@@ -198,11 +200,7 @@ struct SillPreviewScreen: View {
                     HStack(spacing: 8) {
                         Picker("Preview appearance", selection: Binding(
                             get: { appearance ?? systemAppearance },
-                            set: { value in
-                                withAnimation(Motion.out(0.26, reduceMotion: reduceMotion)) {
-                                    appearance = value
-                                }
-                            }
+                            set: { appearance = $0 }
                         )) {
                             Text("Light").tag(ColorScheme.light)
                             Text("Dark").tag(ColorScheme.dark)
@@ -227,9 +225,6 @@ struct SillPreviewScreen: View {
             }
         }
         .background(SillTheme().previewGround)
-        .onAppear {
-            withAnimation(Motion.out(0.42, reduceMotion: reduceMotion)) { presented = true }
-        }
         .navigationTitle(textSize.isAccessibilitySize ? "Preview" : design.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
@@ -300,7 +295,6 @@ struct SillHomeScreenMock: View {
     var web: [String: JSONValue]? = nil
     var phone: PhoneValues = PhoneValues()
     var state: WidgetInteractionState? = nil
-    var settled = true
 
     var body: some View {
         GeometryReader { proxy in
@@ -372,8 +366,6 @@ struct SillHomeScreenMock: View {
                     Image(decorative: isDark ? "celosia-dark" : "celosia-light")
                         .resizable()
                         .scaledToFill()
-                        .id(isDark)
-                        .transition(.opacity)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: width * 0.145, style: .continuous))
                 .overlay(alignment: .top) {
@@ -395,11 +387,8 @@ struct SillHomeScreenMock: View {
                     .accessibilityHidden(true)
             }
             .frame(width: outerWidth, height: outerHeight, alignment: .topLeading)
-            .opacity(settled ? 1 : 0)
-            .offset(y: settled ? 0 : 22)
-            // Keep one live tile outside the bezel clip as it moves into its slot.
+            // One live renderer, anchored to the first slot in every layout.
             .overlay(alignment: .topLeading) {
-                let startScale: CGFloat = size == .extraLarge ? 1.15 : 1.55
                 SillWidgetTile(
                     design: design, size: size, appearance: isDark ? .dark : .light,
                     weather: weather, health: health, web: web, phone: phone, state: state,
@@ -407,13 +396,10 @@ struct SillHomeScreenMock: View {
                 )
                 .frame(width: tileWidth, height: tileHeight)
                 .shadow(color: .black.opacity(0.18), radius: 5, y: 2)
-                .id(size.rawValue + (isDark ? "-dark" : "-light"))
-                .transition(.opacity)
-                .scaleEffect(settled ? 1 : startScale)
+                .accessibilityIdentifier("preview-tile")
                 .offset(
-                    x: settled ? outerWidth * 0.0526 + inset : (outerWidth - tileWidth) / 2,
-                    y: settled ? outerHeight * 0.025 + topInset + statusHeight + rowGap
-                        : (outerHeight - tileHeight) * 0.42
+                    x: outerWidth * 0.0526 + inset,
+                    y: outerHeight * 0.025 + topInset + statusHeight + rowGap
                 )
             }
         }
@@ -421,6 +407,9 @@ struct SillHomeScreenMock: View {
         // The dock glass follows the mock appearance toggle, not the
         // system appearance.
         .environment(\.colorScheme, isDark ? .dark : .light)
+        // Native menus and first-run navigation can supply animated transactions.
+        // Never interpolate widget layout, text or imagery between selections.
+        .transaction { $0.animation = nil }
         .accessibilityElement(children: .contain)
     }
 
@@ -490,10 +479,8 @@ struct SillHomeIcons: View {
     /// Labels are white for the wallpaper. Reuse on a light surface (the
     /// install guide) turns them off instead of drawing invisible text.
     var showsLabels: Bool = true
-    /// Edit mode jiggle. Off in the preview, where the reference Home
-    /// Screen sits straight. On in the install guide step that shows
-    /// the long press until apps jiggle.
-    var jiggles: Bool = false
+    /// The guide drives the whole row together. Nil keeps preview icons straight.
+    var editModeOffset: Double? = nil
     var columns = 4
     var startIndex = 0
 
@@ -511,7 +498,7 @@ struct SillHomeIcons: View {
                     ForEach(0..<columns, id: \.self) { column in
                         let icon = Self.order[startIndex + row * columns + column]
                         VStack(spacing: iconWidth * 0.065) {
-                            HomeIconImage(icon, width: iconWidth, jiggles: jiggles)
+                            HomeIconImage(icon, width: iconWidth, editModeOffset: editModeOffset)
                             if showsLabels {
                                 Text(icon.title)
                                     .fixedSize(horizontal: true, vertical: false)
@@ -628,16 +615,9 @@ private enum HomeIcon {
 private struct HomeIconImage: View {
     let icon: HomeIcon
     let width: CGFloat
-    let jiggles: Bool
+    let editModeOffset: Double?
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var jigglePhase = false
-
-    /// Home Screen edit mode pose: each icon sits at its own uneven
-    /// angle and wiggles around it. Only applied when `jiggles` is on
-    /// (the install guide long press illustration). The preview keeps
-    /// every icon straight at zero degrees. Reduce Motion keeps the
-    /// uneven pose, statically.
+    /// Each app rests at its own angle in the edit mode illustration.
     private var baseAngle: Double {
         switch icon {
         case .facetime: -1.7
@@ -663,22 +643,15 @@ private struct HomeIconImage: View {
         }
     }
 
-    private var isUITesting: Bool {
-        ProcessInfo.processInfo.arguments.contains("-sill-ui-testing")
-    }
-
     private var jiggleAngle: Double {
-        // Straight unless the caller asks for edit mode jiggle. Gated
-        // states render the centered base pose instead of sitting at
-        // one extreme of the wiggle.
-        guard jiggles else { return 0 }
-        return baseAngle + ((reduceMotion || isUITesting) ? 0 : (jigglePhase ? 1.25 : -1.25))
+        guard let editModeOffset else { return 0 }
+        return baseAngle + (baseAngle < 0 ? -editModeOffset : editModeOffset)
     }
 
-    init(_ icon: HomeIcon, width: CGFloat, jiggles: Bool = false) {
+    init(_ icon: HomeIcon, width: CGFloat, editModeOffset: Double? = nil) {
         self.icon = icon
         self.width = width
-        self.jiggles = jiggles
+        self.editModeOffset = editModeOffset
     }
 
     var body: some View {
@@ -700,20 +673,6 @@ private struct HomeIconImage: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: width * 0.225, style: .continuous))
         .rotationEffect(.degrees(jiggleAngle))
-        .onAppear {
-            // UI tests wait for the app to go idle before tapping, and a
-            // repeat-forever animation never idles. The uneven static pose
-            // still shows in captures; only the motion is gated.
-            guard jiggles, !isUITesting,
-                  let wiggle = Motion.inOut(0.17, reduceMotion: reduceMotion) else { return }
-            withAnimation(
-                wiggle
-                    .repeatForever(autoreverses: true)
-                    .delay(abs(baseAngle) * 0.06)
-            ) {
-                jigglePhase.toggle()
-            }
-        }
         .accessibilityHidden(true)
     }
 

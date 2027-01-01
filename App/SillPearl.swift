@@ -84,15 +84,14 @@ struct SillPearlGlow: View {
 }
 
 struct SillWorkingMark: View {
-    let start: Date
+    let start: Date?
     var width: CGFloat = 43
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
-            if reduceMotion {
-                Image("SillLogo").resizable().scaledToFit()
-            } else {
+            if let start, !reduceMotion, scenePhase == .active {
                 TimelineView(.animation) { tick in
                     let elapsed = tick.date.timeIntervalSince(start)
                     ZStack {
@@ -101,6 +100,8 @@ struct SillWorkingMark: View {
                         layer("Cobalt", time: elapsed)
                     }
                 }
+            } else {
+                Image("SillLogo").resizable().scaledToFit()
             }
         }
         .frame(width: width, height: width * 24 / 43)

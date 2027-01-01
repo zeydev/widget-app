@@ -9,7 +9,6 @@ import UIKit
 /// the phone only opens the sign-in page and relays the callback code.
 struct ConnectorsScreen: View {
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // VERIFY: SwiftUI `WebAuthenticationSession` environment value (iOS 16.4+).
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
@@ -308,10 +307,8 @@ struct ConnectorsScreen: View {
         guard let client else { return }
         do {
             let fresh = try await client.list()
-            withAnimation(Motion.out(Motion.Duration.standard, reduceMotion: reduceMotion)) {
-                connectors = fresh
-                phase = .loaded
-            }
+            connectors = fresh
+            phase = .loaded
         } catch is CancellationError {
             return
         } catch {

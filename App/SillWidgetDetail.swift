@@ -20,6 +20,7 @@ private struct WebMappingRow: Identifiable {
 
 struct SillWidgetDetail: View {
     let widget: SavedWidget
+    var isImport = false
     let createdAt: Date?
     /// Newest first, as `WidgetLibrary.versions(id:)` returns them.
     let versions: [WidgetVersion]
@@ -51,6 +52,7 @@ struct SillWidgetDetail: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var design: WidgetDesign?
+    @State private var importFinished = false
     @State private var selectedSize: WidgetSize?
     @State private var showDeleteConfirmation = false
     @State private var showRenameAlert = false
@@ -289,9 +291,7 @@ struct SillWidgetDetail: View {
                 .padding(.top, 20)
                 actions
                     .padding(.top, 12)
-                Text("Placed widgets update when you save a change.")
-                    .font(theme.body(size: 13))
-                    .foregroundStyle(theme.textMuted)
+                placementCaption
                     .padding(.top, 10)
                 if countdownTarget != nil {
                     countdownCard
@@ -475,6 +475,43 @@ struct SillWidgetDetail: View {
     private var countdownTarget: Date? {
         guard let design, let text = design.bindings?.countdown?.target else { return nil }
         return parseISODate(text, timeZone: .current)
+    }
+
+    // Keep the caption's footprint and accessibility element stable while the
+    // native push brings in the widget. Never move focus or post an announcement.
+    private var placementCaption: some View {
+        let hint = Text("Placed widgets update when you save a change.")
+        let received = isImport && design?.layout(for: size) != nil
+        let showing = received && !importFinished
+        return hint
+            .foregroundStyle(theme.textMuted)
+            .opacity(showing ? 0 : 1)
+            .overlay(alignment: .leading) {
+                if showing {
+                    ViewThatFits(in: .horizontal) {
+                        Label("Imported \(widget.name)", systemImage: "checkmark.circle.fill")
+                            .lineLimit(1)
+                            .fixedSize()
+                        Label("Imported", systemImage: "checkmark.circle.fill")
+                    }
+                    .fontWeight(.semibold)
+                    .foregroundStyle(theme.positive)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+                }
+            }
+            .font(theme.body(size: 13))
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isStaticText)
+            .accessibilityLabel(received ? Text("Imported \(widget.name). Placed widgets update when you save a change.") : hint)
+            .onDisappear { if isImport { importFinished = true } }
+            .task(id: showing) {
+                guard showing else { return }
+                do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)) {
+                    importFinished = true
+                }
+            }
     }
 
     // MARK: Preview

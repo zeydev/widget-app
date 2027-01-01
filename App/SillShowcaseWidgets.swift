@@ -4,7 +4,7 @@ import SwiftUI
 private typealias Flick = SillOnboardingFlick
 
 struct SillShowcaseColumns: View {
-    let start: Date
+    let start: ContinuousClock.Instant
     let still: Bool
     let includeTitle: Bool
     @Environment(\.theme) private var theme
@@ -13,8 +13,10 @@ struct SillShowcaseColumns: View {
     private let overflow = 80.0
 
     var body: some View {
-        TimelineView(.animation(paused: still)) { tick in
-            let time = still ? Flick.rolling : max(0, tick.date.timeIntervalSince(start) - Flick.hold)
+        TimelineView(.animation(paused: still)) { _ in
+            let elapsed = start.duration(to: .now).components
+            let seconds = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
+            let time = still ? Flick.end : min(Flick.end, max(0, seconds - Flick.hold))
             Canvas { context, canvas in
                 let size = CGSize(width: canvas.width - 2 * overflow, height: canvas.height - 2 * overflow)
                 context.translateBy(x: overflow, y: overflow)
@@ -34,14 +36,14 @@ struct SillShowcaseColumns: View {
         var scene = context
         let area = CGRect(x: 0, y: 0, width: 393, height: 551)
         scene.clip(to: Path(area))
-        let drift = max(0, t - Flick.rolling)
+        let drift = Flick.drift(t)
         for side in 0...1 {
             let right = side == 1
-            let offset = (drift / (right ? 54 : 48)).truncatingRemainder(dividingBy: 1) * 7
-            for row in -9...11 {
+            let offset = drift / (right ? 54 : 48) * 7
+            for row in -1...2 {
                 let y = (right ? 245.5 : 210) + (Double(row) + (right ? offset : -offset)) * 180.6
                 guard y >= -90, y < 641 else { continue }
-                let index = (row + (right ? 3 : 1) + 7) % 7 + 7 * side
+                let index = row + (right ? 10 : 1)
                 let hero = Flick.flights.contains { $0.image == index }
                 if t < Flick.rolling && hero { continue }
                 let at = Flick.rolling - 0.425 + (y < 240 ? 0 : 0.052) + (right ? 0.065 : 0)
@@ -205,49 +207,44 @@ struct SillShowcaseColumns: View {
 }
 
 struct SillShowcaseDemo: View {
+    @Binding var shown: Bool
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @State private var start = Date.now
-
-    private static let examples = [
-        ("My next class, with the room", "Chemistry at 8:30 AM in Room 214"),
-        ("Air quality before a run", "Air quality 28, good"),
-        ("My savings for Japan", "$4,280 of $6,000 saved for Japan"),
-        ("How far I ran this month", "64 km in 12 runs"),
-        ("What's for dinner tonight", "Ramen at 7 PM"),
-        ("The moon tonight", "Moon 78% lit")
-    ]
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        let still = reduceMotion || voiceOver
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { tick in
-            let elapsed = still ? 1.2 : max(0, tick.date.timeIntervalSince(start)) + 1.2
-            let index = Int(elapsed / 3.5) % Self.examples.count
-            let t = elapsed.truncatingRemainder(dividingBy: 3.5)
-            let prompt = min(1, t / 0.315)
-            let tile = min(1, max(0, (t - 0.63) / 0.525))
-            VStack(spacing: 50) {
-                Text(Self.examples[index].0)
-                    .font(theme.body(size: 17))
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 11)
-                    .background(SillTheme().chatFill, in: Capsule())
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .opacity(prompt)
-                    .offset(y: 12 * (1 - prompt))
-                Image("PearlOnboarding\(index + 14)")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: 255)
-                    .clipShape(RoundedRectangle(cornerRadius: 56))
-                    .accessibilityLabel(Self.examples[index].1)
-                    .scaleEffect(0.92 + tile * 0.08)
-                    .blur(radius: 10 * (1 - tile))
-                    .opacity(tile)
-            }
-            .opacity(min(1, max(0, (3.5 - t) / 0.245)))
-            .accessibilityElement(children: .combine)
+        let still = reduceMotion || voiceOver || textSize > .large || scenePhase != .active
+        let visible = still || shown
+        VStack(spacing: 50) {
+            Text("My next class, with the room")
+                .font(theme.body(size: 17))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 11)
+                .background(SillTheme().chatFill, in: Capsule())
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            Image("PearlOnboarding14")
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: 255)
+                .clipShape(RoundedRectangle(cornerRadius: 56))
+                .accessibilityLabel("Chemistry at 8:30 AM in Room 214")
+                .scaleEffect(visible ? 1 : 0.97, anchor: .topLeading)
+                .opacity(visible ? 1 : 0)
+                .animation(Motion.out(Motion.Duration.standard, reduceMotion: still), value: visible)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("first-run-example")
+        .task(id: still) {
+            guard !shown else { return }
+            if !still {
+                // Let the sentence enter with the page. Only the tile follows.
+                do { try await Task.sleep(for: .seconds(Motion.Duration.standard)) }
+                catch { return }
+            }
+            shown = true
+        }
+        .onDisappear { shown = true }
     }
 }

@@ -97,6 +97,16 @@ final class SillOnboardingUITests: XCTestCase {
         XCTAssertTrue(annual.isSelected)
         XCTAssertFalse(monthly.isSelected)
         sillAttachScreenshot("pearl-offer")
+        let annualLabel = annual.label
+        let monthlyLabel = monthly.label
+        sillTap(app, SillID.paywallPlanMonthly)
+        XCTAssertTrue(monthly.isSelected)
+        XCTAssertFalse(annual.isSelected)
+        XCTAssertEqual(monthly.label, monthlyLabel)
+        XCTAssertEqual(annual.label, annualLabel)
+        sillTap(app, SillID.paywallPlanAnnual)
+        XCTAssertTrue(annual.isSelected)
+        XCTAssertFalse(monthly.isSelected)
     }
 
     func testRestoreMessageStaysVisibleAbovePlansAndTrialUsesDuration() {

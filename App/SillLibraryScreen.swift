@@ -25,9 +25,9 @@ struct SillLibraryScreen: View {
     let onOpen: (String) -> Void
     var onResume: (SillChatSession) -> Void = { _ in }
     var onDiscard: (SillChatSession) -> Void = { _ in }
-    /// Receives the raw bytes of a picked `.json` file. The parent validates
-    /// and saves; this view only reads the file.
-    var onImport: (Data) -> Void = { _ in }
+    var onStartImport: () -> Void = {}
+    /// A selected file that could not be read yields nil. Cancellation stays silent.
+    var onImport: (Data?) -> Void = { _ in }
     var onSettings: () -> Void = {}
 
     @Environment(\.theme) private var theme
@@ -110,7 +110,7 @@ struct SillLibraryScreen: View {
                 let scoped = url.startAccessingSecurityScopedResource()
                 let data = try? Data(contentsOf: url)
                 if scoped { url.stopAccessingSecurityScopedResource() }
-                if let data { onImport(data) }
+                onImport(data)
             }
         }
         .onAppear { rebuildDesigns(widgets) }
@@ -139,6 +139,7 @@ struct SillLibraryScreen: View {
             SillRoundButton(symbol: "gearshape", label: "Settings") { onSettings() }
                 .accessibilityIdentifier("open-settings")
             SillRoundButton(symbol: "square.and.arrow.down", label: "Import a widget") {
+                onStartImport()
                 showingImporter = true
             }
             .accessibilityIdentifier("import-widget")
@@ -164,7 +165,7 @@ struct SillLibraryScreen: View {
             .shadow(color: SillTheme().actionFill.opacity(0.14), radius: 4, y: 2)
             .contentShape(Capsule())
         }
-        .buttonStyle(SillLibraryPressStyle())
+        .buttonStyle(PressButtonStyle(surface: .filled))
         .accessibilityIdentifier("create-widget")
         .accessibilityHint(addHint)
         .contextMenu {
@@ -348,7 +349,7 @@ struct SillLibraryScreen: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(SillLibraryPressStyle())
+        .buttonStyle(PressButtonStyle(surface: .card))
         .accessibilityIdentifier("saved-widget")
         .accessibilityLabel(accessibilityLabel(for: widget))
         .accessibilityHint("Opens the widget detail")
@@ -407,18 +408,6 @@ private func editedDescription(_ date: Date) -> String {
     let formatter = DateFormatter()
     formatter.setLocalizedDateFormatFromTemplate("MMMd")
     return "edited \(formatter.string(from: date))"
-}
-
-struct SillLibraryPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .brightness(configuration.isPressed ? -0.07 : 0)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.963 : 1)
-            .animation(Motion.out(configuration.isPressed ? Motion.Duration.press : Motion.Duration.standard,
-                                  reduceMotion: reduceMotion), value: configuration.isPressed)
-    }
 }
 
 // MARK: - Previews

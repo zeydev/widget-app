@@ -174,6 +174,7 @@ final class SillUITests: XCTestCase {
     func testRelaunchReopenEditAndSaveAgain() {
         let app = sillLaunchApp()
         sillCreateAndSave(app)
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetSaved).label, "Saved")
         sillDismissSavedIfPresent(app)
         sillWaitFor(app, SillID.savedWidget)
 
@@ -184,6 +185,7 @@ final class SillUITests: XCTestCase {
 
         sillTap(relaunched, SillID.savedWidget)
         sillWaitFor(relaunched, SillID.editWidget)
+        XCTAssertTrue(relaunched.staticTexts["Placed widgets update when you save a change."].waitForExistence(timeout: 5))
         XCTAssertFalse(relaunched.staticTexts["Lock Screen"].exists)
         sillAttachScreenshot("widget-detail")
         sillTap(relaunched, SillID.editWidget)
@@ -193,6 +195,7 @@ final class SillUITests: XCTestCase {
         sillSendPrompt(relaunched, "make it darker")
         sillOpenPreview(relaunched)
         sillSaveCurrentPreview(relaunched)
+        XCTAssertEqual(sillWaitFor(relaunched, SillID.widgetSaved).label, "Changes saved")
 
         sillDismissSavedIfPresent(relaunched)
         sillWaitFor(relaunched, SillID.editWidget)
@@ -233,9 +236,20 @@ final class SillUITests: XCTestCase {
         sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
         sillSendPrompt(app, "a quiet evening countdown")
 
-        sillWaitFor(app, SillID.generationError, timeout: 30)
+        let failure = sillWaitFor(app, SillID.generationError, timeout: 30)
+        XCTAssertTrue(failure.label.contains("Your sentence is kept"))
+        XCTAssertNotNil(sillHittable(app, SillID.retryGeneration))
+        XCTAssertTrue(sillWaitForButton(app, "Edit sentence").isHittable)
+        XCTAssertFalse(app.buttons["Stop generating"].exists)
+        XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
+        XCTAssertFalse(sillIsPresent(app, SillID.openPreview))
+        XCTAssertFalse(sillIsPresent(app, SillID.saveChatWidget))
         sillAttachScreenshot("generation-error")
         sillTap(app, SillID.retryGeneration)
+        sillWaitGone(app, SillID.generationError)
+        sillWaitForPreviewReady(app)
+        XCTAssertNotNil(sillHittable(app, SillID.saveChatWidget))
+        XCTAssertFalse(sillIsPresent(app, SillID.retryGeneration))
 
         sillOpenPreview(app)
         XCTAssertTrue(sillIsPresent(app, SillID.widgetPreview))
@@ -430,8 +444,13 @@ final class SillUITests: XCTestCase {
     func testUnreadablePhotoKeepsTheEarlierOne() {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-spoil-second-photo"])
         sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        let plus = sillWaitFor(app, SillID.composerPlus)
+        let origin = plus.frame
         sillTap(app, SillID.composerPlus)
-        sillWaitForButton(app, "Photos").tap()
+        let photos = sillWaitForButton(app, "Photos")
+        XCTAssertEqual(plus.frame.minY, origin.minY, accuracy: 1)
+        XCTAssertLessThanOrEqual(photos.frame.maxY, plus.frame.minY)
+        photos.tap()
         sillWaitFor(app, SillID.removeAttachment)
         XCTAssertFalse(sillIsPresent(app, "photo-error"))
 
@@ -510,9 +529,29 @@ final class SillUITests: XCTestCase {
         sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
         sillSendPrompt(app, "a quiet evening countdown")
 
-        sillWaitFor(app, SillID.generationLoading, timeout: 10)
+        let loading = sillWaitFor(app, SillID.generationLoading, timeout: 10)
+        let working = app.staticTexts["Working"]
+        XCTAssertTrue(working.waitForExistence(timeout: 5))
+        XCTAssertTrue(sillWaitForButton(app, "Stop generating").isHittable)
+        XCTAssertEqual(loading.label, "Building your widget")
+        XCTAssertFalse(sillIsPresent(app, SillID.openPreview))
+        XCTAssertFalse(sillIsPresent(app, SillID.saveChatWidget))
+        let footprint = loading.frame
+        XCTAssertGreaterThan(footprint.width, footprint.height)
+        XCTAssertLessThanOrEqual(working.frame.maxY, footprint.minY)
         sillAttachScreenshot(SillID.generationLoading)
 
+        sillWaitForPreviewReady(app)
+        let preview = sillWaitFor(app, SillID.openPreview)
+        XCTAssertTrue(preview.isHittable)
+        XCTAssertTrue(preview.label.contains("Medium"))
+        XCTAssertEqual(preview.frame.minX, footprint.minX, accuracy: 2)
+        XCTAssertEqual(preview.frame.minY, footprint.minY, accuracy: 2)
+        XCTAssertEqual(preview.frame.width, footprint.width, accuracy: 2)
+        XCTAssertEqual(preview.frame.height, footprint.height, accuracy: 2)
+        XCTAssertFalse(working.exists)
+        XCTAssertFalse(app.buttons["Stop generating"].exists)
+        XCTAssertNotNil(sillHittable(app, SillID.saveChatWidget))
         sillOpenPreview(app)
         XCTAssertTrue(sillIsPresent(app, SillID.widgetPreview))
         XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))

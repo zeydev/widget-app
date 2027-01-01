@@ -19,7 +19,17 @@ final class SillPearlLibraryTests: XCTestCase {
         guard squares.count == 2 else { return }
         XCTAssertEqual(squares[0].frame.minY, squares[1].frame.minY, accuracy: 1)
         XCTAssertFalse(squares[0].frame.intersects(squares[1].frame))
+        let add = sillWaitFor(app, SillID.createWidget)
+        XCTAssertTrue(add.isHittable)
+        let originalTiles = squares.map { $0.frame }
+        let originalAdd = add.frame
+        sillTap(app, SillID.createWidget)
+        sillTap(app, SillID.sizeSmall)
+        sillTap(app, SillID.closeSizePicker)
+        sillWaitGone(app, SillID.continueSize)
         XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
+        XCTAssertEqual(squares.map { $0.frame }, originalTiles)
+        XCTAssertEqual(add.frame, originalAdd)
     }
 
     func testAddWidgetMenuPrefillsTheChosenStarter() {

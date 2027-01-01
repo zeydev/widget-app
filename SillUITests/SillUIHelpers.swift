@@ -378,29 +378,21 @@ extension XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if sillIsPresent(app, SillID.generationError) {
-                sillAttachFailureDiagnostics(app, name: "failure-generation-error")
-                XCTFail("Generation showed \(SillID.generationError)", file: file, line: line)
-                return
-            }
-            if sillIsPresent(app, SillID.openPreview)
-                || sillIsPresent(app, SillID.widgetPreview) {
-                return
-            }
-            let remaining = deadline.timeIntervalSinceNow
-            if remaining <= 0 {
-                break
-            }
-            // Slice-wait on openPreview instead of Thread.sleep: it
-            // returns early when the preview appears, otherwise burns
-            // 0.25s before the loop re-checks for generation-error,
-            // preserving the fail-fast error check above.
-            _ = sillElement(app, SillID.openPreview).waitForExistence(
-                timeout: min(0.25, remaining)
-            )
+        let ids = [SillID.generationError, SillID.openPreview, SillID.widgetPreview]
+        let terminal = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier IN %@", ids as NSArray)
+        )
+        _ = terminal.firstMatch.waitForExistence(timeout: timeout)
+
+        // A slow accessibility snapshot can outlast the wait. Resolve the
+        // final matches together, giving an error priority over a preview.
+        let visible = Set(terminal.allElementsBoundByAccessibilityElement.map(\.identifier))
+        if visible.contains(SillID.generationError) {
+            sillAttachFailureDiagnostics(app, name: "failure-generation-error")
+            XCTFail("Generation showed \(SillID.generationError)", file: file, line: line)
+            return
         }
+        if visible.contains(SillID.openPreview) || visible.contains(SillID.widgetPreview) { return }
         sillAttachFailureDiagnostics(app, name: "failure-waiting-for-generated-preview")
         XCTFail("Timed out waiting for the generated preview", file: file, line: line)
     }

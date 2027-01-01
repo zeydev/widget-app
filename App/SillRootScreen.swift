@@ -23,6 +23,8 @@ struct SillRootScreen: View {
 
     private enum Route: Hashable {
         case detail(String)
+        // Only a tap on a rendered tile owns a return target.
+        case tile(String)
         case chat
         case draftPreview
         case libraryPreview(String, WidgetSize)
@@ -60,6 +62,8 @@ struct SillRootScreen: View {
     // is correct here. Scope it by owner when accounts land.
     @AppStorage("sill.hasEverHadWidget") private var hasEverHadWidget = false
     @State private var path: [Route] = []
+    @Namespace private var savedTiles
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var importOwner: String?
     @State private var importRead: Task<Void, Never>?
     @State private var imported: (id: String, name: String)?
@@ -369,7 +373,14 @@ struct SillRootScreen: View {
                         newChat = NewChat(owner: library.store.ownerId, starter: text)
                     }
                 },
-                onOpen: { path.append(.detail($0)) },
+                tileNamespace: reduceMotion ? nil : savedTiles,
+                onOpen: { widget, hasSource in
+                    guard path.isEmpty, canUseLibrary,
+                          let current = widgets.first(where: { $0.id == widget.id }) else { return }
+                    // A refresh may have replaced the pressed tile before release.
+                    let zoom = hasSource && !reduceMotion && problem == nil && current == widget
+                    path.append(zoom ? .tile(widget.id) : .detail(widget.id))
+                },
                 onResume: { draft in withPlan { resume(draft) } },
                 onDiscard: { discard($0) },
                 onStartImport: {
@@ -393,6 +404,11 @@ struct SillRootScreen: View {
                 // button above the custom one, so only force it elsewhere.
                 if case .chat = route {
                     destination(route)
+                } else if #available(iOS 18.0, *), case let .tile(id) = route,
+                          !reduceMotion, widgets.contains(where: { $0.id == id }) {
+                    destination(route)
+                        .toolbar(.visible, for: .navigationBar)
+                        .navigationTransition(.zoom(sourceID: id, in: savedTiles))
                 } else {
                     destination(route).toolbar(.visible, for: .navigationBar)
                 }
@@ -444,7 +460,7 @@ struct SillRootScreen: View {
     @ViewBuilder
     private func destination(_ route: Route) -> some View {
         switch route {
-        case let .detail(id):
+        case let .detail(id), let .tile(id):
             if let widget = widgets.first(where: { $0.id == id }) {
                 let versions = library.versions(id: id)
                 SillWidgetDetail(
@@ -1074,7 +1090,8 @@ struct SillRootScreen: View {
         guard returnToLibrary else { return }
         returnToLibrary = false
         if let id = session?.widgetID, widgets.contains(where: { $0.id == id }) {
-            path = [.detail(id)]
+            // Pop back to the original detail instead of replacing it after an edit.
+            path = path.first == .tile(id) ? [.tile(id)] : [.detail(id)]
         } else {
             path = []
         }

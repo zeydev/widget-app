@@ -30,6 +30,20 @@ final class SillPearlLibraryTests: XCTestCase {
         XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
         XCTAssertEqual(squares.map { $0.frame }, originalTiles)
         XCTAssertEqual(add.frame, originalAdd)
+
+        // Both cells share a row. Returning from the first must leave the
+        // second as its own target, even when opened immediately afterwards.
+        for tile in squares {
+            let name = tile.label.components(separatedBy: ", Small widget,")[0]
+            tile.tap()
+            let bar = app.navigationBars[name]
+            XCTAssertTrue(bar.waitForExistence(timeout: 5))
+            bar.buttons.firstMatch.tap()
+            XCTAssertTrue(tiles.element(boundBy: 2).waitForExistence(timeout: 5))
+            XCTAssertEqual(tiles.count, 3)
+            XCTAssertTrue(tile.isHittable)
+            XCTAssertEqual(squares.map { $0.frame }, originalTiles)
+        }
     }
 
     func testAddWidgetMenuPrefillsTheChosenStarter() {
@@ -56,6 +70,7 @@ final class SillPearlLibraryTests: XCTestCase {
         let app = sillLaunchApp()
         sillCreateAndSave(app, sizeID: SillID.sizeAll)
         sillDismissSavedIfPresent(app)
+        let originalTile = sillWaitFor(app, SillID.savedWidget).frame
         sillTap(app, SillID.savedWidget)
         let picker = app.segmentedControls["detail-size"]
         XCTAssertTrue(picker.waitForExistence(timeout: 10))
@@ -71,6 +86,27 @@ final class SillPearlLibraryTests: XCTestCase {
             XCTAssertLessThanOrEqual(picker.frame.maxY, preview.frame.minY)
             XCTAssertEqual(picker.frame.midY, original.midY, accuracy: 1)
         }
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        let returned = sillWaitFor(app, SillID.savedWidget)
+        XCTAssertEqual(returned.frame, originalTile)
+        XCTAssertTrue(returned.label.contains("Medium widget"))
+        sillTap(app, SillID.savedWidget)
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertTrue(picker.buttons["Medium"].isSelected)
+    }
+
+    func testReducedMotionReopensAnOrdinaryDetailAndReturnsToTheSavedTile() {
+        continueAfterFailure = false
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-reduce-motion"])
+        sillCreateAndSave(app, sizeID: SillID.sizeSmall)
+        sillDismissSavedIfPresent(app)
+        let tile = sillWaitFor(app, SillID.savedWidget)
+        let frame = tile.frame
+        sillTap(app, SillID.savedWidget)
+        XCTAssertTrue(sillWaitFor(app, SillID.editWidget).isHittable)
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        XCTAssertEqual(sillWaitFor(app, SillID.savedWidget).frame, frame)
+        XCTAssertTrue(tile.isHittable)
     }
 
     func testFirstSaveKeepsAddWidgetBelowThePreviewAndStartsAnotherWidget() {

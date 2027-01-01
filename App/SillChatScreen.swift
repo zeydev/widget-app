@@ -510,6 +510,10 @@ struct SillChatScreen: View {
         // revision just to expose padding below the incoming tile.
         .padding(.bottom, session.isGenerating && currentAlreadyShown ? 4 : 12)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Measure the turns at their natural height before filling the viewport.
+        // Otherwise the stack can squeeze an aspect-fit history tile until the
+        // new reply arrives and pushes the transcript past the viewport.
+        .fixedSize(horizontal: false, vertical: true)
         .frame(minHeight: proxyHeight, alignment: .top)
         .contentShape(Rectangle())
         .background {
@@ -1325,6 +1329,29 @@ struct SillChatScreen: View {
         }
     }
 
+    // Interactive glass can spring back from the keyboard's old position.
+    // Keep contact local to the surface, independent of the glyph's turn.
+    private struct AttachmentButtonStyle: ButtonStyle {
+        @Environment(\.theme) private var theme
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+        func makeBody(configuration: Configuration) -> some View {
+            let pressed = configuration.isPressed
+            let contact = reduceTransparency ? theme.rule : theme.text.opacity(0.18)
+            let resting = reduceTransparency ? theme.surface : Color.clear
+            return configuration.label
+                .background {
+                    Circle()
+                        .fill(pressed ? contact : resting)
+                        .animation(pressed ? nil : Motion.out(Motion.Duration.exit, reduceMotion: reduceMotion),
+                                   value: pressed)
+                }
+                .sillGlass(in: Circle())
+                .contentShape(Circle())
+        }
+    }
+
     private var composerPlusButton: some View {
         Button(action: toggleAttachMenu) {
             Image(systemName: "plus")
@@ -1333,11 +1360,8 @@ struct SillChatScreen: View {
                 .rotationEffect(.degrees(showAttachMenu ? 45 : 0))
                 .animation(attachAnimation, value: showAttachMenu)
                 .frame(width: Self.attachButtonSize, height: Self.attachButtonSize)
-                .sillGlass(in: Circle())
-                .contentShape(Circle())
         }
-        // Interactive glass can spring back from the keyboard's old position.
-        .buttonStyle(PressButtonStyle(surface: .filled))
+        .buttonStyle(AttachmentButtonStyle())
         // Keep the button's accessibility bounds independent of the rotating glyph.
         .contentShape(.accessibility, Circle())
         .accessibilityLabel(showAttachMenu ? "Close attachments" : "Attach a photo or file")

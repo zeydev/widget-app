@@ -93,7 +93,12 @@ struct SillInstallSheet: View {
 
     private var detents: Set<PresentationDetent> {
         if textSize.isAccessibilitySize { return [.large] }
-        if showingGuide { return [.height(670), .large] }
+        if showingGuide {
+            // Allow for a wrapped heading, all three illustrated steps and the pinned action.
+            // Larger type can wrap several lines at once, so use the full sheet there.
+            if textSize > .large { return [.large] }
+            return [.height(thumbnailHeight + 590), .large]
+        }
         // Keep space for a wrapped name and both actions at the fitted stop.
         let details: CGFloat = textSize >= .xxLarge ? 320 : 260
         return [.height(thumbnailHeight + details), .large]

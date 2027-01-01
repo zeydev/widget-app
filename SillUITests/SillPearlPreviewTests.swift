@@ -149,6 +149,24 @@ final class SillPearlPreviewTests: XCTestCase {
         sillSaveCurrentPreview(app)
     }
 
+    func testLargeGuideShowsLastStepAboveGotItWithoutScrolling() throws {
+        let app = sillLaunchApp()
+        try XCTSkipUnless(app.frame.width >= 390 && app.frame.height >= 844,
+                          "Compact phones can scroll the guide.")
+        // Large uses the same thumbnail height as Extra Large and has an offline fixture.
+        sillCreateAndSave(app, sizeID: SillID.sizeLarge)
+        sillTap(app, SillID.addToHomeScreen)
+        let finish = sillWaitFor(app, SillID.finishGuide)
+        let lastStep = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", "then choose Mount Tam sunrise.")
+        ).firstMatch
+        XCTAssertTrue(lastStep.waitForExistence(timeout: 5))
+        XCTAssertTrue(lastStep.isHittable)
+        XCTAssertGreaterThan(lastStep.frame.height, 0)
+        // Leave clearance beyond the button's top inset, even if AX clips the frame.
+        XCTAssertLessThanOrEqual(lastStep.frame.maxY, finish.frame.minY - 12)
+    }
+
     func testSavedPreviewOpensGuideWithoutAnotherSaveConfirmation() {
         let app = sillLaunchApp()
         sillCreateAndSave(app)

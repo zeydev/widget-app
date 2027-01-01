@@ -54,6 +54,10 @@ var SILL_GUARD = (function () {
       var d = 0, semi = [], e = o; for (; e < T.length; e++) { if (T[e][0] === "p") { if (/[([{]/.test(T[e][1])) d++; else if (/[)\]}]/.test(T[e][1])) { if (--d === 0) break; } else if (T[e][1] === ";" && d === 1) semi.push(e); } else if (T[e][0] === "q") { if (/\$\{$/.test(T[e][1]) && /^`/.test(T[e][1])) d++; else if (/^\}/.test(T[e][1]) && !/\$\{$/.test(T[e][1])) d--; } }
       if (t[1] === "while") { out[o] = "(" + tick + "()&&("; out[e] = "))"; }
       else if (semi.length === 2) { var empty = next(semi[0], 1) === semi[1]; out[semi[0]] = empty ? ";" + tick + "()" : ";" + tick + "()&&("; if (!empty) out[semi[1]] = ");"; }
+      else if (!plain) {
+        // A complete if/else keeps single-statement loops and outer else clauses intact.
+        out[e] += " if (!" + tick + "()) {} else ";
+      }
     });
     return out.join("");
   }

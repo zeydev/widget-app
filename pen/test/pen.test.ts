@@ -50,6 +50,14 @@ test("a button too small to press is a fault", () => {
   assert.ok(pen.check(pen.draw({}, { words: 1 })).facts.some((fact: string) => /button|tap/i.test(fact)));
 });
 
+test("native cancellation interrupts ordinary and collection loops", () => {
+  for (const loop of ["for(let i=0;i<4000;i++){}", "for(const n of Array(4000)){}", "for(const n of Array(4000)) void n;"]) {
+    let polls = 0;
+    const pen = open(`function widget(d){${loop} return tile(170,"#000","#000","")}`, 170, 170, [], () => ++polls > 1);
+    assert.match(pen.draw({}).error, /cancelled/);
+  }
+});
+
 test("a loop that never ends is stopped", () => {
   for (const loop of ["while(true){}", "for(;;){}", "do{}while(true)", "let i=0;while(i<1)i*=1;"]) {
     const started = performance.now(), pen = open(`function widget(d){${loop} return tile(170,"#000","#000","")}`, 170, 170, [{}]);

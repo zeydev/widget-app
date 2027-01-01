@@ -8,6 +8,20 @@ export function json(status: number, body: Record<string, unknown>): Response {
   });
 }
 
+/** The body as text, or null once it is larger than allowed. */
+export async function readLimited(request: Request, limit: number): Promise<string | null> {
+  if (Number(request.headers.get("Content-Length") ?? 0) > limit) return null;
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength;
+    if (size > limit) return null;
+    text += decoder.decode(chunk, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 /** Constant-time string compare. Fails closed when the expected value is empty. */
 export function secretMatches(actual: string | null, expected: string | undefined): boolean {
   if (!actual || !expected) return false;

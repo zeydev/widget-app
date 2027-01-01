@@ -7,7 +7,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { ReviewImage, Size } from "../../../ai/generate.ts";
 import type { PenDrawn, PenJob } from "../../../ai/pen.ts";
 import { MAX_RENDER_BODY_BYTES, parsePenDrawn, parseRenderAnswer, parseRenderImages } from "../../../ai/render-images.ts";
-import { json, UUID_PATTERN } from "./http.ts";
+import { json, readLimited, UUID_PATTERN } from "./http.ts";
 
 /** Pictures, or pictures with what a drawing measured. Both go in the `images` column. */
 export type RenderAnswer = NonNullable<ReturnType<typeof parseRenderAnswer>>;
@@ -64,20 +64,23 @@ type Phone = {
  * answer once, for example because Sill went to the background, is not waited
  * for again.
  */
-function phoneAsker({ store, userId, signal, send, wait }: Phone, usualMs: number): (event: Record<string, unknown>) => Promise<unknown> {
+function phoneAsker({ store, userId, signal, send, wait }: Phone, usualMs: number): (event: Record<string, unknown>, deadline?: AbortSignal) => Promise<unknown> {
   const timeoutMs = wait?.timeoutMs ?? usualMs;
   const pollMs = wait?.pollMs ?? 250;
   let silent = false;
 
-  return async (event) => {
-    if (silent || signal.aborted) return null;
+  return async (event, deadline) => {
+    const cancelled = () => signal.aborted || deadline?.aborted;
+    if (silent || cancelled()) return null;
     let id: string | undefined;
     try {
       id = await store.open(userId);
+      if (cancelled()) return null;
       send({ ...event, id });
       const until = Date.now() + timeoutMs;
-      while (!signal.aborted && Date.now() < until) {
+      while (!cancelled() && Date.now() < until) {
         await new Promise((resolve) => setTimeout(resolve, pollMs));
+        if (cancelled()) return null;
         const answer = await store.read(id);
         if (answer !== null) return answer;
       }
@@ -100,23 +103,9 @@ export function phoneRenderer(options: Phone & { web: (design: unknown) => Recor
 }
 
 /** Runs and measures a drawing on the phone. The code never runs here. Sizes are drawn one after another there, so it gets longer. */
-export function phonePen(options: Phone): (job: PenJob) => Promise<PenDrawn | null> {
+export function phonePen(options: Phone): (job: PenJob, deadline?: AbortSignal) => Promise<PenDrawn | null> {
   const ask = phoneAsker(options, 45_000);
-  return async (job) => parsePenDrawn(await ask({ type: "pen-request", pen: job }));
-}
-
-/** The body as text, or null once it is larger than allowed. */
-async function readLimited(request: Request, limit: number): Promise<string | null> {
-  if (Number(request.headers.get("Content-Length") ?? 0) > limit) return null;
-  const decoder = new TextDecoder();
-  let size = 0;
-  let text = "";
-  for await (const chunk of request.body ?? []) {
-    size += chunk.byteLength;
-    if (size > limit) return null;
-    text += decoder.decode(chunk, { stream: true });
-  }
-  return text + decoder.decode();
+  return async (job, deadline) => parsePenDrawn(await ask({ type: "pen-request", pen: job }, deadline));
 }
 
 /** `POST render-back` with `{id, images}` or `{id, images, report}`, the same body the PC bridge takes. */

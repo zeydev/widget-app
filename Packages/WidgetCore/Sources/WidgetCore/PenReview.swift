@@ -28,8 +28,11 @@ public enum PenReview {
             guard let drawn, let engine = opened?.engine, let full = picture(drawn.scene, now, words: true) else { pictures.append(nil); continue }
             pictures.append(full)
             guard let bare = picture(drawn.scene, now, words: false), let words = pixels(full), let plain = pixels(bare) else { continue }
-            let facts = await background { try? engine.look(full: words, bare: plain, scale: scale, boxes: drawn.boxes) }
-            report.draws[index].facts += (facts ?? nil) ?? []
+            // A timed-out worker still owns this engine until it exits.
+            guard let facts = await background({ try? engine.look(full: words, bare: plain, scale: scale, boxes: drawn.boxes) }) else {
+                return (PenReport(error: "The drawing review took too long."), [])
+            }
+            report.draws[index].facts += facts ?? []
         }
         let ordinary = pictures.prefix(job.samples.count).compactMap { $0 }, hard = pictures.dropFirst(job.samples.count).compactMap { $0 }
         return (report, [ordinary, hard].compactMap { sheet($0, job.size) })
@@ -46,6 +49,7 @@ public enum PenReview {
             out.engine = engine
             out.report.fit = engine.fit.data(using: .utf8).flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) }
             for data in job.samples + job.hard {
+                if Thread.current.isCancelled { break }
                 var draw = PenReport.Draw()
                 do {
                     let steps = try engine.draw(data.penText, now: now, words: true)

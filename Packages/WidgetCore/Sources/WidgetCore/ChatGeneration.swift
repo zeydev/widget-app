@@ -583,7 +583,7 @@ public struct LocalBridgeGenerationService: AsyncWidgetGenerating {
 
     private func authorize(_ request: inout URLRequest) async throws {
         let token = try await self.token()
-        // The bridge only runs the connector data step for authorized requests.
+        // The personal bridge requires its token for generation and render-back.
         if !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }

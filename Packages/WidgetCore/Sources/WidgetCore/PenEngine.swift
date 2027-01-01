@@ -3,7 +3,7 @@ import JavaScriptCore
 
 /// Runs one widget's code. The context holds JavaScript's own language and
 /// nothing else: no network, files, timers or anything of the device. Text goes
-/// in and text comes out. pen.js counts every loop, so a draw always ends.
+/// in and text comes out. The loop counter also checks for cancellation.
 final class PenEngine: @unchecked Sendable {
     struct Failure: Error { let reason: String }
 
@@ -25,6 +25,8 @@ final class PenEngine: @unchecked Sendable {
             PenFonts.width(text, face: face, size: size, weight: weight)
         }
         context.setObject(ruler, forKeyedSubscript: "SILL_MEASURE" as NSString)
+        let cancelled: @convention(block) () -> Bool = { Thread.current.isCancelled }
+        context.setObject(cancelled, forKeyedSubscript: "SILL_CANCELLED" as NSString)
         context.evaluateScript(kit)
         guard context.exception == nil, let sill = context.objectForKeyedSubscript("SILL"), sill.isObject else {
             throw Failure(reason: "The drawing kit did not start.")

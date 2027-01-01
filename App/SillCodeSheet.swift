@@ -6,7 +6,7 @@ import WidgetCore
 /// this iPhone with the widget's own test data before it can be saved.
 struct SillCodeSheet: View {
     let design: WidgetDesign
-    let onSave: (WidgetDesign) -> Void
+    let onSave: (WidgetDesign) throws -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
@@ -16,7 +16,7 @@ struct SillCodeSheet: View {
     @State private var problem: String?
     @State private var confirmsDiscard = false
 
-    init(design: WidgetDesign, initialSize: WidgetSize, onSave: @escaping (WidgetDesign) -> Void) {
+    init(design: WidgetDesign, initialSize: WidgetSize, onSave: @escaping (WidgetDesign) throws -> Void) {
         self.design = design
         self.onSave = onSave
         let code = design.pen?.code ?? [:]
@@ -112,8 +112,12 @@ struct SillCodeSheet: View {
             }
             var saved = design
             saved.pen = next
-            onSave(saved)
-            dismiss()
+            do {
+                try onSave(saved)
+                dismiss()
+            } catch {
+                problem = "The code couldn't be saved. Your changes are still here. Try again."
+            }
         }
     }
 }

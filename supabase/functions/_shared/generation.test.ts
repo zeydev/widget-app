@@ -305,6 +305,22 @@ Deno.test("claiming onboarding never bypasses server limits or replaces paid cre
   assert.equal(provider.requests.length, 0);
 });
 
+Deno.test("large drawings remain editable without expanding the ordinary request allowance", async () => {
+  const store = new FakeStore();
+  const handler = createGenerationHandler("edit", { store, provider: recordingProvider(JSON.stringify(fakeDesign(["small"]))) });
+  const drawing = "function widget(d){} //" + "\u65e5".repeat(48000);
+  const current = { ...fakeDesign(["small", "medium"]), pen: { inputs: {}, samples: [{}], code: { small: drawing, medium: drawing } } };
+  const body = { prompt: "Make it blue", sizes: ["small"], current };
+  assert.ok(new TextEncoder().encode(JSON.stringify(body)).length > 256 * 1024);
+  const response = await handler(makeRequest(body));
+  assert.equal(response.status, 200);
+  await response.text();
+  for (const padding of [300_000, 2_100_000]) {
+    assert.equal((await handler(makeRequest({ ...body, padding: "x".repeat(padding) }))).status, 413);
+  }
+  assert.equal(store.consumeCalls.length, 1);
+});
+
 Deno.test("returns 402 when the account has no credits", async () => {
   const store = new FakeStore({
     credit: { ok: false, reason: "out_of_credits", retryAfterSeconds: null, usageId: null },

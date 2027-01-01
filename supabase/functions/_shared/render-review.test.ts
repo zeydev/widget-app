@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import type { Provider, StreamRequest } from "../../../ai/generate.ts";
 import { createGenerationHandler, type GenerationStore } from "./generation.ts";
 import { fakeDesign } from "./providers.ts";
-import { createRenderBackHandler, type RenderAnswer, type RenderStore } from "./render-review.ts";
+import { createRenderBackHandler, phonePen, type RenderAnswer, type RenderStore } from "./render-review.ts";
 
 const OWNER = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const OTHER = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
@@ -36,6 +36,21 @@ function renderTable(): RenderStore & { rows: Map<string, { userId: string; imag
     },
   };
 }
+
+Deno.test("an expired drawing closes its wait even during registration", async () => {
+  const store = renderTable(), deadline = new AbortController();
+  const draw = phonePen({
+    userId: OWNER, store, signal: new AbortController().signal,
+    send: () => assert.fail("expired drawing was sent"),
+  });
+  const job = { size: "small" as const, samples: [{}], code: "", hard: [], lists: false };
+  const pending = draw(job, deadline.signal);
+  deadline.abort();
+  assert.equal(await pending, null);
+  assert.equal(store.rows.size, 0);
+  assert.equal(await draw(job, deadline.signal), null);
+  assert.equal(store.opened, 1);
+});
 
 const authenticate = async (token: string) => token === "owner" ? { id: OWNER } : token === "other" ? { id: OTHER } : null;
 

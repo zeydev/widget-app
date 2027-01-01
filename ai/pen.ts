@@ -41,7 +41,7 @@ export type PenDesign = { inputs: { [name: string]: string }; samples: Obj[]; co
 
 export type PenOptions = ArtOptions & {
   /** The app that asked can run and draw pen code. Null means nobody answered. */
-  drawPen?: (job: PenJob) => Promise<PenDrawn | null>;
+  drawPen?: (job: PenJob, signal?: AbortSignal) => Promise<PenDrawn | null>;
   /** A quicker setting of the same model for reading, judging and fixing. */
   thinker?: Provider;
   /** Combine setup for creates and reuse checked parts of existing widgets on edits. */
@@ -71,6 +71,7 @@ const sizeWords = (w: number, h: number): string => w < 200 ? "small, 170 by 170
 
 async function ask(provider: Provider, system: string, messages: Message[], signal?: AbortSignal): Promise<string> {
   for (let attempt = 0; ; attempt++) {
+    signal?.throwIfAborted();
     let text = "";
     try {
       for await (const chunk of provider.stream({ system, messages, signal })) text += chunk;
@@ -153,6 +154,7 @@ export async function readInputs(options: PenOptions, design: Obj, reading: Read
     }
     // The checker knows the language, the bindings and the limits. It has the last word on each expression.
     faults.push(...penFaults({ ...design, pen: { inputs, samples: [], code: {} } }, reading));
+    faults.push(...missingButtonInputs(design, inputs));
     if (Object.keys(inputs).length === 0) faults.push("There is no field.");
     if (faults.length === 0) {
       const first = read(design, inputs, reading);
@@ -331,6 +333,19 @@ function undrawn(brief: PenBrief, code: string): string[] {
 
 const HARD_FAULT = /outside the|overlap|run into|sits on top|hidden behind|nearly touches|do not fit|does not fit|too tight|^label .* is cut/;
 
+function tapFaults(brief: PenBrief, drawn: PenDrawn): string[] {
+  const ordinary = drawn.draws.slice(0, brief.sets.length), facts: string[] = [];
+  for (const key of brief.buttons) if (!ordinary.some((d) => d.taps.includes(key))) facts.push(`There is no tapArea for the button ${quote(key)}, so nothing can be tapped`);
+  for (const key of new Set(drawn.draws.flatMap((d) => d.taps))) if (!brief.buttons.includes(key)) facts.push(`The tapArea key ${quote(key)} is not one of the buttons, so a tap changes nothing`);
+  return facts;
+}
+
+function missingButtonInputs(design: unknown, inputs: PenDesign["inputs"]): string[] {
+  const used = Object.values(inputs).join(" ");
+  return buttonKeys(design).filter(key => !new RegExp(`\\bstate\\s*\\.\\s*${key}(?:ChangedAt)?\\b`).test(used))
+    .map(key => `Include an input reading state.${key} so the button changes the drawing.`);
+}
+
 /** All measured faults of one drawing, the ones the phone found and the ones its words show. */
 export function measure(brief: PenBrief, code: string, drawn: PenDrawn): string[] {
   const ordinary = drawn.draws.slice(0, brief.sets.length), hard = drawn.draws.slice(brief.sets.length);
@@ -343,8 +358,7 @@ export function measure(brief: PenBrief, code: string, drawn: PenDrawn): string[
   facts.push(...plainFaults(boxes, brief), ...driftFaults(boxes), ...missingFacts(boxes, brief), ...undrawn(brief, code));
   const zone = boxes.find((b) => /\b(UTC|GMT)\b/.test(b.s));
   if (zone && !/\b(UTC|GMT)\b/i.test(brief.ask)) facts.push(`${zone.n}: ${quote(zone.s)} names a time zone nobody asked for; write times with clockText(ms), which is already right on this phone`);
-  for (const key of brief.buttons) if (!drawn.draws.some((d) => d.taps.includes(key))) facts.push(`There is no tapArea for the button ${quote(key)}, so nothing can be tapped`);
-  for (const key of new Set(drawn.draws.flatMap((d) => d.taps))) if (!brief.buttons.includes(key)) facts.push(`The tapArea key ${quote(key)} is not one of the buttons, so a tap changes nothing`);
+  facts.push(...tapFaults(brief, drawn));
   hard.forEach((d, i) => {
     if (d.error) facts.push(`Unusual data, ${LETTERS[3 + i]}: it crashes: ${d.error.slice(0, 200)}`);
     else facts.push(...d.facts.filter((fact) => HARD_FAULT.test(fact)).slice(0, 5).map((fact) => `Unusual data, ${LETTERS[3 + i]}: ${fact}`));
@@ -362,8 +376,8 @@ export function cost(facts: string[], critic: string): number {
 
 type Version = { code: string; fit?: Obj; cost: number };
 
-async function drawSize(options: PenOptions, brief: PenBrief, size: Size, old: string | undefined, startedMs: number, restyle?: Revision["kind"]): Promise<Version | undefined> {
-  const { drawPen, signal } = options, thinker = options.thinker ?? options.provider, budget = options.budgetMs ?? Infinity;
+async function drawSize(options: PenOptions, brief: PenBrief, size: Size, old: string | undefined, restyle?: Revision["kind"]): Promise<Version | undefined> {
+  const { drawPen, signal } = options, thinker = options.thinker ?? options.provider;
   const picture = (p: PenPicture, alt: string): ContentPart => ({ type: "image", mediaType: p.mediaType, data: p.data, alt });
   const example = (e: typeof PEN_EXAMPLES[number]): string => `Request: "${e.ask}"\nSize: ${sizeWords(e.w, e.h)}${e.data ? `\nOne sample of d: ${JSON.stringify(e.data)}` : ""}\n\`\`\`js\n${e.js}\n\`\`\``;
   const lists = brief.sets.some((set) => Object.values(set).some((v) => Array.isArray(v) && v.some((q) => typeof q !== "number")));
@@ -379,7 +393,6 @@ async function drawSize(options: PenOptions, brief: PenBrief, size: Size, old: s
   }
   let messages: Message[] = [first], best: Version | undefined, rounds = 0, broken = 0;
   while (rounds < MAX_ROUNDS && broken < 3 && !signal?.aborted) {
-    if ((rounds > 0 || broken > 0) && Date.now() - startedMs > budget) break;
     let answer: string;
     try { answer = await ask(rounds === 0 ? options.provider : thinker, PEN_GUIDE_MD, messages, signal); }
     catch (error) { if (best) break; throw error; }
@@ -405,9 +418,9 @@ async function drawSize(options: PenOptions, brief: PenBrief, size: Size, old: s
       ] }], signal).catch(() => "")).trim();
     }
     const version: Version = { code, fit: drawn.fit, cost: cost(facts, critic) };
-    // A cheaper restyle must not trade away an interaction, even on the last round.
-    const brokenTap = facts.some(f => /no tapArea|tap changes nothing/.test(f));
-    if (!(restyle && brokenTap) && (!best || version.cost <= best.cost)) best = version;
+    // Never save a drawing with broken controls, even on the last round.
+    const brokenTap = tapFaults(brief, drawn).length > 0;
+    if (!brokenTap && (!best || version.cost <= best.cost)) best = version;
     if (facts.length === 0 && !/^MAJOR/m.test(critic)) break;
     messages = [first, { role: "assistant", content: `\`\`\`js\n${code}\n\`\`\`` }, { role: "user", content: [
       { type: "text", text: `Your widget with samples ${LETTERS.slice(0, brief.sets.length)}.${facts.length ? `\nMeasured faults, all must go:\n${facts.join("\n")}` : ""}${critic ? `\nA critic who had not seen your code said:\n${critic}` : ""}\nLook at the picture yourself. Fix every measured fault and every MAJOR point, and MINOR ones where they are right. Where the critic is wrong about the request or data, keep yours. Do not break what already works, and keep the same groups in the same places in all samples.${hardText ? ` D and E are unusual data, shown in the second picture when it could be drawn:${hardText}\nHandle such data by a rule in the code, and never make A, B or C weaker for it.` : ""}\nAnswer with the whole improved function in one js block.` },
@@ -459,8 +472,7 @@ async function recolour(options: PenOptions, brief: PenBrief, size: Size, old: s
 async function reviewRevision(options: PenOptions, brief: PenBrief, size: Size, code: string, instruction: string): Promise<Version | undefined> {
   const drawn = await options.drawPen!({ size, code, samples: brief.sets, hard: [], lists: brief.sets.some(set => Object.values(set).some(Array.isArray)) });
   if (!drawn || drawn.error || drawn.draws.length !== brief.sets.length || drawn.draws.some(d => d.error)) return;
-  if (brief.buttons.some(key => !drawn.draws.some(d => d.taps.includes(key))) ||
-      drawn.draws.some(d => d.taps.some(key => !brief.buttons.includes(key)))) return;
+  if (tapFaults(brief, drawn).length) return;
   const seen = drawn.pictures[0];
   if (!seen) return;
   const critic = await ask(options.thinker ?? options.provider, PEN_CRITIC_MD, [{ role: "user", content: [
@@ -551,28 +563,66 @@ async function revisionSource(options: PenOptions, sizes: Size[]): Promise<Revis
 
 /** generateWithArt, then the drawing. Whatever goes wrong with the drawing, the ordinary widget is still there. */
 export async function generateWithPen(options: PenOptions): Promise<GenerateResult> {
+  const ms = options.budgetMs;
+  if (!options.drawPen || ms === undefined || !Number.isFinite(ms)) return generateWithinBudget(options);
+
+  // One deadline spans setup, every size, retries and the ordinary fallback.
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), Math.max(0, ms));
+  if (ms <= 0) timeout.abort();
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout.signal]) : timeout.signal;
+  const draw = options.drawPen;
+  let terminal = false;
+  try {
+    const result = await generateWithinBudget({
+      ...options, signal,
+      drawPen: job => signal.aborted ? Promise.resolve(null) : draw(job, signal),
+      onEvent(event) {
+        if (event.type === "done" || event.type === "error") terminal = true;
+        options.onEvent?.(event);
+      },
+    });
+    if (!terminal && !result.ok && timeout.signal.aborted && !options.signal?.aborted) {
+      options.onEvent?.({ type: "error", message: "The widget took too long. Try again." });
+    }
+    return result;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function generateWithinBudget(options: PenOptions): Promise<GenerateResult> {
+  if (options.signal?.aborted) return { ok: false, attempts: 0, design: undefined, error: "Cancelled" };
   const before = isObj(options.current) && isObj(options.current["pen"]) ? options.current["pen"] : undefined;
   const plain: PenOptions = { ...options, current: withoutPen(options.current) };
   if (!options.drawPen) return generateWithArt(plain);
 
-  const startedMs = Date.now(), sizes = normalizeSizes(options.sizes), emit = options.onEvent ?? (() => {});
+  const sizes = normalizeSizes(options.sizes), emit = options.onEvent ?? (() => {});
   // The drawing replaces what these two would polish. A widget with a photo keeps both.
   const photo = holdsPhoto(options.current) || /The user attached a (picture|file)|"ref"\s*:\s*"attached"/.test(`${options.prompt}\n${options.context ?? ""}`);
   // Another size of a widget that has no drawing stays like the sizes beside it.
   const edit = sizeEdit(options), simple = photo || (edit !== undefined && !before);
+  // Only the outer generation may finish the stream. An optional attempt can
+  // fail while we still have a valid design to return.
   const quiet = (event: GenerateEvent): void => { if (event.type !== "done") emit(event); };
-  const full = (): Promise<GenerateResult> => generateWithArt({ ...plain, ...(simple ? {} : { art: false, visionRevise: false, judgeSelect: false }), onEvent: quiet });
+  const optional = (event: GenerateEvent): void => { if (event.type !== "error") quiet(event); };
+  const full = (speculative = false): Promise<GenerateResult> => generateWithArt({
+    ...plain,
+    ...(simple ? {} : { art: false, visionRevise: false, judgeSelect: false }),
+    onEvent: speculative ? optional : quiet,
+  });
   const joined = options.combined === true && options.mode === "create" && !simple;
   const revision = !simple && !edit ? await revisionSource(options, sizes) : undefined;
   const reuse = revision?.pen;
   let result: GenerateResult;
+  if (options.signal?.aborted) return { ok: false, attempts: 0, design: undefined, error: "Cancelled" };
   if (revision) {
     // A completed AI revision counts as a build even though no layout JSON streamed.
     result = { ok: true, attempts: 1, design: withoutPen(revision.design) };
   } else if (joined) {
     const wrap = combinedSetup(sizes), provider = wrap(options.provider);
     options = { ...options, provider, thinker: wrap(options.thinker ?? options.provider) };
-    result = await generateWithArt({ ...plain, provider, art: false, visionRevise: false, judgeSelect: false, onEvent: (event) => { if (event.type !== "error") quiet(event); } });
+    result = await generateWithArt({ ...plain, provider, art: false, visionRevise: false, judgeSelect: false, onEvent: optional });
     if (!result.ok && !options.signal?.aborted) result = await full();
   } else result = await full();
   if (!result.ok) return result;
@@ -580,6 +630,7 @@ export async function generateWithPen(options: PenOptions): Promise<GenerateResu
     emit({ type: "done", design, attempts: result.attempts, ok: true });
     return { ...result, design };
   };
+  if (edit && !edit.added.length) return finish(options.current);
   if (simple || holdsPhoto(result.design) || !isObj(result.design)) return finish(result.design);
 
   const design = result.design, label = "Drawing your widget";
@@ -592,7 +643,8 @@ export async function generateWithPen(options: PenOptions): Promise<GenerateResu
       inputs: saved.inputs, samples: saved.samples,
       note: revision ? revisionNote(revision) : "",
     } : await readInputs(options, design, reading);
-    const used = Object.values(inputs).join(" "), buttons = buttonKeys(design).filter((key) => new RegExp(`\\bstate\\.${key}\\b`).test(used));
+    if (saved && missingButtonInputs(design, inputs).length) throw new Error("Missing button inputs");
+    const buttons = buttonKeys(design);
     const old = isObj(before?.["code"]) ? before["code"] as { [size: string]: unknown } : {};
     const drawn = await Promise.all((edit ? edit.added : sizes).map(async (size) => {
       const [w, h] = CANVAS[size];
@@ -608,7 +660,7 @@ export async function generateWithPen(options: PenOptions): Promise<GenerateResu
           const painted = await recolour(options, brief, size, model);
           if (painted) return [size, painted] as const;
         }
-        const version = await drawSize({ ...options, added: kept !== undefined }, settle(brief, await plan(options, brief)), size, typeof model === "string" ? model : undefined, startedMs, revision?.kind);
+        const version = await drawSize({ ...options, added: kept !== undefined }, settle(brief, await plan(options, brief)), size, typeof model === "string" ? model : undefined, revision?.kind);
         return version ? [size, version] as const : undefined;
       } catch { return undefined; }
     }));
@@ -616,6 +668,7 @@ export async function generateWithPen(options: PenOptions): Promise<GenerateResu
     if (kept) {
       // The sizes the person already has stay exactly as they are.
       const pen: PenDesign = { ...kept, code: { ...kept.code, ...Object.fromEntries(good.map(([size, v]) => [size, v.code])) }, fit: { ...kept.fit, ...Object.fromEntries(good.filter(([, v]) => v.fit).map(([size, v]) => [size, v.fit!])) } };
+      if (penFaults({ ...design, pen }, reading).length) throw new Error("Invalid added drawing");
       emit({ type: "step", id: "pen", label, state: good.length > 0 ? "done" : "failed" });
       return finish({ ...design, pen });
     }
@@ -638,12 +691,12 @@ export async function generateWithPen(options: PenOptions): Promise<GenerateResu
     emit({ type: "step", id: "pen", label, state: "failed" });
     if (reuse) {
       if (options.signal?.aborted) return { ok: false, attempts: 0, design: options.current, error: "Cancelled" };
-      return generateWithPen({ ...options, combined: false, budgetMs: Math.max(0, (options.budgetMs ?? Infinity) - (Date.now() - startedMs)) });
+      return generateWithinBudget({ ...options, combined: false });
     }
     // The backup from the short setup is very plain. Without a drawing the person gets a real layout.
     if (joined && !options.signal?.aborted) {
-      const whole = await full();
-      if (whole.ok) { result = whole; return finish(whole.design); }
+      const whole = await full(true).catch(() => undefined);
+      if (whole?.ok) { result = whole; return finish(whole.design); }
     }
     return finish(kept ? { ...design, pen: kept } : design);
   }

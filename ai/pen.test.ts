@@ -52,7 +52,7 @@ const good = (job: PenJob): PenDrawn => ({ fit: { a: 1 }, pictures: [{ mediaType
 const run = async (m: ReturnType<typeof model>, drawPen: (job: PenJob) => Promise<PenDrawn | null>, more = {}) => {
   const events: GenerateEvent[] = [];
   const result = await generateWithPen({ provider: m.provider, mode: "create", prompt: "Count my glasses of water", sizes: ["small"], now: NOW, drawPen, onEvent: (e) => events.push(e), ...more });
-  return { result, events, pen: (result.design as { pen?: any }).pen };
+  return { result, events, pen: (result.design as { pen?: any } | undefined)?.pen };
 };
 
 test("a clean first drawing is saved with its fields, samples and sizes", async () => {
@@ -200,7 +200,7 @@ test("failed, unchanged or untappable restyles fall back once and finish once", 
       const drawn = good(job);
       if (failure === "tap") drawn.draws.forEach(d => { d.taps = []; });
       return drawn;
-    }, { ...restyle, budgetMs: -1 });
+    }, restyle);
     assert.equal(m.asked.filter(a => a.kind === "inputs").length, 1, failure);
     assert.equal(events.filter(e => e.type === "done").length, 1);
     assert.equal(pen.code.small, CODE);
@@ -219,6 +219,10 @@ test("another size leaves the drawings that exist alone", async () => {
   assert.match(JSON.stringify(m.asked.find((a) => a.kind === "code")!.request.messages), /return OLD/);
   // A failed drawing still keeps the old ones.
   assert.equal((await run(model(both), async () => null, more)).pen.code.small, pen.code.small);
+  // The new fit plus old samples may exceed the aggregate storage limit.
+  const oversized = await run(model(both), async job => ({ ...good(job), fit: { words: "x".repeat(39_995) } }), more);
+  assert.deepEqual(oversized.pen, pen);
+  assert.ok(check(oversized.result.design).ok);
   // A plain widget gets a plain size.
   assert.equal((await run(model(both), async (job) => good(job), { ...more, current: design })).pen, undefined);
 });
@@ -255,10 +259,73 @@ test("a photo keeps the ordinary widget, and an app without a pen never gets one
   assert.ok(m.asked.every((a) => a.kind === "design"));
 });
 
-test("no new round starts once the time is up", async () => {
-  const m = model({ critic: ["MAJOR: A, wrong"] }), { pen } = await run(m, async (job) => good(job), { budgetMs: -1 });
-  assert.equal(m.asked.filter((a) => a.kind === "code").length, 1);
-  assert.ok(pen);
+test("an expired budget starts no work, including setup and fallbacks", async () => {
+  const m = model();
+  const { result, events } = await run(m, async () => assert.fail("unexpected draw"), { budgetMs: 0 });
+  assert.equal(m.asked.length, 0);
+  assert.equal(result.ok, false);
+  assert.deepEqual(events.map(e => e.type), ["error"]);
+});
+
+test("a deadline interrupts an outstanding review and keeps the checked backup", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const m = model();
+  let interrupted = false;
+  const { result, events, pen } = await run(m, async () => null, {
+    budgetMs: 250, combined: true,
+    drawPen: async (_job: PenJob, signal: AbortSignal) => {
+      const aborted = new Promise<void>(resolve => signal.addEventListener("abort", () => resolve(), { once: true }));
+      t.mock.timers.tick(250);
+      await aborted;
+      interrupted = true;
+      return null;
+    },
+  });
+  assert.ok(interrupted);
+  assert.equal(result.ok, true);
+  assert.equal(pen, undefined);
+  assert.deepEqual(events.filter(e => e.type === "done" || e.type === "error").map(e => e.type), ["done"]);
+});
+
+test("a failed fallback never emits an error before the valid backup", async () => {
+  const m = model();
+  const { events, result } = await run(m, async () => {
+    m.provider.stream = async function* () { throw Error("unavailable"); };
+    return null;
+  }, { combined: true });
+  assert.equal(result.ok, true);
+  assert.deepEqual(events.filter(e => e.type === "done" || e.type === "error").map(e => e.type), ["done"]);
+});
+
+test("setup must model the button state even if the first answer omits it", async () => {
+  const m = model({ inputs: [
+    JSON.stringify({ inputs: { goal: "data.goal" } }),
+    JSON.stringify({ inputs: { water: "state.water", goal: "data.goal" } }),
+  ] });
+  const { pen } = await run(m, async job => good(job));
+  assert.equal(m.asked.filter(q => q.kind === "inputs").length, 2);
+  assert.equal(pen.inputs.water, "state.water");
+});
+
+test("broken controls never displace a working backup even after every retry", async () => {
+  for (const taps of [[], ["wrong"], ["water", "wrong"]]) {
+    const m = model();
+    const { result, pen } = await run(m, async job => {
+      const drawn = good(job);
+      drawn.draws.slice(0, job.samples.length).forEach(d => { d.taps = taps; });
+      return drawn;
+    });
+    assert.equal(result.ok, true);
+    assert.equal(pen, undefined);
+    assert.deepEqual(buttonKeys(result.design), ["water"]);
+  }
+});
+
+test("an existing size leaves a drawing without fit unchanged", async () => {
+  const current = { ...design, pen: { inputs: { water: "state.water" }, samples: [{ water: 1 }], code: { small: CODE } } };
+  const { result } = await run(model(), async () => assert.fail("unexpected draw"), { mode: "edit", prompt: "Add a small size", current });
+  assert.deepEqual(result.design, current);
+  assert.equal(result.attempts, 0);
 });
 
 const brief = (more: Partial<PenBrief>): PenBrief => ({ ask: "", note: "", w: 170, h: 170, sets: [{}], hard: [], buttons: [], must: [], names: [], style: [], series: [], text: "", examples: [], ...more });

@@ -14,8 +14,8 @@ export function measure(face: string, size: number, weight: number, text: string
 
 const bundle = new Script(build(), { filename: "pen.js" });
 export type Pen = { fit: unknown; draw(data: unknown, options?: object): any; check(drawn: object, lists?: boolean): any; raw: any; error?: string };
-export function open(code: string, w: number, h: number, samples: unknown[] = []): Pen {
-  const context = createContext({ HH: h, CW: w, SILL_MEASURE: measure });
+export function open(code: string, w: number, h: number, samples: unknown[] = [], cancelled?: () => boolean): Pen {
+  const context = createContext({ HH: h, CW: w, SILL_MEASURE: measure, SILL_CANCELLED: cancelled });
   bundle.runInContext(context);
   const raw = runInContext("SILL", context);
   const ready = JSON.parse(raw.prepare(code));

@@ -23,10 +23,12 @@ final class PenRunner: @unchecked Sendable {
     private let store: DesignStore?
     private let lock = NSLock()
     private var engines: [(key: String, engine: PenEngine)] = []
-    private var drawings: [(key: String, drawing: Drawing)] = []
+    private var drawings: [(key: String, drawing: Drawing, steps: String?)] = []
+    private var saved: [String: (key: String, at: Date)] = [:]
     /// Code that ran out of time once. Trying again would only freeze again.
     private var stuck: Set<String> = []
-    private var saved: Set<String> = []
+    // A non-interruptible system operation must never let timed-out workers accumulate.
+    private static let workers = DispatchSemaphore(value: isExtension ? 1 : 3)
 
     init(store: DesignStore?) {
         self.store = store
@@ -42,23 +44,37 @@ final class PenRunner: @unchecked Sendable {
         // Every drawing of the same values is the same, unless the code reads the clock.
         let clock = WidgetPen.readsClock(code) ? "\(Int64(context.now.timeIntervalSince1970))" : ""
         let key = "\(engineKey)|\(designID ?? "")|\(clock)|\(data)"
-        if let known = drawings.first(where: { $0.key == key }) { return known.drawing }
+        if let known = drawings.first(where: { $0.key == key }) {
+            if let steps = known.steps, context.now <= Date.now {
+                keep(steps, designID: designID, size: size, engineKey: engineKey, key: key)
+            }
+            return known.drawing
+        }
 
         var drawing = Drawing(scene: nil, bytes: 0)
         if !stuck.contains(engineKey), let steps = self.steps(pen, code, size, data, context.now, engineKey), let scene = PenScene(json: steps) {
             drawing = Drawing(scene: scene, bytes: steps.utf8.count)
-            keep(steps, designID: designID, size: size, engineKey: engineKey)
+            // WidgetKit also draws future entries. Never use a future reading as today's fallback.
+            if context.now <= Date.now {
+                keep(steps, designID: designID, size: size, engineKey: engineKey, key: key)
+            }
+            drawings.append((key, drawing, designID == nil ? nil : steps))
+            if drawings.count > (Self.isExtension ? 4 : 12) { drawings.removeFirst() }
         } else if let steps = lastGood(designID: designID, size: size, engineKey: engineKey) {
             drawing = Drawing(scene: PenScene(json: steps), bytes: steps.utf8.count)
         }
-        drawings.append((key, drawing))
-        if drawings.count > (Self.isExtension ? 4 : 12) { drawings.removeFirst() }
+        // Do not cache failures or let an in-memory fallback outlive its expiry.
         return drawing
     }
 
     private func steps(_ pen: WidgetPen, _ code: String, _ size: WidgetSize, _ data: String, _ now: Date, _ engineKey: String) -> String? {
         let ready = engines.first { $0.key == engineKey }?.engine
-        let answer = Self.run(within: Self.deadline) { () -> Result<(PenEngine, String), Error> in
+        // A busy worker pool says nothing about this particular drawing.
+        // Only quarantine an engine whose own worker exceeded its deadline.
+        let answer = Self.run(within: Self.deadline, onTimeout: {
+            engines.removeAll { $0.key == engineKey }
+            stuck.insert(engineKey)
+        }) { () -> Result<(PenEngine, String), Error> in
             Result {
                 let engine = try ready ?? PenEngine(code: code, size: size, samples: pen.samples, fit: pen.fit?[size])
                 return (engine, try engine.draw(data, now: now))
@@ -71,37 +87,58 @@ final class PenRunner: @unchecked Sendable {
                 if engines.count > (Self.isExtension ? 1 : 3) { engines.removeFirst() }
             }
             return steps
-        case .failure?:
-            return nil
-        case nil:
-            // Still busy on its own thread, so nobody else may touch it.
-            engines.removeAll { $0.key == engineKey }
-            stuck.insert(engineKey)
+        case .failure?, nil:
             return nil
         }
     }
 
     /// Runs on a thread of its own, because a drawing nests deeper than a queue's
     /// small stack allows and because the caller must not wait for ever.
-    static func run<Value>(within seconds: TimeInterval, _ job: @escaping @Sendable () -> Value) -> Value? {
+    static func run<Value>(
+        within seconds: TimeInterval, onTimeout: () -> Void = {},
+        _ job: @escaping @Sendable () -> Value
+    ) -> Value? {
+        let deadline = DispatchTime.now() + seconds
+        guard workers.wait(timeout: deadline) == .success else { return nil }
+        guard DispatchTime.now() < deadline else {
+            workers.signal()
+            return nil
+        }
         let box = PenBox<Value>(), done = DispatchSemaphore(value: 0)
         let thread = Thread {
+            defer {
+                PenRunner.workers.signal()
+                done.signal()
+            }
+            guard !Thread.current.isCancelled else { return }
             autoreleasepool { box.value = job() }
-            done.signal()
         }
         thread.stackSize = 4 << 20
         thread.qualityOfService = .userInitiated
         thread.start()
-        return done.wait(timeout: .now() + seconds) == .success ? box.value : nil
+        guard done.wait(timeout: deadline) == .success else {
+            // The JavaScript loop counter checks this flag on the worker thread.
+            thread.cancel()
+            onTimeout()
+            return nil
+        }
+        return box.value
     }
 
     // MARK: The last good picture
 
-    /// Written once for each placed widget and process. A process is short, and
-    /// the next one writes again.
-    private func keep(_ steps: String, designID: String?, size: WidgetSize, engineKey: String) {
-        guard let designID, let store, saved.insert("\(designID)|\(engineKey)").inserted else { return }
-        try? store.writePen(id: designID, size: size.rawValue, steps: Data("\(engineKey)\n\(steps)".utf8))
+    /// Refresh the fallback on each new successful reading.
+    private func keep(_ steps: String, designID: String?, size: WidgetSize, engineKey: String, key: String) {
+        guard let designID, let store else { return }
+        let slot = "\(designID)|\(size.rawValue)"
+        if let last = saved[slot], last.key == key, Date.now.timeIntervalSince(last.at) < Self.staleAfter / 2 { return }
+        do {
+            try store.writePen(id: designID, size: size.rawValue, steps: Data("\(engineKey)\n\(steps)".utf8))
+            if saved.count >= 16 { saved.removeAll() }
+            saved[slot] = (key, .now)
+        } catch {
+            // Leave the previous picture in place and retry on the next render.
+        }
     }
 
     /// Only for the same code: after a change an old picture would show the old widget.
@@ -116,7 +153,8 @@ final class PenRunner: @unchecked Sendable {
     static func key(_ pen: WidgetPen, _ size: WidgetSize) -> String {
         var hash: UInt64 = 0xCBF2_9CE4_8422_2325
         let fit = pen.fit?[size]?.penText ?? JSONValue.array(pen.samples).penText
-        for text in [size.rawValue, pen.code[size] ?? "", fit] {
+        let inputs = JSONValue.object(pen.inputs.mapValues { .string($0) }).penText
+        for text in [size.rawValue, pen.code[size] ?? "", fit, inputs] {
             for byte in text.utf8 { hash = (hash ^ UInt64(byte)) &* 0x100_0000_01B3 }
             hash = (hash ^ 0xFF) &* 0x100_0000_01B3
         }

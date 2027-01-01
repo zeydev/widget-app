@@ -13,7 +13,7 @@ import { sizeEdit } from "../../../ai/generate.ts";
 import type { GenerateEvent, Mode, Provider, Size } from "../../../ai/generate.ts";
 import { check } from "../../../lang/checker.ts";
 import { WIDGET_SIZES, isWidgetSize } from "../../../lang/types.ts";
-import { json } from "./http.ts";
+import { json, readLimited } from "./http.ts";
 import { selectProvider } from "./providers.ts";
 import { knownTimeZone, prepareLiveData, type LiveData } from "../../../ai/live-data.ts";
 import { MAX_QUESTIONS, parseAnswers, parseEarlier, parseSupports, withAnswers, withPicture } from "../../../ai/ask.ts";
@@ -69,6 +69,9 @@ type Validation =
 
 const MAX_PROMPT = 500;
 const MAX_BODY_BYTES = 256 * 1024;
+// Four drawings of up to 60k characters each, plus samples and JSON escaping.
+// Only the checked drawing gets extra space. Ordinary requests keep their limit.
+const MAX_EDIT_BYTES = 2 * 1024 * 1024;
 const SIZES: readonly Size[] = WIDGET_SIZES;
 const RATE_LIMIT_FALLBACK_SECONDS = 60;
 /** No new drawing round starts after this, so the answer leaves before the function is stopped. */
@@ -282,6 +285,10 @@ function streamGeneration(input: StreamInput): Response {
         }
       };
 
+      const started = Date.now();
+      const preparation = new AbortController();
+      const limit = input.renders && input.supports.pen ? setTimeout(() => preparation.abort(), PEN_BUDGET_MS) : undefined;
+      const prepareSignal = AbortSignal.any([abort.signal, preparation.signal]);
       const keepAlive = setInterval(() => {
         if (closed || abort.signal.aborted) return;
         try {
@@ -318,7 +325,7 @@ function streamGeneration(input: StreamInput): Response {
               drawings: input.supports.art,
               pen: input.supports.pen,
               sizes: input.sizes,
-              connectorTools: await connectors?.service.tools(input.userId, abort.signal).catch(() => []) ?? [],
+              connectorTools: await connectors?.service.tools(input.userId, prepareSignal).catch(() => []) ?? [],
               callConnector: (connectionId, tool, args, signal) => connectors
                 ? connectors.service.call(input.userId, connectionId, tool, args, signal)
                 : Promise.reject(new Error("No apps are connected.")),
@@ -327,7 +334,7 @@ function streamGeneration(input: StreamInput): Response {
               userId: input.userId,
               saveSource: async (source) => { await connectors?.store.putSource(source); },
               readSource: async (token) => await connectors?.store.source(token),
-              signal: abort.signal,
+              signal: prepareSignal,
               onEvent: (event) => send(event as unknown as GenerateEvent),
             });
           } catch {
@@ -335,6 +342,9 @@ function streamGeneration(input: StreamInput): Response {
             console.error(`[generation] live data step failed for ${input.kind}`);
           }
         }
+
+        clearTimeout(limit);
+        if (preparation.signal.aborted) throw new Error("generation deadline");
 
         // A question costs nothing. The answer comes back as a new request.
         if (live?.ask) {
@@ -357,7 +367,7 @@ function streamGeneration(input: StreamInput): Response {
           provider: input.provider,
           thinker: input.thinker,
           drawPen: phone && input.supports.pen ? phonePen(phone) : undefined,
-          budgetMs: PEN_BUDGET_MS,
+          budgetMs: PEN_BUDGET_MS - (Date.now() - started),
           combined: true,
           art: input.supports.art,
           context: live?.context,
@@ -400,6 +410,7 @@ function streamGeneration(input: StreamInput): Response {
         await markUsage(false);
         send({ type: "error", message: "generation_failed" });
       } finally {
+        clearTimeout(limit);
         clearInterval(keepAlive);
         input.requestSignal.removeEventListener("abort", onClientAbort);
         finish();
@@ -443,17 +454,27 @@ export function createGenerationHandler(
     }
     if (!caller) return json(401, { error: "unauthorized" });
 
-    const text = await request.text().catch(() => null);
-    if (text === null) return json(400, { error: "invalid_body" });
-    if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
-      return json(413, { error: "payload_too_large" });
+    let text: string | null;
+    try {
+      text = await readLimited(request, kind === "edit" ? MAX_EDIT_BYTES : MAX_BODY_BYTES);
+    } catch {
+      return json(400, { error: "invalid_body" });
     }
+    if (text === null) return json(413, { error: "payload_too_large" });
 
     let raw: unknown;
     try {
       raw = JSON.parse(text);
     } catch {
       return json(400, { error: "invalid_json" });
+    }
+
+    if (kind === "edit" && new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+      if (!isRecord(raw) || !isRecord(raw["current"]) || !isRecord(raw["current"]["pen"])) {
+        return json(413, { error: "payload_too_large" });
+      }
+      const ordinary = JSON.stringify({ ...raw, current: withoutPen(raw["current"]) });
+      if (new TextEncoder().encode(ordinary).length > MAX_BODY_BYTES) return json(413, { error: "payload_too_large" });
     }
 
     const clock = options.now ?? (() => new Date());

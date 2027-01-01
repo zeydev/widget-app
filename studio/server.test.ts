@@ -91,6 +91,7 @@ test("serves the page, browser modules, and config with the right content types"
     assert.match(page.headers.get("content-type") ?? "", /^text\/html/);
     const pageText = await page.text();
     assert.match(pageText, /Sill studio/);
+    assert.match(pageText, /id="bridgeToken" type="password"/);
 
     const app = await fetch(`${running.url}/studio/app.js`);
     assert.equal(app.status, 200);
@@ -139,8 +140,9 @@ test("serves the page, browser modules, and config with the right content types"
 
     const config = await fetch(`${running.url}/api/config`);
     assert.equal(config.status, 200);
-    const configBody = (await config.json()) as { model: string; sizes: string[] };
+    const configBody = (await config.json()) as { model: string; sizes: string[]; requiresBridgeToken: boolean };
     assert.equal(typeof configBody.model, "string");
+    assert.equal(configBody.requiresBridgeToken, false);
     assert.deepEqual(configBody.sizes, ["small", "medium", "large", "extraLarge"]);
 
     const examples = await fetch(`${running.url}/api/examples`);
@@ -423,7 +425,7 @@ test("the bridge asks the app to render, accepts the post-back, and finishes", a
   try {
     const response = await fetch(`${running.url}/api/generate`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", authorization: "Bearer " + TEST_TOKEN },
       body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"] }),
     });
     assert.equal(response.status, 200);
@@ -456,7 +458,33 @@ test("the bridge asks the app to render, accepts the post-back, and finishes", a
     await reader.cancel();
     assert.ok(seen.includes("render-request"), "the bridge must ask for renders");
     assert.ok(renderID !== undefined);
+    await running.studio.close();
+    const files = await readdir(running.outDir);
+    assert.equal(files.length, 1);
+    const record = await readFile(join(running.outDir, files[0]!), "utf8");
+    assert.equal(JSON.parse(record).ok, true);
+    assert.ok(!record.includes(TEST_TOKEN));
     assert.ok(done !== undefined && done.ok === true, "generation must finish after the render-back");
+  } finally {
+    await stop(running);
+  }
+});
+
+test("bridge generation requires the token before parsing or calling a model", async () => {
+  let calls = 0;
+  const running = await startBridge({ name: "unused", async *stream() { calls++; yield "{}"; } });
+  try {
+    const config = await (await fetch(running.url + "/api/config")).json() as { requiresBridgeToken: boolean };
+    assert.equal(config.requiresBridgeToken, true);
+    assert.ok(!JSON.stringify(config).includes(TEST_TOKEN));
+    for (const authorization of ["", "Bearer wrong"]) {
+      const response = await fetch(running.url + "/api/generate", {
+        method: "POST", headers: { authorization }, body: JSON.stringify({ mode: "create", prompt: "test", sizes: ["small"] }),
+      });
+      assert.equal(response.status, 401);
+      await response.text();
+    }
+    assert.equal(calls, 0);
   } finally {
     await stop(running);
   }
@@ -513,7 +541,7 @@ test("the bridge does not ask for a render when the design has repair findings",
   try {
     const response = await fetch(`${running.url}/api/generate`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", authorization: "Bearer " + TEST_TOKEN },
       body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"] }),
     });
     assert.equal(response.status, 200);
@@ -551,7 +579,7 @@ test("the bridge defaults to one judge round", async () => {
   try {
     const response = await fetch(`${running.url}/api/generate`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", authorization: "Bearer " + TEST_TOKEN },
       body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"] }),
     });
     assert.equal(response.status, 200);
@@ -604,7 +632,7 @@ test("the bridge defaults to one vision revision round", async () => {
   try {
     const response = await fetch(`${running.url}/api/generate`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", authorization: "Bearer " + TEST_TOKEN },
       body: JSON.stringify({ mode: "create", prompt: "a countdown", sizes: ["small"] }),
     });
     assert.equal(response.status, 200);

@@ -34,7 +34,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(here, "..");
 const DEFAULT_PORT = 5178;
 const HOST = "127.0.0.1";
-const MAX_BODY_BYTES = 1024 * 1024;
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const MAX_PROMPT = 2000;
 const MAX_MODEL = 200;
 
@@ -284,6 +284,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
   let renderCounter = 0;
   const renderPending = new Map<string, RenderPending>();
 
+  const saving = new Set<Promise<string>>();
   let busy = false;
   let closed = false;
   let active: AbortController | null = null;
@@ -474,6 +475,10 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
   }
 
   async function handleGenerate(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (bridge && (!bridge.token || req.headers.authorization !== `Bearer ${bridge.token}`)) {
+      sendJson(res, 401, { error: "unauthorized" });
+      return;
+    }
     let parsed: ParsedRequest;
     try {
       const raw = await readBody(req);
@@ -532,8 +537,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
     let capturedRunInfo: { variantRequested: string | null; variantObserved: string | null; providerIDObserved: string | null; modelIDObserved: string | null } | undefined;
     try {
       const provider = await providerFor(parsed.model);
-      // Connector data only for requests carrying the bridge token: the
-      // bridge listens on the network and connector data is private.
+      // Connector routes also verify their own token.
       const connectors = bridge?.connectors;
       const card = literalCard(parsed);
       const data = !card && connectors !== undefined && connectors.authorized(req) && !sizeEdit({ ...parsed, extraLarge: parsed.supports.extraLarge })
@@ -646,11 +650,15 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       log,
       asked,
     };
+    const pending = saveSession(record);
+    saving.add(pending);
     try {
-      const path = await saveSession(record);
+      const path = await pending;
       console.log(`saved ${path}`);
     } catch (error) {
       console.error(`could not save the session: ${messageOf(error)}`);
+    } finally {
+      saving.delete(pending);
     }
     if (!res.writableEnded) res.end();
   }
@@ -673,6 +681,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       if (pathname === "/api/config") {
         sendJson(res, 200, {
           model: defaultModel,
+          requiresBridgeToken: bridge !== undefined,
           sizes: SIZE_ORDER,
           groups: (await liveModelGroups()).map((group) => {
             const bare = (model: string) => model.split("#")[0];
@@ -762,6 +771,7 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
   }
 
   async function close(): Promise<void> {
+    if (closed) return;
     closed = true;
     for (const [id, pending] of renderPending) {
       renderPending.delete(id);
@@ -775,6 +785,8 @@ export function createStudioServer(options: StudioOptions = {}): StudioServer {
       server.close(() => resolveClose());
       server.closeAllConnections();
     });
+    // A client may close as soon as it receives done, before the write completes.
+    await Promise.allSettled(saving);
     const disposals: Promise<void>[] = [];
     for (const provider of providers.values()) {
       const dispose = (provider as { dispose?: () => Promise<void> }).dispose;
@@ -849,8 +861,8 @@ if (invoked) {
       if (bridgeMode) {
         console.log("Personal bridge: the debug app posts renders to /api/render-back.");
         // A code that was given is known already, so it stays out of logs.
-        if (process.env["SILL_BRIDGE_TOKEN"]) console.log("Render-back token: the one in SILL_BRIDGE_TOKEN.");
-        else console.log(`Render-back token: ${token}\nSet SILL_GENERATION_TOKEN to this value in Config.xcconfig.`);
+        if (process.env["SILL_BRIDGE_TOKEN"]) console.log("Bridge token: the one in SILL_BRIDGE_TOKEN.");
+        else console.log(`Bridge token: ${token}\nSet SILL_GENERATION_TOKEN to this value in Config.xcconfig.`);
       }
       console.log("One generation at a time. Press Ctrl+C to stop.");
       let stopping = false;

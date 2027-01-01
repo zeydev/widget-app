@@ -44,7 +44,7 @@ struct SillWidgetDetail: View {
     let onSaveHome: (Bool) -> Void
     let onSaveFeed: (FeedBinding?) -> Void
     let onResetState: () -> Void
-    let onSaveCode: (WidgetDesign) -> Void
+    let onSaveCode: (WidgetDesign) throws -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.theme) private var theme

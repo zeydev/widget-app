@@ -3,9 +3,10 @@
 // SILL_MEASURE(face, size, weight, text) exist before this file runs.
 // Every loop counts, here and in the widget's own code, so no design can hang
 // the Home Screen. SILL_LIMIT is set for each draw.
-var SILL_COUNT = 0, SILL_LIMIT = 4e5;
+var SILL_COUNT = 0, SILL_LIMIT = 4e5, SILL_POLLS = 0;
 var SILL_TICK = function (n) {
-  SILL_COUNT += n || 1;
+  if ((SILL_POLLS++ & 255) === 0 && typeof SILL_CANCELLED === "function" && SILL_CANCELLED()) throw Error("drawing cancelled");
+  SILL_COUNT += Math.max(1, n || 1);
   if (SILL_COUNT > SILL_LIMIT) throw Error("this drawing takes too long; use fewer marks or loops");
   return true;
 };
@@ -37,7 +38,7 @@ var SILL_FACE = function (css) {
 var SILL_WIDTHS = new Map();
 var SILL_WIDE = function (css, size, weight, text) {
   var face = SILL_FACE(css), key = face + "|" + size + "|" + weight + "|" + text, w = SILL_WIDTHS.get(key);
-  if (w === undefined) { w = +SILL_MEASURE(face, +size, +weight, String(text)) || 0; SILL_WIDTHS.set(key, w); }
+  if (w === undefined) { w = +SILL_MEASURE(face, +size, +weight, String(text)) || 0; if (SILL_WIDTHS.size >= 2048) SILL_WIDTHS.clear(); SILL_WIDTHS.set(key, w); }
   return w;
 };
 
@@ -427,6 +428,10 @@ var SILL_GUARD = (function () {
       var d = 0, semi = [], e = o; for (; e < T.length; e++) { if (T[e][0] === "p") { if (/[([{]/.test(T[e][1])) d++; else if (/[)\]}]/.test(T[e][1])) { if (--d === 0) break; } else if (T[e][1] === ";" && d === 1) semi.push(e); } else if (T[e][0] === "q") { if (/\$\{$/.test(T[e][1]) && /^`/.test(T[e][1])) d++; else if (/^\}/.test(T[e][1]) && !/\$\{$/.test(T[e][1])) d--; } }
       if (t[1] === "while") { out[o] = "(" + tick + "()&&("; out[e] = "))"; }
       else if (semi.length === 2) { var empty = next(semi[0], 1) === semi[1]; out[semi[0]] = empty ? ";" + tick + "()" : ";" + tick + "()&&("; if (!empty) out[semi[1]] = ");"; }
+      else if (!plain) {
+        // A complete if/else keeps single-statement loops and outer else clauses intact.
+        out[e] += " if (!" + tick + "()) {} else ";
+      }
     });
     return out.join("");
   }

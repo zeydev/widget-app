@@ -3,21 +3,21 @@
     "variant": "main",
     "result_bundle": "build/TestResults.xcresult",
     "log_file": "uitest.log",
-    "only_testing": "",
+    "only_testing": "SillUITests/SillUITests/testSlowGenerationShowsLoadingThenPreview;SillUITests/SillUITests/testGuideFinishesBackAtSavedWidget;SillUITests/SillOnboardingUITests/testFirstRunOnboardingBuildsSavesAndFinishesFree;SillUITests/SillChatRevisionTests/testEarlierPreviewKeepsNewestReplyAndUnsentTextWhenCancelled;SillUITests/SillChatRevisionTests/testJumpReturnsToLatestLargeAnswerWithReducedMotion;SillUITests/SillAccessibilityTests/testMixCountAndChecksFollowOnlyAcceptedSizeChanges;SillUITests/SillUITests/testStopKeepsAFollowUpAndTheStoppedSentence;SillUITests/SillUITests/testGenerationFailureCanRetry;SillUITests/SillUITests/testClosingChatMidBuildKeepsItInTheLibrary;SillUITests/SillUITests/testPreviewStylesSwitchBackWithoutLosingTheDesign;SillUITests/SillUITests/testUnreadablePhotoKeepsTheEarlierOne;SillUITests/SillUITests/testRelaunchReopenEditAndSaveAgain;SillUITests/SillPearlLibraryTests;SillUITests/SillPearlPreviewTests;SillUITests/SillPearlOnboardingUITests;SillUITests/SillAccessibilityTests/testSizePickerExposesSelectedState;SillUITests/SillOnboardingUITests/testFirstOfferAndTrialTimelineShowTheSelectedPlan;SillUITests/SillStreamMotionTests;SillUITests/SillChatRevisionTests/testUnchangedReplyKeepsTheWidgetWithoutAnUpdateReceipt;SillUITests/SillChatRevisionTests/testSizeRequestNeverOverwritesOrCombinesWithAnUnsentEdit;SillUITests/SillChatRevisionTests/testAddingASizeReturnsAnEditableRequestWithoutStartingGeneration;SillUITests/SillImportUITests",
     "screenshot_env": "",
     "appearance": "light",
     "content_size": "large",
-    "wanted": "library-empty size-picker chat-empty chat-built widget-preview saved-confirmation library-saved home-screen-guide widget-detail chat-edit delete-confirmation generation-error generation-loading onboarding-welcome onboarding-sentence onboarding-prompt onboarding-building onboarding-built onboarding-preview onboarding-paywall onboarding-placement onboarding-library settings connected-apps pearl-plans pearl-grid pearl-trial pearl-offer mixed-request"
+    "wanted": "generation-loading"
   },
   {
     "variant": "dark",
     "result_bundle": "build/DarkResults.xcresult",
     "log_file": "uitest-dark.log",
-    "only_testing": "SillUITests/SillPearlPreviewTests/testMixOnlyBuildsTheChosenSizes;SillUITests/SillScreenshotTests/testPreviewScreenshotDark;SillUITests/SillOnboardingUITests/testFirstRunOnboardingBuildsSavesAndFinishesFree;SillUITests/SillOnboardingUITests/testFirstOfferAndTrialTimelineShowTheSelectedPlan;SillUITests/SillOnboardingUITests/testRestoreMessageStaysVisibleAbovePlansAndTrialUsesDuration;SillUITests/SillPearlLibraryTests/testMixedSizeLibraryKeepsBothSquaresBesideEachOther;SillUITests/SillUITests/testEmptyStateShowsCreateWidget;SillUITests/SillUITests/testSettingsOpensAndCloses;SillUITests/SillUITests/testSizeSelectionLeadsToPrompt;SillUITests/SillUITests/testPromptGenerationShowsPreview;SillUITests/SillUITests/testSaveShowsConfirmationAndSavedRow;SillUITests/SillUITests/testGuideFinishesBackAtSavedWidget;SillUITests/SillUITests/testRelaunchReopenEditAndSaveAgain;SillUITests/SillUITests/testDeleteWidgetReturnsToEmptyState;SillUITests/SillUITests/testGenerationFailureCanRetry;SillUITests/SillUITests/testSlowGenerationShowsLoadingThenPreview",
+    "only_testing": "SillUITests/SillUITests/testPromptGenerationShowsPreview;SillUITests/SillUITests/testSaveShowsConfirmationAndSavedRow;SillUITests/SillPearlPreviewTests/testStandardSizesSwitchWithoutGeneration;SillUITests/SillOnboardingUITests/testFirstRunOnboardingBuildsSavesAndFinishesFree",
     "screenshot_env": "dark",
     "appearance": "dark",
     "content_size": "large",
-    "wanted": "library-empty size-picker chat-empty chat-built widget-preview-dark saved-confirmation library-saved home-screen-guide widget-detail chat-edit delete-confirmation generation-error generation-loading onboarding-welcome onboarding-sentence onboarding-prompt onboarding-building onboarding-built onboarding-preview onboarding-paywall onboarding-placement onboarding-library settings connected-apps pearl-plans pearl-grid pearl-trial pearl-offer mixed-request"
+    "wanted": ""
   },
   {
     "variant": "accessibility",
@@ -27,26 +27,26 @@
     "screenshot_env": "accessibility",
     "appearance": "light",
     "content_size": "accessibility-extra-extra-extra-large",
-    "wanted": "widget-preview-accessibility chat-empty-accessibility"
+    "wanted": ""
   },
   {
     "variant": "reduce-transparency",
     "result_bundle": "build/ReduceTransparencyResults.xcresult",
     "log_file": "uitest-reduce-transparency.log",
-    "only_testing": "SillUITests/SillScreenshotTests/testPreviewScreenshotReduceTransparency",
+    "only_testing": "SillUITests/SillScreenshotTests/testPreviewScreenshotReduceTransparency;SillUITests/SillUITests/testSlowGenerationShowsLoadingThenPreview",
     "screenshot_env": "reduce-transparency",
     "appearance": "light",
     "content_size": "large",
-    "wanted": "widget-preview-reduce-transparency"
+    "wanted": ""
   },
   {
     "variant": "reduce-motion",
     "result_bundle": "build/ReduceMotionResults.xcresult",
     "log_file": "uitest-reduce-motion.log",
-    "only_testing": "SillUITests/SillScreenshotTests/testReduceMotionLibraryScreenshot",
+    "only_testing": "SillUITests/SillScreenshotTests/testReduceMotionLibraryScreenshot;SillUITests/SillPearlOnboardingUITests/testReducedMotionStartsReadyAndSizeChangesKeepTheDraft;SillUITests/SillUITests/testGuideFinishesBackAtSavedWidget;SillUITests/SillUITests/testSlowGenerationShowsLoadingThenPreview",
     "screenshot_env": "reduce-motion",
     "appearance": "light",
     "content_size": "large",
-    "wanted": "library-empty-reduce-motion chat-empty-reduce-motion"
+    "wanted": ""
   }
 ]

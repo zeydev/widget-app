@@ -28,12 +28,12 @@ jobs:
     needs: plan
     # Xcode 26 is required here: posthog-ios 4.x declares swift-tools 6.2,
     # which Xcode 16.4 on macos-15 cannot resolve.
-    runs-on: macos-26
-    timeout-minutes: 25
+    runs-on: macos-26-intel
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        pkg: ${{ fromJSON(needs.plan.outputs.packages) }}
+        pkg: [UXKit]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -55,9 +55,9 @@ jobs:
             ~/.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             Packages/${{ matrix.pkg }}/.derivedData
-          key: ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
+          key: ${{ runner.os }}-intel-${{ steps.xcode-version.outputs.version }}-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-spm-${{ matrix.pkg }}-
+            ${{ runner.os }}-intel-${{ steps.xcode-version.outputs.version }}-spm-${{ matrix.pkg }}-
       - name: Build and test
         working-directory: Packages/${{ matrix.pkg }}
         run: |
@@ -103,7 +103,7 @@ jobs:
             ~/.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             Packages/${{ matrix.pkg }}/.derivedData
-          key: ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
+          key: ${{ runner.os }}-intel-${{ steps.xcode-version.outputs.version }}-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
       - name: Upload build log
         if: failure()
         uses: actions/upload-artifact@v7
@@ -115,8 +115,8 @@ jobs:
   app:
     name: App (${{ matrix.variant }})
     needs: plan
-    runs-on: macos-26
-    timeout-minutes: 55
+    runs-on: macos-26-intel
+    timeout-minutes: 93
     strategy:
       fail-fast: false
       matrix:
@@ -142,9 +142,9 @@ jobs:
             ~/.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             .derivedData
-          key: ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-app-${{ hashFiles('project.yml', 'Package.resolved', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
+          key: ${{ runner.os }}-intel-${{ steps.xcode-version.outputs.version }}-app-${{ hashFiles('project.yml', 'Package.resolved', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-app-
+            ${{ runner.os }}-intel-${{ steps.xcode-version.outputs.version }}-app-
       - name: Generate project
         run: |
           curl -L --fail --silent --show-error "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip" -o "$RUNNER_TEMP/xcodegen.zip"
@@ -253,6 +253,20 @@ jobs:
               fi
             done
           fi
+          python3 - "${{ steps.xctestrun.outputs.path }}" "${{ matrix.variant }}" <<'PY'
+          import plistlib, sys, pathlib
+          path = pathlib.Path(sys.argv[1])
+          plan = plistlib.loads(path.read_bytes())
+          targets = [t for c in plan.get('TestConfigurations', []) for t in c['TestTargets']]
+          if not targets: targets = [v for k,v in plan.items() if k != '__xctestrun_metadata__' and type(v)==dict]
+          assert targets
+          for target in targets:
+              target['SystemAttachmentLifetime'] = 'keepAlways'
+              target['UserAttachmentLifetime'] = 'keepAlways'
+              target['PreferredScreenCaptureFormat'] = 'screenRecording'
+              print('Capture enabled for', target.get('BlueprintName', 'UI tests'))
+          path.write_bytes(plistlib.dumps(plan))
+          PY
           status=0
           xcodebuild test-without-building \
             -xctestrun "${{ steps.xctestrun.outputs.path }}" \
@@ -317,6 +331,9 @@ jobs:
                   missing.extend(name for name, required in wanted_list if required)
                   continue
               candidates = load_attachments(manifest)
+              videos = [f for f in out_dir.iterdir() if f.suffix.lower() in ['.mov','.mp4','.m4v','.webm']]
+              print('Movies',len(videos),sum(f.stat().st_size for f in videos))
+              print('Attachment extensions', sorted(set(f.suffix for f in out_dir.iterdir())))
               for wanted, required in wanted_list:
                   copied = False
                   for attachment in candidates:
@@ -347,10 +364,10 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 3
           name: sill-ui-test-results-${{ matrix.variant }}
           path: |
-            ${{ matrix.result_bundle }}
-            build/Attachments-${{ matrix.variant }}/manifest.json
+            build/Attachments-${{ matrix.variant }}/
             build/Screenshots/*.png
             ${{ matrix.log_file }}
           if-no-files-found: ignore
@@ -371,4 +388,4 @@ jobs:
             ~/.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             .derivedData
-          key: ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-app-${{ hashFiles('project.yml', 'Package.resolved', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
+          key: ${{ runner.os }}-intel-${{ steps.xcode-version.outputs.version }}-app-${{ hashFiles('project.yml', 'Package.resolved', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}

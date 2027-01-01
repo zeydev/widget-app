@@ -1,6 +1,151 @@
 import XCTest
 
 final class SillImportUITests: XCTestCase {
+    #if targetEnvironment(simulator)
+    func testFilesPickerCancelThenImportMountTam() throws {
+        let seed = sillLaunchApp(extraArguments: ["-sill-export-sample"])
+        var active = seed
+        var stage = "export"
+        addTeardownBlock { [weak self] in
+            guard let self, let run = self.testRun, run.failureCount > 0 else { return }
+            self.sillAttachFailureDiagnostics(active, name: "files-\(stage)")
+        }
+        func ready(_ item: XCUIElement) -> Bool {
+            item.exists && item.isEnabled && item.isHittable && !item.frame.isEmpty
+                && active.frame.contains(item.frame)
+        }
+        func require(_ step: String, timeout: TimeInterval = 15, _ condition: () -> Bool) throws {
+            stage = step
+            let deadline = ProcessInfo.processInfo.systemUptime + timeout
+            repeat {
+                if condition() { return }
+                RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
+            } while ProcessInfo.processInfo.systemUptime < deadline
+            throw NSError(domain: "FilesCapture", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "Files stopped at \(step) after \(timeout)s"
+            ])
+        }
+
+        let export = seed.buttons["Export sample"]
+        try require("seed-ready") { ready(export) }
+        export.tap()
+        let save = seed.buttons["Save"].firstMatch
+        try require("export-save", timeout: 90) { ready(save) }
+        save.tap()
+        try require("export-result", timeout: 60) { seed.staticTexts["Verified Mount Tam sunrise.json"].exists }
+        seed.terminate()
+
+        let app = sillLaunchApp()
+        active = app
+        let name = "Mount Tam sunrise"
+        let control = sillElement(app, "import-widget")
+        let cancel = app.navigationBars.buttons.matching(
+            NSPredicate(format: "label IN %@", ["Cancel", "Close"] as NSArray)
+        ).firstMatch
+        let browse = app.tabBars.buttons["Browse"].firstMatch
+        func present(_ step: String) throws {
+            try require("\(step)-library") { ready(control) && control.label == "Import a widget" }
+            control.tap()
+            try require("\(step)-picker", timeout: 90) { ready(cancel) && ready(browse) }
+        }
+        func emptyLibrary() -> Bool {
+            ready(control) && control.label == "Import a widget" && app.staticTexts["No saved widgets"].exists
+                && !app.alerts.firstMatch.exists && !sillIsPresent(app, SillID.savedWidget)
+                && !sillIsPresent(app, SillID.editWidget)
+        }
+        try require("empty-library") { emptyLibrary() }
+        try present("cancel")
+        cancel.tap()
+        try require("cancelled-library", timeout: 60) { emptyLibrary() && !cancel.exists && !browse.exists }
+        assertNoReceipt(in: app)
+        sillAttachScreenshot("files-cancelled")
+
+        // File View can show a title with or without an extension and with metadata.
+        // Restrict each match to a Files cell, never the saved row under the sheet.
+        func cell(_ pattern: String, in cells: XCUIElementQuery) -> XCUIElement {
+            cells.matching(NSPredicate(format: "label MATCHES[c] %@", pattern)).firstMatch
+        }
+        let document = cell(#"(?s)Mount Tam sunrise(\.json)?([,\n].*)?"#, in: app.collectionViews.cells)
+        let local = cell(#"(?s)On My iPhone([,\n].*)?"#, in: app.cells)
+        let downloads = cell(#"(?s)Downloads([,\n].*)?"#, in: app.cells)
+        func choose(_ step: String, receipt label: String) throws {
+            try present(step)
+            // VERIFY: fresh English simulator, local default save folder.
+            if !document.exists && !browse.isSelected { browse.tap() }
+            try require("\(step)-location", timeout: 45) {
+                document.exists || ready(local) || ready(downloads)
+            }
+            if !document.exists && ready(local) {
+                local.tap()
+                try require("\(step)-local") { document.exists || ready(downloads) }
+            }
+            if !document.exists && ready(downloads) { downloads.tap() }
+            let title = document.staticTexts.matching(NSPredicate(
+                format: "label IN %@", [name, "\(name).json"] as NSArray
+            )).firstMatch
+            try require("\(step)-enabled-document") {
+                ready(document) && title.exists && !title.frame.isEmpty && document.frame.contains(title.frame)
+                    && app.frame.contains(title.frame) && !title.frame.intersects(app.navigationBars.firstMatch.frame)
+            }
+            print("Files \(step) cell \(document.identifier), \(document.label), enabled \(document.isEnabled)")
+            let visible = visibleReceipt(label)
+            let window = app.windows.firstMatch
+            sillAttachScreenshot("files-\(step)-before-pick")
+            // Use a single app-relative touch in the filename, outside the icon
+            // and any preview region. No second touch if Files stays onscreen.
+            let bounds = app.frame
+            let text = title.frame
+            let point = app.coordinate(withNormalizedOffset: CGVector(
+                dx: (text.midX - bounds.minX) / bounds.width,
+                dy: (text.midY - bounds.minY) / bounds.height
+            ))
+            stage = "\(step)-selection"
+            print("Files \(step) title \(text) touch \(point.screenPoint)")
+            point.tap()
+            // v21 checks the bar, screen and exact receipt in a single snapshot.
+            // Do not poll the remote picker first. It may already be gone.
+            if !visible.evaluate(with: window) {
+                let receipt = XCTNSPredicateExpectation(predicate: visible, object: window)
+                guard XCTWaiter.wait(for: [receipt], timeout: 10) == .completed else {
+                    if cancel.exists || browse.exists { stage = "\(step)-picker-still-open" }
+                    else if app.alerts.firstMatch.exists { stage = "\(step)-import-error" }
+                    else { stage = "\(step)-missing-receipt" }
+                    XCTFail("\(stage): expected visible navigation receipt '\(label)'")
+                    return
+                }
+            }
+        }
+
+        try choose("first", receipt: "Imported \(name)")
+        stage = "first-detail"
+        assertImport(in: app, named: name, size: "Medium")
+        XCTAssertFalse(cancel.exists || browse.exists)
+        func preview(_ size: String) -> Bool {
+            let tile = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label == %@", "\(name) preview, \(size)")).firstMatch
+            return tile.exists && !tile.frame.isEmpty && tile.frame.intersects(app.frame)
+                && !app.staticTexts["This widget could not be drawn."].exists
+                && sillHittable(app, SillID.editWidget) != nil
+        }
+        let small = app.segmentedControls["detail-size"].buttons["Small"]
+        try require("medium-detail") { preview("Medium") && ready(small) }
+        sillAttachScreenshot("files-return-medium")
+        small.tap()
+        try require("small-detail") { small.isSelected && preview("Small") }
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        assertReopensWithoutReceipt(in: app, names: [name], size: "Medium")
+
+        let copy = "\(name) 2"
+        try choose("duplicate", receipt: "Imported a copy, \(copy)")
+        stage = "back-during-copy-receipt"
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        try require("returned-library") { ready(control) && !cancel.exists && !browse.exists }
+        assertNoReceipt(in: app)
+        assertReopensWithoutReceipt(in: app, names: [name, copy], size: "Medium")
+        sillAttachScreenshot("files-both-saved")
+    }
+    #endif
+
     override func setUp() {
         super.setUp()
         continueAfterFailure = false

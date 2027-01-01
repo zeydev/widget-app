@@ -7,6 +7,7 @@ import NotifyKit
 import SharedStore
 import ShellKit
 import SwiftUI
+import UniformTypeIdentifiers
 import TelemetryKit
 import UXKit
 
@@ -398,7 +399,9 @@ struct TemplateApp: App {
     @ViewBuilder
     private func libraryRoot(_ library: WidgetLibrary) -> some View {
         #if DEBUG
-        if !testOptions.enabled && ProcessInfo.processInfo.arguments.contains("-sill-debug") {
+        if testOptions.enabled && FilesSeed.requested {
+            FilesSeed()
+        } else if !testOptions.enabled && ProcessInfo.processInfo.arguments.contains("-sill-debug") {
             DebugScreen(library: library)
         } else {
             SillRootScreen(
@@ -490,3 +493,72 @@ struct TemplateApp: App {
         return try LocalStore(path: url.path)
     }
 }
+
+#if DEBUG
+private struct FilesSeed: View {
+    static var requested: Bool {
+        #if targetEnvironment(simulator)
+        return ProcessInfo.processInfo.arguments.contains("-sill-export-sample")
+        #else
+        return false
+        #endif
+    }
+
+    private struct Sample: FileDocument {
+        static var readableContentTypes: [UTType] { [.json] }
+        let bytes: Data
+        init(bytes: Data) { self.bytes = bytes }
+        init(configuration: ReadConfiguration) throws { throw CocoaError(.fileReadUnsupportedScheme) }
+        func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+            FileWrapper(regularFileWithContents: bytes)
+        }
+    }
+
+    @State private var exporting = false
+    @State private var status = "Ready"
+    private let sample: Sample = {
+        guard let url = Bundle.main.url(forResource: "mount-tam", withExtension: "json"),
+              let attrs = try? url.resourceValues(forKeys: [.contentTypeKey, .isRegularFileKey, .isHiddenKey]),
+              attrs.isRegularFile == true, attrs.isHidden == false,
+              let type = attrs.contentType, type.conforms(to: .json), type.conforms(to: .data),
+              let data = try? Data(contentsOf: url), !data.isEmpty else {
+            fatalError("Missing Mount Tam sample")
+        }
+        return Sample(bytes: data)
+    }()
+
+    var body: some View {
+        VStack {
+            Button("Export sample") { exporting = true }
+            Text(status)
+        }
+        .fileExporter(isPresented: $exporting, document: sample, contentType: .json,
+                      defaultFilename: "Mount Tam sunrise") { result in
+            do {
+                let url = try result.get()
+                // An export may return a destination outside our sandbox with
+                // no read grant. Never require or fabricate access to that URL.
+                guard url.lastPathComponent == "Mount Tam sunrise.json",
+                      let type = UTType(filenameExtension: url.pathExtension),
+                      type.conforms(to: .json), type.conforms(to: .data) else {
+                    status = "Unexpected export: \(url.lastPathComponent)"
+                    return
+                }
+                if url.startAccessingSecurityScopedResource() {
+                    defer { url.stopAccessingSecurityScopedResource() }
+                    let attrs = try url.resourceValues(forKeys: [.contentTypeKey, .isRegularFileKey, .isHiddenKey])
+                    guard attrs.isRegularFile == true, attrs.isHidden == false,
+                          let actual = attrs.contentType, actual.conforms(to: .json), actual.conforms(to: .data),
+                          try Data(contentsOf: url) == sample.bytes else {
+                        status = "Export contents or type changed"
+                        return
+                    }
+                }
+                status = "Verified Mount Tam sunrise.json"
+            } catch {
+                status = "Export failed: \(error.localizedDescription)"
+            }
+        }
+    }
+}
+#endif

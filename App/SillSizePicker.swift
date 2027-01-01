@@ -102,8 +102,8 @@ struct SillSizePicker: View {
             .frame(maxWidth: .infinity, minHeight: usesFullRow(choice) ? 84 : 136, alignment: .leading)
             .background { selectionSurface(isSelected) }
             .overlay(alignment: .topTrailing) {
-                // The check and count report the same change. Only the
-                // diagram and card colors ease into their new state.
+                // The check, border and count report the same change.
+                // Only the diagram and fill ease into their new state.
                 Image(systemName: "checkmark")
                     .font(theme.body(size: 13))
                     .fontWeight(.bold)
@@ -185,10 +185,11 @@ struct SillSizePicker: View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         return shape
             .fill(selected ? theme.accent.opacity(0.11) : theme.surface)
+            .animation(selectionAnimation, value: selected)
             .overlay {
                 shape.strokeBorder(selected ? theme.accent : theme.rule, lineWidth: selected ? 2 : 1)
+                    .transaction { $0.animation = nil }
             }
-            .animation(selectionAnimation, value: selected)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

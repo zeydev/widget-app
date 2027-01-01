@@ -146,6 +146,12 @@ final class SillAccessibilityTests: XCTestCase {
         }
 
         checkMix("Off", small: false, medium: true)
+        sillTap(app, SillID.sizeSmall)
+        checkMix("Off", small: true, medium: false)
+        sillTap(app, SillID.sizeMedium)
+        checkMix("Off", small: false, medium: true)
+        sillTap(app, SillID.sizeMedium) // Repeating the current choice keeps it selected.
+        checkMix("Off", small: false, medium: true)
         sillTap(app, SillID.sizeAll)
         checkMix("1 selected", small: false, medium: true)
         sillTap(app, SillID.sizeMedium) // Cannot remove the last size.

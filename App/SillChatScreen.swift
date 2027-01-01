@@ -1225,8 +1225,6 @@ struct SillChatScreen: View {
         }
         .padding(8)
         .frame(width: Self.attachMenuWidth, alignment: .leading)
-        .modifier(AttachmentReveal(progress: showAttachMenu ? 1 : 0))
-        .animation(attachAnimation, value: showAttachMenu)
         // No identifier on the container: SwiftUI cascades it into every
         // child element, overriding the row buttons' own identifiers in
         // the accessibility tree (seen in a UI test hierarchy dump).
@@ -1342,19 +1340,26 @@ struct SillChatScreen: View {
         .accessibilityIdentifier("composer-plus")
         .accessibilityFocused($plusFocused)
         .overlay {
-            // Keep one panel so a second tap retargets the current reveal.
+            // Keep the button-sized host stable. The closed menu has no rows
+            // in the accessibility tree and can't cover the controls below.
             Color.clear
                 .allowsHitTesting(false)
                 .overlay(alignment: .bottomLeading) {
-                    attachMenu
-                        .fixedSize()
-                        .allowsHitTesting(showAttachMenu)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityAddTraits(showAttachMenu ? .isModal : [])
-                        .accessibilityAction(.escape) { showAttachMenu = false }
-                        .accessibilityHidden(!showAttachMenu)
+                    if showAttachMenu {
+                        attachMenu
+                            .fixedSize()
+                            .accessibilityElement(children: .contain)
+                            .accessibilityAddTraits(.isModal)
+                            .accessibilityAction(.escape) { showAttachMenu = false }
+                            .transition(.modifier(active: AttachmentReveal(progress: 0),
+                                                  identity: AttachmentReveal(progress: 1)))
+                    }
                 }
                 .offset(y: -(Self.attachButtonSize + Self.attachGap))
+                .animation(attachAnimation, value: showAttachMenu)
+                // Gate the host even while SwiftUI retains an exiting panel.
+                .allowsHitTesting(showAttachMenu)
+                .accessibilityHidden(!showAttachMenu)
         }
         .onChange(of: attaching) { _, shown in
             if !shown && !composerFocused && voiceOver { plusFocused = true }

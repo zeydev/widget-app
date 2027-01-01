@@ -46,6 +46,8 @@ final class SillAttachmentMotionTests: XCTestCase {
         plus.tap()
         sillWaitForButton(app, "Photos").tap()
         let remove = sillWaitFor(app, SillID.removeAttachment)
+        XCTAssertFalse(sillIsPresent(app, "attach-files"))
+        XCTAssertTrue(remove.isHittable)
 
         plus.doubleTap()
         XCTAssertEqual(plus.label, "Attach a photo or file")
@@ -64,6 +66,8 @@ final class SillAttachmentMotionTests: XCTestCase {
         let trigger = plus.frame
         let prompt = field.frame
         let suggestion = sillWaitForButton(app, "Mount Tam at sunrise")
+        XCTAssertFalse(sillIsPresent(app, "attach-files"))
+        XCTAssertTrue(suggestion.isHittable)
 
         XCTAssertEqual(trigger.width, 50, accuracy: 1)
         XCTAssertEqual(trigger.height, 50, accuracy: 1)

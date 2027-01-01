@@ -359,7 +359,7 @@ struct SillLibraryScreen: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(SavedTileStyle())
+        .buttonStyle(PressButtonStyle(surface: .card))
         .accessibilityIdentifier("saved-widget")
         .accessibilityLabel(accessibilityLabel(for: widget))
         .accessibilityHint("Opens the widget detail")
@@ -391,38 +391,6 @@ struct SillLibraryScreen: View {
     private func displaySize(for widget: SavedWidget) -> WidgetSize? {
         guard let design = designsByID[widget.id] else { return nil }
         return SillWidgetSizes.preferred(in: design)
-    }
-}
-
-private struct SavedTileStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.modifier(Contact(isPressed: configuration.isPressed))
-    }
-
-    private struct Contact: ViewModifier {
-        let isPressed: Bool
-        @GestureState private var touching = false
-        @Environment(\.isEnabled) private var enabled
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
-        @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-        func body(content: Content) -> some View {
-            let down = enabled && (touching || isPressed)
-            let duration = down ? Motion.Duration.fast : Motion.Duration.press
-            content
-                .animation(Motion.out(duration, reduceMotion: reduceMotion)) { label in
-                    label
-                        .scaleEffect(down && !reduceMotion ? 0.98 : 1)
-                        .brightness(down && reduceTransparency ? -0.08 : 0)
-                        .opacity(down && !reduceTransparency ? 0.92 : 1)
-                }
-                // ScrollView delays isPressed. Observe just the stationary
-                // contact until Button takes over. Only Button opens a widget.
-                .simultaneousGesture(
-                    LongPressGesture(maximumDistance: 6)
-                        .updating($touching) { pressing, state, _ in state = pressing }
-                )
-        }
     }
 }
 

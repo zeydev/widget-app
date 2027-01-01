@@ -1,6 +1,28 @@
 import XCTest
 
 final class SillAttachmentMotionTests: XCTestCase {
+    func testRapidToggleAtLargeTextReleasesTheCoveredAttachment() {
+        let app = sillLaunchApp(extraArguments: [
+            "-sill-ui-spoil-second-photo",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"
+        ])
+        sillDriveToPrompt(app)
+        let plus = sillWaitFor(app, SillID.composerPlus)
+        let field = sillWaitFor(app, SillID.widgetPrompt)
+        XCTAssertLessThanOrEqual(plus.frame.maxY, field.frame.minY)
+        plus.tap()
+        sillWaitForButton(app, "Photos").tap()
+        let remove = sillWaitFor(app, SillID.removeAttachment)
+
+        plus.doubleTap()
+        XCTAssertEqual(plus.label, "Attach a photo or file")
+        XCTAssertFalse(sillIsPresent(app, "attach-files"))
+        XCTAssertTrue(remove.isHittable)
+        remove.tap()
+        sillWaitGone(app, SillID.removeAttachment)
+        XCTAssertFalse(sillIsPresent(app, "photo-error"))
+    }
+
     func testMenuStaysAboveItsTriggerAndReleasesTheSuggestionOnClose() {
         let app = sillLaunchApp()
         sillDriveToPrompt(app)

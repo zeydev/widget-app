@@ -31,6 +31,14 @@ final class SillPearlLibraryTests: XCTestCase {
         XCTAssertEqual(squares.map { $0.frame }, originalTiles)
         XCTAssertEqual(add.frame, originalAdd)
 
+        // Releasing a held press over the neighboring tile must open neither.
+        let center = CGVector(dx: 0.5, dy: 0.5)
+        let start = squares[0].coordinate(withNormalizedOffset: center)
+        let neighbor = squares[1].coordinate(withNormalizedOffset: center)
+        start.press(forDuration: 0.6, thenDragTo: neighbor)
+        XCTAssertTrue(add.isHittable)
+        XCTAssertTrue(squares.allSatisfy { $0.isHittable })
+
         // Both cells share a row. Returning from the first must leave the
         // second as its own target, even when opened immediately afterwards.
         for tile in squares {

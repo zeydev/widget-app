@@ -63,13 +63,23 @@ struct SillChatScreen: View {
     private static let answerID = "sill-chat-answer"
     private static let bottomAnchorID = "sill-chat-bottom"
 
-    private var attaching: Bool {
-        showAttachMenu || showPhotoPicker || showFileImporter || showCameraPicker || cameraUnavailable
+    private var presentingAttachmentPicker: Bool {
+        showPhotoPicker || showFileImporter || showCameraPicker || cameraUnavailable
     }
 
-    private var active: Bool {
-        scenePhase == .active && !showingUsage && !attaching
+    private var attaching: Bool { showAttachMenu || presentingAttachmentPicker }
+
+    private var chatVisible: Bool {
+        scenePhase == .active && !showingUsage && !presentingAttachmentPicker
             && !session.isAskingToSendEarlierPhoto && !session.isAskingToReplace && !session.showsHomeScreenOnly
+    }
+
+    private var active: Bool { chatVisible && !showAttachMenu }
+
+    // The inline menu leaves a finished answer in place, but interrupts
+    // observation of a running build just like a picker does.
+    private var canShowBuild: Bool {
+        chatVisible && (!showAttachMenu || session.presentation?.committedAt != nil)
     }
 
     private struct TranscriptEvent: Equatable {
@@ -389,7 +399,7 @@ struct SillChatScreen: View {
                 .onChange(of: transcriptEvent, initial: true) { old, event in
                     follow(event, from: old, using: scrollProxy)
                 }
-                .onChange(of: active) { _, visible in
+                .onChange(of: canShowBuild) { _, visible in
                     if !visible { watchedAttempt = nil }
                 }
                 .onDisappear { watchedAttempt = nil }
@@ -419,7 +429,10 @@ struct SillChatScreen: View {
             watchedAttempt = active ? session.watchBuild() : nil
             stepsExpanded = false
         }
-        guard active else { return }
+        guard active else {
+            if old.building && !event.building { watchedAttempt = nil }
+            return
+        }
 
         if old.building && !event.building {
             // Only an attempt observed here can leave a receipt. Never
@@ -711,7 +724,7 @@ struct SillChatScreen: View {
     }
 
     private var canAnimateAnswer: Bool {
-        active && !reduceMotion && !voiceOver && !scrolling && !stepsExpanded
+        canShowBuild && !reduceMotion && !voiceOver && !scrolling && !stepsExpanded
             && markVisible && tilePosition == .visible && watchedAttempt != nil
             && watchedAttempt == session.presentation?.attempt
     }
@@ -784,7 +797,7 @@ struct SillChatScreen: View {
     }
 
     private var resultTitle: String? {
-        guard active, let build = session.presentation, build.committedAt != nil,
+        guard canShowBuild, session.errorMessage == nil, let build = session.presentation, build.committedAt != nil,
               watchedAttempt == build.attempt, session.latestDesignTurn == build.turn,
               session.turns.last?.id == build.turn, session.previewRevision == nil,
               session.design?.layout(for: session.size) != nil else { return nil }
@@ -1175,31 +1188,44 @@ struct SillChatScreen: View {
         Motion.out(showAttachMenu ? Motion.Duration.standard : Motion.Duration.exit, reduceMotion: reduceMotion)
     }
 
-    private var attachTransition: AnyTransition {
-        guard !reduceMotion else { return .identity }
-        // Pivot through the button center, even as Dynamic Type changes the
-        // menu height. The center is just below the menu's bottom edge.
-        let radius = Self.attachButtonSize / 2
-        let anchor = UnitPoint(x: radius / Self.attachMenuWidth, y: 1)
-        let scale: CGFloat = 0.92
-        return .scale(scale: scale, anchor: anchor)
-            .combined(with: .offset(y: (radius + Self.attachGap) * (1 - scale)))
-            .combined(with: .opacity)
+    private struct AttachmentReveal: ViewModifier, Animatable {
+        @Environment(\.theme) var theme
+        var progress: CGFloat
+
+        var animatableData: CGFloat {
+            get { progress }
+            set { progress = newValue }
+        }
+
+        func body(content: Content) -> some View {
+            let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+            // Pivot through the button center regardless of Dynamic Type height.
+            let radius = SillChatScreen.attachButtonSize / 2
+            let anchor = UnitPoint(x: radius / SillChatScreen.attachMenuWidth, y: 1)
+            let scale = 0.92 + 0.08 * progress
+            // Use the same progress in both directions so the surface is
+            // fully opaque whenever a label is visible, even mid-reversal.
+            return content
+                .opacity(Double(max(0, 2 * progress - 1)))
+                .background(theme.surface, in: shape)
+                .overlay { shape.strokeBorder(theme.rule, lineWidth: 0.5).allowsHitTesting(false) }
+                .shadow(color: .black.opacity(0.18), radius: 24, x: 0, y: 10)
+                .opacity(Double(min(1, 2 * progress)))
+                .scaleEffect(scale, anchor: anchor)
+                .offset(y: (radius + SillChatScreen.attachGap) * (1 - scale))
+        }
     }
 
     private var attachMenu: some View {
-        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
-        return VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 2) {
             attachRow(symbol: "camera", title: "Camera") { openCamera() }
             attachRow(symbol: "photo", title: "Photos") { openPhotos() }
             attachRow(symbol: "folder", title: "Files") { showFileImporter = true }
         }
         .padding(8)
         .frame(width: Self.attachMenuWidth, alignment: .leading)
-        // Keep this surface out of the composer's glass merge animation.
-        .background(theme.surface, in: shape)
-        .overlay { shape.strokeBorder(theme.rule, lineWidth: 0.5).allowsHitTesting(false) }
-        .shadow(color: .black.opacity(0.18), radius: 24, x: 0, y: 10)
+        .modifier(AttachmentReveal(progress: showAttachMenu ? 1 : 0))
+        .animation(attachAnimation, value: showAttachMenu)
         // No identifier on the container: SwiftUI cascades it into every
         // child element, overriding the row buttons' own identifiers in
         // the accessibility tree (seen in a UI test hierarchy dump).
@@ -1305,22 +1331,19 @@ struct SillChatScreen: View {
         .accessibilityIdentifier("composer-plus")
         .accessibilityFocused($plusFocused)
         .overlay {
-            // This host always matches the button. Inserting the menu
-            // cannot animate a stack from zero size to the panel's size.
+            // Keep one panel so a second tap retargets the current reveal.
             Color.clear
                 .allowsHitTesting(false)
                 .overlay(alignment: .bottomLeading) {
-                    if showAttachMenu {
-                        attachMenu
-                            .fixedSize()
-                            .transition(attachTransition)
-                            .accessibilityElement(children: .contain)
-                            .accessibilityAddTraits(.isModal)
-                            .accessibilityAction(.escape) { showAttachMenu = false }
-                    }
+                    attachMenu
+                        .fixedSize()
+                        .allowsHitTesting(showAttachMenu)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityAddTraits(showAttachMenu ? .isModal : [])
+                        .accessibilityAction(.escape) { showAttachMenu = false }
+                        .accessibilityHidden(!showAttachMenu)
                 }
                 .offset(y: -(Self.attachButtonSize + Self.attachGap))
-                .animation(attachAnimation, value: showAttachMenu)
         }
         .onChange(of: attaching) { _, shown in
             if !shown && !composerFocused && voiceOver { plusFocused = true }

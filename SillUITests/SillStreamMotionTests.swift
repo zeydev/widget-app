@@ -29,6 +29,49 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertNotNil(sillHittable(app, SillID.saveWidget))
     }
 
+    func testSmallReadyAndPreviewShareARowAboveTheWidgetAndReturnToChat() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-stream"])
+        sillDriveToPrompt(app, sizeID: SillID.sizeSmall)
+        let tile = reachPartial(app, prompt: "A countdown to Kyoto")
+        let original = finish(app, phase: "Ready", footprint: tile)
+        XCTAssertEqual(tile.width, tile.height, accuracy: 2)
+        let ready = status(app, "Ready").frame
+        let preview = sillElement(app, "chat-preview-action").frame
+        XCTAssertTrue(app.frame.contains(ready.union(preview)))
+        XCTAssertLessThanOrEqual(ready.maxX, preview.minX)
+        XCTAssertEqual(ready.midY, preview.midY, accuracy: 2)
+        XCTAssertLessThanOrEqual(ready.maxY, tile.minY)
+
+        sillTap(app, "chat-preview-action")
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Small")
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        XCTAssertEqual(sillWaitFor(app, SillID.openPreview).label, original)
+        XCTAssertEqual(sillWaitFor(app, "build-steps").value as? String, "Collapsed")
+        XCTAssertNotNil(sillHittable(app, "chat-preview-action"))
+    }
+
+    func testBuildFinishedInLibraryReopensWithoutReplayingReady() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-stream"])
+        sillDriveToPrompt(app)
+        _ = reachPartial(app, prompt: "A countdown to Kyoto")
+        // An unsent follow-up keeps the finished chat from being auto-saved.
+        let field = sillElement(app, SillID.widgetPrompt)
+        field.tap()
+        field.typeText("Keep the blue")
+        sillWaitForButton(app, "Close").tap()
+        XCTAssertTrue(sillWaitFor(app, SillID.resumeDraft).label.contains("Kyoto draft"))
+        advance()
+        let finished = app.buttons.matching(identifier: SillID.resumeDraft)
+            .matching(NSPredicate(format: "label == %@", "Countdown. Message not sent yet")).firstMatch
+        XCTAssertTrue(finished.waitForExistence(timeout: 10))
+        finished.tap()
+        XCTAssertEqual(sillWaitFor(app, "build-steps").value as? String, "Collapsed")
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, "Keep the blue")
+        XCTAssertTrue(sillWaitFor(app, SillID.openPreview).label.contains("Countdown"))
+        sillTap(app, "chat-preview-action")
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
+    }
+
     func testOnlyTheFocusClockGrowsWhenTheRevisionLands() throws {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-stream"])
         sillDriveToPrompt(app)
@@ -64,6 +107,14 @@ final class SillStreamMotionTests: XCTestCase {
         let first = reachPartial(app, prompt: "A countdown to Kyoto")
         let original = finish(app, phase: "Ready", footprint: first)
         XCTAssertTrue(original.contains("Countdown"))
+
+        // The menu hides the transcript from VoiceOver until dismissed.
+        sillTap(app, SillID.composerPlus)
+        sillWaitFor(app, "attach-files")
+        sillTap(app, SillID.composerPlus)
+        sillWaitGone(app, "attach-files")
+        waitForStatus(app, "Ready")
+        XCTAssertNotNil(sillHittable(app, "chat-preview-action"))
 
         let second = reachPartial(app, prompt: revision)
         let updated = finish(app, phase: "Updated", footprint: second)

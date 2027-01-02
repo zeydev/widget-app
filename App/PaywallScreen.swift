@@ -480,6 +480,13 @@ struct PaywallScreen: View {
         VStack(spacing: 10) {
             ForEach(rows) { row in planTile(row) }
         }
+        .transaction(value: message) { transaction in
+            // When feedback clears, both tiles must move with checkout, even
+            // if one is releasing a press in the same update.
+            guard message == nil else { return }
+            transaction.animation = nil
+            transaction.disablesAnimations = true
+        }
     }
 
     private func planTile(_ row: PaywallPlan.Row) -> some View {
@@ -518,8 +525,8 @@ struct PaywallScreen: View {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(selected ? theme.accent : theme.textMuted)
-                    .contentTransition(.opacity)
-                    .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: selected)
+                    .contentTransition(.identity)
+                    .transaction { $0.animation = nil }
                     .accessibilityHidden(true)
             }
             ViewThatFits(in: .horizontal) {

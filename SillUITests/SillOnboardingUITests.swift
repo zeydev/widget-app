@@ -129,7 +129,8 @@ final class SillOnboardingUITests: XCTestCase {
         let annual = sillWaitFor(app, SillID.paywallPlanAnnual)
         let monthly = sillWaitFor(app, SillID.paywallPlanMonthly)
         XCTAssertTrue(app.staticTexts["Your widget is ready."].waitForExistence(timeout: 5))
-        XCTAssertLessThanOrEqual(annual.frame.maxY, monthly.frame.minY)
+        let purchase = sillWaitFor(app, SillID.paywallPurchase)
+        let spacing = planSpacing(annual, monthly, purchase)
         XCTAssertTrue(annual.isSelected)
         XCTAssertFalse(monthly.isSelected)
         sillAttachScreenshot("pearl-offer")
@@ -140,9 +141,33 @@ final class SillOnboardingUITests: XCTestCase {
         XCTAssertFalse(annual.isSelected)
         XCTAssertEqual(monthly.label, monthlyLabel)
         XCTAssertEqual(annual.label, annualLabel)
+        assertPlanSpacing(annual, monthly, purchase, matches: spacing)
         sillTap(app, SillID.paywallPlanAnnual)
         XCTAssertTrue(annual.isSelected)
         XCTAssertFalse(monthly.isSelected)
+        assertPlanSpacing(annual, monthly, purchase, matches: spacing)
+    }
+
+    // Tapping an offscreen plan can scroll the whole offer. Compare the gaps
+    // between controls independently of the scroll position.
+    private func planSpacing(
+        _ annual: XCUIElement, _ monthly: XCUIElement, _ purchase: XCUIElement
+    ) -> (plans: CGFloat, checkout: CGFloat) {
+        let first = annual.frame
+        let second = monthly.frame
+        let action = purchase.frame
+        XCTAssertLessThanOrEqual(first.maxY, second.minY)
+        XCTAssertLessThanOrEqual(second.maxY, action.minY)
+        return (second.minY - first.maxY, action.minY - second.maxY)
+    }
+
+    private func assertPlanSpacing(
+        _ annual: XCUIElement, _ monthly: XCUIElement, _ purchase: XCUIElement,
+        matches expected: (plans: CGFloat, checkout: CGFloat)
+    ) {
+        let actual = planSpacing(annual, monthly, purchase)
+        XCTAssertEqual(actual.plans, expected.plans, accuracy: 1)
+        XCTAssertEqual(actual.checkout, expected.checkout, accuracy: 1)
     }
 
     private func checkRestoreTwice(in app: XCUIApplication) {
@@ -175,6 +200,8 @@ final class SillOnboardingUITests: XCTestCase {
             XCTAssertLessThanOrEqual(message.frame.maxY, yearly.frame.minY)
             XCTAssertLessThanOrEqual(yearly.frame.maxY, monthly.frame.minY)
             XCTAssertTrue(yearly.isSelected)
+            XCTAssertFalse(monthly.isSelected)
+            XCTAssertLessThanOrEqual(monthly.frame.maxY, purchase.frame.minY)
             if scrolling {
                 XCTAssertTrue(scroll.frame.contains(message.frame))
                 XCTAssertLessThanOrEqual(restore.frame.maxY, message.frame.minY)
@@ -190,13 +217,17 @@ final class SillOnboardingUITests: XCTestCase {
 
     func testRestoreMessageStaysVisibleAbovePlansAndTrialUsesDuration() {
         let app = openSimulation("simulate-waiting-paywall")
-        sillWaitFor(app, SillID.paywallPlanAnnual)
+        let annual = sillWaitFor(app, SillID.paywallPlanAnnual)
+        let monthly = sillWaitFor(app, SillID.paywallPlanMonthly)
+        let purchase = sillWaitFor(app, SillID.paywallPurchase)
+        let spacing = planSpacing(annual, monthly, purchase)
         sillAttachScreenshot("pearl-plans")
         checkRestoreTwice(in: app)
-        let monthly = sillWaitFor(app, SillID.paywallPlanMonthly)
         sillTap(app, SillID.paywallPlanMonthly)
         XCTAssertTrue(monthly.isSelected)
+        XCTAssertFalse(annual.isSelected)
         XCTAssertFalse(sillIsPresent(app, "paywall-message"))
+        assertPlanSpacing(annual, monthly, purchase, matches: spacing)
         sillTap(app, SillID.paywallPurchase)
         let renewal = app.descendants(matching: .any).matching(
             NSPredicate(format: "label BEGINSWITH %@", "After 7 days")

@@ -28,13 +28,10 @@ struct SillOnboardingWelcomeView: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.scenePhase) private var scenePhase
     @State private var start = ContinuousClock().now
-    @State private var showStart = false
-    @State private var showRestore = false
     @State private var hasReplayed = false
 
     private var still: Bool { reduceMotion || voiceOver || textSize > .large }
     private var ready: Bool { still || settled }
-    private var actionsReady: Bool { ready || hasReplayed }
 
     var body: some View {
         Group {
@@ -66,16 +63,14 @@ struct SillOnboardingWelcomeView: View {
         .task(id: ready ? nil : start) {
             guard !ready else { return }
             #if DEBUG
-            if hasReplayed && SillShowcaseColumns.holdReplayForUITests { return }
+            if SillShowcaseColumns.holdForUITests(replay: hasReplayed) { return }
             #endif
             let clock = ContinuousClock()
-            let flight = start.advanced(by: .seconds(SillOnboardingFlick.hold))
+            let flightStart = start
+            let flight = flightStart.advanced(by: .seconds(SillOnboardingFlick.hold))
             do {
-                try await clock.sleep(until: flight.advanced(by: .seconds(SillOnboardingFlick.actions)))
-                showStart = true
-                try await clock.sleep(until: flight.advanced(by: .seconds(SillOnboardingFlick.restore)))
-                showRestore = true
                 try await clock.sleep(until: flight.advanced(by: .seconds(SillOnboardingFlick.end)))
+                guard !Task.isCancelled, start == flightStart else { return }
                 settled = true
             } catch { return }
         }
@@ -97,7 +92,7 @@ struct SillOnboardingWelcomeView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(restoring)
-                    .accessibilityLabel(showRestore || settled ? "Replay the glass animation" : "Skip animation")
+                    .accessibilityLabel(settled ? "Replay the glass animation" : "Skip animation")
                     .accessibilityIdentifier("first-run-animation")
                     #if DEBUG
                     // A completed replay and the initial resting pose have the same label.
@@ -120,13 +115,10 @@ struct SillOnboardingWelcomeView: View {
     }
 
     private func toggleMotion() {
-        if settled || showRestore {
-            // Replay the artwork only. A skip or Back may have bypassed both reveals.
+        if settled {
             hasReplayed = true
             start = .now
             settled = false
-            showStart = false
-            showRestore = false
         } else {
             settled = true
         }
@@ -148,12 +140,15 @@ struct SillOnboardingWelcomeView: View {
 
     private var actions: some View {
         VStack(spacing: 0) {
-            SillPrimaryButton(title: "Get started", action: onContinue)
-                .accessibilityIdentifier("first-run-get-started")
-                .modifier(WelcomeReveal(visible: actionsReady || showStart, immediate: actionsReady))
+            SillPrimaryButton(title: "Get started") {
+                settled = true
+                onContinue()
+            }
+            .accessibilityIdentifier("first-run-get-started")
             Button(restoring ? "Restoring..." : "Restore purchases") {
+                restoring = true
+                settled = true
                 Task {
-                    restoring = true
                     note = await onRestore()
                     restoring = false
                 }
@@ -162,25 +157,9 @@ struct SillOnboardingWelcomeView: View {
             .foregroundStyle(theme.textMuted)
             .frame(minHeight: 44)
             .accessibilityIdentifier("first-run-restore")
-            .modifier(WelcomeReveal(visible: actionsReady || showRestore, immediate: actionsReady))
         }
         .disabled(restoring)
         .padding(.horizontal, 20)
-    }
-}
-
-private struct WelcomeReveal: ViewModifier {
-    let visible: Bool
-    let immediate: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(visible ? 1 : 0)
-            .offset(y: visible ? 0 : 14)
-            .animation(Motion.out(0.26, reduceMotion: immediate || !visible), value: visible)
-            .disabled(!visible)
-            .allowsHitTesting(visible)
-            .accessibilityHidden(!visible)
     }
 }
 

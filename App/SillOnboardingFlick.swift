@@ -4,8 +4,6 @@ import Foundation
 /// Each key holds time, center, scale, pitch, yaw, rotation and bank.
 enum SillOnboardingFlick {
     static let hold = 0.7
-    static let actions = 2.007
-    static let restore = actions + 0.055
     static let end = 2.3333
     static let rolling = 1.9833
 
@@ -84,9 +82,9 @@ enum SillOnboardingFlick {
             }
         }
 
-        func pose(_ t: Double, replay: Bool) -> [Double] {
+        func pose(_ t: Double) -> [Double] {
             var p = entrancePose(t)
-            if replay, image == 11 {
+            if image == 11 {
                 // Keep the front pane and its shadow above the settled headline.
                 // Lift only the downswing and rejoin the original spring before landing.
                 let lift = SillOnboardingFlick.ramp(t, 0.247, 0.743)

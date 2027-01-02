@@ -14,15 +14,17 @@ struct SillShowcaseColumns: View {
     private let overflow = 80.0
 
     #if DEBUG
-    static let holdReplayForUITests = SillUITestOptions().forceOnboarding
-        && ProcessInfo.processInfo.arguments.contains("-sill-ui-hold-welcome-replay")
+    static func holdForUITests(replay: Bool) -> Bool {
+        let flag = replay ? "-sill-ui-hold-welcome-replay" : "-sill-ui-hold-welcome-opening"
+        return SillUITestOptions().forceOnboarding && ProcessInfo.processInfo.arguments.contains(flag)
+    }
     #endif
 
     private var fixedTime: Double? {
         if still { return Flick.end }
         #if DEBUG
-        // Sample the front pane's downswing with the real replay geometry.
-        if replay && Self.holdReplayForUITests { return 0.78 }
+        // Sample the front pane's downswing on the actual flight path.
+        if Self.holdForUITests(replay: replay) { return 0.78 }
         #endif
         return nil
     }
@@ -43,8 +45,11 @@ struct SillShowcaseColumns: View {
                 paint(context, time: time)
             }
             .padding(-overflow)
-            .allowsHitTesting(false)
         }
+        .overlay {
+            if includeTitle { SillWelcomeHeadline() }
+        }
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
@@ -100,13 +105,6 @@ struct SillShowcaseColumns: View {
         veil.fill(Path(bleed), with: .linearGradient(
             fade, startPoint: CGPoint(x: 0, y: bleed.minY), endPoint: CGPoint(x: 0, y: bleed.maxY)
         ))
-        if includeTitle {
-            headline(in: context, time: replay ? Flick.end : t, ink: theme.text)
-            if !replay, t < 1.25, let front = Flick.flights.last {
-                // The letters reverse to white where the cobalt face passes behind them.
-                pane(front, in: context, time: t, lettersOnly: true)
-            }
-        }
     }
 
     private let face = CGRect(x: -50, y: -50, width: 100, height: 100)
@@ -127,8 +125,8 @@ struct SillShowcaseColumns: View {
         [0xa1d7ff, 0x4789ff, 0x1747fd, 0x002af4, 0x1039f4, 0x2e62fe]
     ]
 
-    private func pane(_ flight: Flick.Flight, in scene: GraphicsContext, time t: Double, lettersOnly: Bool = false) {
-        let p = flight.pose(t, replay: replay)
+    private func pane(_ flight: Flick.Flight, in scene: GraphicsContext, time t: Double) {
+        let p = flight.pose(t)
         let pitch = p[4] * .pi / 180, yaw = p[5] * .pi / 180
         let angle = p[6] * .pi / 180, bank = p[7] * .pi / 180
         func project(_ a: Double, _ b: Double, _ z: Double) -> CGPoint {
@@ -152,15 +150,6 @@ struct SillShowcaseColumns: View {
         mask.addLines([CGPoint(x: edge - 54, y: 120), CGPoint(x: edge + 54, y: -120),
                        CGPoint(x: 145, y: -120), CGPoint(x: 145, y: 120)])
         mask.closeSubpath()
-        if lettersOnly {
-            guard reveal < 1 else { return }
-            var letters = surface(0)
-            letters.clip(to: shape)
-            letters.clip(to: mask)
-            letters.transform = scene.transform
-            headline(in: letters, time: t, ink: .white)
-            return
-        }
 
         var tile = surface(0)
         tile.opacity = Flick.ramp(t, release - 0.064, release + 0.01)
@@ -200,25 +189,39 @@ struct SillShowcaseColumns: View {
                          with: .color(.white.opacity(0.37)), lineWidth: 0.5)
         }
     }
+}
 
-    private func headline(in context: GraphicsContext, time t: Double, ink: Color) {
-        let upper = Flick.ramp(t, 0.816, 1.283)
-        let middle = Flick.ramp(t, 0.73, 1.18)
-        let lower = Flick.ramp(t, 0.65, 1.07)
-        let join = Flick.ramp(t, 0.71, 0.963)
-        let size = 53.2 - 14.8 * join
-        func line(_ words: String, _ fontSize: Double) -> GraphicsContext.ResolvedText {
-            context.resolve(Text(words).font(.system(size: fontSize, weight: .bold))
-                .tracking(-0.041 * fontSize).foregroundColor(ink))
+// Keep text out of the glass timeline and its filtered render passes.
+private struct SillWelcomeHeadline: View {
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        GeometryReader { layout in
+            let scale = min(layout.size.width / 393, layout.size.height / 642)
+            Canvas { context, size in
+                context.translateBy(x: (size.width - 393 * scale) / 2, y: size.height - 642 * scale)
+                context.scaleBy(x: scale, y: scale)
+                headline(in: context)
+            }
+            // The last 100 design points include both lines and room for ascenders.
+            .frame(height: (100 * scale).rounded(.up))
+            .frame(maxHeight: .infinity, alignment: .bottom)
         }
-        let first = line("Every widget", 53.2 - 14.8 * Flick.ramp(t, 0.809, 1.128))
-        let second = line("starts as a", size), last = line("sentence.", size)
+    }
+
+    private func headline(in context: GraphicsContext) {
+        func line(_ words: String) -> GraphicsContext.ResolvedText {
+            context.resolve(Text(words).font(.system(size: 38.4, weight: .bold))
+                .tracking(-0.041 * 38.4).foregroundColor(theme.text))
+        }
+        let first = line("Every widget")
+        let second = line("starts as a"), last = line("sentence.")
         let bounds = CGSize(width: 393, height: 90)
         let left = (last.measure(in: bounds).width + 8) / 2
         let right = (second.measure(in: bounds).width + 8) / 2
-        context.draw(first, at: CGPoint(x: 196.5, y: 443 + 131 * upper))
-        context.draw(second, at: CGPoint(x: 196.5 - left * join, y: 494 + 120 * middle))
-        context.draw(last, at: CGPoint(x: 196.5 + right * join, y: 546 + 68 * lower))
+        context.draw(first, at: CGPoint(x: 196.5, y: 574))
+        context.draw(second, at: CGPoint(x: 196.5 - left, y: 614))
+        context.draw(last, at: CGPoint(x: 196.5 + right, y: 614))
     }
 }
 

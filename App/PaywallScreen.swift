@@ -96,6 +96,8 @@ struct PaywallScreen: View {
     @State private var message: String?
     @State private var previousRestoreMessage: String?
     @State private var restoreResultCount = 0
+    @State private var identicalResults = 0
+    @State private var resultVisible = false
     @AccessibilityFocusState(for: .voiceOver) private var restoreMessageFocused: Bool
     private static let restoreMessageID = "paywall-restore-result"
     @State private var showingTimeline = false
@@ -154,6 +156,7 @@ struct PaywallScreen: View {
                     }
                     .clipped() // Keep scrolling prices and feedback below the status bar.
                     .onChange(of: restoreResultCount) {
+                        guard identicalResults < 2 || !resultVisible else { return }
                         // Move only as far as needed to reveal the entire result.
                         withAnimation(Motion.out(Motion.Duration.standard, reduceMotion: reduceMotion || voiceOver)) {
                             proxy.scrollTo(Self.restoreMessageID)
@@ -188,7 +191,14 @@ struct PaywallScreen: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("paywall")
         .onChange(of: restoreResultCount) {
-            restoreMessageFocused = true
+            if identicalResults > 1, let message {
+                // Leave focus on Restore. Refocusing the same text can be silent.
+                if voiceOver {
+                    AccessibilityNotification.Announcement("Same result again. \(message)").post()
+                }
+            } else {
+                restoreMessageFocused = true
+            }
         }
         .interactiveDismissDisabled(working || onClose == nil)
         .sillScreen(analyticsScreen)
@@ -312,8 +322,13 @@ struct PaywallScreen: View {
         }
     }
 
-    private func messageLabel(_ text: String) -> some View {
-        Text(text)
+    private func messageLabel(_ text: String, attempts: Int = 0) -> some View {
+        // The mark switches in place at completion, including with Reduce Motion.
+        let symbol = attempts.isMultiple(of: 2) ? "exclamationmark.circle.fill" : "exclamationmark.circle"
+        let label = attempts > 0 ? Text("\(Image(systemName: symbol)) \(text)") : Text(text)
+        return label
+            .accessibilityLabel(Text(text))
+            .accessibilityValue(attempts > 1 ? "Same result \(attempts) times" : "")
             .font(theme.body(size: 13))
             .foregroundStyle(theme.danger)
             .multilineTextAlignment(.center)
@@ -374,7 +389,7 @@ struct PaywallScreen: View {
     /// extra height on larger phones.
     private var offerSection: some View {
         // Leave room for a one-line checkout error before scrolling is needed.
-        let compact = message != nil && !scrollsWithPlans
+        let compact = (message != nil || previousRestoreMessage != nil) && !scrollsWithPlans
         return VStack(spacing: 0) {
             if let hero {
                 // Medium spans the page. The others fit beside the back
@@ -943,6 +958,7 @@ struct PaywallScreen: View {
                 title
             }
         }
+        .buttonStyle(PressButtonStyle())
         .accessibilityIdentifier("paywall-restore")
         .disabled(working)
     }
@@ -956,16 +972,20 @@ struct PaywallScreen: View {
                         .foregroundStyle(theme.textMuted)
                         .padding(.vertical, 8)
                 }
-                if message != nil, !rows.isEmpty {
-                    messageText
+                if let result = message ?? previousRestoreMessage, !rows.isEmpty {
+                    // While the button says Restoring, keep the last result readable.
+                    // Reserve only the space if the old message was a checkout error.
+                    messageLabel(result, attempts: identicalResults)
+                        .opacity(restoring && identicalResults == 0 ? 0 : 1)
+                        .accessibilityHidden(restoring)
+                        .accessibilityIdentifier("paywall-message")
                         .padding(.bottom, 10)
                         .accessibilityFocused($restoreMessageFocused)
+                        .onGeometryChange(for: Bool.self) { geometry in
+                            guard let viewport = geometry.bounds(of: .scrollView) else { return false }
+                            return viewport.contains(CGRect(origin: .zero, size: geometry.size))
+                        } action: { resultVisible = $0 }
                         .id(Self.restoreMessageID)
-                } else if restoreAbovePlans, restoring, let previousRestoreMessage {
-                    // A slow retry must not pull prices up and then push them back down.
-                    messageLabel(previousRestoreMessage)
-                        .padding(.bottom, 10)
-                        .hidden()
                 }
                 if showsPlans, !rows.isEmpty { plansGrid }
 
@@ -1070,6 +1090,7 @@ struct PaywallScreen: View {
 
     private func load() async {
         attempted = true
+        identicalResults = 0
         if let simulation {
             show(PaywallPlan(packages: simulation.packages))
             showingTimeline = simulation.opens == .timeline
@@ -1138,20 +1159,29 @@ struct PaywallScreen: View {
             finish()
             return
         }
+        guard !working else { return }
+        identicalResults = 0
         await run(purchase: row)
     }
 
     private func restore() async {
         guard !working else { return }
+        let onOffer = showsPlans && !rows.isEmpty
+        let prior = onOffer ? message : nil
         if simulation == nil {
-            previousRestoreMessage = restoreAbovePlans ? message : nil
+            previousRestoreMessage = prior
             await run(purchase: nil)
             previousRestoreMessage = nil
         } else {
             message = BillingError.nothingToRestore.localizedDescription
         }
-        // A second Restore can produce exactly the same message.
-        if message != nil { restoreResultCount += 1 }
+        guard let message else { return }
+        if onOffer {
+            identicalResults = prior == message ? identicalResults + 1 : 1
+        } else {
+            identicalResults = 0
+        }
+        restoreResultCount += 1
     }
 
     /// Moves on only when the `sill_pro` entitlement is really active.

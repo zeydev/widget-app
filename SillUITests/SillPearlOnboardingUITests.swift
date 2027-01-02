@@ -2,6 +2,32 @@ import UIKit
 import XCTest
 
 final class SillPearlOnboardingUITests: XCTestCase {
+    func testGetStartedDuringFirstGlassOpeningAdvancesOnceAndBackStaysSettled() {
+        let app = sillLaunchApp(extraArguments: [
+            "-sill-ui-onboarding", "-sill-ui-reset-gates", "-sill-ui-hold-welcome-opening"
+        ])
+        let artwork = sillWaitFor(app, "first-run-animation")
+        let start = sillElement(app, SillID.firstRunGetStarted)
+        let restore = sillElement(app, "first-run-restore")
+        XCTAssertTrue(restore.isEnabled)
+        XCTAssertTrue(restore.isHittable)
+        XCTAssertTrue(start.isEnabled)
+        XCTAssertTrue(start.isHittable)
+        XCTAssertEqual(artwork.label, "Skip animation")
+        start.tap()
+
+        XCTAssertTrue(sillWaitFor(app, SillID.firstRunBuildFirst).isHittable)
+        XCTAssertTrue(sillWaitFor(app, "first-run-example").label.contains("Chemistry at 8:30 AM in Room 214"))
+        XCTAssertFalse(artwork.exists)
+        XCTAssertFalse(start.exists)
+        XCTAssertFalse(restore.exists)
+        sillTap(app, "first-run-back")
+        XCTAssertEqual(sillWaitFor(app, "first-run-animation").label, "Replay the glass animation")
+        XCTAssertTrue(start.isHittable)
+        XCTAssertTrue(restore.isHittable)
+        XCTAssertFalse(sillElement(app, SillID.firstRunBuildFirst).exists)
+    }
+
     func testReplayKeepsPaintedHeadlineAndActionFramesInPlace() throws {
         let app = sillLaunchApp(extraArguments: [
             "-sill-ui-onboarding", "-sill-ui-reset-gates", "-sill-ui-hold-welcome-replay"

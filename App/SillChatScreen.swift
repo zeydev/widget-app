@@ -685,12 +685,16 @@ struct SillChatScreen: View {
         // scroll is clamped. Streaming and completion never have to chase it.
         let text = turn.reply ?? ""
         if !text.isEmpty || (session.isGenerating && turn.id == session.turns.last?.id) {
+            let lineSpacing: CGFloat = 3
             Text(text.isEmpty ? "\u{00A0}" : text)
-                .lineSpacing(3)
+                .lineSpacing(lineSpacing)
                 .accessibilityHidden(text.isEmpty)
                 .fixedSize(horizontal: false, vertical: true)
                 .font(theme.body(size: 17))
                 .foregroundStyle(text.isEmpty ? Color.clear : theme.text)
+                // The single-line placeholder lacks the spacing below a wrapped
+                // first line. Reserve it before the composer clamps the scroll.
+                .padding(.bottom, text.isEmpty && textSize.isAccessibilitySize ? lineSpacing : 0)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
 

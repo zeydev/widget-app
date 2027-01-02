@@ -232,7 +232,9 @@ struct TemplateApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if let library {
+            if testOptions.enabled && ProcessInfo.processInfo.arguments.contains("-notice56") {
+                Notice56Host().environment(\.theme, SillTheme())
+            } else if let library {
                 libraryRoot(library)
                     .id(ownerGeneration)
                     .environment(analytics)

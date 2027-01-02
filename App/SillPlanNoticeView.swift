@@ -56,9 +56,46 @@ private struct SillPlanNoticeModifier: ViewModifier {
     }
 }
 
+// Private UI-test fixture. Use a fresh ledger and no configured billing service.
+struct Notice56Host: View {
+    @State private var plan = SillPlanCenter()
+    @State private var ledger = PlanNoticeLedger(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+    private let feedback = ProcessInfo.processInfo.arguments.contains("-feedback56")
+
+    var body: some View {
+        SillTheme().grouped
+            .frame(width: 320, height: 340)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Available area")
+            .accessibilityIdentifier("notice56-area")
+            .overlay(alignment: .top) {
+                ZStack {
+                    if let notice = ledger.notice {
+                        SillPlanNoticeCard(notice: notice, plan: plan, probe: ledger, feedback: feedback)
+                            .background {
+                                Color.clear.accessibilityElement(children: .ignore)
+                                    .accessibilityLabel("Notice bounds")
+                                    .accessibilityIdentifier("notice56-bounds")
+                            }
+                    } else {
+                        Text("Closed").accessibilityIdentifier("notice56-closed")
+                    }
+                }
+            }
+            .overlay { Rectangle().strokeBorder(.orange).allowsHitTesting(false) }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .onAppear {
+                ledger.observe(.trial(end: Date(timeIntervalSince1970: 1_916_654_400), renewal: .renews))
+            }
+    }
+}
+
 private struct SillPlanNoticeCard: View {
     let notice: PlanNotice
     let plan: SillPlanCenter
+    var probe: PlanNoticeLedger? = nil
+    var feedback = false
+    private var ledger: PlanNoticeLedger { probe ?? plan.notices }
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -68,7 +105,7 @@ private struct SillPlanNoticeCard: View {
 
     private var offersReminder: Bool {
         guard case .trialStarted = notice.kind else { return false }
-        return plan.offersReminder
+        return probe == nil ? plan.offersReminder : !feedback
     }
 
     private var detail: String? { result ?? notice.detail(date: SillPlanCenter.dateText) }
@@ -116,7 +153,7 @@ private struct SillPlanNoticeCard: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button { plan.notices.dismiss() } label: {
+            Button { ledger.dismiss() } label: {
                 Image(systemName: "xmark")
                     .font(theme.body(size: 14).weight(.semibold))
                     .foregroundStyle(theme.textMuted)
@@ -139,19 +176,19 @@ private struct SillPlanNoticeCard: View {
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .onChange(of: notice, initial: true) { _, notice in
-            result = nil
-            plan.notices.markShown()
+            result = feedback ? "Sill couldn't check your plan just now. You can set the reminder later in Sill's Settings." : nil
+            ledger.markShown()
             announce([notice.title, notice.detail(date: SillPlanCenter.dateText)])
         }
         .task(id: "\(notice.title) \(staysOpen) \(result ?? "")") {
-            guard !staysOpen else { return }
+            guard probe == nil, !staysOpen else { return }
             do { try await Task.sleep(for: .seconds(10)) } catch { return }
-            plan.notices.dismiss()
+            ledger.dismiss()
         }
     }
 
     private func remind() async {
-        guard !busy else { return }
+        guard probe == nil, !busy else { return }
         busy = true
         defer { busy = false }
         let text: String

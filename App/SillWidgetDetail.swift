@@ -63,6 +63,7 @@ struct SillWidgetDetail: View {
     @State private var hasLoadedDesign = false
     @State private var importDeadline: ContinuousClock.Instant?
     @State private var importFinished = false
+    @State private var importLayout: ImportReceipt?
     @State private var selectedSize: WidgetSize?
     @State private var showDeleteConfirmation = false
     @State private var showRenameAlert = false
@@ -284,9 +285,21 @@ struct SillWidgetDetail: View {
         return .medium
     }
 
+    private var activeImport: ImportReceipt? {
+        guard let receipt, receipt.id == widget.id, receipt.name == widget.name,
+              receipt.presented != false, !hasLoadedDesign || design?.layout(for: size) != nil else { return nil }
+        return receipt
+    }
+
+    // The root can clear the receipt while the detail is still sliding away.
+    // Keep its typesetting for this visit, never its permission to announce.
+    private var headingImport: ImportReceipt? {
+        if let activeImport { return activeImport }
+        guard let importLayout, importLayout.id == widget.id, importLayout.name == widget.name else { return nil }
+        return importLayout
+    }
+
     var body: some View {
-        // The parent owns navigation. It pushes this view, so the system back
-        // button and the inline title come from the navigation stack.
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if availableSizes.count > 1 {
@@ -372,13 +385,20 @@ struct SillWidgetDetail: View {
             .padding(.bottom, 24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let headingImport {
+                importHeading(headingImport)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+                    .background(theme.background)
+            }
+        }
         .background(theme.background)
-        .navigationTitle(widget.name)
+        .navigationTitle(headingImport == nil ? widget.name : "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if let receipt, receipt.id == widget.id, receipt.name == widget.name, receipt.presented != false,
-               !hasLoadedDesign || design?.layout(for: size) != nil {
-                ToolbarItem(placement: .principal) { importTitle(receipt) }
+            if let receipt = activeImport, receipt.presented == true {
+                ToolbarItem(placement: .principal) { importQualifier(receipt) }
             }
         }
         .onDisappear { if receipt != nil { importFinished = true } }
@@ -496,66 +516,60 @@ struct SillWidgetDetail: View {
         return parseISODate(text, timeZone: .current)
     }
 
-    private func importTitle(_ receipt: ImportReceipt) -> some View {
-        let largeText = dynamicTypeSize >= .xxLarge
-        let visible = !largeText || receipt.presented == true
-        let isCopy = receipt.conflictingName != nil
-        let qualifier = HStack(spacing: 3) {
-            if !largeText {
-                Image(systemName: "checkmark.circle.fill")
-            }
-            Text(isCopy ? "Imported a copy" : "Imported")
-        }
-        .foregroundStyle(theme.positive)
-        .opacity(importFinished ? 0 : 1)
-        .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: importFinished)
-        // Reserve only the suffix actually added by freeName, never a number
-        // that was part of the file's own title.
-        let name = HStack(spacing: 0) {
-            if let requested = receipt.conflictingName {
-                Text(requested).truncationMode(.middle)
-                Text(String(receipt.name.dropFirst(requested.count)))
+    // Travel with the design, clear of both the outgoing wordmark and Back.
+    // This is the only name before, during and after the confirmation.
+    private func importHeading(_ layout: ImportReceipt) -> some View {
+        let presented = activeImport?.presented == true
+        let announcing = presented && !importFinished
+        let confirmation = layout.conflictingName == nil ? "Imported \(widget.name)" : "Imported a copy, \(widget.name)"
+        let plainID = presented ? "imported-widget-title" : "widget-detail-heading"
+        return HStack(spacing: 4) {
+            if let requested = layout.conflictingName {
+                // Only freeName's appended number is a suffix. Keep it visible
+                // and let stack spacing replace its leading space in either direction.
+                Text(verbatim: requested).truncationMode(.middle)
+                Text(verbatim: String(widget.name.dropFirst(requested.count + 1)))
                     .fixedSize()
             } else {
-                Text(receipt.name).truncationMode(.middle)
+                Text(verbatim: widget.name).truncationMode(.middle)
             }
-        }
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) {
-                qualifier.font(.footnote.weight(.semibold))
-                name
-                qualifier.font(.footnote.weight(.semibold)).hidden()
-            }
-            .fixedSize()
-            // Keep both lines in the inline bar even after the qualifier fades.
-            VStack(spacing: 0) {
-                qualifier.font(.caption.weight(.semibold))
-                name
-            }
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
         .font(.headline)
+        .foregroundStyle(theme.text)
         .lineLimit(1)
-        // Reserve the principal slot from the first frame. Wide titles slide
-        // across Back during the native push, so reveal them once it completes.
-        .opacity(visible ? 1 : 0)
-        .allowsHitTesting(false)
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(importFinished ? receipt.name :
-            (isCopy ? "Imported a copy, \(receipt.name)" : "Imported \(receipt.name)"))
-        .accessibilityIdentifier(importFinished ? "imported-widget-title" : "import-receipt")
+        .accessibilityLabel(announcing ? confirmation : widget.name)
+        .accessibilityIdentifier(announcing ? "import-receipt" : plainID)
         .accessibilityAddTraits(.isHeader)
-        .accessibilityHidden(!visible)
-        .task(id: receipt.presented) {
-            // The native push shouldn't consume any of the reading time.
-            guard receipt.presented == true, !importFinished else { return }
-            // Rebuilding the toolbar must not grant another three seconds.
+        .task(id: presented) {
+            // Start once the native push has landed. A cancelled task may resume
+            // on this visit, but it must keep the original reading deadline.
+            guard presented, !importFinished else { return }
+            importLayout = layout
             let clock = ContinuousClock()
             let deadline = importDeadline ?? clock.now.advanced(by: .seconds(3))
             if importDeadline == nil { importDeadline = deadline }
             do { try await clock.sleep(until: deadline) } catch { return }
             importFinished = true
         }
+    }
+
+    private func importQualifier(_ receipt: ImportReceipt) -> some View {
+        HStack(spacing: 3) {
+            if dynamicTypeSize < .xxLarge {
+                Image(systemName: "checkmark.circle.fill")
+            }
+            Text(receipt.conflictingName == nil ? "Imported" : "Imported a copy")
+        }
+        .font(.footnote.weight(.semibold))
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .lineLimit(1)
+        .foregroundStyle(theme.positive)
+        .opacity(importFinished ? 0 : 1)
+        .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: importFinished)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     // MARK: Preview

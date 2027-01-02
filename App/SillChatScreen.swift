@@ -50,6 +50,7 @@ struct SillChatScreen: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @AccessibilityFocusState private var plusFocused: Bool
     @State private var watchedAttempt: UUID?
+    @State private var firstArtworkAttempt: UUID?
     @State private var heldPhase: BuildPhase?
     @State private var openedTranscript = false
     @State private var nearBottom = true
@@ -108,6 +109,7 @@ struct SillChatScreen: View {
     }
 
     private func exitScreen() {
+        if session.isGenerating { watchedAttempt = nil }
         if let onExit { onExit() } else { dismiss() }
     }
 
@@ -401,6 +403,12 @@ struct SillChatScreen: View {
                 .onChange(of: transcriptEvent, initial: true) { old, event in
                     follow(event, from: old, using: scrollProxy)
                 }
+                // Only the watched transition can land. Scrolling back or reopening cannot replay it.
+                .sensoryFeedback(.impact(weight: .light), trigger: transcriptEvent) { old, event in
+                    old.building && !event.building && old.attempt == event.attempt && old.turn == event.turn
+                        && active && !scrolling && !stepsExpanded && markVisible && tilePosition == .visible
+                        && resultTitle != nil
+                }
                 .onChange(of: canShowBuild) { _, visible in
                     if !visible { watchedAttempt = nil }
                 }
@@ -559,10 +567,14 @@ struct SillChatScreen: View {
                             .accessibilityIdentifier("generation-loading")
                     }
                 }
-                .modifier(SillChatArrival(
-                    artworkAttempt: artwork == nil ? nil : session.presentation?.attempt,
-                    animate: session.isGenerating && canAnimateAnswer && session.presentation?.revision == false
-                ))
+                .overlay {
+                    if session.isGenerating, let build = session.presentation, !build.revision,
+                       build.attempt == firstArtworkAttempt, build.attempt == watchedAttempt {
+                        SillChatArrival(size: answerSize, drawable: artwork != nil, animate: canAnimateAnswer)
+                            .id(build.attempt)
+                            .transition(.identity)
+                    }
+                }
                 .id(Self.tileID)
                 .onGeometryChange(for: TilePosition.self) { geometry in
                     let frame = geometry.frame(in: .scrollView)
@@ -579,6 +591,10 @@ struct SillChatScreen: View {
             }
         }
         .id(Self.answerID)
+        // Retry keeps the turn but starts a different attempt.
+        .onChange(of: session.turns.last?.id, initial: true) { _, _ in
+            firstArtworkAttempt = session.presentation?.attempt
+        }
         .onGeometryChange(for: Bool.self) { geometry in
             geometry.frame(in: .scrollView).minY >= proxyHeight - 44
         } action: { answerBelow = $0 }

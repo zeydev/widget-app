@@ -250,6 +250,14 @@ struct SillRootScreen: View {
             cloud.closeChats = closeAllChats
             cloud.start()
         }
+        // Only the presentation of a new widget earns a success pulse.
+        // A refresh, a later guide visit or a cancelled push has no receipt.
+        .sensoryFeedback(.success, trigger: presentedSaveID) { _, id in
+            canConfirmArrival && install?.id == id && install?.isNew == true
+        }
+        .sensoryFeedback(.success, trigger: imported?.presented) { _, presented in
+            presented == true && canConfirmArrival
+        }
         .onChange(of: scenePhase) { _, phase in
             // Closing Sill always passes through here first.
             guard phase != .active else {
@@ -263,6 +271,11 @@ struct SillRootScreen: View {
             valuesVersion += 1
             reload()
         }
+    }
+
+    private var canConfirmArrival: Bool {
+        scenePhase == .active && canUseLibrary && problem == nil && failure == nil
+            && planRequest == nil && !showingSettings
     }
 
     private var chatRoot: some View {
@@ -413,8 +426,6 @@ struct SillRootScreen: View {
                 problem: problem,
                 valuesVersion: valuesVersion,
                 isFirstRun: !hasEverHadWidget,
-                presentingNewSave: install?.showsSaved == true && install?.isNew == true
-                    && presentedSaveID != install?.id,
                 onReload: {
                     loadFails = false
                     reload()
@@ -1600,7 +1611,7 @@ struct SillRootScreen: View {
             reload()
             guard problem == nil, let resolved = widgets.first(where: { $0.id == saved.id }) else { return }
             let collision = name != requested && resolved.name == name
-            // Give the native bar its title in the same update as the push.
+            // Send the resolved name into detail in the same update as the push.
             // We already decoded the design. Only confirm that exact save.
             if resolved.designJSON == saved.designJSON,
                design.layout(for: SillWidgetSizes.preferred(in: design)) != nil {

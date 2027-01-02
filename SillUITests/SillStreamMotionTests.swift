@@ -210,10 +210,14 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Study timer"].waitForExistence(timeout: 5))
     }
 
-    func testPartialKeepsItsFootprintUntilReadyThenUpdates() {
+    func testPartialKeepsItsFootprintUntilReadyThenUpdates() throws {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-stream"])
         sillDriveToPrompt(app)
         let first = reachPartial(app, prompt: "A countdown to Kyoto")
+        // The held Kyoto draft has a solid blue ground. Check both ends
+        // before commit can remove a pane left over the trailing corner.
+        let pixels = try artwork(sillElement(app, SillID.generationLoading))
+        XCTAssertEqual(Int(pixels[3]), Int(pixels[31 * 64 + 60]), accuracy: 4)
         let original = finish(app, phase: "Ready", footprint: first)
         XCTAssertTrue(original.contains("Countdown"))
 

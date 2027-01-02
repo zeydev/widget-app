@@ -1,5 +1,6 @@
 import DesignKit
 import SwiftUI
+import WidgetCore
 
 /// Reserve the wider of the last verb and the result so the disclosure
 /// chevron stays put when the title changes alongside Preview.
@@ -29,23 +30,45 @@ struct SillBuildWord: View {
     }
 }
 
-/// Only insertion of the first partial gains definition. Subsequent
-/// partials and the committed result update the same tile in place.
-struct SillChatArrival: ViewModifier {
-    let artworkAttempt: UUID?
+/// Clear a translucent pane from the corner under the working mark.
+/// Only the pane moves. The live tile is never masked or transformed.
+struct SillChatArrival: View {
+    let size: WidgetSize
+    let drawable: Bool
     let animate: Bool
-    @State private var shownAttempt: UUID?
     @Environment(\.accessibilityReduceTransparency) private var opaque
+    private enum Phase { case idle, waiting, clearing }
+    @State private var phase = Phase.idle
 
-    func body(content: Content) -> some View {
-        content
-            .opacity(animate && !opaque && artworkAttempt != nil && shownAttempt != artworkAttempt ? 0.72 : 1)
-            .onChange(of: artworkAttempt, initial: true) { _, attempt in
-                guard let attempt, shownAttempt != attempt else { return }
-                withAnimation(Motion.out(Motion.Duration.fast, reduceMotion: !animate || opaque)) {
-                    shownAttempt = attempt
-                }
+    var body: some View {
+        GeometryReader { proxy in
+            if phase != .idle && animate && !opaque {
+                let bounds = proxy.size
+                let radius = 22 * bounds.width / CGFloat(size.referenceWidth)
+                RadialGradient(stops: [
+                    .init(color: .clear, location: 0.25),
+                    .init(color: SillTheme().pearlLabel.opacity(0.125), location: 0.29),
+                    .init(color: SillTheme().pearlSelection.opacity(0.60), location: 0.42)
+                ], center: .topLeading, startRadius: 0, endRadius: hypot(bounds.width, bounds.height))
+                .scaleEffect(phase == .clearing ? 4.5 : 1, anchor: .topLeading)
+                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+                .opacity(drawable ? 1 : 0)
             }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onChange(of: drawable, initial: true) { previous, current in
+            // Arm only on a mounted placeholder. A missing later layout,
+            // a return to chat or a change in visibility cannot replay it.
+            if previous == current && !current { phase = .waiting }
+            guard current, phase == .waiting else { return }
+            guard animate && !opaque else { phase = .idle; return }
+            withAnimation(Motion.spring(.screenArrival, reduceMotion: false)) {
+                phase = .clearing
+            } completion: {
+                phase = .idle
+            }
+        }
     }
 }
 

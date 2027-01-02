@@ -88,13 +88,13 @@ struct SillPreviewSizePicker: View {
     // Resolve every button in the same coordinate space. Only the capsule
     // moves, so taps can reverse it without moving the labels or the phone.
     private var sizeRow: some View {
-        HStack(spacing: 5) { buttons(inRow: true) }
+        HStack(spacing: 0) { buttons(inRow: true) }
             .fixedSize(horizontal: true, vertical: false)
             .backgroundPreferenceValue(SizeBounds.self) { bounds in
                 GeometryReader { proxy in
                     if !reduceMotion, let anchor = bounds[size] {
                         let rect = proxy[anchor]
-                        selection
+                        selection(inRow: true)
                             .frame(width: rect.width, height: rect.height)
                             .position(x: rect.midX, y: rect.midY)
                             .animation(Motion.out(Motion.Duration.standard, reduceMotion: reduceMotion), value: size)
@@ -106,10 +106,11 @@ struct SillPreviewSizePicker: View {
             .background(theme.surface, in: Capsule())
     }
 
-    private var selection: some View {
+    private func selection(inRow: Bool) -> some View {
         Capsule()
             .fill(SillTheme().pearlWash)
-            .overlay { Capsule().strokeBorder(theme.accent, lineWidth: 1.5) }
+            .overlay { Capsule().strokeBorder(theme.accent, lineWidth: inRow ? 1 : 1.5) }
+            .padding(inRow ? 4 : 0)
     }
 
     private func buttons(inRow: Bool) -> some View {
@@ -127,22 +128,20 @@ struct SillPreviewSizePicker: View {
                         .font(theme.body(size: 14).weight(.medium))
                         .foregroundStyle(theme.text)
                 }
-                .padding(.horizontal, 11)
+                .padding(.horizontal, inRow ? 15 : 11)
                 .frame(minWidth: 44, minHeight: 44)
                 .background {
-                    // The row already has a surface. Leave the path under
-                    // missing sizes clear for the moving selection.
-                    if !inRow { Capsule().fill(theme.surface) }
-                    if !inRow || missing {
+                    if !inRow {
+                        Capsule().fill(theme.surface)
                         Capsule().strokeBorder(theme.rule, lineWidth: 0.5)
                     }
                     if !missing && (!inRow || reduceMotion) {
-                        selection
+                        selection(inRow: inRow)
                             .opacity(selected ? 1 : 0)
                             .transaction { $0.animation = nil }
                     }
                 }
-                .contentShape(Capsule())
+                .contentShape(Rectangle())
             }
             .buttonStyle(PressButtonStyle())
             .anchorPreference(key: SizeBounds.self, value: .bounds) { inRow && !missing ? [item: $0] : [:] }
@@ -274,6 +273,8 @@ struct SillPreviewScreen: View {
         .safeAreaInset(edge: .bottom) {
             if textSize.isAccessibilitySize {
                 saveButton
+                    .controlSize(.large)
+                    .buttonBorderShape(.capsule)
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity)
                     .background(SillTheme().previewGround.ignoresSafeArea(edges: .bottom))
@@ -321,20 +322,13 @@ struct SillPreviewScreen: View {
     }
 
     private var saveButton: some View {
-        Button { action(size) } label: {
-            Text(actionTitle == "Save widget" ? "Save" : (actionTitle == "Add to Home Screen" ? "Add" : actionTitle))
-                .font(theme.body(size: 15).weight(.semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 17)
-                .frame(minHeight: 40)
-                .background(SillTheme().actionFill, in: Capsule())
-                .frame(minHeight: 44)
-        }
-        .buttonStyle(PressButtonStyle(surface: .filled))
-        .disabled(!canPerformAction)
-        .opacity(canPerformAction ? 1 : 0.5)
-        .accessibilityLabel(actionTitle)
-        .accessibilityIdentifier(actionTitle == "Save widget" ? "save-widget" : "add-to-home-screen")
+        let title = actionTitle == "Save widget" ? "Save" : (actionTitle == "Add to Home Screen" ? "Add" : actionTitle)
+        return Button(title) { action(size) }
+            .buttonStyle(.borderedProminent)
+            .tint(SillTheme().actionFill)
+            .disabled(!canPerformAction)
+            .accessibilityLabel(actionTitle)
+            .accessibilityIdentifier(actionTitle == "Save widget" ? "save-widget" : "add-to-home-screen")
     }
 }
 

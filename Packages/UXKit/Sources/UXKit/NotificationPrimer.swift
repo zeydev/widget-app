@@ -20,6 +20,15 @@ public struct NotificationPrimer: View {
     public static func shouldShow() async -> Bool { await Notify.permission() == .notDetermined }
 
     public var body: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(theme.background)
+    }
+
+    private var content: some View {
         VStack(spacing: 16) {
             Image(systemName: "bell")
                 .font(.system(size: 38))
@@ -54,7 +63,6 @@ public struct NotificationPrimer: View {
             }
         }
         .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(theme.background)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

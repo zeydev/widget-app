@@ -481,8 +481,7 @@ struct PaywallScreen: View {
             ForEach(rows) { row in planTile(row) }
         }
         .transaction(value: message) { transaction in
-            // When feedback clears, both tiles must move with checkout, even
-            // if one is releasing a press in the same update.
+            // Don't let a releasing press animate the layout as feedback clears.
             guard message == nil else { return }
             transaction.animation = nil
             transaction.disablesAnimations = true
@@ -962,11 +961,20 @@ struct PaywallScreen: View {
                         .padding(.bottom, 10)
                         .accessibilityFocused($restoreMessageFocused)
                         .id(Self.restoreMessageID)
-                } else if restoreAbovePlans, restoring, let previousRestoreMessage {
-                    // A slow retry must not pull prices up and then push them back down.
-                    messageLabel(previousRestoreMessage)
-                        .padding(.bottom, 10)
-                        .hidden()
+                } else if restoreAbovePlans, let previousRestoreMessage {
+                    // Match the wrapped result through retry and plan changes.
+                    // Only the current heading belongs in the accessibility tree.
+                    ZStack {
+                        messageLabel(previousRestoreMessage).hidden()
+                        if !restoring {
+                            Text("Choose a plan")
+                                .font(theme.body(size: 13).weight(.semibold))
+                                .foregroundStyle(theme.text)
+                                .accessibilityAddTraits(.isHeader)
+                                .padding(.top, 10)
+                        }
+                    }
+                    .padding(.bottom, 10)
                 }
                 if showsPlans, !rows.isEmpty { plansGrid }
 
@@ -1033,6 +1041,7 @@ struct PaywallScreen: View {
     }
 
     private func primaryAction(_ row: PaywallPlan.Row) {
+        previousRestoreMessage = nil
         if showingTimeline {
             Task { await purchase(row) }
             return
@@ -1145,13 +1154,13 @@ struct PaywallScreen: View {
     private func restore() async {
         guard !working else { return }
         if simulation == nil {
-            previousRestoreMessage = restoreAbovePlans ? message : nil
+            if restoreAbovePlans, let message { previousRestoreMessage = message }
             await run(purchase: nil)
-            previousRestoreMessage = nil
         } else {
             message = BillingError.nothingToRestore.localizedDescription
         }
         // A second Restore can produce exactly the same message.
+        previousRestoreMessage = restoreAbovePlans ? message : nil
         if message != nil { restoreResultCount += 1 }
     }
 

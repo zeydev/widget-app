@@ -15,38 +15,91 @@ final class SillPearlOnboardingUITests: XCTestCase {
             .matching(NSPredicate(format: "label == %@", "Every widget starts as a sentence.")).firstMatch
         let start = try XCTUnwrap(sillHittable(app, SillID.firstRunGetStarted))
         let restore = try XCTUnwrap(sillHittable(app, "first-run-restore"))
-        let frames = [start.frame, restore.frame]
+        let frames = [title.frame, start.frame, restore.frame]
 
-        // The accessibility overlay never moves, even when the canvas reflows the words.
-        // Exclude the top quarter where the faded collage can reach on short screens.
-        func headlinePixels() throws -> Data {
-            let image = try XCTUnwrap(title.screenshot().image.cgImage)
-            let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
-            let text = try XCTUnwrap(image.cropping(to: bounds.divided(
-                atDistance: bounds.height / 4, from: .minYEdge
-            ).remainder))
-            return try XCTUnwrap(UIImage(cgImage: text).pngData())
+        // The clear accessibility overlay stays put even if the canvas reflows the words.
+        // Sample the same screen coordinates twice. The canvas scales its 393 x 642
+        // layout, but the overlay stays 90 points tall. The bottom 88 design points
+        // include both rows, with a gap below the collage ending at y = 551.
+        let screen = app.frame
+        let frame = frames[0]
+        let scale = min(frame.width / 393, (frame.maxY - screen.minY) / 642)
+        func headlinePixels() throws -> [UInt8] {
+            let image = try XCTUnwrap(app.screenshot().image.cgImage)
+            let density = CGFloat(image.width) / screen.width
+            let crop = CGRect(
+                x: frame.minX - screen.minX, y: frame.maxY - screen.minY - 88 * scale,
+                width: frame.width, height: 88 * scale
+            ).applying(CGAffineTransform(scaleX: density, y: density)).integral
+            let text = try XCTUnwrap(image.cropping(to: crop))
+            let pixels = try rgba(text)
+            // Require ink in each run, even if both screenshots are identically blank.
+            let background = Int(pixels[(text.height - 1) * text.width * 4 + 1])
+            var ink = [0, 0, 0]
+            for i in 0..<(text.width * text.height) {
+                guard abs(Int(pixels[i * 4 + 1]) - background) > 128 else { continue }
+                let run = i / text.width < text.height / 2 ? 0 : (i % text.width < text.width / 2 ? 1 : 2)
+                ink[run] += 1
+            }
+            for count in ink {
+                XCTAssertGreaterThan(count, text.width * text.height / 100, "Missing headline ink: \(ink)")
+            }
+            return pixels
         }
 
         // Compare the center of the artwork, away from the status bar and title.
-        func artworkPixels() throws -> Data {
+        func artworkPixels() throws -> [UInt8] {
             let image = try XCTUnwrap(artwork.screenshot().image.cgImage)
             let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
             let center = try XCTUnwrap(image.cropping(to: bounds.insetBy(
                 dx: bounds.width / 4, dy: bounds.height / 4
             )))
-            return try XCTUnwrap(UIImage(cgImage: center).pngData())
+            return try rgba(center)
         }
 
         let settled = try headlinePixels()
         let collage = try artworkPixels()
         artwork.tap()
-        XCTAssertNotEqual(try artworkPixels(), collage)
-        XCTAssertEqual(try headlinePixels(), settled)
+        XCTAssertGreaterThan(peakDifference(try artworkPixels(), collage), 64)
+        XCTAssertLessThanOrEqual(peakDifference(try headlinePixels(), settled), 8)
         XCTAssertEqual(artwork.label, "Skip animation")
-        XCTAssertEqual([start.frame, restore.frame], frames)
+        XCTAssertEqual([title.frame, start.frame, restore.frame], frames)
         XCTAssertTrue(start.isHittable)
         XCTAssertTrue(restore.isHittable)
+    }
+
+    private func rgba(_ image: CGImage) throws -> [UInt8] {
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+            bytesPerRow: image.width * 4, space: space,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        ))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+        return Array(UnsafeBufferPointer(start: bytes, count: image.height * context.bytesPerRow))
+    }
+
+    // The pane's blue shadow reaches the first row in dark mode. Bound every
+    // channel at its original coordinate so even one displaced edge fails.
+    private func peakDifference(_ before: [UInt8], _ after: [UInt8]) -> Int {
+        guard before.count == after.count else {
+            XCTFail("Replay changed the crop size")
+            return 0
+        }
+        var peak = 0
+        for i in before.indices {
+            peak = max(peak, abs(Int(before[i]) - Int(after[i])))
+        }
+        return peak
+    }
+
+    func testReplayPixelComparisonDistinguishesShadowFromMovedInk() {
+        let row: [UInt8] = [10, 10, 240, 240, 10]
+        XCTAssertLessThanOrEqual(peakDifference(row, [18, 14, 240, 240, 10]), 8)
+        XCTAssertGreaterThan(peakDifference(row, [10, 10, 10, 240, 240]), 8)
+        XCTAssertGreaterThan(peakDifference(row, [10, 10, 240, 10, 10]), 8)
+        XCTAssertGreaterThan(peakDifference(row, [10, 10, 231, 240, 10]), 8)
     }
 
     func testBackKeepsWelcomeReadyUntilExplicitReplayAndSkipStaysOnWelcome() {

@@ -169,13 +169,34 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
         let originalPreview = app.navigationBars["Focus timer"]
         XCTAssertTrue(originalPreview.waitForExistence(timeout: 5))
-        // On a cancelled Back the earlier design is still the preview.
+        // Save shares this bar. Identify Back independently of toolbar order.
+        let back = originalPreview.buttons.matching(
+            NSPredicate(format: "identifier == 'BackButton' OR label == 'Back'")
+        ).firstMatch
+        func waitForBack(line: UInt = #line) {
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                back.exists && back.isEnabled && back.isHittable
+            }, object: back)
+            if XCTWaiter.wait(for: [ready], timeout: 5) != .completed {
+                sillAttachFailureDiagnostics(app, name: "failure-focus-preview-back")
+                XCTFail("Expected a usable Back button on the Focus timer preview", line: line)
+            }
+        }
+        waitForBack()
+        let preview = sillElement(app, SillID.widgetPreview)
+        let restingFrame = preview.frame
+
+        // Keep the full 11% pull but release at rest. Even .slow can complete the pop.
         let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.426))
         let stop = app.coordinate(withNormalizedOffset: CGVector(dx: 0.13, dy: 0.426))
-        edge.press(forDuration: 0.1, thenDragTo: stop, withVelocity: .slow, thenHoldForDuration: 0.2)
-        XCTAssertTrue(originalPreview.buttons.firstMatch.isHittable)
+        edge.press(forDuration: 0.1, thenDragTo: stop,
+                   withVelocity: XCUIGestureVelocity(rawValue: 80), thenHoldForDuration: 0.5)
+        waitForBack()
+        XCTAssertTrue(originalPreview.exists)
         XCTAssertFalse(app.navigationBars["Study timer"].exists)
-        originalPreview.buttons.firstMatch.tap()
+        XCTAssertEqual(preview.value as? String, "Medium")
+        XCTAssertEqual(preview.frame, restingFrame)
+        back.tap()
         XCTAssertEqual(sillWaitFor(app, SillID.openPreview).label, updated)
         XCTAssertEqual(sillWaitFor(app, "build-steps").value as? String, "Collapsed")
         XCTAssertTrue(app.staticTexts["Study timer"].isHittable)

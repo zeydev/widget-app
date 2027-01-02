@@ -49,10 +49,13 @@ struct SillLibraryScreen: View {
         GeometryReader { bounds in
             let margin: CGFloat = bounds.size.width <= 375 ? 16 : 20
             let width = max(0, min(460, bounds.size.width - 2 * margin))
+            let headerOverlap: CGFloat = reduceTransparency ? 0 : 16
+            let contentPadding: CGFloat = 19
             VStack(spacing: 0) {
                 header
                     .frame(width: width)
                     .padding(.top, 7)
+                    .zIndex(1)
                 ScrollView {
                     VStack(spacing: 18) {
                         if let problem { problemCard(problem) }
@@ -68,10 +71,28 @@ struct SillLibraryScreen: View {
                         }
                     }
                     .frame(width: width)
-                    .padding(.vertical, 19)
+                    .padding(.vertical, contentPadding)
+                    .padding(.top, headerOverlap)
                     .frame(maxWidth: .infinity)
                 }
                 .refreshable { onReload() }
+                // Fade to the glow behind the header. The matching inset above
+                // keeps the first row fully visible at its original position.
+                .mask {
+                    VStack(spacing: 0) {
+                        LinearGradient(stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black.opacity(0.04), location: 0.2),
+                            .init(color: .black.opacity(0.2), location: 0.4),
+                            .init(color: .black.opacity(0.6), location: 0.6),
+                            .init(color: .black.opacity(0.94), location: 0.8),
+                            .init(color: .black, location: 1)
+                        ], startPoint: .top, endPoint: .bottom)
+                        .frame(height: headerOverlap + contentPadding)
+                        Color.black
+                    }
+                }
+                .padding(.top, -headerOverlap)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {

@@ -1,6 +1,5 @@
 import BillingKit
 import Combine
-import DesignKit
 import Foundation
 import SharedStore
 import ShellKit
@@ -68,9 +67,6 @@ struct SillRootScreen: View {
     @State private var widgets: [SavedWidget] = []
     @State private var problem: String?
     @State private var newChat: NewChat?
-    @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var showingSettings = false
     @State private var session: SillChatSession?
     /// Chats left before saving, newest first. They keep building, and each one
@@ -174,21 +170,6 @@ struct SillRootScreen: View {
                 onboardingView(simulation: nil)
             } else {
                 libraryRoot
-                    // The two headers swap before the sheet moves. Cover the
-                    // bar (44pt controls + 6pt each side), leaving the library
-                    // visible below it during an interactive cancellation.
-                    .overlay {
-                        VStack(spacing: 0) {
-                            theme.background.ignoresSafeArea(edges: .top).frame(height: 56)
-                            theme.background.ignoresSafeArea(edges: .bottom)
-                                .opacity(reduceTransparency ? 0 : 0.65)
-                        }
-                        .opacity(newChat != nil && !reduceMotion ? 1 : 0)
-                        .animation(Motion.inOut(Motion.Duration.standard, reduceMotion: reduceMotion),
-                                   value: newChat != nil)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                    }
             }
         }
         .task {

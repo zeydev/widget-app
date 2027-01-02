@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 final class SillPearlPreviewTests: XCTestCase {
@@ -31,7 +32,7 @@ final class SillPearlPreviewTests: XCTestCase {
         XCTAssertFalse(sillIsPresent(app, "generate-preview-size"))
     }
 
-    func testStandardSizesSwitchWithoutGeneration() {
+    func testStandardSizesSwitchWithoutGeneration() throws {
         let app = sillLaunchApp()
         sillDriveToPrompt(app, sizeID: SillID.sizeAll)
         sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
@@ -75,7 +76,9 @@ final class SillPearlPreviewTests: XCTestCase {
             XCTAssertFalse(sillIsPresent(app, "generate-preview-size"))
             XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
         }
-        XCTAssertEqual(sillWaitFor(app, SillID.saveWidget).label, "Save widget")
+        let save = sillWaitFor(app, SillID.saveWidget)
+        XCTAssertEqual(save.label, "Save widget")
+        try assertToolbarCapsule(save)
         sillSaveCurrentPreview(app)
     }
 
@@ -247,7 +250,7 @@ final class SillPearlPreviewTests: XCTestCase {
         XCTAssertFalse(sillIsPresent(app, SillID.widgetPrompt))
     }
 
-    func testSavedPreviewOpensGuideWithoutAnotherSaveConfirmation() {
+    func testSavedPreviewOpensGuideWithoutAnotherSaveConfirmation() throws {
         let app = sillLaunchApp()
         sillCreateAndSave(app)
         XCTAssertEqual(sillWaitFor(app, SillID.widgetSaved).label, "Saved")
@@ -256,7 +259,9 @@ final class SillPearlPreviewTests: XCTestCase {
         sillTap(app, SillID.savedWidget)
         sillTap(app, SillID.openPreview)
         sillWaitFor(app, SillID.widgetPreview)
-        XCTAssertEqual(sillWaitFor(app, SillID.addToHomeScreen).label, "Add to Home Screen")
+        let add = sillWaitFor(app, SillID.addToHomeScreen)
+        XCTAssertEqual(add.label, "Add to Home Screen")
+        try assertToolbarCapsule(add)
         sillTap(app, SillID.addToHomeScreen)
         sillWaitFor(app, SillID.finishGuide)
         XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))
@@ -264,6 +269,39 @@ final class SillPearlPreviewTests: XCTestCase {
         sillTap(app, SillID.finishGuide)
         sillWaitGone(app, SillID.finishGuide)
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
+    }
+
+    private func assertToolbarCapsule(_ button: XCUIElement) throws {
+        // Accessibility sizes move this action out of the glass toolbar.
+        guard #available(iOS 26, *), sillScreenshotVariant != "accessibility" else { return }
+        let screenshot = button.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = "Preview \(button.label)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        let image = try XCTUnwrap(screenshot.image.cgImage)
+        let (width, height, rgb) = try XCTUnwrap(sillRGBABytes(of: image))
+        // Measure across the lettering, ignoring the glass surround.
+        let spans = (0..<height).compactMap { y -> Int? in
+            func isBlue(_ x: Int) -> Bool {
+                let i = 4 * (y * width + x)
+                let blue = Int(rgb[i + 2])
+                return blue - Int(rgb[i]) > 70 && blue - Int(rgb[i + 1]) > 40
+            }
+            guard let left = (0..<width).first(where: isBlue),
+                  let right = (0..<width).last(where: isBlue) else { return nil }
+            return right - left + 1
+        }
+        let fillHeight = spans.count
+        guard fillHeight > height / 2 else { return XCTFail("Missing blue fill for \(button.label)") }
+        // At 2% from either edge, semicircular ends narrow by ~72% of the
+        // height combined. The vertically clipped Save narrowed by only 52-55%.
+        let inset = fillHeight / 50
+        let edge = max(spans[inset], spans[fillHeight - 1 - inset])
+        let widest = try XCTUnwrap(spans.max())
+        XCTAssertGreaterThanOrEqual(Double(widest - edge) / Double(fillHeight), 0.60,
+            "\(button.label) looks clipped: edge width \(edge), widest \(widest), blue height \(fillHeight)")
     }
 
     func testAddSizeFromLibraryPreviewLeavesRequestEditable() {

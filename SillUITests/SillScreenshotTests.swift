@@ -262,30 +262,6 @@ final class SillScreenshotTests: XCTestCase {
         return image
     }
 
-    private func sillRGBABytes(
-        of image: CGImage
-    ) -> (width: Int, height: Int, bytes: [UInt8])? {
-        let width = image.width
-        let height = image.height
-        guard width > 0, height > 0 else { return nil }
-        var bytes = [UInt8](repeating: 0, count: width * height * 4)
-        guard let context = CGContext(
-            data: &bytes,
-            width: width,
-            height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: width * 4,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-                | CGBitmapInfo.byteOrder32Big.rawValue
-        ) else { return nil }
-        // Drawing a CGImage lays pixels out top-first: buffer row 0 is the
-        // image top row, so sillPixel indexes rows directly by yFraction.
-        // (A flip transform here would mirror the buffer; verified on CI.)
-        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        return (width, height, bytes)
-    }
-
     private func sillPixel(
         in buffer: (width: Int, height: Int, bytes: [UInt8]),
         xFraction: Double,
@@ -301,5 +277,34 @@ final class SillScreenshotTests: XCTestCase {
             green: buffer.bytes[offset + 1],
             blue: buffer.bytes[offset + 2]
         )
+    }
+}
+
+extension XCTestCase {
+    func sillRGBABytes(
+        of image: CGImage
+    ) -> (width: Int, height: Int, bytes: [UInt8])? {
+        let width = image.width
+        let height = image.height
+        guard width > 0, height > 0 else { return nil }
+        guard let context = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                | CGBitmapInfo.byteOrder32Big.rawValue
+        ) else { return nil }
+        // Drawing a CGImage lays pixels out top-first: buffer row 0 is the
+        // image top row, so sillPixel indexes rows directly by yFraction.
+        // (A flip transform here would mirror the buffer; verified on CI.)
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return withExtendedLifetime(context) {
+            guard let data = context.data else { return nil }
+            let buffer = UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: width * height * 4)
+            return (width, height, Array(buffer))
+        }
     }
 }

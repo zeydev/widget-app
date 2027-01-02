@@ -78,7 +78,7 @@ final class SillPearlPreviewTests: XCTestCase {
         }
         let save = sillWaitFor(app, SillID.saveWidget)
         XCTAssertEqual(save.label, "Save widget")
-        try assertToolbarCapsule(save)
+        try assertToolbarCapsule(save, in: app)
         sillSaveCurrentPreview(app)
     }
 
@@ -261,7 +261,7 @@ final class SillPearlPreviewTests: XCTestCase {
         sillWaitFor(app, SillID.widgetPreview)
         let add = sillWaitFor(app, SillID.addToHomeScreen)
         XCTAssertEqual(add.label, "Add to Home Screen")
-        try assertToolbarCapsule(add)
+        try assertToolbarCapsule(add, in: app)
         sillTap(app, SillID.addToHomeScreen)
         sillWaitFor(app, SillID.finishGuide)
         XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))
@@ -271,16 +271,21 @@ final class SillPearlPreviewTests: XCTestCase {
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPreview).value as? String, "Medium")
     }
 
-    private func assertToolbarCapsule(_ button: XCUIElement) throws {
+    private func assertToolbarCapsule(_ button: XCUIElement, in app: XCUIApplication) throws {
         // Accessibility sizes move this action out of the glass toolbar.
         guard #available(iOS 26, *), sillScreenshotVariant != "accessibility" else { return }
-        let screenshot = button.screenshot()
-        let attachment = XCTAttachment(screenshot: screenshot)
+        // The glass extends ~4 pt beyond the accessibility frame on each side.
+        let bounds = app.frame
+        let region = button.frame.offsetBy(dx: -bounds.minX, dy: -bounds.minY).insetBy(dx: -8, dy: -8)
+        let screen = try XCTUnwrap(app.screenshot().image.cgImage)
+        let scale = CGFloat(screen.width) / bounds.width
+        let pixels = region.applying(CGAffineTransform(scaleX: scale, y: scale)).integral
+        let image = try XCTUnwrap(screen.cropping(to: pixels))
+        let attachment = XCTAttachment(image: UIImage(cgImage: image))
         attachment.name = "Preview \(button.label)"
         attachment.lifetime = .keepAlways
         add(attachment)
 
-        let image = try XCTUnwrap(screenshot.image.cgImage)
         let (width, height, rgb) = try XCTUnwrap(sillRGBABytes(of: image))
         // Measure across the lettering, ignoring the glass surround.
         let spans = (0..<height).compactMap { y -> Int? in
@@ -302,6 +307,27 @@ final class SillPearlPreviewTests: XCTestCase {
         let widest = try XCTUnwrap(spans.max())
         XCTAssertGreaterThanOrEqual(Double(widest - edge) / Double(fillHeight), 0.60,
             "\(button.label) looks clipped: edge width \(edge), widest \(widest), blue height \(fillHeight)")
+
+        // Sample the central lettering and fill, away from the glass rim.
+        // Trim outliers so isolated highlights cannot rescue a low-contrast label.
+        func linear(_ byte: UInt8) -> Double {
+            let c = Double(byte) / 255
+            return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        var luminance = [Double]()
+        for y in (height / 2 - fillHeight / 4)..<(height / 2 + fillHeight / 4) {
+            for x in (width / 2 - widest / 4)..<(width / 2 + widest / 4) {
+                let i = 4 * (y * width + x)
+                let red = linear(rgb[i]), green = linear(rgb[i + 1]), blue = linear(rgb[i + 2])
+                luminance.append(0.2126 * red + 0.7152 * green + 0.0722 * blue)
+            }
+        }
+        guard !luminance.isEmpty else { return XCTFail("Missing label area for \(button.label)") }
+        luminance.sort()
+        let dark = luminance[luminance.count / 20]
+        let light = luminance[luminance.count * 19 / 20]
+        XCTAssertGreaterThanOrEqual((light + 0.05) / (dark + 0.05), 4.5,
+            "\(button.label) has insufficient contrast against the blue fill")
     }
 
     func testAddSizeFromLibraryPreviewLeavesRequestEditable() {

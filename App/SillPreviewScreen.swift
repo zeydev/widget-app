@@ -323,12 +323,15 @@ struct SillPreviewScreen: View {
 
     private var saveButton: some View {
         let title = actionTitle == "Save widget" ? "Save" : (actionTitle == "Add to Home Screen" ? "Add" : actionTitle)
-        return Button(title) { action(size) }
-            .buttonStyle(.borderedProminent)
-            .tint(SillTheme().actionFill)
-            .disabled(!canPerformAction)
-            .accessibilityLabel(actionTitle)
-            .accessibilityIdentifier(actionTitle == "Save widget" ? "save-widget" : "add-to-home-screen")
+        return Button { action(size) } label: {
+            // The brand blue stays dark in both appearances.
+            Text(title).foregroundStyle(.white)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(SillTheme().actionFill)
+        .disabled(!canPerformAction)
+        .accessibilityLabel(actionTitle)
+        .accessibilityIdentifier(actionTitle == "Save widget" ? "save-widget" : "add-to-home-screen")
     }
 }
 

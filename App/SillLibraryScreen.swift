@@ -31,10 +31,15 @@ struct SillLibraryScreen: View {
     var onImport: (Result<URL, Error>) -> Void = { _ in }
     var onSettings: () -> Void = {}
 
+    private struct DecodedDesign {
+        let json: String
+        let design: WidgetDesign
+    }
+
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @State private var designsByID: [String: WidgetDesign] = [:]
+    @State private var designsByID: [String: DecodedDesign] = [:]
     @State private var showingImporter = false
     @State private var showReadActivity = false
 
@@ -344,9 +349,18 @@ struct SillLibraryScreen: View {
     private func widgetCell(_ widget: SavedWidget) -> some View {
         let size = displaySize(for: widget)
         return SavedTileButton(name: widget.name, size: size, open: { onOpen(widget.id) }) {
-            if let design = designsByID[widget.id], let size {
-                SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
-                    .frame(maxWidth: .infinity)
+            if let design = designsByID[widget.id]?.design, let size {
+                let directory = PhoneValues.snapshotDirectory
+                SillWidgetTile(
+                    design: design, size: size,
+                    weather: directory.flatMap { WeatherSnapshotStore(directory: $0).read(id: widget.id) }?.values?.weatherData,
+                    health: directory.flatMap { HealthSnapshotStore(directory: $0).read(id: widget.id) }?.healthData(at: .now, calendar: .current),
+                    web: directory.flatMap { WebSnapshotStore(directory: $0).read(id: widget.id) }?.values?.widgetCoreFields,
+                    phone: PhoneValues.saved(id: widget.id, directory: directory),
+                    state: directory.flatMap { WidgetStateStore(directory: $0).read(id: widget.id) },
+                    showsChrome: true
+                )
+                .frame(maxWidth: .infinity)
             } else {
                 // The design did not decode. Keep the row tappable so the
                 // detail screen can say what is wrong.
@@ -475,12 +489,18 @@ struct SillLibraryScreen: View {
     // MARK: Decoding and size choice
 
     private func rebuildDesigns(_ widgets: [SavedWidget]) {
-        var decoded: [String: WidgetDesign] = [:]
+        // Returning from detail rebuilds the shelf. Reuse only the exact decoder
+        // input, keeping live values and interaction state out of this map.
+        let previous = designsByID
+        var decoded: [String: DecodedDesign] = [:]
         for widget in widgets {
-            if let design = try? JSONDecoder().decode(
+            if let existing = previous[widget.id],
+               existing.json.utf8.elementsEqual(widget.designJSON.utf8) {
+                decoded[widget.id] = DecodedDesign(json: widget.designJSON, design: existing.design)
+            } else if let design = try? JSONDecoder().decode(
                 WidgetDesign.self, from: Data(widget.designJSON.utf8)
             ) {
-                decoded[widget.id] = design
+                decoded[widget.id] = DecodedDesign(json: widget.designJSON, design: design)
             }
         }
         designsByID = decoded
@@ -491,7 +511,7 @@ struct SillLibraryScreen: View {
     /// made for all sizes reads best as a full row. A small-only design pairs
     /// up in the grid. Anything else falls back to what exists.
     private func displaySize(for widget: SavedWidget) -> WidgetSize? {
-        guard let design = designsByID[widget.id] else { return nil }
+        guard let design = designsByID[widget.id]?.design else { return nil }
         return SillWidgetSizes.preferred(in: design)
     }
 }

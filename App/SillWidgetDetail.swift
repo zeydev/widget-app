@@ -581,14 +581,70 @@ struct SillWidgetDetail: View {
 
     // MARK: Preview
 
+    // Lay out the destination once. The tile and the rows below it follow
+    // the same presentation height, even when a tap reverses the resize.
+    private struct PreviewSpace: ViewModifier, Animatable {
+        var height: CGFloat
+        let targetHeight: CGFloat
+        let maxScale: CGFloat
+
+        var animatableData: CGFloat {
+            get { height }
+            set { height = newValue }
+        }
+
+        func body(content: Content) -> some View {
+            let scale = targetHeight > 0 ? min(height / targetHeight, maxScale) : 1
+            content
+                .fixedSize(horizontal: false, vertical: true)
+                .scaleEffect(scale, anchor: .top)
+                .frame(height: targetHeight > 0 ? targetHeight * scale : nil, alignment: .top)
+                // Height is already interpolated. Apply each sample directly
+                // so the scale can't lag behind the space reserved for it.
+                .transaction { transaction in
+                    if targetHeight > 0 { transaction.animation = nil }
+                }
+        }
+    }
+
+    private struct PreviewResize: ViewModifier {
+        let size: WidgetSize
+        let interactive: Bool
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+        @State private var width: CGFloat = 0
+
+        func body(content: Content) -> some View {
+            // Keep live controls and accessibility focus at their final bounds.
+            let instant = reduceMotion || voiceOver || interactive
+            let tileWidth = min(width, size.tileWidth)
+            let height = instant ? 0 : tileWidth * CGFloat(size.referenceHeight / size.referenceWidth)
+            // Only Small and Large share a near-square shape. Switch other
+            // layouts directly so a wide tile never has to fill a tall frame.
+            let shapeGroup = size == .large ? WidgetSize.small : size
+            content
+                .transaction(value: size) { $0.animation = nil }
+                .modifier(PreviewSpace(
+                    height: height,
+                    targetHeight: height,
+                    maxScale: tileWidth > 0 ? width / tileWidth : 1
+                ))
+                .transaction(value: shapeGroup) { $0.animation = nil }
+                .animation(Motion.out(Motion.Duration.standard, reduceMotion: instant), value: size)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        }
+    }
+
     @ViewBuilder
     private var preview: some View {
         if let design, design.layout(for: size) != nil {
+            let interactive = design.containsButton
             SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), web: webSnapshot?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), designID: widget.id, state: widgetState)
                 .frame(maxWidth: size.tileWidth)
                 .frame(maxWidth: .infinity, alignment: .center)
+                .modifier(PreviewResize(size: size, interactive: interactive))
                 .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
-                .accessibilityElement(children: design.containsButton ? .contain : .ignore)
+                .accessibilityElement(children: interactive ? .contain : .ignore)
                 .accessibilityLabel("\(widget.name) preview, \(size.title)")
                 // The buttons work here too, and the placed widget follows.
                 .onReceive(NotificationCenter.default.publisher(for: .sillWidgetStateDidChange)) { note in
@@ -2229,20 +2285,21 @@ struct SillWidgetDetail: View {
             WidgetDesign.self, from: Data(widget.designJSON.utf8)
         )
         hasLoadedDesign = true
-        weatherSnapshot = WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
-        calendarSnapshot = CalendarSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        let directory = PhoneValues.snapshotDirectory
+        weatherSnapshot = directory.flatMap { WeatherSnapshotStore(directory: $0).read(id: widget.id) }
+        calendarSnapshot = directory.flatMap { CalendarSnapshotStore(directory: $0).read(id: widget.id) }
         reloadPermissionStatuses()
-        widgetState = WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
-        healthSnapshot = HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
-        webSnapshot = WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
-        locationSnapshot = LocationSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
-        contactsSnapshot = ContactsSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
-        photoSnapshot = PhotoSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
-        motionSnapshot = MotionSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
-        focusSnapshot = FocusSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
-        musicSnapshot = MusicSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
-        homeSnapshot = HomeSnapshotStore(appGroup: Bundle.main.appGroupID)?.read()
-        feedData = FeedStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)
+        widgetState = directory.flatMap { WidgetStateStore(directory: $0).read(id: widget.id) }
+        healthSnapshot = directory.flatMap { HealthSnapshotStore(directory: $0).read(id: widget.id) }
+        webSnapshot = directory.flatMap { WebSnapshotStore(directory: $0).read(id: widget.id) }
+        locationSnapshot = directory.flatMap { LocationSnapshotStore(directory: $0).read(id: widget.id) }
+        contactsSnapshot = directory.flatMap { ContactsSnapshotStore(directory: $0).read(id: widget.id) }
+        photoSnapshot = directory.flatMap { PhotoSnapshotStore(directory: $0).read(id: widget.id) }
+        motionSnapshot = directory.flatMap { MotionSnapshotStore(directory: $0).read(id: widget.id) }
+        focusSnapshot = directory.flatMap { FocusSnapshotStore(directory: $0).read(id: widget.id) }
+        musicSnapshot = directory.flatMap { MusicSnapshotStore(directory: $0).read(id: widget.id) }
+        homeSnapshot = directory.flatMap { HomeSnapshotStore(directory: $0).read() }
+        feedData = directory.flatMap { FeedStore(directory: $0).read(id: widget.id) }
         if seededPhotosWidgetID != widget.id {
             seededPhotosWidgetID = widget.id
             photoMode = photosBinding?.mode ?? "random"

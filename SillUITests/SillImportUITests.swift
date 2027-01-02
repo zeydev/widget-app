@@ -163,7 +163,20 @@ final class SillImportUITests: XCTestCase {
             XCTFail("Expected Sky before Save, got \(String(describing: field.value))")
             return
         }
-        alert.buttons["Save"].tap()
+        // Sky can appear before the software keyboard moves the alert.
+        // A tap at Save's old position makes XCTest dismiss it with Cancel.
+        let keyboard = app.keyboards.firstMatch
+        let save = alert.buttons["Save"]
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            keyboard.exists && app.frame.intersects(keyboard.frame) && save.exists && save.isEnabled
+                && save.frame.maxY <= keyboard.frame.minY && save.isHittable
+        }, object: save)
+        guard XCTWaiter.wait(for: [ready], timeout: 10) == .completed else {
+            sillAttachFailureDiagnostics(app, name: "failure-import-rename-save")
+            XCTFail("Expected an enabled, hittable Save above the keyboard")
+            return
+        }
+        save.tap()
         XCTAssertTrue(app.navigationBars[renamed].waitForExistence(timeout: 5))
         XCTAssertFalse(app.navigationBars["Dawn"].exists)
         XCTAssertTrue(app.descendants(matching: .any)

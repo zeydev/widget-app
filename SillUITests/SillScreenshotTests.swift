@@ -103,6 +103,18 @@ final class SillScreenshotTests: XCTestCase {
         sillOpenPreview(app)
 
         sillWaitFor(app, SillID.widgetPreview)
+        if name == "widget-preview-accessibility", app.frame.width >= 390, app.frame.height >= 844 {
+            let menu = sillWaitFor(app, "preview-size-menu")
+            let save = sillWaitFor(app, SillID.saveWidget)
+            XCTAssertTrue(menu.isHittable)
+            XCTAssertTrue(save.isHittable)
+            XCTAssertTrue(app.frame.contains(menu.frame))
+            XCTAssertTrue(app.frame.contains(save.frame))
+            // A partially covered menu can still be hittable. Check its whole
+            // frame against the top padding of the pinned Save bar before scrolling.
+            XCTAssertGreaterThanOrEqual(menu.frame.height, 44)
+            XCTAssertLessThanOrEqual(menu.frame.maxY, save.frame.minY - 8)
+        }
         if name == "widget-preview-dark" {
             let large = sillWaitFor(app, "preview-size-large")
             sillTap(app, "preview-size-large")

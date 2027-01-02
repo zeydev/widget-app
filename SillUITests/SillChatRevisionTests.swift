@@ -236,6 +236,7 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertNotNil(sillHittable(app, SillID.sendPrompt))
         XCTAssertEqual(field.frame.width, width)
         XCTAssertLessThan(plus.frame.maxX, field.frame.minX)
+        assertLatestAnswerVisible(app, in: viewport)
         try assertCountdownVisible(app, tile: current.frame, viewport: viewport.frame)
     }
 
@@ -245,7 +246,8 @@ final class SillChatRevisionTests: XCTestCase {
         // Both unit labels end near 41% of the large tile. Leave visible
         // space below their descenders before the scroll view clips content.
         let unitsBottom = tile.minY + tile.height * 0.42
-        XCTAssertTrue(viewport.contains(CGRect(x: tile.minX, y: tile.minY, width: tile.width, height: tile.height * 0.42)))
+        let countdown = CGRect(x: tile.minX, y: tile.minY, width: tile.width, height: tile.height * 0.42)
+        XCTAssertTrue(viewport.contains(countdown), "Countdown \(countdown) outside viewport \(viewport), tile \(tile)")
         XCTAssertGreaterThanOrEqual(viewport.maxY - unitsBottom, 12)
         XCTAssertGreaterThanOrEqual(keyboard.frame.minY - unitsBottom, 12)
 

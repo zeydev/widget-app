@@ -58,6 +58,7 @@ struct SillChatScreen: View {
     @State private var nearBottom = true
     @State private var answerBelow = false
     @State private var answerAtTop = false
+    @State private var focusedJumpTarget: String?
     @State private var markVisible = false
     @State private var scrolling = false
     private enum TilePosition: Equatable { case above, visible, below }
@@ -303,6 +304,7 @@ struct SillChatScreen: View {
         }
         .onChange(of: composerFocused) { _, focused in
             if focused { showAttachMenu = false }
+            else { focusedJumpTarget = nil }
         }
     }
 
@@ -417,7 +419,9 @@ struct SillChatScreen: View {
                             // If even the folded row fills the viewport, a second Jump reaches the tile.
                             let showTile = answerAtTop && !stepsExpanded && tilePosition == .below
                             stepsExpanded = false
-                            scrollProxy.scrollTo(showTile ? Self.tileID : Self.answerID, anchor: .top)
+                            let target = showTile ? Self.tileID : Self.answerID
+                            focusedJumpTarget = composerFocused ? target : nil
+                            scrollProxy.scrollTo(target, anchor: .top)
                         }
                         .contentShape(.accessibility, Circle())
                         .transition(.identity)
@@ -461,7 +465,14 @@ struct SillChatScreen: View {
                 transcript(proxyHeight: proxy.size.height)
             }
             .scrollIndicators(.hidden)
-            .modifier(ChatScrollActivity(scrolling: $scrolling))
+            .modifier(ChatScrollActivity(scrolling: $scrolling) { focusedJumpTarget = nil })
+            .onChange(of: proxy.size.height) { oldHeight, height in
+                // A keyboard change can briefly enlarge the viewport and clamp
+                // the answer below the top. Restore Jump until the reader scrolls.
+                guard height < oldHeight, composerFocused,
+                      let target = focusedJumpTarget else { return }
+                scrollProxy.scrollTo(target, anchor: .top)
+            }
             .scrollDismissesKeyboard(.interactively)
             .simultaneousGesture(TapGesture().onEnded {
                 dismissComposerKeyboard()
@@ -634,9 +645,10 @@ struct SillChatScreen: View {
                     }
                 }
                 .overlay {
-                    if session.isGenerating, let build = session.presentation, !build.revision,
+                    if session.isGenerating, let build = session.presentation,
                        build.attempt == firstArtworkAttempt, build.attempt == watchedAttempt {
-                        SillChatArrival(size: answerSize, drawable: artwork != nil, animate: canAnimateAnswer)
+                        SillChatArrival(size: answerSize, drawable: artwork != nil,
+                                        animate: canAnimateAnswer, revision: build.revision)
                             .id(build.attempt)
                             .transition(.identity)
                     }
@@ -659,6 +671,7 @@ struct SillChatScreen: View {
         .id(Self.answerID)
         // Retry keeps the turn but starts a different attempt.
         .onChange(of: session.turns.last?.id, initial: true) { _, _ in
+            focusedJumpTarget = nil
             firstArtworkAttempt = session.presentation?.attempt
         }
         .onGeometryChange(for: Bool.self) { geometry in
@@ -1645,13 +1658,20 @@ struct SillChatScreen: View {
 
 private struct ChatScrollActivity: ViewModifier {
     @Binding var scrolling: Bool
+    let onDrag: () -> Void
 
     @ViewBuilder func body(content: Content) -> some View {
         if #available(iOS 18, *) {
-            content.onScrollPhaseChange { _, phase in scrolling = phase.isScrolling }
+            content.onScrollPhaseChange { _, phase in
+                if phase == .interacting { onDrag() }
+                scrolling = phase.isScrolling
+            }
         } else {
             content.simultaneousGesture(DragGesture()
-                .onChanged { _ in scrolling = true }
+                .onChanged { _ in
+                    if !scrolling { onDrag() }
+                    scrolling = true
+                }
                 .onEnded { _ in scrolling = false })
         }
     }

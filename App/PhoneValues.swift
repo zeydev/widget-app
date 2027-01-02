@@ -40,18 +40,25 @@ struct PhoneValues: Equatable {
     var home: HomeContextData?
     var battery: BatteryData?
 
+    /// Resolve once per drawing so a missing container is retried on the next draw.
+    static var snapshotDirectory: URL? {
+        guard let group = Bundle.main.appGroupID, !group.isEmpty else { return nil }
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+    }
+
     /// What a saved widget last read, from the App Group.
-    static func saved(id: String) -> PhoneValues {
-        let group = Bundle.main.appGroupID
+    static func saved(id: String, directory: URL? = PhoneValues.snapshotDirectory) -> PhoneValues {
+        // Battery uses group defaults independently of the snapshot files.
+        guard let directory else { return PhoneValues(battery: storedBattery) }
         return PhoneValues(
-            calendar: CalendarSnapshotStore(appGroup: group)?.read(id: id)?.contextData,
-            location: LocationSnapshotStore(appGroup: group)?.read(id: id)?.locationData(at: .now),
-            contacts: ContactsSnapshotStore(appGroup: group)?.read(id: id)?.contextData,
-            photos: PhotoSnapshotStore(appGroup: group)?.read(id: id)?.contextData,
-            motion: MotionSnapshotStore(appGroup: group)?.read(id: id)?.contextData,
-            focus: FocusSnapshotStore(appGroup: group)?.read(id: id)?.contextData,
-            music: MusicSnapshotStore(appGroup: group)?.read(id: id)?.contextData,
-            home: HomeSnapshotStore(appGroup: group)?.read()?.contextData,
+            calendar: CalendarSnapshotStore(directory: directory).read(id: id)?.contextData,
+            location: LocationSnapshotStore(directory: directory).read(id: id)?.locationData(at: .now),
+            contacts: ContactsSnapshotStore(directory: directory).read(id: id)?.contextData,
+            photos: PhotoSnapshotStore(directory: directory).read(id: id)?.contextData,
+            motion: MotionSnapshotStore(directory: directory).read(id: id)?.contextData,
+            focus: FocusSnapshotStore(directory: directory).read(id: id)?.contextData,
+            music: MusicSnapshotStore(directory: directory).read(id: id)?.contextData,
+            home: HomeSnapshotStore(directory: directory).read()?.contextData,
             battery: storedBattery
         )
     }

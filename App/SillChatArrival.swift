@@ -48,19 +48,27 @@ struct SillBuildWord: View {
     }
 }
 
-/// Clear a translucent pane from the corner under the working mark.
-/// Only the pane moves. The live tile is never masked or transformed.
+/// Clear the corner pane on first use. On revisions, just let the
+/// placeholder recede over the first draft. The live tile stays still.
 struct SillChatArrival: View {
     let size: WidgetSize
     let drawable: Bool
     let animate: Bool
+    let revision: Bool
     @Environment(\.accessibilityReduceTransparency) private var opaque
     private enum Phase { case idle, waiting, clearing }
     @State private var phase = Phase.idle
 
     var body: some View {
         GeometryReader { proxy in
-            if phase != .idle && animate && !opaque {
+            if revision {
+                if phase != .idle && animate && !opaque {
+                    SillChatPlaceholder(size: size)
+                        .opacity(phase == .waiting ? 1 : 0)
+                        .opacity(drawable ? 1 : 0)
+                        .transition(.identity)
+                }
+            } else if phase != .idle && animate && !opaque {
                 let bounds = proxy.size
                 let radius = 22 * bounds.width / CGFloat(size.referenceWidth)
                 RadialGradient(stops: [
@@ -75,13 +83,20 @@ struct SillChatArrival: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+        .onChange(of: animate && !opaque) { _, allowed in
+            if revision && !allowed && phase == .clearing { phase = .idle }
+        }
         .onChange(of: drawable, initial: true) { previous, current in
             // Arm only on a mounted placeholder. A missing later layout,
             // a return to chat or a change in visibility cannot replay it.
             if previous == current && !current { phase = .waiting }
+            if revision && previous && !current { phase = .idle }
             guard current, phase == .waiting else { return }
             guard animate && !opaque else { phase = .idle; return }
-            withAnimation(Motion.spring(.screenArrival, reduceMotion: false)) {
+            let animation = revision
+                ? Motion.out(Motion.Duration.fast, reduceMotion: false)
+                : Motion.spring(.screenArrival, reduceMotion: false)
+            withAnimation(animation) {
                 phase = .clearing
             } completion: {
                 phase = .idle

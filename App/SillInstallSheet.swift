@@ -44,7 +44,8 @@ struct SillInstallSheet: View {
             content(centered: centered, margin: centered ? (sheet.size.height - 720) / 2 : 0)
         }
         .onChange(of: showingGuide) { _, _ in
-            // Add has already swapped the receipt and actions. Only the copy settles.
+            // The inset already has its final height. Bring in the guide and
+            // its new action together without moving the thumbnail.
             guard enteringGuide else { return }
             let arrival = reduceMotion
                 ? Motion.out(Motion.Duration.fast, reduceMotion: voiceOver)
@@ -108,7 +109,8 @@ struct SillInstallSheet: View {
                         Telemetry.capture(SillEvent.guideFinished)
                         dismiss()
                     }
-                        .accessibilityIdentifier("finish-guide")
+                    .opacity(opacity)
+                    .accessibilityIdentifier("finish-guide")
                 } else {
                     SillPrimaryButton(title: "Add to Home Screen") {
                         enteringGuide = !voiceOver

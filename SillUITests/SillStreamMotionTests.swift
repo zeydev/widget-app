@@ -241,17 +241,15 @@ final class SillStreamMotionTests: XCTestCase {
 
         let firstReply = app.staticTexts["Here's a sample seven-day countdown."]
         XCTAssertTrue(firstReply.isHittable)
-        let replyFrame = firstReply.frame
-        let second = reachPartial(app, prompt: revision, settled: first)
-        assertFootprint(firstReply.frame, matches: replyFrame)
+        let second = reachCountdownRevision(app, first: first)
         let refining = status(app, "Refining").frame
-        let updated = finish(app, phase: "Updated", footprint: second)
+        let updated = finish(app, phase: "Updated", footprint: second.partial)
         assertFootprint(status(app, "Updated").frame, matches: refining)
         XCTAssertTrue(updated.contains("Winter holiday"))
         let earlier = sillWaitFor(app, "preview-earlier-widget")
         XCTAssertTrue(earlier.label.contains("Countdown"))
-        assertFootprint(earlier.frame, matches: first)
-        assertFootprint(firstReply.frame, matches: replyFrame)
+        assertFootprint(earlier.frame, matches: second.earlier)
+        assertFootprint(firstReply.frame, matches: second.reply)
         XCTAssertTrue(app.staticTexts["I renamed it to Winter holiday."].exists)
 
         status(app, "Updated").tap()
@@ -354,13 +352,13 @@ final class SillStreamMotionTests: XCTestCase {
         let original = finish(app, phase: "Ready", footprint: first)
         try assertMediumMark(status(app, "Ready"), checked: true)
         let action = sillElement(app, "chat-preview-action").frame
-        _ = reachPartial(app, prompt: revision, settled: first)
+        let second = reachCountdownRevision(app, first: first)
         let earlier = app.buttons["preview-earlier-widget"]
         XCTAssertEqual(app.buttons.matching(identifier: "preview-earlier-widget").count, 1)
         XCTAssertTrue(earlier.label.contains("Countdown"))
         XCTAssertFalse(earlier.isEnabled)
         let readOnly = earlier.frame
-        assertFootprint(readOnly, matches: first)
+        assertFootprint(readOnly, matches: second.earlier)
         tapArtwork(readOnly, in: app)
         XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
         XCTAssertTrue(status(app, "Refining").isHittable)
@@ -369,7 +367,7 @@ final class SillStreamMotionTests: XCTestCase {
         sillWaitForPreviewReady(app)
         let restored = sillWaitFor(app, SillID.openPreview)
         XCTAssertEqual(restored.label, original)
-        assertFootprint(restored.frame, matches: readOnly)
+        assertFootprint(restored.frame, matches: first)
         XCTAssertEqual(app.buttons.matching(identifier: SillID.openPreview).count, 1)
         XCTAssertTrue(app.buttons[SillID.openPreview].isEnabled)
         assertDraftColor(restored, visible: false)
@@ -391,6 +389,33 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, revision)
         XCTAssertNotNil(sillHittable(app, "chat-preview-action"))
         XCTAssertFalse(sillIsPresent(app, "build-steps"))
+    }
+
+    private func reachCountdownRevision(
+        _ app: XCUIApplication, first: CGRect
+    ) -> (partial: CGRect, earlier: CGRect, reply: CGRect) {
+        let prompt = app.staticTexts["A countdown to Kyoto"]
+        let reply = app.staticTexts["Here's a sample seven-day countdown."]
+        let originalPrompt = prompt.frame
+        let originalReply = reply.frame
+        let viewport = app.scrollViews.containing(.button, identifier: "chat-preview-action").firstMatch.frame
+
+        // Both turns have a one-line prompt, a Medium tile and one reply line
+        // (reserved at send). Exclude the 16pt top inset and the first prompt's
+        // extra 8pt gap, then allow only the overflow after the 10pt turn gap.
+        let nextHeight = originalReply.maxY - viewport.minY - 16 - 8
+        let overflow = max(0, originalReply.maxY + 10 + nextHeight - viewport.maxY)
+        let partial = reachPartial(app, prompt: revision, settled: first.offsetBy(dx: 0, dy: -overflow))
+        let shiftedPrompt = prompt.frame
+        assertFootprint(shiftedPrompt, matches: originalPrompt.offsetBy(dx: 0, dy: -overflow))
+
+        // Use the original request as the content anchor through Refining and Updated.
+        let dy = shiftedPrompt.minY - originalPrompt.minY
+        let earlier = first.offsetBy(dx: 0, dy: dy)
+        assertFootprint(app.buttons["preview-earlier-widget"].frame, matches: earlier)
+        let shiftedReply = originalReply.offsetBy(dx: 0, dy: dy)
+        assertFootprint(reply.frame, matches: shiftedReply)
+        return (partial, earlier, shiftedReply)
     }
 
     private func reachPartial(

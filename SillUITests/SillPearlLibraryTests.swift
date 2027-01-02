@@ -96,6 +96,32 @@ final class SillPearlLibraryTests: XCTestCase {
         XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
     }
 
+    func testAddingMediumInChatRefreshesTheSameLibraryTileOnReturn() {
+        continueAfterFailure = false
+        let app = sillLaunchApp()
+        sillCreateAndSave(app, sizeID: SillID.sizeSmall)
+        sillDismissSavedIfPresent(app)
+        let original = sillWaitFor(app, SillID.savedWidget)
+        XCTAssertTrue(original.label.hasPrefix("Mount Tam sunrise, Small widget,"), original.label)
+        let smallFrame = original.frame
+
+        original.tap()
+        sillTap(app, SillID.editWidget)
+        sillSendPrompt(app, "Make a medium version too.")
+        sillOpenPreview(app)
+        sillSaveCurrentPreview(app)
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetSaved).label, "Changes saved")
+        sillDismissSavedIfPresent(app)
+        sillWaitFor(app, SillID.editWidget)
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+
+        let returned = sillWaitFor(app, SillID.savedWidget)
+        XCTAssertEqual(app.buttons.matching(identifier: SillID.savedWidget).count, 1)
+        XCTAssertTrue(returned.label.hasPrefix("Mount Tam sunrise, Medium widget,"), returned.label)
+        XCTAssertGreaterThan(returned.frame.width, smallFrame.width)
+        XCTAssertGreaterThan(returned.frame.width, returned.frame.height)
+    }
+
     func testDetailSizeTargetsStayPutAsTheWidgetChangesHeight() {
         continueAfterFailure = false
         let app = sillLaunchApp()

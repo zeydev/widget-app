@@ -251,7 +251,9 @@ final class SillPearlPreviewTests: XCTestCase {
     }
 
     func testSavedPreviewOpensGuideWithoutAnotherSaveConfirmation() throws {
-        let app = sillLaunchApp()
+        let app = sillLaunchApp(extraArguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"
+        ])
         sillCreateAndSave(app)
         XCTAssertEqual(sillWaitFor(app, SillID.widgetSaved).label, "Saved")
         XCTAssertTrue(sillWaitFor(app, SillID.addToHomeScreen).isEnabled)
@@ -259,6 +261,23 @@ final class SillPearlPreviewTests: XCTestCase {
         sillTap(app, SillID.savedWidget)
         sillTap(app, SillID.openPreview)
         sillWaitFor(app, SillID.widgetPreview)
+        if app.frame.width >= 390 && app.frame.height >= 844 {
+            // A partially clipped segment can still be hittable. Check the
+            // entire row before any tap can scroll it above the home indicator.
+            let viewport = app.scrollViews.containing(.any, identifier: SillID.previewStyle).firstMatch
+            XCTAssertTrue(viewport.waitForExistence(timeout: 5))
+            let visible = viewport.frame.intersection(app.frame.inset(by: UIEdgeInsets(
+                top: 0, left: 0, bottom: 30, right: 0
+            )))
+            let controls = [
+                sillWaitForButton(app, "Light"), sillWaitForButton(app, "Dark"),
+                sillWaitFor(app, SillID.previewStyle)
+            ]
+            for control in controls {
+                XCTAssertTrue(control.isHittable, control.label)
+                XCTAssertTrue(visible.contains(control.frame), "\(control.label) \(control.frame) outside \(visible)")
+            }
+        }
         let add = sillWaitFor(app, SillID.addToHomeScreen)
         XCTAssertEqual(add.label, "Add to Home Screen")
         try assertToolbarCapsule(add, in: app)

@@ -50,7 +50,7 @@ struct SillPreviewSizePicker: View {
                 } else {
                     ViewThatFits(in: .horizontal) {
                         sizeRow
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 125))]) {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 125))], spacing: 8) {
                             buttons(inRow: false)
                         }
                     }
@@ -227,11 +227,23 @@ struct SillPreviewScreen: View {
     private var isDark: Bool { (appearance ?? systemAppearance) == .dark }
 
     @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric(relativeTo: .body) private var bodyLineHeight: CGFloat = 21
 
     var body: some View {
         GeometryReader { proxy in
+            let accessibility = textSize.isAccessibilitySize
+            let gap: CGFloat = accessibility ? 8 : 12
+            let inset: CGFloat = 8
+            // Reserve two title lines and the native size menu at large type.
+            // Longer titles scroll. At ordinary sizes reserve both size rows
+            // so the phone stays anchored even when all sizes fit on one row.
+            let controlsHeight: CGFloat = accessibility
+                ? 2 * bodyLineHeight + max(44, bodyLineHeight) + 44 + 3 * gap + 2 * inset
+                : 44 * 3 + 8 + 2 * gap + 2 * inset
+            let minimumWidth: CGFloat = accessibility ? 156 : 195
+            let phoneWidth = (proxy.size.height - controlsHeight) * SillHomeScreenMock.aspect
             ScrollView {
-                VStack(spacing: 20) {
+                VStack(spacing: gap) {
                     if textSize.isAccessibilitySize {
                         Text(design.name)
                             .font(theme.body(size: 17).bold())
@@ -244,7 +256,7 @@ struct SillPreviewScreen: View {
                         design: design, size: size, isDark: isDark, previewsTint: previewsTint, weather: weather,
                         health: health, web: web, phone: phone, state: state
                     )
-                    .frame(width: min(340, proxy.size.width * 0.74, max(195, (proxy.size.height - 140) * 0.489)))
+                    .frame(width: min(340, proxy.size.width * 0.74, max(minimumWidth, phoneWidth)))
                     .shadow(color: .black.opacity(0.16), radius: 9, y: 7)
                     .accessibilityIdentifier("widget-preview")
                     .accessibilityValue(size.title)
@@ -267,7 +279,7 @@ struct SillPreviewScreen: View {
                     .padding(.horizontal, 20)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
+                .padding(.vertical, inset)
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -373,6 +385,8 @@ private struct SillPreviewWallpaper: View {
 /// An illustration of the Home Screen. The widget inside it uses the same
 /// renderer as the installed widget. Shared with onboarding's preview step.
 struct SillHomeScreenMock: View {
+    static let aspect: CGFloat = 1350.0 / 2760.0
+
     let design: WidgetDesign
     let size: WidgetSize
     let isDark: Bool
@@ -492,7 +506,7 @@ struct SillHomeScreenMock: View {
                 )
             }
         }
-        .aspectRatio(1350.0 / 2760.0, contentMode: .fit)
+        .aspectRatio(Self.aspect, contentMode: .fit)
         // The dock glass follows the mock appearance toggle, not the
         // system appearance.
         .environment(\.colorScheme, isDark ? .dark : .light)

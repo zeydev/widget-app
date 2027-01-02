@@ -204,6 +204,9 @@ final class SillUITests: XCTestCase {
         let thumbnail = sillWaitFor(app, "install-thumbnail")
         let saved = thumbnail.frame
         XCTAssertGreaterThan(saved.width, 0)
+        XCTAssertGreaterThan(saved.height, 0)
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "install-thumbnail").count, 1)
+        XCTAssertGreaterThan(sillWaitFor(app, SillID.widgetSaved).frame.minY, saved.maxY)
 
         // A short pull released at rest cancels dismissal. The same receipt
         // must still accept Add, with no second save or navigation.
@@ -218,9 +221,24 @@ final class SillUITests: XCTestCase {
         XCTAssertEqual(thumbnail.frame.width, saved.width, accuracy: 1)
         XCTAssertEqual(thumbnail.frame.height, saved.height, accuracy: 1)
         XCTAssertEqual(thumbnail.frame.midX, saved.midX, accuracy: 1)
+        XCTAssertEqual(thumbnail.frame.minY, saved.minY, accuracy: 1)
+        XCTAssertEqual(thumbnail.frame.minX, saved.minX, accuracy: 1)
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "install-thumbnail").count, 1)
         let guideStart = thumbnail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
         guideStart.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
         sillWaitGone(app, SillID.finishGuide)
+        XCTAssertTrue(sillWaitFor(app, SillID.savedWidget).isHittable)
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPrompt))
+    }
+
+    func testSwipeSavedDirectlyRevealsLibrary() {
+        let app = sillLaunchApp()
+        sillCreateAndSave(app)
+        let art = sillWaitFor(app, "install-thumbnail")
+        let start = art.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        sillWaitGone(app, SillID.widgetSaved)
         XCTAssertTrue(sillWaitFor(app, SillID.savedWidget).isHittable)
         XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
         XCTAssertFalse(sillIsPresent(app, SillID.widgetPrompt))

@@ -561,8 +561,7 @@ struct SillChatScreen: View {
                 }
                 .modifier(SillChatArrival(
                     artworkAttempt: artwork == nil ? nil : session.presentation?.attempt,
-                    animate: canAnimateAnswer && session.presentation?.revision == false
-                        && (session.isGenerating || resultTitle != nil)
+                    animate: session.isGenerating && canAnimateAnswer && session.presentation?.revision == false
                 ))
                 .id(Self.tileID)
                 .onGeometryChange(for: TilePosition.self) { geometry in
@@ -746,9 +745,7 @@ struct SillChatScreen: View {
         Button(action: onPreview) {
             previewLabel.background {
                 if resultTitle != nil {
-                    SillPreviewBacking(animate: canAnimateAnswer,
-                                       revision: session.presentation?.revision == true,
-                                       gap: Self.answerGap)
+                    SillPreviewBacking()
                 }
             }
         }
@@ -807,7 +804,8 @@ struct SillChatScreen: View {
     }
 
     private var resultTitle: String? {
-        guard canShowBuild, session.errorMessage == nil, let build = session.presentation, build.committedAt != nil,
+        guard canShowBuild, canPreviewCurrent, !currentAlreadyShown, session.errorMessage == nil,
+              let build = session.presentation, build.committedAt != nil,
               watchedAttempt == build.attempt, session.latestDesignTurn == build.turn,
               session.turns.last?.id == build.turn,
               session.chatDesign?.layout(for: session.chatSize) != nil else { return nil }
@@ -882,15 +880,17 @@ struct SillChatScreen: View {
             let label = HStack(spacing: 10) {
                 SillWorkingMark(
                     start: moving ? session.buildStarted : nil,
-                    committedAt: session.presentation?.committedAt,
-                    revision: session.presentation?.revision == true
+                    // Visibility gates motion. A settled check stays with its word.
+                    committedAt: result == nil ? nil : session.presentation?.committedAt,
+                    revision: session.presentation?.revision == true,
+                    wide: answerSize == .medium
                 )
                 .onGeometryChange(for: Bool.self) { geometry in
                     guard let bounds = geometry.bounds(of: .scrollView) else { return false }
                     return bounds.intersects(CGRect(origin: .zero, size: geometry.size))
                 } action: { markVisible = $0 }
                 SillBuildWord(title: title, committed: result != nil,
-                              revision: session.presentation?.revision == true, animate: moving)
+                              revision: session.presentation?.revision == true)
                 if !session.steps.isEmpty {
                     Image(systemName: stepsExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption)

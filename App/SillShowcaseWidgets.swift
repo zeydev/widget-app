@@ -14,17 +14,22 @@ struct SillShowcaseColumns: View {
     private let overflow = 80.0
 
     #if DEBUG
-    static let holdReplayForUITests = SillUITestOptions().forceOnboarding
-        && ProcessInfo.processInfo.arguments.contains("-sill-ui-hold-welcome-replay")
+    static func heldTime(replay: Bool) -> Double? {
+        guard SillUITestOptions().forceOnboarding else { return nil }
+        let flag = replay ? "-sill-ui-hold-welcome-replay" : "-sill-ui-hold-before-carousel"
+        guard ProcessInfo.processInfo.arguments.contains(flag) else { return nil }
+        // Replay downswing or first visit just before the gallery starts to enter.
+        return replay ? 0.78 : 1.54
+    }
     #endif
 
     private var fixedTime: Double? {
         if still { return Flick.end }
         #if DEBUG
-        // Sample the front pane's downswing with the real replay geometry.
-        if replay && Self.holdReplayForUITests { return 0.78 }
-        #endif
+        return Self.heldTime(replay: replay)
+        #else
         return nil
+        #endif
     }
 
     var body: some View {
@@ -43,9 +48,26 @@ struct SillShowcaseColumns: View {
                 paint(context, time: time)
             }
             .padding(-overflow)
-            .allowsHitTesting(false)
         }
+        .overlay {
+            if includeTitle && (still || replay) { settledHeadline }
+        }
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    // Keep settled ink outside the replay timeline and its filtered canvas.
+    private var settledHeadline: some View {
+        GeometryReader { layout in
+            let scale = min(layout.size.width / 393, layout.size.height / 642)
+            Canvas { context, size in
+                context.translateBy(x: (size.width - 393 * scale) / 2, y: size.height - 642 * scale)
+                context.scaleBy(x: scale, y: scale)
+                headline(in: context, time: Flick.end, ink: theme.text)
+            }
+            .frame(height: (100 * scale).rounded(.up))
+            .frame(maxHeight: .infinity, alignment: .bottom)
+        }
     }
 
     private func paint(_ context: GraphicsContext, time t: Double) {
@@ -100,9 +122,9 @@ struct SillShowcaseColumns: View {
         veil.fill(Path(bleed), with: .linearGradient(
             fade, startPoint: CGPoint(x: 0, y: bleed.minY), endPoint: CGPoint(x: 0, y: bleed.maxY)
         ))
-        if includeTitle {
-            headline(in: context, time: replay ? Flick.end : t, ink: theme.text)
-            if !replay, t < 1.25, let front = Flick.flights.last {
+        if includeTitle && !still && !replay {
+            headline(in: context, time: t, ink: theme.text)
+            if t < 1.25, let front = Flick.flights.last {
                 // The letters reverse to white where the cobalt face passes behind them.
                 pane(front, in: context, time: t, lettersOnly: true)
             }

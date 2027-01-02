@@ -62,6 +62,7 @@ struct SillSizePicker: View {
                 .frame(maxWidth: .infinity)
                 .background(theme.surface)
         }
+        .sensoryFeedback(.selection, trigger: selection)
         .presentationBackground(theme.surface)
         // No custom corner radius: it rounds the bottom corners too,
         // leaving see-through triangles where the presenting screen

@@ -500,10 +500,11 @@ struct PaywallScreen: View {
             .background {
                 let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
                 shape.fill(selected ? SillTheme().pearlSelection : theme.surface)
+                    .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: selected)
                     .overlay {
                         shape.strokeBorder(selected ? theme.accent : theme.rule, lineWidth: selected ? 2 : 1)
+                            .transaction { $0.animation = nil }
                     }
-                    .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: selected)
             }
             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }

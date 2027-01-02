@@ -38,6 +38,7 @@ final class SillPearlLibraryTests: XCTestCase {
         start.press(forDuration: 0.6, thenDragTo: neighbor)
         XCTAssertTrue(add.isHittable)
         XCTAssertTrue(squares.allSatisfy { $0.isHittable })
+        XCTAssertEqual(squares.map { $0.frame }, originalTiles)
 
         // Both cells share a row. Returning from the first must leave the
         // second as its own target, even when opened immediately afterwards.
@@ -138,13 +139,15 @@ final class SillPearlLibraryTests: XCTestCase {
         XCTAssertLessThan(second.frame.minY, originalY - 50)
         XCTAssertTrue(second.isHittable)
 
-        let name = second.label.components(separatedBy: ", Large widget,")[0]
-        second.press(forDuration: 0.17)
-        let bar = app.navigationBars[name]
-        XCTAssertTrue(bar.waitForExistence(timeout: 5))
-        bar.buttons.firstMatch.tap()
-        XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
-        XCTAssertTrue(second.isHittable)
+        for duration in [0.05, 0.17] {
+            let name = second.label.components(separatedBy: ", Large widget,")[0]
+            second.press(forDuration: duration)
+            let bar = app.navigationBars[name]
+            XCTAssertTrue(bar.waitForExistence(timeout: 5))
+            bar.buttons.firstMatch.tap()
+            XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
+            XCTAssertTrue(second.isHittable)
+        }
 
         // Only a pull that returns to the same position proves the end.
         // Stop on the first plateau, even if the caption is still covered.
@@ -164,7 +167,9 @@ final class SillPearlLibraryTests: XCTestCase {
         XCTAssertTrue(rows.allSatisfy { $0.frame.maxY <= settled.maxY })
         XCTAssertLessThan(settled.maxY, fixedAdd.minY)
         XCTAssertTrue(card.isHittable)
-        card.tap()
+        // The last line of the caption belongs to the same button as the artwork.
+        card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1))
+            .withOffset(CGVector(dx: 0, dy: -8)).tap()
         let detail = app.navigationBars[lastName]
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         detail.buttons.firstMatch.tap()
@@ -255,14 +260,26 @@ final class SillPearlLibraryTests: XCTestCase {
         let end = origin.withOffset(CGVector(dx: 0, dy: top + margin))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
 
-        // A frame sampled during rubber-banding can falsely clear Add.
-        var previous = CGRect.zero
+        // Seed with a real post-drag frame. Passing the element as the
+        // predicate object makes XCTest capture its entire query hierarchy
+        // after a mismatch, consuming the time needed for the next sample.
+        var previous = card.frame
+        var unchangedSince = ProcessInfo.processInfo.systemUptime
         let stable = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             let current = card.frame
-            defer { previous = current }
-            return !current.isEmpty && current == previous
-        }, object: card)
-        XCTAssertEqual(XCTWaiter.wait(for: [stable], timeout: 5), .completed)
-        return card.frame
+            let now = ProcessInfo.processInfo.systemUptime
+            if current != previous {
+                previous = current
+                unchangedSince = now
+                return false
+            }
+            return !current.isEmpty && now - unchangedSince >= 0.25
+        }, object: nil)
+        guard XCTWaiter.wait(for: [stable], timeout: 5) == .completed else {
+            sillAttachFailureDiagnostics(app, name: "failure-library-scroll")
+            XCTFail("Library card did not settle after the drag. Last frame \(previous)")
+            return previous
+        }
+        return previous
     }
 }

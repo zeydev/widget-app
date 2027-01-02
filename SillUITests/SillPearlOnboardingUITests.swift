@@ -2,6 +2,47 @@ import UIKit
 import XCTest
 
 final class SillPearlOnboardingUITests: XCTestCase {
+    func testFirstVisitHidesActionsBeforeCarouselAndSkipStaysOnWelcome() throws {
+        let app = sillLaunchApp(extraArguments: [
+            "-sill-ui-onboarding", "-sill-ui-reset-gates",
+            "-sill-ui-hold-before-carousel", "-sill-ui-hold-welcome-replay"
+        ])
+        let artwork = sillWaitFor(app, "first-run-animation")
+        XCTAssertEqual(artwork.label, "Skip animation")
+        XCTAssertFalse(sillElement(app, SillID.firstRunGetStarted).exists)
+        XCTAssertFalse(sillElement(app, "first-run-restore").exists)
+        let opening = try XCTUnwrap(app.screenshot().image.cgImage)
+
+        artwork.tap()
+        XCTAssertEqual(artwork.label, "Replay the glass animation")
+        XCTAssertFalse(sillElement(app, SillID.firstRunBuildFirst).exists)
+        let start = try XCTUnwrap(sillHittable(app, SillID.firstRunGetStarted))
+        let restore = try XCTUnwrap(sillHittable(app, "first-run-restore"))
+        let settled = try XCTUnwrap(app.screenshot().image.cgImage)
+
+        // A hidden accessibility element can still paint. Check both labels at
+        // their settled positions against the blank inset before the carousel.
+        let screen = app.frame
+        let density = CGFloat(settled.width) / screen.width
+        func contrast(_ image: CGImage, in frame: CGRect) throws -> Int {
+            let crop = frame.offsetBy(dx: -screen.minX, dy: -screen.minY)
+                .applying(CGAffineTransform(scaleX: density, y: density)).integral
+            let pixels = try rgba(XCTUnwrap(image.cropping(to: crop)))
+            let green = stride(from: 1, to: pixels.count, by: 4).map { Int(pixels[$0]) }
+            return (green.max() ?? 0) - (green.min() ?? 0)
+        }
+        for frame in [start.frame, restore.frame] {
+            XCTAssertLessThan(try contrast(opening, in: frame), 12)
+            XCTAssertGreaterThan(try contrast(settled, in: frame), 48)
+        }
+
+        artwork.tap()
+        XCTAssertEqual(artwork.label, "Skip animation")
+        XCTAssertTrue(start.isHittable)
+        XCTAssertTrue(restore.isHittable)
+        XCTAssertFalse(sillElement(app, SillID.firstRunBuildFirst).exists)
+    }
+
     func testReplayKeepsPaintedHeadlineAndActionFramesInPlace() throws {
         let app = sillLaunchApp(extraArguments: [
             "-sill-ui-onboarding", "-sill-ui-reset-gates", "-sill-ui-hold-welcome-replay"

@@ -244,11 +244,46 @@ final class SillStreamMotionTests: XCTestCase {
         sillWaitFor(app, SillID.widgetPreview)
     }
 
-    func testStoppingPartialRevisionRestoresOriginalAndPrompt() {
+    // In the held Reduce Motion stream the first 43 points of Build steps
+    // contain either the fan or a checked Medium face. Sample the center
+    // independently of the title and require blue on both sides of the tick.
+    private func assertMediumMark(_ steps: XCUIElement, checked: Bool, line: UInt = #line) throws {
+        let image = try XCTUnwrap(steps.screenshot().image.cgImage)
+        let scale = CGFloat(image.width) / steps.frame.width
+        let rect = CGRect(x: 0, y: CGFloat(image.height) / 2 - 12 * scale, width: 43 * scale, height: 24 * scale)
+        let mark = try XCTUnwrap(image.cropping(to: rect))
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: 43, height: 24, bitsPerComponent: 8, bytesPerRow: 43 * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(mark, in: CGRect(x: 0, y: 0, width: 43, height: 24))
+        try withExtendedLifetime(context) {
+            let rgb = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+            var white = 0
+            for y in 6..<18 {
+                for x in 13..<26 {
+                    let i = 4 * (43 * y + x)
+                    if min(rgb[i], rgb[i + 1], rgb[i + 2]) > 220 { white += 1 }
+                }
+            }
+            XCTAssertEqual(white >= 6, checked, "White check pixels: \(white)", line: line)
+            if checked {
+                for x in [8, 30] {
+                    let i = 4 * (43 * 12 + x)
+                    XCTAssertGreaterThan(Int(rgb[i + 2]) - Int(rgb[i]), 60, "Missing blue face at \(x)", line: line)
+                }
+            }
+        }
+    }
+
+    func testStoppingPartialRevisionRestoresOriginalAndPrompt() throws {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-stream", "-sill-ui-reduce-motion"])
         sillDriveToPrompt(app)
         let first = reachPartial(app, prompt: "A countdown to Kyoto")
+        try assertMediumMark(status(app, "Refining"), checked: false)
         let original = finish(app, phase: "Ready", footprint: first)
+        try assertMediumMark(status(app, "Ready"), checked: true)
         let action = sillElement(app, "chat-preview-action").frame
         _ = reachPartial(app, prompt: revision, settled: first)
         let earlier = app.buttons["preview-earlier-widget"]

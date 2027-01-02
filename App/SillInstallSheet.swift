@@ -16,7 +16,6 @@ struct SillInstallSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
-    @Environment(\.dynamicTypeSize) private var textSize
     @State private var showingGuide: Bool
 
     init(design: WidgetDesign, size: WidgetSize, isNew: Bool, showsSaved: Bool, weather: WeatherData? = nil, health: HealthData? = nil, web: [String: JSONValue]? = nil, phone: PhoneValues = PhoneValues(), state: WidgetInteractionState? = nil) {
@@ -32,29 +31,44 @@ struct SillInstallSheet: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 18) {
-                // The sheet can grow, but its one live thumbnail stays at
-                // the same inset and scale while the instructions replace Saved.
-                SillWidgetTile(
+        // Let the caption share the free space below the artwork. Only
+        // the content below it changes when the guide takes over.
+        GeometryReader { viewport in
+            ScrollView {
+                let art = SillWidgetTile(
                     design: design, size: size, weather: weather, health: health,
                     web: web, phone: phone, state: state
                 )
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: thumbnailWidth)
                 .contentShape(.accessibility, Rectangle())
                 .accessibilityIdentifier("install-thumbnail")
-                if showingGuide {
-                    SillInstallGuide(design: design, size: size, designStepTitle: "Choose \(design.name)")
-                } else {
-                    savedHeader
-                        .accessibilitySortPriority(1)
+                // One pulse for the glass and the check. Keep the live
+                // renderer outside the per-frame work, even on interruption.
+                InstallAccent(receipt: true, enabled: !showingGuide) { amount in
+                    VStack(spacing: 18) {
+                        art.background {
+                            if isNew, amount > 0 {
+                                SavePanes(amount: min(1, amount), referenceWidth: size.referenceWidth)
+                            }
+                        }
+                        if showingGuide {
+                            SillInstallGuide(design: design, size: size, designStepTitle: "Choose \(design.name)")
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            savedHeader(amount: amount)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxHeight: .infinity)
+                                .accessibilitySortPriority(1)
+                        }
+                    }
                 }
+                .frame(maxWidth: 480)
+                .padding(.horizontal, 16)
+                .padding(.top, 27)
+                .padding(.bottom, 14)
+                .frame(maxWidth: .infinity, minHeight: viewport.size.height, alignment: .top)
             }
-            .frame(maxWidth: 480)
-            .padding(.horizontal, 20)
-            .padding(.top, 27)
-            .padding(.bottom, 14)
-            .frame(maxWidth: .infinity)
         }
         .sillScreen(showingGuide ? .guide : .saved)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -88,36 +102,13 @@ struct SillInstallSheet: View {
         }
         .presentationBackground(theme.surface)
         .presentationDragIndicator(.visible)
-        .presentationDetents(detents)
+        .presentationDetents([.large])
     }
 
-    private var detents: Set<PresentationDetent> {
-        if textSize.isAccessibilitySize { return [.large] }
-        if showingGuide {
-            // Allow for a wrapped heading, all three illustrated steps and the pinned action.
-            // Larger type can wrap several lines at once, so use the full sheet there.
-            if textSize > .large { return [.large] }
-            return [.height(thumbnailHeight + 590), .large]
-        }
-        // Keep space for a wrapped name and both actions at the fitted stop.
-        let details: CGFloat = textSize >= .xxLarge ? 320 : 260
-        return [.height(thumbnailHeight + details), .large]
-    }
-
-    private var savedHeader: some View {
+    private func savedHeader(amount: Double) -> some View {
         VStack(spacing: 7) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    savedStatus
-                    Text("·").foregroundStyle(theme.textMuted).accessibilityHidden(true)
-                    savedName
-                }
-                .fixedSize()
-                VStack(spacing: 4) {
-                    savedStatus
-                    savedName
-                }
-            }
+            savedStatus(amount: amount)
+            savedName
             Text(isNew
                  ? "Add it to your Home Screen now or later."
                  : "If it's on your Home Screen, it will update there too.")
@@ -130,18 +121,17 @@ struct SillInstallSheet: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var savedStatus: some View {
-        HStack(spacing: 5) {
-            InstallAccent(isCheck: true) { amount in
-                Image(systemName: "checkmark")
-                    .font(theme.body(size: 15).weight(.bold))
-                    .foregroundStyle(theme.positive)
-                    .scaleEffect(1 - 0.1 * amount)
-                    .opacity(1 - 0.5 * amount)
-            }
-            .accessibilityHidden(true)
+    private func savedStatus(amount: Double) -> some View {
+        // The check takes the rebound as the two panes tuck away.
+        let scale = isNew ? 1 - 0.08 * max(0, amount) - 0.4 * min(0, amount) : 1 + 0.08 * amount
+        return HStack(spacing: 8) {
+            Image(systemName: isNew ? "checkmark.circle.fill" : "checkmark")
+                .font(theme.body(size: isNew ? 26 : 17).weight(.bold))
+                .foregroundStyle(theme.positive)
+                .scaleEffect(scale)
+                .accessibilityHidden(true)
             Text(isNew ? "Saved" : "Changes saved")
-                .font(theme.body(size: 17).weight(.semibold))
+                .font(theme.display(size: isNew ? 26 : 22))
                 .foregroundStyle(theme.text)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("widget-saved")
@@ -156,49 +146,80 @@ struct SillInstallSheet: View {
             .accessibilityIdentifier("saved-widget-name")
     }
 
-    private var thumbnailHeight: CGFloat {
-        size == .large || size == .extraLarge ? 190 : 132
-    }
-
     private var thumbnailWidth: CGFloat {
-        min(280, thumbnailHeight * CGFloat(size.referenceWidth / size.referenceHeight))
+        // Allow a wrapped guide title above three steps and the pinned action.
+        let height: CGFloat = size == .large || size == .extraLarge ? 176 : 164
+        return min(350, height * CGFloat(size.referenceWidth / size.referenceHeight))
+    }
+}
+
+/// The glass is clipped to the outside of the tile, including when
+/// the design itself is clear. Only the two exposed edges are drawn.
+private struct SavePanes: View {
+    let amount: Double
+    let referenceWidth: Double
+
+    var body: some View {
+        Canvas { context, size in
+            let canvas = CGRect(origin: .zero, size: size)
+            let tile = canvas.insetBy(dx: 24, dy: 24)
+            guard tile.width > 0, tile.height > 0 else { return }
+            let radius = 22 * tile.width / CGFloat(referenceWidth)
+            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+            var outside = Path(canvas)
+            outside.addPath(shape.path(in: tile.insetBy(dx: -1, dy: -1)))
+            context.clip(to: outside, style: FillStyle(eoFill: true))
+
+            // Use the Welcome glass colors. Cap the lift at the wide
+            // corners of Medium so both panes clear the caption.
+            let angle = min(11, 1900 / Double(tile.width)) * amount
+            let face = shape.path(in: tile.offsetBy(dx: -tile.midX, dy: -tile.midY))
+            context.translateBy(x: tile.midX, y: tile.midY)
+            func pane(_ degrees: Double, _ colors: [Color]) {
+                var layer = context
+                layer.rotate(by: .degrees(degrees))
+                layer.fill(face, with: .linearGradient(Gradient(colors: colors),
+                    startPoint: CGPoint(x: -tile.width / 2, y: -tile.height / 2),
+                    endPoint: CGPoint(x: tile.width / 2, y: tile.height / 2)))
+            }
+            pane(angle, [Color(hex: 0x70E7E4), Color(hex: 0xD6EDFF), Color(hex: 0x88B1FF)])
+            pane(-angle, [Color(hex: 0x4789FF), Color(hex: 0x002AF4), Color(hex: 0x2E62FE)])
+        }
+        .padding(-24)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
 /// Both illustrations resolve once, after presentation and when visible.
 private struct InstallAccent<Content: View>: View {
-    var isCheck = false
+    var receipt = false
+    var enabled = true
     @ViewBuilder let content: (Double) -> Content
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var presented = false
     @State private var visible = false
     @State private var started = false
     @State private var interrupted = false
 
-    private var canAnimate: Bool { scenePhase == .active && !reduceMotion && !voiceOver }
+    private var canAnimate: Bool {
+        enabled && scenePhase == .active && !reduceMotion && !voiceOver && !(receipt && reduceTransparency)
+    }
     private var ready: Bool { presented && visible && canAnimate }
 
     var body: some View {
-        Group {
-            if interrupted || !canAnimate {
-                content(0)
-            } else if isCheck {
-                content(started ? 0 : 1)
-                    .animation(Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion), value: started)
-            } else {
-                KeyframeAnimator(initialValue: 0.0, trigger: started) { amount in
-                    content(amount)
-                } keyframes: { _ in
-                    CubicKeyframe(1.0, duration: Motion.Duration.press)
-                    CubicKeyframe(-0.45, duration: Motion.Duration.standard / 2)
-                    CubicKeyframe(0.0, duration: Motion.Duration.fast / 2)
-                }
-            }
+        KeyframeAnimator(initialValue: 0.0, trigger: started) { amount in
+            content(interrupted || !canAnimate ? 0 : amount)
+        } keyframes: { _ in
+            CubicKeyframe(1.0, duration: Motion.Duration.press)
+            CubicKeyframe(-0.45, duration: Motion.Duration.standard / 2)
+            CubicKeyframe(0.0, duration: Motion.Duration.fast / 2)
         }
         .background {
-            if !presented && !interrupted {
+            if canAnimate && !presented && !interrupted {
                 SillPresentationObserver { presented = $0 }
             }
         }

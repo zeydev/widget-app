@@ -75,6 +75,7 @@ final class SillPearlPreviewTests: XCTestCase {
             XCTAssertFalse(sillIsPresent(app, "generate-preview-size"))
             XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
         }
+        XCTAssertEqual(sillWaitFor(app, SillID.saveWidget).label, "Save widget")
         sillSaveCurrentPreview(app)
     }
 
@@ -99,6 +100,8 @@ final class SillPearlPreviewTests: XCTestCase {
                 XCTAssertEqual(missing.label, "Add Medium")
                 let frame = missing.frame
                 sillTap(app, "preview-size-" + size.lowercased())
+                XCTAssertEqual(sillElement(app, "preview-size-small").isSelected, size == "Small")
+                XCTAssertEqual(sillElement(app, "preview-size-large").isSelected, size == "Large")
                 XCTAssertFalse(missing.isSelected)
                 XCTAssertEqual(missing.frame.midX, frame.midX, accuracy: 1)
                 XCTAssertEqual(missing.frame.width, frame.width, accuracy: 1)
@@ -149,14 +152,18 @@ final class SillPearlPreviewTests: XCTestCase {
         sillSaveCurrentPreview(app)
     }
 
-    func testLargeGuideShowsLastStepAboveGotItWithoutScrolling() throws {
-        let app = sillLaunchApp()
-        try XCTSkipUnless(app.frame.width >= 390 && app.frame.height >= 844,
-                          "Compact phones can scroll the guide.")
+    func testLargeGuideShowsLastStepAboveGotItWithoutScrolling() {
+        let app = sillLaunchApp(extraArguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"
+        ])
         // Large uses the same thumbnail height as Extra Large and has an offline fixture.
         sillCreateAndSave(app, sizeID: SillID.sizeLarge)
         sillTap(app, SillID.addToHomeScreen)
         let finish = sillWaitFor(app, SillID.finishGuide)
+        if app.frame.width < 390 || app.frame.height < 844 {
+            checkScrollableGuide(app, finish: finish, requiresScroll: false)
+            return
+        }
         let lastStep = app.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS %@", "then choose Mount Tam sunrise.")
         ).firstMatch
@@ -165,6 +172,79 @@ final class SillPearlPreviewTests: XCTestCase {
         XCTAssertGreaterThan(lastStep.frame.height, 0)
         // Leave clearance beyond the button's top inset, even if AX clips the frame.
         XCTAssertLessThanOrEqual(lastStep.frame.maxY, finish.frame.minY - 12)
+    }
+
+    func testLargeGuideScrollsAboveGotItAtAccessibilitySize() {
+        let app = sillLaunchApp(extraArguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+        ])
+        sillCreateAndSave(app, sizeID: SillID.sizeLarge)
+        sillTap(app, SillID.addToHomeScreen)
+        checkScrollableGuide(app, finish: sillWaitFor(app, SillID.finishGuide), requiresScroll: true)
+    }
+
+    private func checkScrollableGuide(_ app: XCUIApplication, finish: XCUIElement, requiresScroll: Bool) {
+        let scroll = app.scrollViews.containing(.any, identifier: "install-thumbnail").firstMatch
+        XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+        let footer = finish.frame
+        let top = scroll.frame.intersection(app.frame).minY
+        let bottom = footer.minY - 12
+        let title = app.staticTexts["Add it to your Home Screen"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(title.frame.minY, top)
+        XCTAssertLessThanOrEqual(title.frame.maxY, bottom)
+        XCTAssertTrue(title.isHittable)
+        XCTAssertTrue(finish.isEnabled)
+        XCTAssertTrue(finish.isHittable)
+        XCTAssertEqual(finish.label, "Got it")
+
+        // Each AX element combines the number, heading and instruction. At the
+        // largest size a single step can be taller than the readable viewport.
+        let instructions = [
+            ("Touch and hold the Home Screen", "Hold an empty spot until the apps jiggle."),
+            ("Tap Edit, then Add Widget", "On iOS 17, tap the plus button. Search for Sill and add the large size."),
+            ("Choose Mount Tam sunrise", "Touch and hold the new widget, tap Edit Widget, then choose Mount Tam sunrise.")
+        ]
+        let steps = instructions.map { heading, detail in
+            scroll.staticTexts.matching(NSPredicate(
+                format: "label CONTAINS %@ AND label CONTAINS %@", heading, detail
+            )).firstMatch
+        }
+        var previousBottom = title.frame.maxY
+        for step in steps {
+            guard step.exists else { return XCTFail("Missing guide instruction: \(step)") }
+            XCTAssertGreaterThanOrEqual(step.frame.minY, previousBottom)
+            XCTAssertGreaterThan(step.frame.height, 0)
+            previousBottom = step.frame.maxY
+        }
+        if requiresScroll { XCTAssertGreaterThan(previousBottom, bottom) }
+
+        let start = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: footer.midX, dy: bottom - 24))
+        let end = start.withOffset(CGVector(dx: 0, dy: -(bottom - top) / 2))
+        for step in steps {
+            // Overlapping drags must expose the entire step without skipping lines.
+            while step.frame.maxY > bottom {
+                let before = step.frame
+                if before.minY < bottom { XCTAssertTrue(step.isHittable) }
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+                let travel = before.maxY - step.frame.maxY
+                guard travel > 1 else { return XCTFail("Guide stopped before \(step.label) cleared Got it") }
+                XCTAssertLessThan(travel, bottom - top)
+                XCTAssertEqual(finish.frame.minY, footer.minY, accuracy: 1)
+                XCTAssertTrue(finish.isEnabled)
+                XCTAssertTrue(finish.isHittable)
+            }
+            XCTAssertGreaterThan(step.frame.maxY, top)
+            XCTAssertLessThanOrEqual(step.frame.maxY, finish.frame.minY - 12)
+            XCTAssertTrue(step.isHittable)
+        }
+
+        finish.tap()
+        sillWaitGone(app, SillID.finishGuide)
+        XCTAssertTrue(sillWaitFor(app, SillID.savedWidget).isHittable)
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPrompt))
     }
 
     func testSavedPreviewOpensGuideWithoutAnotherSaveConfirmation() {
@@ -176,6 +256,7 @@ final class SillPearlPreviewTests: XCTestCase {
         sillTap(app, SillID.savedWidget)
         sillTap(app, SillID.openPreview)
         sillWaitFor(app, SillID.widgetPreview)
+        XCTAssertEqual(sillWaitFor(app, SillID.addToHomeScreen).label, "Add to Home Screen")
         sillTap(app, SillID.addToHomeScreen)
         sillWaitFor(app, SillID.finishGuide)
         XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))

@@ -330,33 +330,93 @@ struct SillLibraryScreen: View {
     }
 
     private func widgetCell(_ widget: SavedWidget) -> some View {
-        Button {
-            onOpen(widget.id)
-        } label: {
-            VStack(spacing: 8) {
-                if let design = designsByID[widget.id], let size = displaySize(for: widget) {
-                    SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
-                        .frame(maxWidth: .infinity)
-                } else {
-                    // The design did not decode. Keep the row tappable so the
-                    // detail screen can say what is wrong.
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(theme.surface)
-                        .overlay {
-                            Text(widget.name)
-                                .font(theme.body(size: 16))
-                                .fontWeight(.semibold)
-                                .foregroundStyle(theme.text)
-                                .padding(16)
+        let size = displaySize(for: widget)
+        return SavedTileButton(name: widget.name, size: size, open: { onOpen(widget.id) }) {
+            if let design = designsByID[widget.id], let size {
+                SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
+                    .frame(maxWidth: .infinity)
+            } else {
+                // The design did not decode. Keep the row tappable so the
+                // detail screen can say what is wrong.
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(theme.surface)
+                    .overlay {
+                        Text(widget.name)
+                            .font(theme.body(size: 16))
+                            .fontWeight(.semibold)
+                            .foregroundStyle(theme.text)
+                            .padding(16)
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .stroke(theme.rule, lineWidth: 0.5)
+                    }
+                    .shadow(color: .black.opacity(0.10), radius: 12, x: 0, y: 5)
+                    .aspectRatio(2.14, contentMode: .fit)
+            }
+        }
+        .accessibilityIdentifier("saved-widget")
+        .accessibilityLabel(accessibilityLabel(for: widget))
+        .accessibilityHint("Opens the widget detail")
+    }
+
+    private struct SavedTileButton<Artwork: View>: View {
+        let name: String
+        let size: WidgetSize?
+        let open: () -> Void
+        @ViewBuilder let artwork: Artwork
+        @State private var activation = false
+
+        var body: some View {
+            Button {
+                // Only a successful activation changes the trigger. Neither
+                // appearance nor an interactive Back can start a new press.
+                activation.toggle()
+                open()
+            } label: {
+                artwork
+            }
+            .buttonStyle(SavedTileStyle(name: name, size: size, activation: activation))
+        }
+    }
+
+    private struct SavedTileStyle: ButtonStyle {
+        let name: String
+        let size: WidgetSize?
+        let activation: Bool
+        @Environment(\.theme) private var theme
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        func makeBody(configuration: Configuration) -> some View {
+            let pressed = isEnabled && configuration.isPressed
+            let reduced = reduceMotion
+            let release = Motion.out(Motion.Duration.exit, reduceMotion: reduced)
+            let depth: CGFloat = size == .small ? 0.034 : 0.019
+            let cobalt = theme.accent
+            let width = size.map { CGFloat($0.referenceWidth) }
+            return VStack(spacing: 8) {
+                // A quick tap in ScrollView can skip the pressed frame.
+                // Carry the same contact into the push without deferring open.
+                configuration.label.keyframeAnimator(initialValue: 0.0, trigger: activation) { artwork, carry in
+                    let amount = pressed ? 1.0 : carry
+                    let scale: CGFloat = reduced ? 1 : 1 - depth * CGFloat(amount)
+                    let tone = reduced ? (amount > 0.99 ? Motion.pressOpacity : 1) : 1 - 0.08 * amount
+                    artwork
+                        .opacity(tone)
+                        .scaleEffect(scale, anchor: .leading)
+                        .background {
+                            ExposedEdge(scale: scale, referenceWidth: width)
+                                .fill(cobalt, style: FillStyle(eoFill: true))
+                                .allowsHitTesting(false)
                         }
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                .stroke(theme.rule, lineWidth: 0.5)
-                        }
-                        .shadow(color: .black.opacity(0.10), radius: 12, x: 0, y: 5)
-                        .aspectRatio(2.14, contentMode: .fit)
+                        .animation(pressed ? nil : release, value: pressed)
+                } keyframes: { _ in
+                    MoveKeyframe(1.0)
+                    LinearKeyframe(1.0, duration: Motion.Duration.press)
+                    CubicKeyframe(0.0, duration: Motion.Duration.exit)
                 }
-                Text(widget.name)
+                Text(name)
                     .font(theme.body(size: 14).weight(.medium))
                     .foregroundStyle(theme.textMuted)
                     .multilineTextAlignment(.center)
@@ -365,10 +425,31 @@ struct SillLibraryScreen: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressButtonStyle(surface: .card))
-        .accessibilityIdentifier("saved-widget")
-        .accessibilityLabel(accessibilityLabel(for: widget))
-        .accessibilityHint("Opens the widget detail")
+    }
+
+    // Cut the scaled artwork out of the plate, even for transparent designs.
+    private struct ExposedEdge: Shape {
+        var scale: CGFloat
+        let referenceWidth: CGFloat?
+
+        var animatableData: CGFloat {
+            get { scale }
+            set { scale = newValue }
+        }
+
+        func path(in rect: CGRect) -> Path {
+            guard scale < 1 else { return Path() }
+            let radius = referenceWidth.map { 22 * rect.width / $0 } ?? 22
+            let shape = RoundedRectangle(cornerRadius: radius * scale, style: .continuous)
+            // Match the compressed face on three sides. Only the trailing
+            // edge of the card beneath it should peek out.
+            let plate = rect.insetBy(dx: 0, dy: rect.height * (1 - scale) / 2)
+            var face = plate
+            face.size.width *= scale
+            var edge = shape.path(in: plate)
+            edge.addPath(shape.path(in: face))
+            return edge
+        }
     }
 
     private func accessibilityLabel(for widget: SavedWidget) -> String {

@@ -317,12 +317,10 @@ final class SillStreamMotionTests: XCTestCase {
         }
 
         let viewport = app.scrollViews.containing(.button, identifier: "preview-earlier-widget").firstMatch
-        viewport.swipeDown(velocity: .fast)
-        let jump = sillWaitForButton(app, "Jump to latest answer")
-        XCTAssertLessThanOrEqual(jump.frame.maxY, viewport.frame.minY)
-        // Jump means the latest answer is below the viewport. Each earlier
-        // Large card may still need a page of scrolling to reach the prompt.
+        // Reach history before expecting Jump. A single swipe can leave the
+        // current Large widget fully visible, in which case Jump stays hidden.
         let first = app.staticTexts[firstPrompt]
+        viewport.swipeDown(velocity: .fast)
         for _ in history {
             if first.isHittable { break }
             viewport.swipeDown()
@@ -332,6 +330,7 @@ final class SillStreamMotionTests: XCTestCase {
             sillAttachFailureDiagnostics(app, name: "failure-reaching-first-prompt")
         }
         XCTAssertTrue(reachedFirstPrompt)
+        let jump = sillWaitForButton(app, "Jump to latest answer")
         XCTAssertLessThanOrEqual(jump.frame.maxY, viewport.frame.minY)
         let reading = first.frame
         advance()

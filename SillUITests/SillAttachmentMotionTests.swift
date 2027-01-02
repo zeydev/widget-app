@@ -123,16 +123,57 @@ final class SillAttachmentMotionTests: XCTestCase {
         checkRapidToggle(extraArguments: ["-sill-ui-reduce-motion"])
     }
 
-    private func checkRapidToggle(extraArguments: [String]) {
+    func testInlineLargeTextDraftGrowsAboveKeyboardAndClearsMenu() {
+        let app = sillLaunchApp(extraArguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"
+        ])
+        sillDriveToPrompt(app)
+        let field = sillWaitFor(app, SillID.widgetPrompt)
+        let empty = field.frame
+        let draft = "Morning\nNight"
+        guard sillTypePrompt(app, parts: [draft], waitForKeyboard: true) else { return }
+        let plus = sillWaitFor(app, SillID.composerPlus)
+        XCTAssertGreaterThan(field.frame.height, empty.height)
+        XCTAssertEqual(field.frame.width, empty.width)
+        XCTAssertLessThan(plus.frame.maxX, field.frame.minX)
+        XCTAssertLessThanOrEqual(field.frame.maxY, app.keyboards.firstMatch.frame.minY + 1)
+        plus.tap()
+        let files = sillWaitFor(app, "attach-files")
+        XCTAssertTrue(files.isHittable)
+        XCTAssertLessThan(files.frame.maxY, plus.frame.minY)
+        XCTAssertLessThan(files.frame.maxY, field.frame.minY)
+        sillCloseAttachments(app)
+        XCTAssertEqual(field.value as? String, draft)
+        XCTAssertEqual(field.frame.width, empty.width)
+    }
+
+    func testRapidToggleWithStackedComposerReleasesTheCoveredAttachment() {
+        checkRapidToggle(extraArguments: [], stacked: true)
+    }
+
+    func testRapidToggleWithStackedComposerReleasesTheCoveredAttachmentWithReducedMotion() {
+        checkRapidToggle(extraArguments: ["-sill-ui-reduce-motion"], stacked: true)
+    }
+
+    private func checkRapidToggle(extraArguments: [String], stacked: Bool = false) {
         let app = sillLaunchApp(extraArguments: [
             "-sill-ui-spoil-second-photo",
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"
+            "-UIPreferredContentSizeCategoryName", stacked
+                ? "UICTContentSizeCategoryAccessibilityXXXL" : "UICTContentSizeCategoryAccessibilityL"
         ] + extraArguments)
         sillDriveToPrompt(app)
         let plus = sillWaitFor(app, SillID.composerPlus)
         let field = sillWaitFor(app, SillID.widgetPrompt)
-        XCTAssertLessThanOrEqual(plus.frame.maxY, field.frame.minY)
+        if stacked {
+            XCTAssertLessThanOrEqual(plus.frame.maxY, field.frame.minY)
+        } else {
+            XCTAssertLessThan(plus.frame.maxX, field.frame.minX)
+            XCTAssertTrue((field.frame.minY...field.frame.maxY).contains(plus.frame.midY))
+        }
         plus.tap()
+        let files = sillWaitFor(app, "attach-files")
+        XCTAssertTrue(files.isHittable)
+        XCTAssertLessThan(files.frame.maxY, plus.frame.minY)
         sillWaitForButton(app, "Photos").tap()
         let remove = sillWaitFor(app, SillID.removeAttachment)
         XCTAssertFalse(sillIsPresent(app, "attach-files"))

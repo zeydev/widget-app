@@ -192,6 +192,9 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertTrue(current.label.contains("Holidays"))
         let field = sillWaitFor(app, SillID.widgetPrompt)
         let width = field.frame.width
+        let plus = sillWaitFor(app, SillID.composerPlus)
+        XCTAssertLessThan(plus.frame.maxX, field.frame.minX)
+        XCTAssertTrue((field.frame.minY...field.frame.maxY).contains(plus.frame.midY))
         app.swipeDown(velocity: .fast)
         let jump = try headerJump(app)
         let target = jump.frame
@@ -231,16 +234,20 @@ final class SillChatRevisionTests: XCTestCase {
         let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", " 7"), object: field)
         XCTAssertEqual(XCTWaiter.wait(for: [typed], timeout: 15), .completed)
         XCTAssertNotNil(sillHittable(app, SillID.sendPrompt))
+        XCTAssertEqual(field.frame.width, width)
+        XCTAssertLessThan(plus.frame.maxX, field.frame.minX)
         try assertCountdownVisible(app, tile: current.frame, viewport: viewport.frame)
     }
 
     private func assertCountdownVisible(_ app: XCUIApplication, tile: CGRect, viewport: CGRect) throws {
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.exists)
-        // The large countdown's day and total hours end above 35% of its height.
-        let numbers = CGRect(x: tile.minX, y: tile.minY, width: tile.width, height: tile.height * 0.35)
-        XCTAssertTrue(viewport.contains(numbers))
-        XCTAssertLessThanOrEqual(numbers.maxY, keyboard.frame.minY)
+        // Both unit labels end near 41% of the large tile. Leave visible
+        // space below their descenders before the scroll view clips content.
+        let unitsBottom = tile.minY + tile.height * 0.42
+        XCTAssertTrue(viewport.contains(CGRect(x: tile.minX, y: tile.minY, width: tile.width, height: tile.height * 0.42)))
+        XCTAssertGreaterThanOrEqual(viewport.maxY - unitsBottom, 12)
+        XCTAssertGreaterThanOrEqual(keyboard.frame.minY - unitsBottom, 12)
 
         // Sample the day's ink on the screen, excluding the heading and unit.
         let day = CGRect(x: tile.minX + tile.width * 0.05, y: tile.minY + tile.height * 0.17,
@@ -248,24 +255,39 @@ final class SillChatRevisionTests: XCTestCase {
         let image = try XCTUnwrap(app.screenshot().image.cgImage)
         let frame = app.frame
         let scale = CGFloat(image.width) / frame.width
-        let region = day.offsetBy(dx: -frame.minX, dy: -frame.minY)
+        let days = CGRect(x: tile.minX + tile.width * 0.05, y: tile.minY + tile.height * 0.365,
+                          width: tile.width * 0.11, height: tile.height * 0.055)
+        let hours = CGRect(x: tile.minX + tile.width * 0.77, y: days.minY,
+                           width: tile.width * 0.18, height: days.height)
+        for rect in [day, days, hours] {
+            XCTAssertTrue(viewport.contains(rect))
+        }
+        XCTAssertGreaterThanOrEqual(try inkRowCount(image, day, frame, scale, threshold: 80), 10, "Missing or clipped countdown digit")
+        XCTAssertGreaterThanOrEqual(try inkRowCount(image, days, frame, scale, threshold: 45), 6, "Missing days label")
+        XCTAssertGreaterThanOrEqual(try inkRowCount(image, hours, frame, scale, threshold: 45), 5, "Missing hours total label")
+    }
+
+    private func inkRowCount(_ image: CGImage, _ rect: CGRect, _ frame: CGRect, _ scale: CGFloat,
+                             threshold: Int) throws -> Int {
+        let region = rect.offsetBy(dx: -frame.minX, dy: -frame.minY)
             .applying(CGAffineTransform(scaleX: scale, y: scale)).integral
         let crop = try XCTUnwrap(image.cropping(to: region))
+        let columns = rect.width > rect.height ? 64 : 16
         let context = try XCTUnwrap(CGContext(
-            data: nil, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 16,
+            data: nil, width: columns, height: 16, bitsPerComponent: 8, bytesPerRow: columns,
             space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
         ))
-        context.draw(crop, in: CGRect(x: 0, y: 0, width: 16, height: 16))
+        context.draw(crop, in: CGRect(x: 0, y: 0, width: CGFloat(columns), height: 16))
         // A horizontal cutoff at the composer can itself have high contrast.
-        // Require ink across most scanlines of the digit.
+        // Require ink on multiple scanlines within each sampled region.
         let inkRows = try withExtendedLifetime(context) {
             let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
             return (0..<16).filter { y in
-                let row = UnsafeBufferPointer(start: bytes.advanced(by: y * 16), count: 16)
-                return Int(row.max() ?? 0) - Int(row.min() ?? 0) > 80
+                let row = UnsafeBufferPointer(start: bytes.advanced(by: y * columns), count: columns)
+                return Int(row.max() ?? 0) - Int(row.min() ?? 0) > threshold
             }
         }
-        XCTAssertGreaterThanOrEqual(inkRows.count, 10, "Missing or clipped countdown digit")
+        return inkRows.count
     }
 
     private func assertLatestAnswerVisible(_ app: XCUIApplication, in viewport: XCUIElement) {

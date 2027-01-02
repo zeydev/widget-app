@@ -13,9 +13,11 @@ final class SillAttachmentMotionTests: XCTestCase {
         let frame = try XCTUnwrap(sillHittable(app, SillID.saveChatWidget)).frame
         let savePoint = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: frame.midX - app.frame.minX, dy: frame.midY - app.frame.minY))
+        recordShield(app, phase: "visible", target: CGPoint(x: frame.midX, y: frame.midY))
         sillTap(app, SillID.composerPlus)
         sillWaitFor(app, "attach-files")
         XCTAssertFalse(sillIsPresent(app, SillID.saveChatWidget))
+        recordShield(app, phase: "covered", target: CGPoint(x: frame.midX, y: frame.midY))
 
         savePoint.tap()
         sillWaitGone(app, "attach-files")
@@ -25,6 +27,63 @@ final class SillAttachmentMotionTests: XCTestCase {
 
         savePoint.tap()
         sillWaitFor(app, SillID.widgetSaved)
+    }
+
+    // Standalone text survives even when the runner exports a childless plist.
+    // Covered reads follow the assertion and never activate an element.
+    private func recordShield(_ app: XCUIApplication, phase: String, target: CGPoint) {
+        let name = "shield60-\(phase)"
+        let hierarchy = app.debugDescription
+        print("[\(name)] original Save tap=\(target)\n\(hierarchy)")
+        var rows = ["original Save tap=\(target)", hierarchy]
+        let descendants = app.descendants(matching: .any)
+        let probes: [(String, XCUIElementQuery)] = [
+            ("Save Any", descendants.matching(identifier: SillID.saveChatWidget)),
+            ("Save Button", app.buttons.matching(identifier: SillID.saveChatWidget)),
+            ("header labels", descendants.matching(NSPredicate(
+                format: "label IN %@", ["Save widget", "Save", "Back", "Close", "Jump to latest answer"]
+            ))),
+            ("transcript", descendants.matching(NSPredicate(
+                format: "identifier IN %@ OR label CONTAINS %@",
+                [SillID.openPreview, "chat-preview-action", "build-steps"], "a quiet evening countdown"
+            ))),
+            ("composer/menu", descendants.matching(NSPredicate(
+                format: "identifier IN %@", [SillID.composerPlus, SillID.widgetPrompt,
+                                             "attach-camera", "attach-photos", "attach-files"]
+            )))
+        ]
+        for (probe, query) in probes {
+            let matches = query.allElementsBoundByIndex
+            rows.append("\(probe) count=\(matches.count)")
+            print("[\(name)] \(probe) count=\(matches.count)")
+            for (index, element) in matches.enumerated() {
+                do {
+                    let node = try element.snapshot()
+                    let attributes = node.dictionaryRepresentation
+                    let activation = attributes.filter {
+                        String(describing: $0.key).lowercased().contains("activation")
+                    }
+                    let row = "\(probe)[\(index)] role=\(node.elementType) button=\(node.elementType == .button)"
+                        + " id=\(node.identifier.debugDescription) label=\(node.label.debugDescription)"
+                        + " frame=\(node.frame) containsTap=\(node.frame.contains(target))"
+                        + " enabled=\(node.isEnabled) selected=\(node.isSelected) children=\(node.children.count)"
+                        + " liveHittable=\(element.isHittable) activationFields=\(activation)"
+                    print("[\(name)] \(row)")
+                    rows.append(row)
+                    // Preserve any activation metadata the SDK supplies. A frame
+                    // center or a successful touch cannot establish VoiceOver focus.
+                    rows.append(String(describing: attributes))
+                } catch {
+                    let issue = "\(probe)[\(index)] snapshot error: \(error)"
+                    print("[\(name)] \(issue)")
+                    rows.append(issue)
+                }
+            }
+        }
+        let report = XCTAttachment(string: rows.joined(separator: "\n"))
+        report.name = name
+        report.lifetime = .keepAlways
+        add(report)
     }
 
     func testMenuOverMultilineDraftKeepsPhotoActionAndDraft() {

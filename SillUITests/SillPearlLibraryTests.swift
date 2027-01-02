@@ -14,8 +14,10 @@ final class SillPearlLibraryTests: XCTestCase {
         XCTAssertEqual(abs(settings.frame.midX - picker.frame.midX), 52, accuracy: 1)
         XCTAssertEqual(settings.frame.midY, picker.frame.midY, accuracy: 1)
         XCTAssertTrue(add.isHittable)
-        XCTAssertGreaterThanOrEqual(add.frame.width, 183)
-        XCTAssertGreaterThanOrEqual(add.frame.height, 56)
+        // XCUI can report a 183pt frame as 182.99999999999994 after conversion.
+        let roundingTolerance: CGFloat = 0.001
+        XCTAssertGreaterThanOrEqual(add.frame.width, 183 - roundingTolerance)
+        XCTAssertGreaterThanOrEqual(add.frame.height, 56 - roundingTolerance)
         XCTAssertTrue(app.frame.contains(add.frame))
     }
 

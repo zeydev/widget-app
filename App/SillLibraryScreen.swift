@@ -398,7 +398,7 @@ struct SillLibraryScreen: View {
                     let tone = reduced ? (amount > 0.99 ? Motion.pressOpacity : 1) : 1 - 0.08 * amount
                     artwork
                         .opacity(tone)
-                        .scaleEffect(scale, anchor: .leading)
+                        .scaleEffect(scale, anchor: .trailing)
                         .background {
                             ExposedEdge(scale: scale, referenceWidth: width)
                                 .fill(cobalt, style: FillStyle(eoFill: true))
@@ -426,6 +426,8 @@ struct SillLibraryScreen: View {
         var scale: CGFloat
         let referenceWidth: CGFloat?
 
+        var layoutDirectionBehavior: LayoutDirectionBehavior { .mirrors }
+
         var animatableData: CGFloat {
             get { scale }
             set { scale = newValue }
@@ -435,11 +437,12 @@ struct SillLibraryScreen: View {
             guard scale < 1 else { return Path() }
             let radius = referenceWidth.map { 22 * rect.width / $0 } ?? 22
             let shape = RoundedRectangle(cornerRadius: radius * scale, style: .continuous)
-            // Match the compressed face on three sides. Only the trailing
+            // Match the compressed face on three sides. Only the leading
             // edge of the card beneath it should peek out.
             let plate = rect.insetBy(dx: 0, dy: rect.height * (1 - scale) / 2)
             var face = plate
             face.size.width *= scale
+            face.origin.x = plate.maxX - face.width
             var edge = shape.path(in: plate)
             edge.addPath(shape.path(in: face))
             return edge

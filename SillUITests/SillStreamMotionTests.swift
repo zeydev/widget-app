@@ -303,7 +303,9 @@ final class SillStreamMotionTests: XCTestCase {
     func testFinishingOffscreenWaitsForExplicitJump() {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-stream", "-sill-ui-reduce-motion"])
         sillDriveToPrompt(app, sizeID: SillID.sizeLarge)
-        for prompt in ["A countdown to Kyoto", "Call it Holidays", revision] {
+        let firstPrompt = "A countdown to Kyoto"
+        let history = [firstPrompt, "Call it Holidays"]
+        for prompt in history + [revision] {
             sillSendPrompt(app, prompt, waitForKeyboard: true)
             waitForStatus(app, "Designing")
             advance()
@@ -318,11 +320,23 @@ final class SillStreamMotionTests: XCTestCase {
         viewport.swipeDown(velocity: .fast)
         let jump = sillWaitForButton(app, "Jump to latest answer")
         XCTAssertLessThanOrEqual(jump.frame.maxY, viewport.frame.minY)
-        let first = app.staticTexts["A countdown to Kyoto"]
-        XCTAssertTrue(first.isHittable)
+        // Jump means the latest answer is below the viewport. Each earlier
+        // Large card may still need a page of scrolling to reach the prompt.
+        let first = app.staticTexts[firstPrompt]
+        for _ in history {
+            if first.isHittable { break }
+            viewport.swipeDown()
+        }
+        let reachedFirstPrompt = first.isHittable
+        if !reachedFirstPrompt {
+            sillAttachFailureDiagnostics(app, name: "failure-reaching-first-prompt")
+        }
+        XCTAssertTrue(reachedFirstPrompt)
+        XCTAssertLessThanOrEqual(jump.frame.maxY, viewport.frame.minY)
         let reading = first.frame
         advance()
         sillWaitForPreviewReady(app)
+        XCTAssertTrue(first.isHittable)
         assertFootprint(first.frame, matches: reading)
         XCTAssertTrue(jump.isHittable)
         jump.tap()

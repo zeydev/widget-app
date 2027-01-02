@@ -160,6 +160,12 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertTrue(updated.contains("Study timer"))
         XCTAssertTrue(app.staticTexts["Study timer"].isHittable)
         XCTAssertTrue(reply.exists)
+        let viewport = app.scrollViews.containing(.button, identifier: "chat-preview-action").firstMatch
+        XCTAssertTrue(viewport.frame.contains(status(app, "Updated").frame))
+        XCTAssertTrue(viewport.frame.contains(sillElement(app, "chat-preview-action").frame))
+        XCTAssertTrue(viewport.frame.contains(sillElement(app, SillID.openPreview).frame))
+        XCTAssertTrue(viewport.frame.contains(reply.frame))
+        XCTAssertTrue(reply.isHittable)
         XCTAssertTrue(earlier.label.contains("Focus timer"))
         XCTAssertTrue(earlier.isEnabled)
         assertUnchanged(try artwork(sillElement(app, SillID.openPreview)))

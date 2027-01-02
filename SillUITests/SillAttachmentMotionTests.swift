@@ -1,6 +1,73 @@
 import XCTest
 
 final class SillAttachmentMotionTests: XCTestCase {
+    #if targetEnvironment(simulator)
+    // Opt in only on a disposable English simulator with no personal media.
+    func testSystemPhotosCancelReturnsToDraft() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SILL_ISOLATED_PHOTOS"] == "1",
+                          "Requires an isolated Photos library")
+        continueAfterFailure = false
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app)
+        let draft = "Mount Tam at sunrise"
+        sillWaitForButton(app, draft).tap()
+        let field = sillWaitFor(app, SillID.widgetPrompt)
+        XCTAssertEqual(field.value as? String, draft)
+        let plus = sillWaitFor(app, SillID.composerPlus)
+        plus.tap()
+        sillWaitFor(app, "attach-photos").tap()
+
+        // VERIFY: PhotosUI must expose its controls in the host's tree.
+        // Sill has its own Close button. Require a picker marker and a
+        // blocked composer, and never guess at a coordinate or pick a cell.
+        let marker = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label IN %@", ["Albums", "Collections", "Search Photos"] as NSArray)
+        ).firstMatch
+        let dismissals = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"] as NSArray))
+        func dismissal() -> XCUIElement? {
+            guard !app.alerts.firstMatch.exists,
+                  marker.exists || app.navigationBars["Photos"].exists,
+                  sillHittable(app, SillID.composerPlus) == nil else { return nil }
+            let choices = dismissals.allElementsBoundByIndex.filter {
+                $0.exists && app.frame.intersects($0.frame) && $0.isEnabled && $0.isHittable
+            }
+            return choices.count == 1 ? choices.first : nil
+        }
+        let presented = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in dismissal() != nil }, object: app
+        )
+        guard XCTWaiter.wait(for: [presented], timeout: 15) == .completed,
+              let cancel = dismissal() else {
+            sillAttachFailureDiagnostics(app, name: "photos-picker-unidentified")
+            XCTFail("Expected the system Photos picker with one accessible dismissal button")
+            return
+        }
+        cancel.tap()
+        let returned = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            !marker.exists && !app.navigationBars["Photos"].exists &&
+                self.sillHittable(app, SillID.composerPlus) != nil
+        }, object: app)
+        guard XCTWaiter.wait(for: [returned], timeout: 15) == .completed else {
+            sillAttachFailureDiagnostics(app, name: "photos-picker-return")
+            XCTFail("Photos did not return control to the draft")
+            return
+        }
+        XCTAssertEqual(plus.label, "Attach a photo or file")
+        XCTAssertEqual(field.value as? String, draft)
+        XCTAssertTrue(field.isHittable)
+        XCTAssertNotNil(sillHittable(app, SillID.sendPrompt))
+        for id in ["attach-camera", "attach-photos", "attach-files", SillID.photoLoading,
+                   SillID.cancelPhoto, SillID.removeAttachment, "photo-error", SillID.generationLoading] {
+            XCTAssertFalse(sillIsPresent(app, id), id)
+        }
+        plus.tap()
+        XCTAssertTrue(sillWaitFor(app, "attach-photos").isHittable)
+        plus.tap()
+        sillWaitGone(app, "attach-photos")
+        XCTAssertEqual(field.value as? String, draft)
+    }
+    #endif
+
     func testRefocusingDraftDismissesAttachmentsWithReducedEffects() {
         let app = sillLaunchApp(extraArguments: [
             "-sill-ui-reduce-motion", "-sill-ui-reduce-transparency"

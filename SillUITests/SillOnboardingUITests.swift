@@ -85,8 +85,111 @@ final class SillOnboardingUITests: XCTestCase {
         assertLocked(app)
     }
 
+    func testSizeGuideBackAndContinueKeepTheUnsentSuggestion() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-onboarding", "-sill-ui-reset-gates"])
+        sillTap(app, SillID.firstRunGetStarted)
+        sillTap(app, SillID.firstRunBuildFirst)
+        sillTap(app, "first-run-suggestion-0")
+        let draft = "Count down the days until my trip to Kyoto on January 4."
+
+        func changeSize(from old: String, to new: String, exit: String) {
+            sillTap(app, "first-run-change-size")
+            sillTap(app, "first-run-size-guide")
+            sillWaitFor(app, SillID.firstRunSizeContinue)
+            let previous = sillWaitFor(app, "first-run-size-\(old.lowercased())")
+            XCTAssertTrue(previous.isSelected)
+            let next = "first-run-size-\(new.lowercased())"
+            sillTap(app, next)
+            XCTAssertTrue(sillWaitFor(app, next).isSelected)
+            XCTAssertFalse(previous.isSelected)
+            sillTap(app, exit)
+            sillWaitGone(app, SillID.firstRunSizeContinue)
+            XCTAssertEqual(sillWaitFor(app, "first-run-change-size").value as? String, new)
+            XCTAssertEqual(sillWaitFor(app, SillID.firstRunPromptField).value as? String, draft)
+            XCTAssertTrue(sillWaitFor(app, SillID.firstRunPromptSend).isEnabled)
+        }
+
+        changeSize(from: "Medium", to: "Small", exit: "first-run-back")
+        changeSize(from: "Small", to: "Large", exit: SillID.firstRunSizeContinue)
+    }
+
+    func testMissingStoreBackKeepsSmallPreviewAndOriginalChat() {
+        let app = sillLaunchApp(extraArguments: [
+            "-sill-ui-onboarding", "-sill-ui-reset-gates", "-sill-ui-require-subscription"
+        ])
+        sillTap(app, SillID.firstRunGetStarted)
+        sillTap(app, SillID.firstRunBuildFirst)
+        sillTap(app, "first-run-change-size")
+        sillTap(app, "first-run-size-small")
+        sillTap(app, "first-run-suggestion-0")
+        sillTap(app, SillID.firstRunPromptSend)
+        sillWaitForPreviewReady(app)
+        let original = sillWaitFor(app, SillID.openPreview).label
+        XCTAssertTrue(original.hasSuffix(", Small"))
+        sillTap(app, SillID.openPreview)
+        XCTAssertEqual(sillWaitFor(app, "first-run-preview-home").value as? String, "Small")
+        sillTap(app, SillID.firstRunPutOnHomeScreen)
+        assertLocked(app)
+        XCTAssertEqual(sillWaitFor(app, "paywall-close").label, "Back")
+        sillTap(app, "paywall-close")
+        sillWaitGone(app, SillID.paywall)
+        XCTAssertEqual(sillWaitFor(app, "first-run-preview-home").value as? String, "Small")
+        XCTAssertTrue(sillWaitFor(app, SillID.firstRunPutOnHomeScreen).isEnabled)
+        sillTap(app, "first-run-preview-back")
+        XCTAssertEqual(sillWaitFor(app, SillID.openPreview).label, original)
+        XCTAssertNotNil(sillHittable(app, "chat-preview-action"))
+        XCTAssertFalse(sillIsPresent(app, SillID.firstRunPlaced))
+    }
+
+    func testPlacementHelpAndDecliningTrialReminderReturnToEmptyLibrary() {
+        let app = openSimulation("Onboarding: place the widget")
+        let title = sillWaitFor(app, "first-run-placement-title").label
+        XCTAssertTrue(title.contains("Now place Kyoto countdown."))
+        sillTap(app, "first-run-install-missing")
+        let help = app.alerts["Sill isn't in the list?"]
+        XCTAssertTrue(help.waitForExistence(timeout: 5))
+        help.buttons["OK"].tap()
+        sillWaitGone(app, "Sill isn't in the list?")
+        XCTAssertEqual(sillWaitFor(app, "first-run-placement-title").label, title)
+        sillTap(app, SillID.firstRunPlaced)
+        XCTAssertEqual(sillWaitFor(app, "first-run-reminder-title").label, "Kyoto countdown is on your Home Screen.")
+        let offer = sillWaitFor(app, "first-run-remind")
+        XCTAssertTrue(offer.isEnabled)
+        XCTAssertTrue(offer.label.hasPrefix("Remind me on "))
+        sillTap(app, "first-run-no-thanks")
+        sillWaitGone(app, "first-run-reminder-title")
+        assertEmptyLibrary(app)
+    }
+
+    func testClosingYearlyPlanLeavesTheLibraryUnchanged() {
+        let app = openSimulation("Your plan: yearly active")
+        let yearly = sillWaitFor(app, SillID.paywallPlanAnnual)
+        let monthly = sillWaitFor(app, SillID.paywallPlanMonthly)
+        XCTAssertTrue(yearly.isSelected)
+        XCTAssertTrue(yearly.label.contains("Current plan"))
+        XCTAssertFalse(monthly.isSelected)
+        XCTAssertTrue(monthly.label.contains("Billed every month"))
+        XCTAssertEqual(sillWaitFor(app, SillID.paywallPurchase).label, "Switch to Monthly")
+        sillWaitFor(app, "paywall-manage-subscription")
+        sillTap(app, "paywall-close")
+        sillWaitGone(app, SillID.paywall)
+        assertEmptyLibrary(app)
+    }
+
+    private func assertEmptyLibrary(_ app: XCUIApplication) {
+        XCTAssertTrue(app.staticTexts["No saved widgets"].waitForExistence(timeout: 10))
+        let add = sillWaitFor(app, SillID.createWidget)
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { object, _ in
+            guard let button = object as? XCUIElement else { return false }
+            return button.exists && button.isEnabled && button.isHittable
+        }, object: add)
+        wait(for: [ready], timeout: 10)
+        XCTAssertFalse(sillIsPresent(app, SillID.savedWidget))
+    }
+
     private func openSimulation(_ simulation: String) -> XCUIApplication {
-        let app = sillLaunchApp()
+        // Developer refreshes models on entry. Mask any saved bridge URL for this launch.
+        let app = sillLaunchApp(extraArguments: ["-sill.bridgeURL", "offline"])
         sillTap(app, SillID.openSettings)
         tapFormButton("open-developer", startingAt: "settings-connected-apps", in: app)
         tapFormButton(simulation, startingAt: "replay-onboarding", in: app)

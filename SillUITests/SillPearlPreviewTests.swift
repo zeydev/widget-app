@@ -197,6 +197,8 @@ final class SillPearlPreviewTests: XCTestCase {
         XCTAssertTrue(sillWaitFor(app, SillID.sendPrompt).isEnabled)
         XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
         XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
+        XCTAssertFalse(sillIsPresent(app, SillID.addToHomeScreen))
+        XCTAssertTrue(app.buttons["Back"].isHittable)
 
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))

@@ -988,16 +988,27 @@ struct PaywallScreen: View {
                 }
 
                 if let row = selectedRow, let copy = finePrint(for: row) {
-                    Text(copy)
-                        .font(theme.body(size: 14))
-                        .foregroundStyle(theme.textMuted)
-                        .multilineTextAlignment(.center)
-                        .lineSpacing(2.5)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 10)
-                        .accessibilityIdentifier(
-                            row.eligibilityNote != nil ? "paywall-eligibility-note" : "paywall-fine-print"
-                        )
+                    ZStack {
+                        // The fixed footer grows upward. Measure every offer at
+                        // this width so a wrapped renewal line can't move the plans.
+                        if showsPlans && !scrollsWithPlans {
+                            ForEach(rows) { offer in
+                                if offer.id != row.id, let otherCopy = finePrint(for: offer) {
+                                    Text(otherCopy).hidden().accessibilityHidden(true)
+                                }
+                            }
+                        }
+                        Text(copy)
+                            .accessibilityIdentifier(
+                                row.eligibilityNote != nil ? "paywall-eligibility-note" : "paywall-fine-print"
+                            )
+                    }
+                    .font(theme.body(size: 14))
+                    .foregroundStyle(theme.textMuted)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(2.5)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
                 }
 
                 if let onContinueFree, attempted, !loading, rows.isEmpty {

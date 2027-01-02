@@ -159,8 +159,23 @@ struct SillChatScreen: View {
     var body: some View {
         ScrollViewReader { scrollProxy in
             VStack(spacing: 0) {
-                headerBar(scrollProxy).accessibilityHidden(showAttachMenu)
-                chatContent(scrollProxy).accessibilityHidden(showAttachMenu)
+                VStack(spacing: 0) {
+                    headerBar(scrollProxy)
+                    chatContent(scrollProxy)
+                }
+                .allowsHitTesting(!showAttachMenu)
+                .overlay {
+                    // Consume the tap before it can save, navigate or open a
+                    // preview. The composer and its menu stay interactive.
+                    if showAttachMenu {
+                        Button { showAttachMenu = false } label: {
+                            Color.clear.contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .transition(.identity)
+                    }
+                }
+                .accessibilityHidden(showAttachMenu)
                 composerArea
             }
         }
@@ -316,8 +331,7 @@ struct SillChatScreen: View {
                 .font(theme.body(size: 17).weight(.semibold))
                 .foregroundStyle(theme.text)
                 .multilineTextAlignment(.center)
-                .lineLimit(textSize.isAccessibilitySize ? 2 : 1,
-                           reservesSpace: session.isGenerating || session.chatDesign != nil)
+                .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
                 .minimumScaleFactor(0.85)
                 .accessibilityAddTraits(.isHeader)
             if !isOnboarding, session.isGenerating {
@@ -422,7 +436,6 @@ struct SillChatScreen: View {
             .scrollDismissesKeyboard(.interactively)
             .simultaneousGesture(TapGesture().onEnded {
                 dismissComposerKeyboard()
-                showAttachMenu = false
             })
             .onChange(of: transcriptEvent, initial: true) { old, event in
                 follow(event, from: old, using: scrollProxy)
@@ -919,9 +932,6 @@ struct SillChatScreen: View {
         let previous = heldPhase?.attempt == phase.attempt ? heldPhase?.title : nil
         let title = session.isGenerating ? (phase.title ?? previous ?? "Working") : (result ?? "Build steps")
         let moving = canAnimateAnswer && (session.isGenerating || result != nil)
-        let layout = textSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-            : AnyLayout(HStackLayout(spacing: 8))
         return VStack(alignment: .leading, spacing: 10) {
             let label = HStack(spacing: 10) {
                 SillWorkingMark(
@@ -935,8 +945,16 @@ struct SillChatScreen: View {
                     guard let bounds = geometry.bounds(of: .scrollView) else { return false }
                     return bounds.intersects(CGRect(origin: .zero, size: geometry.size))
                 } action: { markVisible = $0 }
-                SillBuildWord(title: title, committed: result != nil,
-                              revision: session.presentation?.revision == true)
+                if textSize.isAccessibilitySize && session.steps.isEmpty {
+                    // Without streamed steps there's no longer phase to reserve.
+                    Text(title)
+                        .font(theme.body(size: 16).weight(.medium))
+                        .foregroundStyle(result != nil ? theme.text : theme.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    SillBuildWord(title: title, committed: result != nil,
+                                  revision: session.presentation?.revision == true)
+                }
                 if !session.steps.isEmpty {
                     Image(systemName: stepsExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption)
@@ -947,7 +965,7 @@ struct SillChatScreen: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
 
-            layout {
+            let controls = Group {
                 if session.steps.isEmpty {
                     label
                 } else {
@@ -965,7 +983,18 @@ struct SillChatScreen: View {
                     previewLink.fixedSize(horizontal: answerSize == .small && !textSize.isAccessibilitySize,
                                           vertical: false)
                 } else if session.isGenerating && textSize.isAccessibilitySize {
-                    previewLabel.hidden()
+                    previewLabel.hidden().accessibilityHidden(true)
+                }
+            }
+            let row = HStack(spacing: 8) { controls }
+            Group {
+                if textSize.isAccessibilitySize {
+                    ViewThatFits(in: .horizontal) {
+                        row
+                        VStack(alignment: .leading, spacing: 0) { controls }
+                    }
+                } else {
+                    row
                 }
             }
             // A 165-point Small tile cannot fit both controls. Keep the

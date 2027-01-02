@@ -85,7 +85,7 @@ struct WidgetNotificationSettings: View {
         }
         .sheet(isPresented: $showPrimer) {
             NotificationPrimer(
-                title: "Notify when the countdown hits zero",
+                title: "Get an alert",
                 message: "Sill can alert you the moment this countdown reaches zero for this widget only. You can change this later in the widget’s settings.",
                 onResult: { result in
                     showPrimer = false

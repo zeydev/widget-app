@@ -131,7 +131,9 @@ final class SillPearlPreviewTests: XCTestCase {
     }
 
     func testCancelMissingSizeKeepsOriginalPreview() {
-        let app = sillLaunchApp()
+        // Preserve the first timeout and its hierarchy. Never drive Save after a failed open.
+        continueAfterFailure = false
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-trace-size"])
         sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
         sillSendPrompt(app, "A sunrise forecast for Mount Tam, with the next few hours.")
         sillOpenPreview(app)

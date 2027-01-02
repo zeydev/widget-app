@@ -15,6 +15,13 @@ struct SillPreviewSizePicker: View {
     @State private var request: SizeRequest?
     @State private var confirmed: SizeRequest?
 
+    #if DEBUG
+    // Keep the last sheet lifecycle visible in the existing failure hierarchy.
+    private let traceSize = SillUITestOptions().enabled
+        && ProcessInfo.processInfo.arguments.contains("-sill-ui-trace-size")
+    @State private var sizeTrace = "ready"
+    #endif
+
     private struct SizeRequest: Identifiable {
         let id: WidgetSize
         let source: WidgetSize
@@ -58,6 +65,9 @@ struct SillPreviewSizePicker: View {
             }
             .sheet(item: $request, onDismiss: finishRequest) { request in
                 confirmation(request.id)
+                    #if DEBUG
+                    .onAppear { if traceSize { sizeTrace += " appeared" } }
+                    #endif
             }
             .onDisappear { confirmed = nil }
         }
@@ -68,15 +78,24 @@ struct SillPreviewSizePicker: View {
     }
 
     private func choose(_ item: WidgetSize) {
+        #if DEBUG
+        if traceSize { sizeTrace = "choose " + item.rawValue }
+        #endif
         if design.layout(for: item) == nil {
             guard let onRequestSize else { return }
             request = SizeRequest(id: item, source: size, design: design, route: onRequestSize)
+            #if DEBUG
+            if traceSize { sizeTrace += " requested" }
+            #endif
         } else {
             size = item
         }
     }
 
     private func finishRequest() {
+        #if DEBUG
+        if traceSize { sizeTrace += " dismissed" }
+        #endif
         guard let pending = confirmed else { return }
         confirmed = nil
         guard onRequestSize != nil, pending.source == size, pending.design == design,
@@ -117,7 +136,7 @@ struct SillPreviewSizePicker: View {
         ForEach(sizes, id: \.self) { item in
             let selected = item == size
             let missing = design.layout(for: item) == nil
-            Button { choose(item) } label: {
+            let button = Button { choose(item) } label: {
                 HStack(spacing: 3) {
                     if missing {
                         Image(systemName: "plus")
@@ -148,6 +167,16 @@ struct SillPreviewSizePicker: View {
             .accessibilityLabel(label(item))
             .accessibilityAddTraits(selected ? [.isSelected] : [])
             .accessibilityIdentifier("preview-size-\(item.rawValue)")
+
+            #if DEBUG
+            if traceSize && item == .small {
+                button.accessibilityValue(Text(verbatim: sizeTrace))
+            } else {
+                button
+            }
+            #else
+            button
+            #endif
         }
     }
 

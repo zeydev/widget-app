@@ -37,8 +37,11 @@ struct SillInstallSheet: View {
     var body: some View {
         // Measure before the action inset, which changes when Add is tapped.
         GeometryReader { sheet in
-            content(centered: isNew && textSize <= .large
-                    && sheet.size.width >= 390 && sheet.size.height >= 720)
+            let centered = isNew && textSize <= .large
+                && sheet.size.width >= 390 && sheet.size.height >= 720
+            // Share surplus height above and below Saved. Keep the same top
+            // margin in the guide so its heading fills the reserved space.
+            content(centered: centered, margin: centered ? (sheet.size.height - 720) / 2 : 0)
         }
         .onChange(of: showingGuide) { _, _ in
             // Add has already swapped the receipt and actions. Only the copy settles.
@@ -53,7 +56,7 @@ struct SillInstallSheet: View {
         .presentationDetents([.large])
     }
 
-    private func content(centered: Bool) -> some View {
+    private func content(centered: Bool, margin: CGFloat) -> some View {
         let guide = SillInstallGuide(design: design, size: size, showsHeader: !centered,
                                      designStepTitle: "Choose \(design.name)")
         let lift: CGFloat = enteringGuide && !reduceMotion && !voiceOver ? 18 : 0
@@ -79,22 +82,6 @@ struct SillInstallSheet: View {
                     .frame(maxWidth: thumbnailWidth)
                     .contentShape(.accessibility, Rectangle())
                     .accessibilityIdentifier("install-thumbnail")
-                    .background {
-                        if isNew, !showingGuide {
-                            // Only the art has to fit. A long name can scroll below it.
-                            InstallAccent(receipt: true) { amount in
-                                let close = Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)
-                                ZStack {
-                                    SavePane(turn: -amount, referenceWidth: size.referenceWidth, sheetWidth: viewport.size.width)
-                                        .animation(close, value: amount)
-                                    SavePane(turn: amount, referenceWidth: size.referenceWidth, sheetWidth: viewport.size.width)
-                                        .animation(close?.delay(0.05), value: amount)
-                                }
-                            }
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                        }
-                    }
                     if showingGuide {
                         guide
                             .fixedSize(horizontal: false, vertical: true)
@@ -102,14 +89,13 @@ struct SillInstallSheet: View {
                             .opacity(opacity)
                     } else {
                         savedHeader(centered: centered)
-                            .padding(.top, centered ? 16 : 0)
                             .frame(maxHeight: .infinity)
                             .accessibilitySortPriority(1)
                     }
                 }
                 .frame(maxWidth: 480)
                 .padding(.horizontal, 16)
-                .padding(.top, 27)
+                .padding(.top, 27 + margin)
                 .padding(.bottom, 14)
                 .frame(maxWidth: .infinity, minHeight: viewport.size.height, alignment: .top)
             }
@@ -142,7 +128,7 @@ struct SillInstallSheet: View {
             .frame(maxWidth: 480)
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
-            .padding(.bottom, centered && !showingGuide ? 80 : 0)
+            .padding(.bottom, showingGuide ? 0 : margin)
             .frame(maxWidth: .infinity)
             .background(theme.surface)
         }
@@ -154,7 +140,6 @@ struct SillInstallSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
             savedName
                 .font(theme.display(size: centered ? 22 : 18))
-            if isNew { Spacer(minLength: 0) }
             Text(isNew
                  ? "Add it to your Home Screen now or later."
                  : "If it's on your Home Screen, it will update there too.")
@@ -196,95 +181,34 @@ struct SillInstallSheet: View {
     }
 }
 
-/// A signed turn opens a back to the left (opal) or right (cobalt).
-/// The front is the live widget and never participates in this transform.
-private struct SavePane: View, Animatable {
-    var turn: Double
-    let referenceWidth: Double
-    let sheetWidth: CGFloat
-
-    var animatableData: Double {
-        get { turn }
-        set { turn = newValue }
-    }
-
-    var body: some View {
-        Canvas { context, size in
-            let canvas = CGRect(origin: .zero, size: size)
-            let tile = canvas.insetBy(dx: 24, dy: 24)
-            guard turn != 0, tile.width > 0, tile.height > 20 else { return }
-            let radius = 22 * tile.width / CGFloat(referenceWidth)
-            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-            var outside = Path(canvas)
-            outside.addPath(shape.path(in: tile.insetBy(dx: -1, dy: -1)))
-            context.clip(to: outside, style: FillStyle(eoFill: true))
-
-            // Pivot near the lower edge. Project the outer corner out and up,
-            // keeping the inner corner behind the tile and clear of the grabber.
-            let reach = min(24, max(0, (sheetWidth - tile.width) / 2 - 10)) * CGFloat(turn)
-            let lift = 20 * CGFloat(turn)
-            let face = CGRect(x: -tile.width / 2, y: -tile.height, width: tile.width, height: tile.height - 20)
-            context.translateBy(x: tile.midX, y: tile.maxY)
-            context.concatenate(CGAffineTransform(a: 1, b: -2 * lift / tile.width,
-                                                  c: -reach / tile.height, d: 1, tx: 0, ty: 0))
-            let colors = turn < 0
-                ? [Color(hex: 0x70E7E4), Color(hex: 0xD6EDFF), Color(hex: 0x88B1FF)]
-                : [Color(hex: 0x4789FF), Color(hex: 0x002AF4), Color(hex: 0x2E62FE)]
-            context.fill(shape.path(in: face), with: .linearGradient(Gradient(colors: colors),
-                startPoint: CGPoint(x: face.minX, y: face.minY), endPoint: CGPoint(x: face.maxX, y: face.maxY)))
-        }
-        .padding(-24)
-    }
-}
-
-/// Both illustrations resolve once, after presentation and when visible.
+/// Jiggle the guide icons once after presentation, when fully visible.
 private struct InstallAccent<Content: View>: View {
-    var receipt = false
     @ViewBuilder let content: (Double) -> Content
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var presented = false
     @State private var visible = false
     @State private var started = false
     @State private var interrupted = false
 
     private var canAnimate: Bool {
-        scenePhase == .active && !reduceMotion && !voiceOver && !(receipt && reduceTransparency)
+        scenePhase == .active && !reduceMotion && !voiceOver
     }
-    private var ready: Bool { !receipt && presented && visible && canAnimate }
+    private var ready: Bool { presented && visible && canAnimate }
 
     var body: some View {
-        Group {
-            if receipt {
-                Color.clear.background {
-                    if visible && canAnimate && !interrupted {
-                        content(presented ? 0 : 1)
-                    }
-                }
-            } else {
-                KeyframeAnimator(initialValue: 0.0, trigger: started) { amount in
-                    content(interrupted || !canAnimate ? 0 : amount)
-                } keyframes: { _ in
-                    CubicKeyframe(1.0, duration: Motion.Duration.press)
-                    CubicKeyframe(-0.45, duration: Motion.Duration.standard / 2)
-                    CubicKeyframe(0.0, duration: Motion.Duration.fast / 2)
-                }
-            }
+        KeyframeAnimator(initialValue: 0.0, trigger: started) { amount in
+            content(interrupted || !canAnimate ? 0 : amount)
+        } keyframes: { _ in
+            CubicKeyframe(1.0, duration: Motion.Duration.press)
+            CubicKeyframe(-0.45, duration: Motion.Duration.standard / 2)
+            CubicKeyframe(0.0, duration: Motion.Duration.fast / 2)
         }
         .background {
             if canAnimate && !presented && !interrupted {
                 SillPresentationObserver { arrived in
-                    if receipt && (!arrived || !visible) { interrupted = true }
                     presented = arrived
-                }
-                .task {
-                    // Discard the decoration if UIKit never reports arrival.
-                    // A normal callback removes the observer and cancels this task.
-                    guard receipt else { return }
-                    do { try await Task.sleep(for: .seconds(1)) } catch { return }
-                    if !presented { interrupted = true }
                 }
             }
         }
@@ -292,7 +216,6 @@ private struct InstallAccent<Content: View>: View {
             guard let viewport = geometry.bounds(of: .scrollView) else { return false }
             return viewport.contains(CGRect(origin: .zero, size: geometry.size))
         } action: { nowVisible in
-            if receipt && visible && !nowVisible { interrupted = true }
             visible = nowVisible
         }
         .onChange(of: ready, initial: true) { _, ready in

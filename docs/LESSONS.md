@@ -163,6 +163,7 @@ These rules come from bugs found in a shipped app that used this stack. Each ent
 37. **Use the native control before building a custom one.**
     Why: custom scrollbars, sheets and haptics broke on one platform each, while the native prop already worked.
     Enforced by: App.
+    Check the whole screen with real content in light and dark appearances. A cropped Preview button was still tappable, and the Library logo vanished only while the size sheet was open. Check the full button outline and both scroll edges, including during a canceled pull.
 
 ## Testing
 

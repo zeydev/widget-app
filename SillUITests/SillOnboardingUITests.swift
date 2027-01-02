@@ -170,6 +170,80 @@ final class SillOnboardingUITests: XCTestCase {
         XCTAssertEqual(actual.checkout, expected.checkout, accuracy: 1)
     }
 
+    func testCompactLandscapeRestoreKeepsPlansInPlace() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = openLandscapeOffer()
+        checkRestoreTwice(in: app)
+        closeLandscapeOffer(app)
+    }
+
+    func testRestoreRevealsOffscreenResultOnBothTaps() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = openLandscapeOffer()
+        let scroll = app.scrollViews.containing(.button, identifier: "paywall-restore").firstMatch
+        let viewport = scroll.frame.intersection(app.frame)
+        let restore = sillWaitFor(app, "paywall-restore")
+        let heading = app.staticTexts["Choose a plan"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        let message = sillElement(app, "paywall-message")
+        XCTAssertFalse(message.exists)
+
+        for slot in [heading, message] {
+            // The heading occupies the reserved answer slot until the first tap.
+            // Move it (then the actual answer) below the fold, keeping the tap inside.
+            for _ in 0..<6 {
+                let delta = viewport.maxY - 22 - restore.frame.midY
+                if slot.frame.minY >= viewport.maxY, abs(delta) <= 13 { break }
+                let distance = min(max(abs(delta), 20), viewport.height * 0.5)
+                let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: delta > 0 ? 0.2 : 0.8))
+                let end = start.withOffset(CGVector(dx: 0, dy: delta > 0 ? distance : -distance))
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            }
+            let before = restore.frame
+            XCTAssertGreaterThanOrEqual(slot.frame.minY, viewport.maxY)
+            XCTAssertEqual(before.midY, viewport.maxY - 22, accuracy: 13)
+            XCTAssertTrue(restore.isEnabled && restore.isHittable)
+            // A coordinate tap cannot make XCTest scroll the element into view.
+            restore.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            let visible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                message.exists && !message.frame.isEmpty && viewport.contains(message.frame) && message.isHittable
+            }, object: message)
+            guard XCTWaiter.wait(for: [visible], timeout: 5) == .completed else {
+                sillAttachFailureDiagnostics(app, name: "restore-result-clipped")
+                return XCTFail("Restore must reveal the full result without another gesture")
+            }
+            XCTAssertEqual(message.label, "No previous purchase was found.")
+            XCTAssertLessThan(restore.frame.midY, before.midY)
+            XCTAssertLessThanOrEqual(restore.frame.maxY, message.frame.minY)
+            XCTAssertTrue(restore.isHittable)
+            XCTAssertTrue(sillElement(app, SillID.paywallPlanAnnual).isSelected)
+        }
+        closeLandscapeOffer(app)
+    }
+
+    private func openLandscapeOffer() -> XCUIApplication {
+        let app = openSimulation("simulate-waiting-paywall")
+        sillWaitFor(app, "paywall-restore")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let scroll = app.scrollViews.containing(.button, identifier: "paywall-restore").firstMatch
+        XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        return app
+    }
+
+    private func closeLandscapeOffer(_ app: XCUIApplication) {
+        let scroll = app.scrollViews.containing(.button, identifier: "paywall-restore").firstMatch
+        let close = sillWaitFor(app, "paywall-close")
+        for _ in 0..<4 {
+            if scroll.frame.intersection(app.frame).contains(close.frame) { break }
+            scroll.swipeDown()
+        }
+        XCTAssertTrue(close.isHittable)
+        close.tap()
+        sillWaitGone(app, SillID.paywall)
+        sillWaitFor(app, SillID.openSettings)
+    }
+
     private func checkRestoreTwice(in app: XCUIApplication) {
         let yearly = sillWaitFor(app, SillID.paywallPlanAnnual)
         let monthly = sillWaitFor(app, SillID.paywallPlanMonthly)

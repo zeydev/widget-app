@@ -207,6 +207,8 @@ final class SillUITests: XCTestCase {
         XCTAssertGreaterThan(saved.height, 0)
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "install-thumbnail").count, 1)
         XCTAssertGreaterThan(sillWaitFor(app, SillID.widgetSaved).frame.minY, saved.maxY)
+        let guideTitle = app.staticTexts.matching(NSPredicate(format: "label == %@", "Add it to your Home Screen"))
+        XCTAssertEqual(guideTitle.count, 0, "The guide is not part of the receipt")
 
         // A short pull released at rest cancels dismissal. The same receipt
         // must still accept Add, with no second save or navigation.
@@ -215,7 +217,9 @@ final class SillUITests: XCTestCase {
                     withVelocity: .slow, thenHoldForDuration: 0.2)
         XCTAssertEqual(sillWaitFor(app, SillID.widgetSaved).label, "Saved")
         sillTap(app, SillID.addToHomeScreen)
-        sillWaitFor(app, SillID.finishGuide)
+        XCTAssertTrue(sillWaitFor(app, SillID.finishGuide).isHittable)
+        XCTAssertEqual(guideTitle.count, 1)
+        XCTAssertTrue(guideTitle.firstMatch.isHittable)
         XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))
         XCTAssertFalse(sillIsPresent(app, "saved-widget-name"))
         XCTAssertEqual(thumbnail.frame.width, saved.width, accuracy: 1)

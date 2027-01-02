@@ -18,7 +18,9 @@ struct SillInstallSheet: View {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var showingGuide: Bool
+    @State private var enteringGuide = false
 
     init(design: WidgetDesign, size: WidgetSize, isNew: Bool, showsSaved: Bool, weather: WeatherData? = nil, health: HealthData? = nil, web: [String: JSONValue]? = nil, phone: PhoneValues = PhoneValues(), state: WidgetInteractionState? = nil) {
         self.design = design
@@ -38,6 +40,14 @@ struct SillInstallSheet: View {
             content(centered: isNew && textSize <= .large
                     && sheet.size.width >= 390 && sheet.size.height >= 720)
         }
+        .onChange(of: showingGuide) { _, _ in
+            // Add has already swapped the receipt and actions. Only the copy settles.
+            guard enteringGuide else { return }
+            let arrival = reduceMotion
+                ? Motion.out(Motion.Duration.fast, reduceMotion: voiceOver)
+                : Motion.spring(.screenArrival, reduceMotion: voiceOver)
+            withAnimation(arrival) { enteringGuide = false }
+        }
         .presentationBackground(theme.surface)
         .presentationDragIndicator(.visible)
         .presentationDetents([.large])
@@ -46,6 +56,8 @@ struct SillInstallSheet: View {
     private func content(centered: Bool) -> some View {
         let guide = SillInstallGuide(design: design, size: size, showsHeader: !centered,
                                      designStepTitle: "Choose \(design.name)")
+        let lift: CGFloat = enteringGuide && !reduceMotion && !voiceOver ? 18 : 0
+        let opacity = enteringGuide && !voiceOver ? 0.25 : 1.0
         return GeometryReader { viewport in
             ScrollView {
                 VStack(spacing: 18) {
@@ -54,7 +66,8 @@ struct SillInstallSheet: View {
                         // Add fills that space without moving the live tile.
                         guide.heading(in: theme)
                             .fixedSize(horizontal: false, vertical: true)
-                            .opacity(showingGuide ? 1 : 0)
+                            .offset(y: lift)
+                            .opacity(showingGuide ? opacity : 0)
                             .accessibilityHidden(!showingGuide)
                             .allowsHitTesting(showingGuide)
                     }
@@ -85,6 +98,8 @@ struct SillInstallSheet: View {
                     if showingGuide {
                         guide
                             .fixedSize(horizontal: false, vertical: true)
+                            .offset(y: lift)
+                            .opacity(opacity)
                     } else {
                         savedHeader(centered: centered)
                             .padding(.top, centered ? 16 : 0)
@@ -110,6 +125,7 @@ struct SillInstallSheet: View {
                         .accessibilityIdentifier("finish-guide")
                 } else {
                     SillPrimaryButton(title: "Add to Home Screen") {
+                        enteringGuide = !voiceOver
                         showingGuide = true
                     }
                         .accessibilityIdentifier("add-to-home-screen")

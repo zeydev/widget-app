@@ -1069,6 +1069,11 @@ struct SillChatScreen: View {
             .allowsHitTesting(!showAttachMenu)
             .accessibilityHidden(showAttachMenu)
             composerRow
+                // The field's glass can paint over a sibling inside the container.
+                // Anchor outside it, still within the composer's keyboard movement.
+                .overlay(alignment: textSize.isAccessibilitySize ? .topLeading : .bottomLeading) {
+                    attachmentMenuHost
+                }
                 .padding(.horizontal, 16)
                 .zIndex(1)
         }
@@ -1392,8 +1397,6 @@ struct SillChatScreen: View {
         } else {
             HStack(alignment: .bottom, spacing: 8) {
                 composerPlusButton
-                    // Keep the anchored menu above a multiline draft through dismissal.
-                    .zIndex(1)
                 composerField
             }
         }
@@ -1437,32 +1440,33 @@ struct SillChatScreen: View {
         .accessibilityLabel(showAttachMenu ? "Close attachments" : "Attach a photo or file")
         .accessibilityIdentifier("composer-plus")
         .accessibilityFocused($plusFocused)
-        .overlay {
-            // Keep the button-sized host stable. The closed menu has no rows
-            // in the accessibility tree and can't cover the controls below.
-            Color.clear
-                .allowsHitTesting(false)
-                .overlay(alignment: .bottomLeading) {
-                    if showAttachMenu {
-                        let clears = textSize.isAccessibilitySize || fieldClearsMenu
-                        attachMenu
-                            .fixedSize()
-                            .accessibilityElement(children: .contain)
-                            .accessibilityAddTraits(.isModal)
-                            .accessibilityAction(.escape) { showAttachMenu = false }
-                            .transition(.modifier(active: AttachmentReveal(clearsField: clears, progress: 0),
-                                                  identity: AttachmentReveal(clearsField: clears, progress: 1)))
-                    }
-                }
-                .offset(y: -(Self.attachButtonSize + Self.attachGap))
-                .animation(attachAnimation, value: showAttachMenu)
-                // Gate the host even while SwiftUI retains an exiting panel.
-                .allowsHitTesting(showAttachMenu)
-                .accessibilityHidden(!showAttachMenu)
-        }
         .onChange(of: attaching) { _, shown in
             if !shown && !composerFocused && voiceOver { plusFocused = true }
         }
+    }
+
+    private var attachmentMenuHost: some View {
+        // Match the plus bounds without changing the row's layout or hit targets.
+        Color.clear
+            .frame(width: Self.attachButtonSize, height: Self.attachButtonSize)
+            .allowsHitTesting(false)
+            .overlay(alignment: .bottomLeading) {
+                if showAttachMenu {
+                    let clears = textSize.isAccessibilitySize || fieldClearsMenu
+                    attachMenu
+                        .fixedSize()
+                        .accessibilityElement(children: .contain)
+                        .accessibilityAddTraits(.isModal)
+                        .accessibilityAction(.escape) { showAttachMenu = false }
+                        .transition(.modifier(active: AttachmentReveal(clearsField: clears, progress: 0),
+                                              identity: AttachmentReveal(clearsField: clears, progress: 1)))
+                }
+            }
+            .offset(y: -(Self.attachButtonSize + Self.attachGap))
+            .animation(attachAnimation, value: showAttachMenu)
+            // Gate the host even while SwiftUI retains an exiting panel.
+            .allowsHitTesting(showAttachMenu)
+            .accessibilityHidden(!showAttachMenu)
     }
 
     private var composerField: some View {

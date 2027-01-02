@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 final class SillAttachmentMotionTests: XCTestCase {
@@ -16,11 +17,36 @@ final class SillAttachmentMotionTests: XCTestCase {
         XCTAssertTrue(files.isHittable)
         XCTAssertTrue(photos.isHittable)
         sillAttachScreenshot("attachments-over-multiline-draft")
+        XCTAssertGreaterThan(try filesLabelContrast(files), 96, "The draft obscured the Files label")
         photos.tap()
         sillWaitFor(app, SillID.removeAttachment)
         sillWaitGone(app, "attach-files")
         XCTAssertEqual(field.value as? String, draft)
         XCTAssertEqual(plus.label, "Attach a photo or file")
+    }
+
+    private func filesLabelContrast(_ files: XCUIElement) throws -> Int {
+        // The row stays hittable even when the draft paints over it. Sample the
+        // leading F (8 pt padding + 38 pt icon + 12 pt gap), before "Noon" starts.
+        let frame = files.frame
+        let row = try XCTUnwrap(files.screenshot().image.cgImage)
+        let scale = CGFloat(row.width) / frame.width
+        let rect = CGRect(x: 56, y: frame.height / 2 - 12, width: 9, height: 24)
+            .applying(CGAffineTransform(scaleX: scale, y: scale)).integral
+        let label = try XCTUnwrap(row.cropping(to: rect))
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: label.width, height: label.height, bitsPerComponent: 8,
+            bytesPerRow: label.width, space: CGColorSpaceCreateDeviceGray(),
+            bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ))
+        context.draw(label, in: CGRect(x: 0, y: 0, width: label.width, height: label.height))
+        // Trim isolated pixels at both ends, independent of light or dark appearance.
+        return try withExtendedLifetime(context) {
+            let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+            let values = UnsafeBufferPointer(start: bytes, count: label.width * label.height).sorted()
+            let trim = values.count / 20
+            return Int(values[values.count - 1 - trim]) - Int(values[trim])
+        }
     }
 
     func testRefocusingDraftDismissesAttachmentsWithReducedEffects() {

@@ -235,9 +235,7 @@ final class SillStreamMotionTests: XCTestCase {
 
         // The menu hides the transcript from VoiceOver until dismissed.
         sillTap(app, SillID.composerPlus)
-        sillWaitFor(app, "attach-files")
-        sillTap(app, SillID.composerPlus)
-        sillWaitGone(app, "attach-files")
+        sillCloseAttachments(app)
         waitForStatus(app, "Ready")
         XCTAssertNotNil(sillHittable(app, "chat-preview-action"))
 

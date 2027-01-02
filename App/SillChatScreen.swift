@@ -373,16 +373,9 @@ struct SillChatScreen: View {
         .accessibilityElement(children: .contain)
     }
 
-    @ViewBuilder private func headerButtons(_ scrollProxy: ScrollViewProxy) -> some View {
-        if #available(iOS 26, *) {
-            // Keep Back and Jump separate across their 4pt gap.
-            GlassEffectContainer(spacing: 0) { headerActions(scrollProxy) }
-        } else {
-            headerActions(scrollProxy)
-        }
-    }
-
-    private func headerActions(_ scrollProxy: ScrollViewProxy) -> some View {
+    private func headerButtons(_ scrollProxy: ScrollViewProxy) -> some View {
+        // Each button supplies its own glass. A shared glass container gives
+        // Close the entire row's accessibility frame on iOS 27.
         HStack(spacing: 12) {
             HStack(spacing: 4) {
                 if !isOnboarding || !session.chatCanSave || session.isSaved {
@@ -391,6 +384,7 @@ struct SillChatScreen: View {
                         label: session.isEditing || isOnboarding ? "Back" : "Close",
                         action: exitScreen
                     )
+                    .contentShape(.accessibility, Circle())
                 }
                 if active && !session.turns.isEmpty && (answerBelow || tilePosition == .below) {
                     SillRoundButton(symbol: "arrow.down.to.line", label: "Jump to latest answer") {
@@ -400,6 +394,7 @@ struct SillChatScreen: View {
                         stepsExpanded = false
                         scrollProxy.scrollTo(showTile ? Self.tileID : Self.answerID, anchor: .top)
                     }
+                    .contentShape(.accessibility, Circle())
                     .transition(.identity)
                 }
             }

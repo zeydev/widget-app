@@ -395,7 +395,7 @@ final class SillPearlPreviewTests: XCTestCase {
         XCTAssertLessThan(files.frame.maxY, close.minY)
         XCTAssertLessThan(close.minY - files.frame.maxY, close.height / 2)
 
-        sillTap(app, SillID.composerPlus)
+        sillCloseAttachments(app)
         XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, "Make a small version too.")
         XCTAssertEqual(plus.frame.midY, close.midY, accuracy: 1)
         XCTAssertTrue(send.isHittable)

@@ -349,6 +349,31 @@ extension XCTestCase {
 
     // MARK: - Flow
 
+    /// On iOS 27 the modal menu can mark its fixed close button unhittable.
+    /// Scrolling to reveal it dismisses the menu, so the next tap reopens it.
+    func sillCloseAttachments(
+        _ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let files = sillWaitFor(app, "attach-files", file: file, line: line)
+        let plus = app.buttons[SillID.composerPlus]
+        guard sillIsHittable(files, in: app), plus.exists,
+              plus.label == "Close attachments", plus.isEnabled else {
+            sillAttachFailureDiagnostics(app, name: "failure-attachments-open")
+            return XCTFail("Expected an open menu and enabled Close attachments button", file: file, line: line)
+        }
+        let frame = plus.frame
+        let bounds = app.frame
+        guard !frame.isEmpty, bounds.contains(frame) else {
+            sillAttachFailureDiagnostics(app, name: "failure-attachments-frame")
+            return XCTFail("Close attachments frame \(frame) outside \(bounds)", file: file, line: line)
+        }
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: frame.midX - bounds.minX, dy: frame.midY - bounds.minY))
+            .tap()
+        sillWaitGone(app, "attach-files", file: file, line: line)
+        XCTAssertEqual(plus.label, "Attach a photo or file", file: file, line: line)
+    }
+
     /// Empty state, then size selection, landing on the chat prompt field.
     func sillDriveToPrompt(
         _ app: XCUIApplication,

@@ -198,7 +198,7 @@ final class SillChatRevisionTests: XCTestCase {
         sillTap(app, SillID.composerPlus)
         XCTAssertTrue(sillWaitFor(app, "attach-files").isHittable)
         XCTAssertFalse(jump.exists)
-        sillTap(app, SillID.composerPlus)
+        sillCloseAttachments(app)
         XCTAssertEqual(try headerJump(app).frame, target)
         XCTAssertFalse(sillIsPresent(app, "attach-files"))
         field.tap()

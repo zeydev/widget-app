@@ -1267,8 +1267,8 @@ struct SillChatScreen: View {
     @ViewBuilder private var composerRow: some View {
         if #available(iOS 26, *) {
             GlassEffectContainer(spacing: 8) { composerInner }
-                // A growing field can extend behind the menu. In the stacked
-                // layout the entire field is always below the plus button.
+                // A bottom-aligned field can grow behind the menu. At
+                // accessibility sizes both layouts anchor the plus at the top.
                 .onGeometryChange(for: Bool.self) { geometry in
                     geometry.size.height <= Self.attachButtonSize
                 } action: { clears in
@@ -1412,16 +1412,54 @@ struct SillChatScreen: View {
         }
     }
 
+    // Keep the trigger at the top leading corner in both arrangements, so
+    // even a two-line draft clears the menu outside the glass container.
+    private struct AccessibleComposerLayout: Layout {
+        private func inlineWidth(_ subviews: Subviews) -> CGFloat {
+            let button = subviews[0].sizeThatFits(.unspecified)
+            let prompt = subviews[2].sizeThatFits(.unspecified)
+            // Reserve the field inset, gap and padded Send slot, plus half
+            // a prompt of typing room. The draft never participates in fit.
+            let chrome: CGFloat = 16 + 8 + 44 + 3
+            return button.width + 8 + chrome + 1.5 * prompt.width
+        }
+
+        private func fieldOrigin(width: CGFloat, subviews: Subviews) -> CGPoint {
+            let button = subviews[0].sizeThatFits(.unspecified)
+            if width >= inlineWidth(subviews) {
+                return CGPoint(x: button.width + 8, y: 0)
+            }
+            return CGPoint(x: 0, y: button.height + 8)
+        }
+
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+            let width = proposal.width.flatMap { $0.isFinite ? $0 : nil }
+                ?? inlineWidth(subviews)
+            let origin = fieldOrigin(width: width, subviews: subviews)
+            let field = subviews[1].sizeThatFits(.init(width: width - origin.x, height: nil))
+            return CGSize(width: width, height: origin.y + field.height)
+        }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+            let origin = fieldOrigin(width: bounds.width, subviews: subviews)
+            subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: .unspecified)
+            subviews[1].place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y),
+                              anchor: .topLeading, proposal: .init(width: bounds.width - origin.x, height: nil))
+            subviews[2].place(at: bounds.origin, anchor: .topLeading, proposal: .unspecified)
+        }
+    }
+
+    private static let shortPrompt = "Message"
+
     @ViewBuilder private var composerInner: some View {
-        // At accessibility sizes the field text is several times larger, so
-        // the plus button stacks above the field and the field gets the
-        // full width instead of truncating the placeholder sooner.
         if exhausted {
             composerField
         } else if textSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 8) {
+            AccessibleComposerLayout {
                 composerPlusButton
                 composerField
+                Text(Self.shortPrompt).font(theme.body(size: 17))
+                    .hidden().accessibilityHidden(true).allowsHitTesting(false)
             }
         } else {
             HStack(alignment: .bottom, spacing: 8) {
@@ -1502,7 +1540,7 @@ struct SillChatScreen: View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField(
                 placeholderText, text: $session.prompt,
-                prompt: Text(textSize.isAccessibilitySize ? "Message" : placeholderText).foregroundStyle(placeholderColor),
+                prompt: Text(textSize.isAccessibilitySize ? Self.shortPrompt : placeholderText).foregroundStyle(placeholderColor),
                 axis: .vertical
             )
                 .focused($composerFocused)

@@ -79,7 +79,7 @@ struct SillPrimaryButton: View {
 /// The Library and chat have floating, fixed-size actions. Let the native
 /// material own contact without applying a second scale animation.
 struct SillFloatingAction<Label: View>: View {
-    let action: () -> Void
+    let action: (() -> Void)?
     @ViewBuilder let label: () -> Label
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -87,16 +87,22 @@ struct SillFloatingAction<Label: View>: View {
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        Button(action: action) {
+        if let action {
+            Button(action: action) {
+                surface
+                    .frame(minHeight: 44)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(PressButtonStyle(surface: usesInteractiveGlass ? .none : .filled))
+        } else {
             surface
                 .frame(minHeight: 44)
-                .contentShape(Capsule())
+                .accessibilityHidden(true)
         }
-        .buttonStyle(PressButtonStyle(surface: usesInteractiveGlass ? .none : .filled))
     }
 
     private var usesInteractiveGlass: Bool {
-        if #available(iOS 26, *) { return !reduceTransparency && !reduceMotion && isEnabled }
+        if #available(iOS 26, *) { return action != nil && !reduceTransparency && !reduceMotion && isEnabled }
         return false
     }
 

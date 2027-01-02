@@ -12,14 +12,20 @@ final class SillAttachmentMotionTests: XCTestCase {
         // same screen point twice, without resolving the button again.
         let frame = try XCTUnwrap(sillHittable(app, SillID.saveChatWidget)).frame
         let close = sillWaitForButton(app, "Close")
+        let closeFrame = close.frame
         let savePoint = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: frame.midX - app.frame.minX, dy: frame.midY - app.frame.minY))
+        sillAttachScreenshot("chat-header-before-attachments")
         sillTap(app, SillID.composerPlus)
         sillWaitFor(app, "attach-files")
         XCTAssertFalse(sillIsPresent(app, SillID.saveChatWidget))
+        XCTAssertFalse(app.buttons["Save widget"].exists)
         XCTAssertFalse(close.exists)
+        sillAttachScreenshot("chat-header-with-attachments")
         sillCloseAttachments(app)
         XCTAssertTrue(close.exists)
+        XCTAssertEqual(try XCTUnwrap(sillHittable(app, SillID.saveChatWidget)).frame, frame)
+        XCTAssertEqual(close.frame, closeFrame)
         sillTap(app, SillID.composerPlus)
         sillWaitFor(app, "attach-files")
         XCTAssertFalse(sillIsPresent(app, SillID.saveChatWidget))

@@ -161,8 +161,8 @@ struct SillChatScreen: View {
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     headerBar(scrollProxy)
-                        // Glass buttons can survive hiding the parent stack.
-                        // Exclude the actions as well as the header itself.
+                        // Swap only the covered controls, without a transition.
+                        .animation(nil, value: showAttachMenu)
                         .accessibilityElement(children: showAttachMenu ? .ignore : .contain)
                         .accessibilityHidden(showAttachMenu)
                     chatContent(scrollProxy)
@@ -345,24 +345,20 @@ struct SillChatScreen: View {
                     .font(theme.body(size: 13)).hidden()
             } else if !isOnboarding, session.chatDesign != nil {
                 if session.availableSizes.count > 1 {
-                    Menu {
-                        Picker("Showing", selection: $session.chatSize) {
-                            ForEach(session.availableSizes, id: \.self) { size in
-                                Text(size.title).tag(size)
+                    if showAttachMenu {
+                        sizeMenuLabel.accessibilityHidden(true)
+                    } else {
+                        Menu {
+                            Picker("Showing", selection: $session.chatSize) {
+                                ForEach(session.availableSizes, id: \.self) { size in
+                                    Text(size.title).tag(size)
+                                }
                             }
+                        } label: {
+                            sizeMenuLabel
                         }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(session.chatSize.title)
-                            Image(systemName: "chevron.down").font(.caption2)
-                        }
-                        .font(theme.body(size: 13))
-                        .foregroundStyle(theme.textMuted)
-                        .padding(.vertical, 14)
-                        .contentShape(Rectangle())
-                        .padding(.vertical, -14)
+                        .accessibilityLabel("Showing \(session.chatSize.title)")
                     }
-                    .accessibilityLabel("Showing \(session.chatSize.title)")
                 } else {
                     Text(session.chatSize.title)
                         .font(theme.body(size: 13))
@@ -373,44 +369,77 @@ struct SillChatScreen: View {
         .accessibilityElement(children: .contain)
     }
 
+    private var sizeMenuLabel: some View {
+        HStack(spacing: 4) {
+            Text(session.chatSize.title)
+            Image(systemName: "chevron.down").font(.caption2)
+        }
+        .font(theme.body(size: 13))
+        .foregroundStyle(theme.textMuted)
+        .padding(.vertical, 14)
+        .contentShape(Rectangle())
+        .padding(.vertical, -14)
+    }
+
+    // Glass buttons can remain accessible through a hidden parent on iOS 27.
+    private func coveredHeaderIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 19, weight: .semibold))
+            .frame(width: 44, height: 44)
+            .foregroundStyle(theme.text)
+            .sillGlass(in: Circle())
+            .accessibilityHidden(true)
+    }
+
     private func headerButtons(_ scrollProxy: ScrollViewProxy) -> some View {
         // Each button supplies its own glass. A shared glass container gives
         // Close the entire row's accessibility frame on iOS 27.
         HStack(spacing: 12) {
             HStack(spacing: 4) {
                 if !isOnboarding || !session.chatCanSave || session.isSaved {
-                    SillRoundButton(
-                        symbol: "chevron.left",
-                        label: session.isEditing || isOnboarding ? "Back" : "Close",
-                        action: exitScreen
-                    )
-                    .contentShape(.accessibility, Circle())
-                }
-                if active && !session.turns.isEmpty && (answerBelow || tilePosition == .below) {
-                    SillRoundButton(symbol: "arrow.down.to.line", label: "Jump to latest answer") {
-                        // Keep the answer row beside its artwork even after a long disclosure.
-                        // If even the folded row fills the viewport, a second Jump reaches the tile.
-                        let showTile = answerAtTop && !stepsExpanded && tilePosition == .below
-                        stepsExpanded = false
-                        scrollProxy.scrollTo(showTile ? Self.tileID : Self.answerID, anchor: .top)
+                    if showAttachMenu {
+                        coveredHeaderIcon("chevron.left")
+                    } else {
+                        SillRoundButton(
+                            symbol: "chevron.left",
+                            label: session.isEditing || isOnboarding ? "Back" : "Close",
+                            action: exitScreen
+                        )
+                        .contentShape(.accessibility, Circle())
                     }
-                    .contentShape(.accessibility, Circle())
-                    .transition(.identity)
+                }
+                if chatVisible && !session.turns.isEmpty && (answerBelow || tilePosition == .below) {
+                    if showAttachMenu {
+                        coveredHeaderIcon("arrow.down.to.line")
+                    } else {
+                        SillRoundButton(symbol: "arrow.down.to.line", label: "Jump to latest answer") {
+                            // Keep the answer row beside its artwork even after a long disclosure.
+                            // If even the folded row fills the viewport, a second Jump reaches the tile.
+                            let showTile = answerAtTop && !stepsExpanded && tilePosition == .below
+                            stepsExpanded = false
+                            scrollProxy.scrollTo(showTile ? Self.tileID : Self.answerID, anchor: .top)
+                        }
+                        .contentShape(.accessibility, Circle())
+                        .transition(.identity)
+                    }
                 }
             }
             // Reserve the second target so scrolling never reflows the header.
             .frame(width: session.turns.isEmpty ? 44 : 92, alignment: .leading)
             Spacer(minLength: 0)
             if session.chatCanSave {
-                SillFloatingAction(action: onSave) {
-                    Text(isOnboarding ? "Continue" : "Save")
-                        .font(theme.body(size: 15).weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 18)
-                        .frame(minHeight: 40)
+                let saveLabel = Text(isOnboarding ? "Continue" : "Save")
+                    .font(theme.body(size: 15).weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 40)
+                if showAttachMenu {
+                    SillFloatingAction(action: nil) { saveLabel }
+                } else {
+                    SillFloatingAction(action: onSave) { saveLabel }
+                        .accessibilityLabel(isOnboarding ? "Continue" : "Save widget")
+                        .accessibilityIdentifier(isOnboarding ? "preview-chat-widget" : "save-chat-widget")
                 }
-                .accessibilityLabel(isOnboarding ? "Continue" : "Save widget")
-                .accessibilityIdentifier(isOnboarding ? "preview-chat-widget" : "save-chat-widget")
             } else if session.isGenerating && textSize.isAccessibilitySize {
                 Text(isOnboarding ? "Continue" : "Save")
                     .font(theme.body(size: 15).weight(.semibold))

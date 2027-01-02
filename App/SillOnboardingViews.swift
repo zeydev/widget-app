@@ -66,7 +66,7 @@ struct SillOnboardingWelcomeView: View {
         .task(id: ready ? nil : start) {
             guard !ready else { return }
             #if DEBUG
-            if hasReplayed && SillShowcaseColumns.holdReplayForUITests { return }
+            if SillShowcaseColumns.heldTime(replay: hasReplayed) != nil { return }
             #endif
             let clock = ContinuousClock()
             let flight = start.advanced(by: .seconds(SillOnboardingFlick.hold))

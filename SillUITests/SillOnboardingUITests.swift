@@ -189,13 +189,30 @@ final class SillOnboardingUITests: XCTestCase {
                 start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
             }
         }
-        for _ in 0..<2 {
+        var firstResult: CGRect?
+        for attempt in 1...2 {
             XCTAssertTrue(restore.isHittable)
             let frame = restore.frame
             let tap = CGPoint(x: frame.midX, y: frame.midY)
             restore.tap()
             let message = sillWaitFor(app, "paywall-message")
+            if attempt == 2 {
+                let completed = XCTNSPredicateExpectation(
+                    predicate: NSPredicate(format: "value == %@", "Same result 2 times"), object: message
+                )
+                wait(for: [completed], timeout: 5)
+            } else {
+                XCTAssertNotEqual(message.value as? String, "Same result 2 times")
+            }
+            XCTAssertTrue(restore.isEnabled)
+            XCTAssertEqual(restore.label, "Restore purchases")
+            XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "paywall-message").count, 1)
             XCTAssertEqual(message.label, "No previous purchase was found.")
+            if let firstResult {
+                XCTAssertEqual(message.frame, firstResult)
+            } else {
+                firstResult = message.frame
+            }
             XCTAssertTrue(app.frame.contains(message.frame))
             XCTAssertLessThanOrEqual(message.frame.maxY, yearly.frame.minY)
             XCTAssertLessThanOrEqual(yearly.frame.maxY, monthly.frame.minY)

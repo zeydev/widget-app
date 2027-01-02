@@ -75,6 +75,7 @@ final class SillPearlPreviewTests: XCTestCase {
             XCTAssertFalse(sillIsPresent(app, "generate-preview-size"))
             XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
         }
+        XCTAssertEqual(sillWaitFor(app, SillID.saveWidget).label, "Save widget")
         sillSaveCurrentPreview(app)
     }
 
@@ -99,6 +100,8 @@ final class SillPearlPreviewTests: XCTestCase {
                 XCTAssertEqual(missing.label, "Add Medium")
                 let frame = missing.frame
                 sillTap(app, "preview-size-" + size.lowercased())
+                XCTAssertEqual(sillElement(app, "preview-size-small").isSelected, size == "Small")
+                XCTAssertEqual(sillElement(app, "preview-size-large").isSelected, size == "Large")
                 XCTAssertFalse(missing.isSelected)
                 XCTAssertEqual(missing.frame.midX, frame.midX, accuracy: 1)
                 XCTAssertEqual(missing.frame.width, frame.width, accuracy: 1)
@@ -176,6 +179,7 @@ final class SillPearlPreviewTests: XCTestCase {
         sillTap(app, SillID.savedWidget)
         sillTap(app, SillID.openPreview)
         sillWaitFor(app, SillID.widgetPreview)
+        XCTAssertEqual(sillWaitFor(app, SillID.addToHomeScreen).label, "Add to Home Screen")
         sillTap(app, SillID.addToHomeScreen)
         sillWaitFor(app, SillID.finishGuide)
         XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))

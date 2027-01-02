@@ -53,6 +53,24 @@ struct SillLibraryScreen: View {
                 header
                     .frame(width: width)
                     .padding(.top, 7)
+                    #if DEBUG && targetEnvironment(simulator)
+                    .overlay(alignment: .bottom) {
+                        if LibraryPressLog.enabled {
+                            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                                Text(verbatim: LibraryPressLog.shared.line)
+                                    .accessibilityIdentifier("sill-press-trace")
+                                    .font(.system(size: 10, design: .monospaced))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.5)
+                                    .foregroundStyle(.white)
+                                    .background(.black)
+                            }
+                            .frame(height: 14)
+                            .offset(y: 16)
+                            .allowsHitTesting(false)
+                        }
+                    }
+                    #endif
                 ScrollView {
                     VStack(spacing: 18) {
                         if let problem { problemCard(problem) }
@@ -163,7 +181,12 @@ struct SillLibraryScreen: View {
     }
 
     private var addButton: some View {
-        Button { onCreate(nil) } label: {
+        Button {
+            #if DEBUG && targetEnvironment(simulator)
+            LibraryPressLog.shared.record("AX")
+            #endif
+            onCreate(nil)
+        } label: {
             HStack(spacing: 10) {
                 Image(systemName: "plus").accessibilityHidden(true)
                 Text("Add Widget").fixedSize(horizontal: false, vertical: true)
@@ -179,7 +202,11 @@ struct SillLibraryScreen: View {
             .shadow(color: SillTheme().actionFill.opacity(0.14), radius: 4, y: 2)
             .contentShape(Capsule())
         }
+        #if DEBUG && targetEnvironment(simulator)
+        .libraryAddContact()
+        #else
         .buttonStyle(PressButtonStyle(surface: .filled))
+        #endif
         .accessibilityIdentifier("create-widget")
         .accessibilityHint(addHint)
         .contextMenu {
@@ -329,8 +356,88 @@ struct SillLibraryScreen: View {
         return result
     }
 
+    @ViewBuilder
     private func widgetCell(_ widget: SavedWidget) -> some View {
+        #if DEBUG && targetEnvironment(simulator)
+        if LibraryPressLog.immediate {
+            immediateCell(widget)
+        } else {
+            standardCell(widget)
+        }
+        #else
+        standardCell(widget)
+        #endif
+    }
+
+    #if DEBUG && targetEnvironment(simulator)
+    private func immediateCell(_ widget: SavedWidget) -> some View {
         Button {
+            LibraryPressLog.shared.record("SX")
+            onOpen(widget.id)
+        } label: {
+            if let design = designsByID[widget.id], let size = displaySize(for: widget) {
+                SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
+                    .frame(maxWidth: .infinity)
+            } else {
+                // The design did not decode. Keep the row tappable so the
+                // detail screen can say what is wrong.
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(theme.surface)
+                    .overlay {
+                        Text(widget.name)
+                            .font(theme.body(size: 16))
+                            .fontWeight(.semibold)
+                            .foregroundStyle(theme.text)
+                            .padding(16)
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .stroke(theme.rule, lineWidth: 0.5)
+                    }
+                    .shadow(color: .black.opacity(0.10), radius: 12, x: 0, y: 5)
+                    .aspectRatio(2.14, contentMode: .fit)
+            }
+        }
+        .buttonStyle(SavedTileStyle(name: widget.name))
+        .accessibilityIdentifier("saved-widget")
+        .accessibilityLabel(accessibilityLabel(for: widget))
+        .accessibilityHint("Opens the widget detail")
+    }
+
+    private struct SavedTileStyle: ButtonStyle {
+        let name: String
+        @Environment(\.theme) private var theme
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        func makeBody(configuration: Configuration) -> some View {
+            let pressed = isEnabled && configuration.isPressed
+            // A scroll view may deliver only one pressed frame. Show contact
+            // immediately and ease back on release or scroll cancellation.
+            let release = Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)
+            VStack(spacing: 8) {
+                configuration.label.animation(pressed || !isEnabled ? nil : release) { artwork in
+                    artwork.opacity(pressed ? 0.92 : 1)
+                        .scaleEffect(pressed && !reduceMotion ? 0.98 : 1)
+                }
+                Text(name)
+                    .font(theme.body(size: 14).weight(.medium))
+                    .foregroundStyle(theme.textMuted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .observeContact(configuration.isPressed, "S")
+        }
+    }
+    #endif
+
+    private func standardCell(_ widget: SavedWidget) -> some View {
+        Button {
+            #if DEBUG && targetEnvironment(simulator)
+            LibraryPressLog.shared.record("SX")
+            #endif
             onOpen(widget.id)
         } label: {
             VStack(spacing: 8) {
@@ -365,7 +472,11 @@ struct SillLibraryScreen: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
+        #if DEBUG && targetEnvironment(simulator)
+        .buttonStyle(LibraryPressStyle(surface: .card, key: "S"))
+        #else
         .buttonStyle(PressButtonStyle(surface: .card))
+        #endif
         .accessibilityIdentifier("saved-widget")
         .accessibilityLabel(accessibilityLabel(for: widget))
         .accessibilityHint("Opens the widget detail")
@@ -515,3 +626,108 @@ private enum SillLibraryPreviewFixtures {
         )
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+// Private film only. Recording a style evaluation must never invalidate a view.
+private final class LibraryPressLog: @unchecked Sendable {
+    static let enabled = ProcessInfo.processInfo.arguments.contains("-sill-ui-testing")
+        && ProcessInfo.processInfo.arguments.contains("-sill-ui-press-trace")
+    static let immediate = enabled && ProcessInfo.processInfo.arguments.contains("-sill-ui-press-immediate")
+    static let shared = LibraryPressLog()
+    private let lock = NSLock()
+    private let start = ContinuousClock.now
+    private var events: [(String, Int64)] = []
+    private var count = 0
+    private var actions = 0
+    private var evaluations = 0
+    private var downs = 0
+
+    func record(_ event: String) {
+        guard Self.enabled else { return }
+        lock.withLock {
+            let elapsed = start.duration(to: .now).components
+            let ms = elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000
+            count += 1
+            if event.hasSuffix("X") { actions += 1 }
+            if event.hasSuffix("E") { evaluations += 1 }
+            if event.hasSuffix("D") { downs += 1 }
+            // Keep the first evaluation time if the same held style is rebuilt.
+            if event.hasSuffix("E"), events.last?.0 == event { return }
+            if events.count == 6 { events.removeFirst() }
+            events.append((event, ms))
+        }
+    }
+
+    var line: String {
+        let (opens, total, seen, changed, recent) = lock.withLock {
+            (actions, count, evaluations, downs, events)
+        }
+        let origin = recent.first?.1 ?? 0
+        let mode = Self.immediate ? "immediate" : "baseline"
+        return "Trace \(mode) \(opens)/\(total) E\(seen) D\(changed) " + recent.map { "\($0.0)\($0.1 - origin)" }.joined(separator: " ")
+    }
+}
+
+// Mirror press31 only for library Add. DesignKit's release token is internal.
+private struct ImmediateAddStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = isEnabled && configuration.isPressed
+        let release = Motion.out(0.10, reduceMotion: reduceMotion)
+        configuration.label.animation(pressed || !isEnabled ? nil : release) { label in
+            label.opacity(pressed ? 0.88 : 1)
+                .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
+        }
+        .observeContact(configuration.isPressed, "A")
+    }
+}
+
+private struct LibraryPressStyle: ButtonStyle {
+    let surface: PressButtonStyle.Surface
+    let key: String
+
+    func makeBody(configuration: Configuration) -> some View {
+        PressButtonStyle(surface: surface).makeBody(configuration: configuration)
+            .observeContact(configuration.isPressed, key)
+    }
+}
+
+@MainActor
+private extension View {
+    @ViewBuilder
+    func libraryAddContact() -> some View {
+        if LibraryPressLog.immediate {
+            buttonStyle(ImmediateAddStyle())
+        } else if LibraryPressLog.enabled {
+            buttonStyle(LibraryPressStyle(surface: .filled, key: "A"))
+        } else {
+            buttonStyle(PressButtonStyle(surface: .filled))
+        }
+    }
+
+    @ViewBuilder
+    func observeContact(_ down: Bool, _ key: String) -> some View {
+        if LibraryPressLog.enabled {
+            // E can repeat or describe a speculative evaluation. D/U are SwiftUI changes.
+            let _ = down ? LibraryPressLog.shared.record(key + "E") : ()
+            self
+                .onChange(of: down) { _, pressed in
+                    LibraryPressLog.shared.record(key + (pressed ? "D" : "U"))
+                }
+                .overlay(alignment: .leading) {
+                    Text(verbatim: down ? "■" : " ")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.white)
+                        .background(down ? Color.black : Color.clear)
+                        .offset(x: -11)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+        } else {
+            self
+        }
+    }
+}
+#endif

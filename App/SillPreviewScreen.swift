@@ -139,7 +139,7 @@ struct SillPreviewSizePicker: View {
                     if !missing && (!inRow || reduceMotion) {
                         selection
                             .opacity(selected ? 1 : 0)
-                            .animation(inRow ? .easeOut(duration: Motion.Duration.exit) : nil, value: selected)
+                            .transaction { $0.animation = nil }
                     }
                 }
                 .contentShape(Capsule())
@@ -330,7 +330,7 @@ struct SillPreviewScreen: View {
                 .background(SillTheme().actionFill, in: Capsule())
                 .frame(minHeight: 44)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressButtonStyle(surface: .filled))
         .disabled(!canPerformAction)
         .opacity(canPerformAction ? 1 : 0.5)
         .accessibilityLabel(actionTitle)

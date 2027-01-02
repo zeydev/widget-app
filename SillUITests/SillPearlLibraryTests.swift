@@ -1,6 +1,101 @@
 import XCTest
 
 final class SillPearlLibraryTests: XCTestCase {
+    #if DEBUG && targetEnvironment(simulator)
+    @MainActor
+    func testLibraryContactBaseline() throws {
+        try runLibraryContactTrace(immediate: false)
+    }
+
+    @MainActor
+    func testLibraryContactImmediate() throws {
+        try runLibraryContactTrace(immediate: true)
+    }
+
+    @MainActor
+    private func runLibraryContactTrace(immediate: Bool) throws {
+        let environment = ProcessInfo.processInfo.environment
+        try XCTSkipUnless((environment["SILL_PRESS_TRACE"] ?? environment["TEST_RUNNER_SILL_PRESS_TRACE"]) == "1",
+                          "Private simulator trace requires TEST_RUNNER_SILL_PRESS_TRACE=1")
+        continueAfterFailure = false
+        let seed = sillLaunchApp()
+        for prompt in ["The moon tonight", "A countdown to the weekend", "Mount Tam sunrise"] {
+            sillCreateAndSave(seed, sizeID: SillID.sizeLarge, prompt: prompt)
+            sillDismissSavedIfPresent(seed)
+            sillWaitFor(seed, SillID.createWidget)
+        }
+        seed.terminate()
+        let mode = immediate ? "immediate" : "baseline"
+        var arguments = ["-sill-ui-press-trace"]
+        if immediate { arguments.append("-sill-ui-press-immediate") }
+        let app = sillLaunchApp(keepLibrary: true, extraArguments: arguments)
+        defer { app.terminate() }
+        var actions = 0
+        @MainActor
+        func capture(_ step: String) {
+            let prefix = "Trace \(mode) \(actions)/"
+            let lines = app.staticTexts.matching(identifier: "sill-press-trace")
+            let line = lines.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+            let found = line.waitForExistence(timeout: 5)
+            let value = lines.firstMatch.exists ? lines.firstMatch.label : "missing trace"
+            print("SillPress \(mode) \(step) \(value)")
+            let attachment = XCTAttachment(string: value)
+            attachment.name = "\(mode)-\(step)"
+            attachment.lifetime = .keepAlways
+            self.add(attachment)
+            XCTAssertEqual(lines.count, 1)
+            XCTAssertTrue(found && value.hasPrefix(prefix), "Unexpected mode or action count")
+        }
+
+        let tiles = app.buttons.matching(identifier: SillID.savedWidget)
+        XCTAssertTrue(tiles.element(boundBy: 2).waitForExistence(timeout: 8))
+        let first = tiles.element(boundBy: 0)
+        let second = tiles.element(boundBy: 1)
+        XCTAssertEqual(tiles.count, 3)
+        XCTAssertTrue(first.isHittable)
+        let addButton = sillWaitFor(app, SillID.createWidget)
+        XCTAssertTrue(addButton.isHittable)
+        let fixedAdd = addButton.frame
+        capture("ready")
+        let y = second.frame.minY
+        let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        let end = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertLessThan(second.frame.minY, y - 50)
+        XCTAssertTrue(second.isHittable)
+        XCTAssertEqual(addButton.frame, fixedAdd)
+        XCTAssertTrue(addButton.isHittable)
+        capture("drag")
+
+        for ms in [350, 50, 170] {
+            XCTAssertTrue(second.isHittable)
+            XCTAssertTrue(second.label.contains(", Large widget,"))
+            let name = second.label.components(separatedBy: ", Large widget,")[0]
+            second.press(forDuration: Double(ms) / 1000)
+            let bar = app.navigationBars[name]
+            XCTAssertTrue(bar.waitForExistence(timeout: 5))
+            bar.buttons.firstMatch.tap()
+            XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
+            XCTAssertTrue(second.isHittable)
+            actions += 1
+            capture("saved-\(ms)")
+
+            XCTAssertEqual(addButton.frame, fixedAdd)
+            addButton.press(forDuration: Double(ms) / 1000)
+            let close = sillWaitFor(app, SillID.closeSizePicker)
+            XCTAssertTrue(sillWaitFor(app, SillID.continueSize).exists)
+            XCTAssertTrue(close.isHittable)
+            close.tap()
+            sillWaitGone(app, SillID.continueSize)
+            XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
+            actions += 1
+            XCTAssertEqual(tiles.count, 3)
+            XCTAssertEqual(addButton.frame, fixedAdd)
+            XCTAssertTrue(second.isHittable)
+            capture("add-\(ms)")
+        }
+    }
+    #endif
     func testMixedSizeLibraryKeepsBothSquaresBesideEachOther() {
         continueAfterFailure = false
         let app = sillLaunchApp()

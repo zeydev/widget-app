@@ -834,6 +834,14 @@ struct SillChatScreen: View {
                     weather: live.weather, health: live.health, web: live.web,
                     phone: live.phone ?? PhoneValues(), state: earlier == nil ? session.shownState : nil
                 )
+                // Only the mounted draft can finish loading. Returning to a
+                // visible answer or changing its appearance cannot replay it.
+                .transaction(value: loading) { transaction in
+                    guard current, !transaction.disablesAnimations, !isOnboarding,
+                          let build = session.presentation, build.revision, build.size == size,
+                          session.hasPartialDesign, canAnimateAnswer, resultTitle != nil else { return }
+                    transaction.animation = Motion.out(Motion.Duration.standard, reduceMotion: reduceMotion)
+                }
                 .frame(maxWidth: tileWidth(size))
                 .shadow(color: .black.opacity(loading ? 0 : 0.08), radius: 5, y: 3)
                 .contentShape(Rectangle())

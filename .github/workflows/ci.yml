@@ -230,6 +230,7 @@ jobs:
           echo "SIM_ID=$SIM" >> "$GITHUB_ENV"
       - name: UI tests (${{ matrix.variant }})
         env:
+          TEST_RUNNER_SILL_ISOLATED_PHOTOS: "1"
           TEST_RUNNER_SILL_SCREENSHOT_VARIANT: ${{ matrix.screenshot_env }}
         run: |
           xcrun simctl bootstatus "$SIM_ID" -b

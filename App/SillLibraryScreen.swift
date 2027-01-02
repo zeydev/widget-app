@@ -51,6 +51,7 @@ struct SillLibraryScreen: View {
             let width = max(0, min(460, bounds.size.width - 2 * margin))
             let headerOverlap: CGFloat = reduceTransparency ? 0 : 16
             let contentPadding: CGFloat = 19
+            let bottomFade: CGFloat = 35
             VStack(spacing: 0) {
                 header
                     .frame(width: width)
@@ -71,25 +72,20 @@ struct SillLibraryScreen: View {
                         }
                     }
                     .frame(width: width)
-                    .padding(.vertical, contentPadding)
-                    .padding(.top, headerOverlap)
+                    .padding(.top, headerOverlap + contentPadding)
+                    .padding(.bottom, bottomFade)
                     .frame(maxWidth: .infinity)
                 }
                 .refreshable { onReload() }
-                // Fade to the glow behind the header. The matching inset above
-                // keeps the first row fully visible at its original position.
+                // End both fades at the scroll bounds. Matching content padding
+                // keeps the first and last rows opaque at the scroll limits.
                 .mask {
                     VStack(spacing: 0) {
-                        LinearGradient(stops: [
-                            .init(color: .clear, location: 0),
-                            .init(color: .black.opacity(0.04), location: 0.2),
-                            .init(color: .black.opacity(0.2), location: 0.4),
-                            .init(color: .black.opacity(0.6), location: 0.6),
-                            .init(color: .black.opacity(0.94), location: 0.8),
-                            .init(color: .black, location: 1)
-                        ], startPoint: .top, endPoint: .bottom)
-                        .frame(height: headerOverlap + contentPadding)
+                        LinearGradient(gradient: edgeFade, startPoint: .top, endPoint: .bottom)
+                            .frame(height: headerOverlap + contentPadding)
                         Color.black
+                        LinearGradient(gradient: edgeFade, startPoint: .bottom, endPoint: .top)
+                            .frame(height: bottomFade)
                     }
                 }
                 .padding(.top, -headerOverlap)
@@ -100,23 +96,6 @@ struct SillLibraryScreen: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
-                .background {
-                    // A long, eased fade, so tiles dissolve toward the button
-                    // with no visible edge.
-                    LinearGradient(stops: [
-                        .init(color: theme.background.opacity(0), location: 0),
-                        .init(color: theme.background.opacity(0.04), location: 0.14),
-                        .init(color: theme.background.opacity(0.16), location: 0.28),
-                        .init(color: theme.background.opacity(0.38), location: 0.42),
-                        .init(color: theme.background.opacity(0.65), location: 0.56),
-                        .init(color: theme.background.opacity(0.87), location: 0.70),
-                        .init(color: theme.background.opacity(0.97), location: 0.84),
-                        .init(color: theme.background, location: 1)
-                    ], startPoint: .top, endPoint: .bottom)
-                    .padding(.top, -96)
-                    .ignoresSafeArea(edges: .bottom)
-                    .allowsHitTesting(false)
-                }
         }
         .background {
             ZStack {
@@ -136,6 +115,17 @@ struct SillLibraryScreen: View {
         .onChange(of: widgets) { _, newWidgets in
             rebuildDesigns(newWidgets)
         }
+    }
+
+    private var edgeFade: Gradient {
+        Gradient(stops: [
+            .init(color: .clear, location: 0),
+            .init(color: .black.opacity(0.04), location: 0.2),
+            .init(color: .black.opacity(0.2), location: 0.4),
+            .init(color: .black.opacity(0.6), location: 0.6),
+            .init(color: .black.opacity(0.94), location: 0.8),
+            .init(color: .black, location: 1)
+        ])
     }
 
     // MARK: Header

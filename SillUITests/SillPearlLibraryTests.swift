@@ -129,7 +129,8 @@ final class SillPearlLibraryTests: XCTestCase {
     func testDraggingFromASavedTileScrollsAndTheNextShortPressOpensOnce() throws {
         continueAfterFailure = false
         let app = sillLaunchApp()
-        for prompt in ["The moon tonight", "A countdown to the weekend", "Mount Tam sunrise"] {
+        // Sunset has a solid purple field that contrasts with both library backgrounds.
+        for prompt in ["The moon tonight", "Alentejo sunset", "Mount Tam sunrise"] {
             sillCreateAndSave(app, sizeID: SillID.sizeLarge, prompt: prompt)
             sillDismissSavedIfPresent(app)
             sillWaitFor(app, SillID.createWidget)
@@ -159,7 +160,23 @@ final class SillPearlLibraryTests: XCTestCase {
         let tile = first.frame
         XCTAssertTrue(first.label.contains("Mount Tam"))
         XCTAssertGreaterThan(tile.minY, headerBottom)
-        let resting = try libraryColors(app, "library-at-rest", x: tile.midX, edge: headerBottom)
+        let restImage = try libraryImage(app, "library-at-rest")
+        let frame = app.frame
+        let resting = try libraryColors(restImage, frame: frame, x: tile.midX, y: headerBottom - 20)
+        let lower = try libraryColors(restImage, frame: frame, x: tile.midX, y: fixedAdd.minY - 60)
+        // Read upward from the clear strip 5pt above Add Widget to the solid
+        // tile 48pt above it. The scroll view ends 8pt above the button.
+        let lowerSignal = (5...48).map { simd_distance(lower[60 - $0], lower[55]) }
+        guard let amplitude = lowerSignal.last, amplitude > 30 else {
+            return XCTFail("Expected contrasting artwork above Add Widget: \(lowerSignal)")
+        }
+        let lowerRamp = lowerSignal.map { $0 / amplitude }
+        XCTAssertLessThan(lowerRamp[5], 0.1, "Artwork should fade out before the inset: \(lowerRamp)")
+        XCTAssertGreaterThanOrEqual(lowerRamp.filter { $0 > 0.15 && $0 < 0.85 }.count, 5,
+                                    "Expected partially visible artwork above Add Widget: \(lowerRamp)")
+        for (a, b) in zip(lowerRamp, lowerRamp.dropFirst()) {
+            XCTAssertLessThan(abs(b - a), 0.3, "Hard edge above Add Widget: \(lowerRamp)")
+        }
         let top = 20 + Int((tile.minY - headerBottom).rounded())
         guard top >= 5, top + 16 < resting.count else { return XCTFail("First tile outside the header sample") }
         // The dark sky differs from the glow mostly in blue. Compare RGB
@@ -180,7 +197,8 @@ final class SillPearlLibraryTests: XCTestCase {
         XCTAssertTrue(controls.allSatisfy { $0.isHittable })
         XCTAssertLessThan(first.frame.minY, headerBottom - 20)
         XCTAssertGreaterThan(first.frame.maxY, headerBottom + 40)
-        let crossing = try libraryColors(app, "library-header-crossing", x: tile.midX, edge: headerBottom)
+        let crossingImage = try libraryImage(app, "library-header-crossing")
+        let crossing = try libraryColors(crossingImage, frame: app.frame, x: tile.midX, y: headerBottom - 20)
         // Subtract the stationary glow at each height. Hold the last clear
         // background sample once the resting tile would enter the strip.
         let signal = (0...40).map { simd_distance(crossing[$0], resting[min($0, top - 5)]) }
@@ -219,7 +237,7 @@ final class SillPearlLibraryTests: XCTestCase {
         }
         XCTAssertTrue(reachedEnd, "Library never settled at its lower limit")
         XCTAssertTrue(rows.allSatisfy { $0.frame.maxY <= settled.maxY })
-        XCTAssertLessThan(settled.maxY, fixedAdd.minY)
+        XCTAssertGreaterThanOrEqual(fixedAdd.minY - settled.maxY, 42, "Keep the entire caption above the fade")
         XCTAssertTrue(card.isHittable)
         // The last line of the caption belongs to the same button as the artwork.
         card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1))
@@ -304,21 +322,22 @@ final class SillPearlLibraryTests: XCTestCase {
         sillWaitFor(app, SillID.sizeMedium)
     }
 
-    // Average a strip between the title and controls, one sample per point
-    // from 20 pt above the edge to 40 pt below it, in either appearance.
-    private func libraryColors(
-        _ app: XCUIApplication, _ name: String, x: CGFloat, edge: CGFloat
-    ) throws -> [SIMD3<Double>] {
+    private func libraryImage(_ app: XCUIApplication, _ name: String) throws -> CGImage {
         let shot = app.screenshot()
         let attachment = XCTAttachment(screenshot: shot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
 
-        let image = try XCTUnwrap(shot.image.cgImage)
-        let frame = app.frame
+        return try XCTUnwrap(shot.image.cgImage)
+    }
+
+    // Average a 48pt-wide strip into one RGB sample per vertical point.
+    private func libraryColors(
+        _ image: CGImage, frame: CGRect, x: CGFloat, y: CGFloat
+    ) throws -> [SIMD3<Double>] {
         let scale = CGFloat(image.width) / frame.width
-        let rect = CGRect(x: x - frame.minX - 24, y: edge - frame.minY - 20, width: 48, height: 60)
+        let rect = CGRect(x: x - frame.minX - 24, y: y - frame.minY, width: 48, height: 60)
         let pixels = rect.applying(CGAffineTransform(scaleX: scale, y: scale))
         let strip = try XCTUnwrap(image.cropping(to: pixels))
         let context = try XCTUnwrap(CGContext(

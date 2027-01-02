@@ -7,6 +7,7 @@ import NotifyKit
 import SharedStore
 import ShellKit
 import SwiftUI
+import UniformTypeIdentifiers
 import TelemetryKit
 import UXKit
 
@@ -48,6 +49,26 @@ struct TemplateApp: App {
     init() {
         let testOptions = SillUITestOptions()
         self.testOptions = testOptions
+        #if DEBUG && targetEnvironment(simulator)
+        if testOptions.enabled && ProcessInfo.processInfo.arguments.contains("-sill-capture-files") {
+            do {
+                guard let source = Bundle.main.url(forResource: "mount-tam", withExtension: "json"),
+                      Bundle.main.object(forInfoDictionaryKey: "UIFileSharingEnabled") as? Bool == true,
+                      Bundle.main.object(forInfoDictionaryKey: "LSSupportsOpeningDocumentsInPlace") as? Bool == true
+                else { fatalError("Missing capture sample or local Files configuration") }
+                let bytes = try Data(contentsOf: source)
+                let url = URL.documentsDirectory.appending(path: "Mount Tam sunrise.json")
+                try bytes.write(to: url, options: .withoutOverwriting)
+                let values = try url.resourceValues(forKeys: [.contentTypeKey, .isRegularFileKey, .isHiddenKey])
+                guard values.isRegularFile == true, values.isHidden == false,
+                      let type = values.contentType, type.conforms(to: .json), type.conforms(to: .data),
+                      !bytes.isEmpty, try Data(contentsOf: url) == bytes
+                else { fatalError("Invalid local Files sample") }
+            } catch {
+                fatalError("Files capture requires fresh simulator Documents. \(error)")
+            }
+        }
+        #endif
         let fallbackBilling = BillingService(apiKey: "")
         self.fallbackBilling = fallbackBilling
         if testOptions.enabled,

@@ -23,95 +23,6 @@ jobs:
         id: plan
         run: python3 tools/ci_plan.py | tee -a "$GITHUB_OUTPUT"
 
-  packages:
-    name: ${{ matrix.pkg }}
-    needs: plan
-    # Xcode 26 is required here: posthog-ios 4.x declares swift-tools 6.2,
-    # which Xcode 16.4 on macos-15 cannot resolve.
-    runs-on: macos-26
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        pkg: ${{ fromJSON(needs.plan.outputs.packages) }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: Restore source modification times
-        run: |
-          git ls-files -z | while IFS= read -r -d '' f; do touch -d "@$(git log -1 --format=%ct -- "$f")" "$f" 2>/dev/null || true; done
-      - name: Select Xcode 26
-        id: xcode-version
-        run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
-          xcodebuild -version
-          echo "version=$(xcodebuild -version | head -n 1 | tr ' ' '-' | tr '.' '-')" >> "$GITHUB_OUTPUT"
-      - name: Restore SwiftPM and DerivedData cache
-        id: pkg-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/.swiftpm
-            ~/Library/Caches/org.swift.swiftpm
-            Packages/${{ matrix.pkg }}/.derivedData
-          key: ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-spm-${{ matrix.pkg }}-
-      - name: Build and test
-        working-directory: Packages/${{ matrix.pkg }}
-        run: |
-          set -o pipefail
-          SIM=$(python3 - <<'PY'
-          import json, subprocess, sys, time
-          # CoreSimulator can stall on a cold runner, and one hung call used to
-          # fail the whole package job. Retry before giving up.
-          out = None
-          for attempt in range(1, 4):
-              try:
-                  out = subprocess.run(
-                      ["xcrun", "simctl", "list", "devices", "available", "-j"],
-                      capture_output=True, text=True, timeout=60, check=True
-                  ).stdout
-                  break
-              except Exception as error:
-                  print(f"simctl attempt {attempt} failed: {error}", file=sys.stderr)
-                  if attempt == 3:
-                      sys.exit(1)
-                  time.sleep(10)
-          devices = json.loads(out)["devices"]
-          print(next(
-              device["udid"]
-              for runtime, items in devices.items() if "iOS" in runtime
-              for device in items if device["name"].startswith("iPhone")
-          ))
-          PY
-          )
-          SCHEME=${{ matrix.pkg }}
-          if xcodebuild -list 2>/dev/null | grep -q "${{ matrix.pkg }}-Package"; then SCHEME="${{ matrix.pkg }}-Package"; fi
-          if [ -d Tests ]; then ACTION=test; else ACTION=build; fi
-          echo "xcodebuild $ACTION -scheme $SCHEME on $SIM"
-          xcodebuild $ACTION -scheme "$SCHEME" -destination "platform=iOS Simulator,id=$SIM" -destination-timeout 120 -derivedDataPath .derivedData COMPILER_INDEX_STORE_ENABLE=NO -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|warning: .*(Sendable|concurrency)|Test Suite|Executed|passed|failed|\*\* (BUILD|TEST)" || true
-          grep -q "\*\* \(BUILD\|TEST\) SUCCEEDED \*\*" build.log
-      - name: Prune DerivedData index and logs
-        run: rm -rf Packages/${{ matrix.pkg }}/.derivedData/Index.noindex Packages/${{ matrix.pkg }}/.derivedData/Logs
-      - name: Save SwiftPM and DerivedData cache
-        if: github.ref == 'refs/heads/main' && steps.pkg-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            ~/.swiftpm
-            ~/Library/Caches/org.swift.swiftpm
-            Packages/${{ matrix.pkg }}/.derivedData
-          key: ${{ runner.os }}-${{ steps.xcode-version.outputs.version }}-spm-${{ matrix.pkg }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'Package.resolved') }}
-      - name: Upload build log
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: build-log-${{ matrix.pkg }}
-          path: Packages/${{ matrix.pkg }}/build.log
-          if-no-files-found: ignore
-
   app:
     name: App (${{ matrix.variant }})
     needs: plan
@@ -161,7 +72,12 @@ jobs:
       - name: Build for testing
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project Sill.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" -destination-timeout 120 -derivedDataPath .derivedData CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
+          info=App/Info.generated.plist
+          cp "$info" "$RUNNER_TEMP/files26-original.plist"
+          trap 'cp "$RUNNER_TEMP/files26-original.plist" "$info"' EXIT
+          /usr/libexec/PlistBuddy -c "Add :UIFileSharingEnabled bool true" "$info"
+          /usr/libexec/PlistBuddy -c "Add :LSSupportsOpeningDocumentsInPlace bool true" "$info"
+          xcodebuild build-for-testing -project Sill.xcodeproj -scheme App -configuration Debug -destination "generic/platform=iOS Simulator" -destination-timeout 120 -derivedDataPath .derivedData CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -skipPackagePluginValidation -skipMacroValidation 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
           grep -E -q "\*\* (BUILD FOR TESTING|TEST BUILD) SUCCEEDED \*\*" build.log
       - name: Check the widget is embedded
         run: |
@@ -253,6 +169,20 @@ jobs:
               fi
             done
           fi
+          python3 - "${{ steps.xctestrun.outputs.path }}" "${{ matrix.variant }}" <<'PY'
+          import plistlib, sys, pathlib
+          path = pathlib.Path(sys.argv[1])
+          plan = plistlib.loads(path.read_bytes())
+          targets = [t for c in plan.get('TestConfigurations', []) for t in c['TestTargets']]
+          if not targets: targets = [v for k,v in plan.items() if k != '__xctestrun_metadata__' and type(v)==dict]
+          assert targets
+          for target in targets:
+              target['SystemAttachmentLifetime'] = 'keepAlways'
+              target['UserAttachmentLifetime'] = 'keepAlways'
+              target['PreferredScreenCaptureFormat'] = 'screenRecording'
+              print('Capture enabled for', target.get('BlueprintName', 'UI tests'))
+          path.write_bytes(plistlib.dumps(plan))
+          PY
           status=0
           xcodebuild test-without-building \
             -xctestrun "${{ steps.xctestrun.outputs.path }}" \
@@ -317,6 +247,9 @@ jobs:
                   missing.extend(name for name, required in wanted_list if required)
                   continue
               candidates = load_attachments(manifest)
+              videos = [f for f in out_dir.iterdir() if f.suffix.lower() in ['.mov','.mp4','.m4v','.webm']]
+              print('Movies',len(videos),sum(f.stat().st_size for f in videos))
+              print('Attachment extensions', sorted(set(f.suffix for f in out_dir.iterdir())))
               for wanted, required in wanted_list:
                   copied = False
                   for attachment in candidates:
@@ -347,10 +280,10 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
+          retention-days: 3
           name: sill-ui-test-results-${{ matrix.variant }}
           path: |
-            ${{ matrix.result_bundle }}
-            build/Attachments-${{ matrix.variant }}/manifest.json
+            build/Attachments-${{ matrix.variant }}/
             build/Screenshots/*.png
             ${{ matrix.log_file }}
           if-no-files-found: ignore

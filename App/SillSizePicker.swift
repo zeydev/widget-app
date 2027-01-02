@@ -3,6 +3,20 @@ import Foundation
 import SwiftUI
 import WidgetCore
 
+/// Let the system adapt the sheet material as it expands between detents.
+struct SillSizeSheetBackground: ViewModifier {
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *), !reduceTransparency {
+            content
+        } else {
+            content.presentationBackground(theme.surface)
+        }
+    }
+}
+
 // MARK: - Size picker
 
 struct SillSizePicker: View {
@@ -60,14 +74,9 @@ struct SillSizePicker: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
-                .background(theme.surface)
         }
         .sensoryFeedback(.selection, trigger: selection)
-        .presentationBackground(theme.surface)
-        // No custom corner radius: it rounds the bottom corners too,
-        // leaving see-through triangles where the presenting screen
-        // shows below the sheet. The system default rounds only the
-        // top corners and sits square at the bottom edge.
+        .modifier(SillSizeSheetBackground())
         .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(604), .large])
         .presentationDragIndicator(.visible)
     }

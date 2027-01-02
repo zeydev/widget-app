@@ -76,6 +76,40 @@ struct SillPrimaryButton: View {
     }
 }
 
+/// The Library and chat have floating, fixed-size actions. Let the native
+/// material own contact without applying a second scale animation.
+struct SillFloatingAction<Label: View>: View {
+    let action: () -> Void
+    @ViewBuilder let label: () -> Label
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Button(action: action) {
+            surface
+                .frame(minHeight: 44)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressButtonStyle(surface: usesInteractiveGlass ? .none : .filled))
+    }
+
+    private var usesInteractiveGlass: Bool {
+        if #available(iOS 26, *) { return !reduceTransparency && !reduceMotion && isEnabled }
+        return false
+    }
+
+    @ViewBuilder private var surface: some View {
+        let blue = SillTheme().actionFill
+        if #available(iOS 26, *), !reduceTransparency {
+            label().glassEffect(.regular.tint(blue).interactive(usesInteractiveGlass), in: Capsule())
+        } else {
+            label().background(blue, in: Capsule())
+        }
+    }
+}
+
 /// Circular 44pt button. The glyph uses a fixed size font on purpose: the
 /// frame is fixed, so a Dynamic Type scaled font would overflow it at
 /// accessibility sizes. The label carries the meaning for VoiceOver.

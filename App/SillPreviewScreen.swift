@@ -180,7 +180,7 @@ struct SillPreviewSizePicker: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 8)
         }
-        .presentationBackground(theme.surface)
+        .modifier(SillSizeSheetBackground())
         .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(220), .large])
     }
 }

@@ -33,6 +33,7 @@ struct SillLibraryScreen: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var designsByID: [String: WidgetDesign] = [:]
     @State private var showingImporter = false
     @State private var showReadActivity = false
@@ -133,6 +134,18 @@ struct SillLibraryScreen: View {
                 .foregroundStyle(theme.text)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
+            if #available(iOS 26, *), !reduceTransparency {
+                // Render both circles together without merging across the gap.
+                GlassEffectContainer(spacing: 0) { headerControls }
+            } else {
+                headerControls
+            }
+        }
+        .frame(minHeight: 44)
+    }
+
+    private var headerControls: some View {
+        HStack(spacing: 8) {
             SillRoundButton(symbol: "gearshape", label: "Settings") { onSettings() }
                 .accessibilityIdentifier("open-settings")
             let busy = readingImport && showReadActivity
@@ -153,11 +166,10 @@ struct SillLibraryScreen: View {
                 showReadActivity = true
             }
         }
-        .frame(minHeight: 44)
     }
 
     private var addButton: some View {
-        Button { onCreate(nil) } label: {
+        SillFloatingAction(action: { onCreate(nil) }) {
             HStack(spacing: 10) {
                 Image(systemName: "plus").accessibilityHidden(true)
                 Text("Add Widget").fixedSize(horizontal: false, vertical: true)
@@ -168,12 +180,7 @@ struct SillLibraryScreen: View {
             .padding(.horizontal, typeSize.isAccessibilitySize ? 16 : 26)
             .padding(.vertical, 10)
             .frame(minWidth: 183, minHeight: 56)
-            .background(SillTheme().actionFill.gradient, in: Capsule())
-            .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1))
-            .shadow(color: SillTheme().actionFill.opacity(0.14), radius: 4, y: 2)
-            .contentShape(Capsule())
         }
-        .buttonStyle(PressButtonStyle(surface: .filled))
         .accessibilityIdentifier("create-widget")
         .accessibilityHint(addHint)
         .contextMenu {

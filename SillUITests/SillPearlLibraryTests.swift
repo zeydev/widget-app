@@ -1,6 +1,24 @@
 import XCTest
 
 final class SillPearlLibraryTests: XCTestCase {
+    func testLibraryControlsKeepSeparateHitTargetsAndAddWidgetFrame() {
+        let app = sillLaunchApp()
+        let add = sillWaitFor(app, SillID.createWidget)
+        let settings = sillWaitFor(app, SillID.openSettings)
+        let picker = sillWaitFor(app, "import-widget")
+        for control in [settings, picker] {
+            XCTAssertTrue(control.isHittable)
+            XCTAssertEqual(control.frame.width, 44, accuracy: 1)
+            XCTAssertEqual(control.frame.height, 44, accuracy: 1)
+        }
+        XCTAssertEqual(abs(settings.frame.midX - picker.frame.midX), 52, accuracy: 1)
+        XCTAssertEqual(settings.frame.midY, picker.frame.midY, accuracy: 1)
+        XCTAssertTrue(add.isHittable)
+        XCTAssertGreaterThanOrEqual(add.frame.width, 183)
+        XCTAssertGreaterThanOrEqual(add.frame.height, 56)
+        XCTAssertTrue(app.frame.contains(add.frame))
+    }
+
     func testMixedSizeLibraryKeepsBothSquaresBesideEachOther() {
         continueAfterFailure = false
         let app = sillLaunchApp()

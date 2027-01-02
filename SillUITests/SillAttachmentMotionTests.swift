@@ -1,6 +1,28 @@
 import XCTest
 
 final class SillAttachmentMotionTests: XCTestCase {
+    func testMenuOverMultilineDraftKeepsPhotoActionAndDraft() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-spoil-second-photo"])
+        sillDriveToPrompt(app)
+        let draft = "Morning\nNoon\nEvening\nNight\nTomorrow"
+        guard sillTypePrompt(app, parts: [draft], waitForKeyboard: true) else { return }
+        let field = sillWaitFor(app, SillID.widgetPrompt)
+        let plus = sillWaitFor(app, SillID.composerPlus)
+        plus.tap()
+        let files = sillWaitFor(app, "attach-files")
+        let photos = sillWaitFor(app, "attach-photos")
+        XCTAssertTrue(files.frame.intersects(field.frame))
+        XCTAssertLessThan(files.frame.maxY, plus.frame.minY)
+        XCTAssertTrue(files.isHittable)
+        XCTAssertTrue(photos.isHittable)
+        sillAttachScreenshot("attachments-over-multiline-draft")
+        photos.tap()
+        sillWaitFor(app, SillID.removeAttachment)
+        sillWaitGone(app, "attach-files")
+        XCTAssertEqual(field.value as? String, draft)
+        XCTAssertEqual(plus.label, "Attach a photo or file")
+    }
+
     func testRefocusingDraftDismissesAttachmentsWithReducedEffects() {
         let app = sillLaunchApp(extraArguments: [
             "-sill-ui-reduce-motion", "-sill-ui-reduce-transparency"

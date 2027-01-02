@@ -40,6 +40,7 @@ struct SillChatScreen: View {
     // until real image input lands. There is no mic button: dictation
     // comes from the native iOS keyboard.
     @State private var showAttachMenu = false
+    @State private var fieldClearsMenu = false
     @State private var showPhotoPicker = false
     @State private var photoItem: PhotosPickerItem?
     @State private var showCameraPicker = false
@@ -353,7 +354,16 @@ struct SillChatScreen: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func headerButtons(_ scrollProxy: ScrollViewProxy) -> some View {
+    @ViewBuilder private func headerButtons(_ scrollProxy: ScrollViewProxy) -> some View {
+        if #available(iOS 26, *) {
+            // Keep Back and Jump separate across their 4pt gap.
+            GlassEffectContainer(spacing: 0) { headerActions(scrollProxy) }
+        } else {
+            headerActions(scrollProxy)
+        }
+    }
+
+    private func headerActions(_ scrollProxy: ScrollViewProxy) -> some View {
         HStack(spacing: 12) {
             HStack(spacing: 4) {
                 if !isOnboarding || !session.chatCanSave || session.isSaved {
@@ -378,17 +388,13 @@ struct SillChatScreen: View {
             .frame(width: session.turns.isEmpty ? 44 : 92, alignment: .leading)
             Spacer(minLength: 0)
             if session.chatCanSave {
-                Button(action: onSave) {
+                SillFloatingAction(action: onSave) {
                     Text(isOnboarding ? "Continue" : "Save")
                         .font(theme.body(size: 15).weight(.semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 18)
                         .frame(minHeight: 40)
-                        .background(SillTheme().actionFill, in: Capsule())
-                        .frame(minHeight: 44)
-                        .contentShape(Capsule())
                 }
-                .buttonStyle(PressButtonStyle(surface: .filled))
                 .accessibilityLabel(isOnboarding ? "Continue" : "Save widget")
                 .accessibilityIdentifier(isOnboarding ? "preview-chat-widget" : "save-chat-widget")
             } else if session.isGenerating && textSize.isAccessibilitySize {
@@ -1227,6 +1233,13 @@ struct SillChatScreen: View {
     @ViewBuilder private var composerRow: some View {
         if #available(iOS 26, *) {
             GlassEffectContainer(spacing: 8) { composerInner }
+                // A growing field can extend behind the menu. In the stacked
+                // layout the entire field is always below the plus button.
+                .onGeometryChange(for: Bool.self) { geometry in
+                    geometry.size.height <= Self.attachButtonSize
+                } action: { clears in
+                    fieldClearsMenu = clears
+                }
         } else {
             composerInner
         }
@@ -1242,6 +1255,8 @@ struct SillChatScreen: View {
 
     private struct AttachmentReveal: ViewModifier, Animatable {
         @Environment(\.theme) var theme
+        @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+        let clearsField: Bool
         var progress: CGFloat
 
         var animatableData: CGFloat {
@@ -1249,19 +1264,27 @@ struct SillChatScreen: View {
             set { progress = newValue }
         }
 
-        func body(content: Content) -> some View {
+        @ViewBuilder private func surface(_ rows: some View) -> some View {
             let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+            if #available(iOS 26, *), !reduceTransparency, clearsField {
+                // The 6pt gap is inside the composer's 8pt blending distance.
+                GlassEffectContainer(spacing: 0) {
+                    rows.glassEffect(.regular, in: shape)
+                }
+            } else {
+                rows.background(theme.surface, in: shape)
+                    .overlay { shape.strokeBorder(theme.rule, lineWidth: 0.5).allowsHitTesting(false) }
+                    .shadow(color: .black.opacity(0.18), radius: 24, x: 0, y: 10)
+            }
+        }
+
+        func body(content: Content) -> some View {
             // Pivot through the button center regardless of Dynamic Type height.
             let radius = SillChatScreen.attachButtonSize / 2
             let anchor = UnitPoint(x: radius / SillChatScreen.attachMenuWidth, y: 1)
             let scale = 0.92 + 0.08 * progress
-            // Use the same progress in both directions so the surface is
-            // fully opaque whenever a label is visible, even mid-reversal.
-            return content
-                .opacity(Double(max(0, 2 * progress - 1)))
-                .background(theme.surface, in: shape)
-                .overlay { shape.strokeBorder(theme.rule, lineWidth: 0.5).allowsHitTesting(false) }
-                .shadow(color: .black.opacity(0.18), radius: 24, x: 0, y: 10)
+            // Reach full material strength before labels appear, even mid-reversal.
+            return surface(content.opacity(Double(max(0, 2 * progress - 1))))
                 .opacity(Double(min(1, 2 * progress)))
                 .scaleEffect(scale, anchor: anchor)
                 .offset(y: (radius + SillChatScreen.attachGap) * (1 - scale))
@@ -1369,6 +1392,8 @@ struct SillChatScreen: View {
         } else {
             HStack(alignment: .bottom, spacing: 8) {
                 composerPlusButton
+                    // Keep the anchored menu above a multiline draft through dismissal.
+                    .zIndex(1)
                 composerField
             }
         }
@@ -1419,13 +1444,14 @@ struct SillChatScreen: View {
                 .allowsHitTesting(false)
                 .overlay(alignment: .bottomLeading) {
                     if showAttachMenu {
+                        let clears = textSize.isAccessibilitySize || fieldClearsMenu
                         attachMenu
                             .fixedSize()
                             .accessibilityElement(children: .contain)
                             .accessibilityAddTraits(.isModal)
                             .accessibilityAction(.escape) { showAttachMenu = false }
-                            .transition(.modifier(active: AttachmentReveal(progress: 0),
-                                                  identity: AttachmentReveal(progress: 1)))
+                            .transition(.modifier(active: AttachmentReveal(clearsField: clears, progress: 0),
+                                                  identity: AttachmentReveal(clearsField: clears, progress: 1)))
                     }
                 }
                 .offset(y: -(Self.attachButtonSize + Self.attachGap))

@@ -146,7 +146,8 @@ final class SillStreamMotionTests: XCTestCase {
         }
         assertUnchanged(initial)
 
-        let second = reachPartial(app, prompt: "Call it Study timer", sameArtwork: true)
+        sillSendPrompt(app, "Call it Study timer", waitForKeyboard: true)
+        let second = waitForPartial(app, sameArtwork: true)
         let earlier = sillWaitFor(app, "preview-earlier-widget")
         let reply = app.staticTexts["I renamed it to Study timer."]
         XCTAssertFalse(earlier.isEnabled)

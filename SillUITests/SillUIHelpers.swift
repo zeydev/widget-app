@@ -366,13 +366,22 @@ extension XCTestCase {
         sillWaitFor(app, SillID.widgetPrompt)
     }
 
-    /// Each part is typed once. Event synthesis can finish while the
-    /// composer still contains only a prefix, even with Send enabled.
     func sillSendPrompt(
         _ app: XCUIApplication, _ text: String, _ remaining: String...,
         waitForKeyboard: Bool = false,
         file: StaticString = #filePath, line: UInt = #line
     ) {
+        guard sillTypePrompt(app, parts: [text] + remaining, waitForKeyboard: waitForKeyboard,
+                             file: file, line: line) else { return }
+        sillTap(app, SillID.sendPrompt, file: file, line: line)
+    }
+
+    /// Each part is typed once. Event synthesis can finish while the
+    /// composer still contains only a prefix, even with Send enabled.
+    func sillTypePrompt(
+        _ app: XCUIApplication, parts: [String], waitForKeyboard: Bool,
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> Bool {
         let field = sillWaitFor(app, SillID.widgetPrompt, file: file, line: line)
         if sillIsHittable(field, in: app) {
             field.tap()
@@ -389,17 +398,17 @@ extension XCTestCase {
             guard XCTWaiter.wait(for: [ready], timeout: 60) == .completed else {
                 sillAttachFailureDiagnostics(app, name: "failure-prompt-keyboard")
                 XCTFail("Expected the prompt above the keyboard before typing", file: file, line: line)
-                return
+                return false
             }
         }
         let initial = field.value as? String ?? ""
         guard initial.isEmpty || (initial == field.placeholderValue && !sillIsPresent(app, SillID.sendPrompt)) else {
             sillAttachFailureDiagnostics(app, name: "failure-existing-prompt")
             XCTFail("Refusing to type over an existing prompt", file: file, line: line)
-            return
+            return false
         }
         var expected = ""
-        for part in [text] + remaining {
+        for part in parts {
             expected += part
             field.typeText(part)
             let observed = field.value as? String ?? ""
@@ -416,10 +425,10 @@ extension XCTestCase {
                 sillAttachFailureDiagnostics(app, name: "failure-incomplete-prompt")
                 XCTFail("Expected \(expected.debugDescription) before Send, got \(String(describing: actual))",
                         file: file, line: line)
-                return
+                return false
             }
         }
-        sillTap(app, SillID.sendPrompt, file: file, line: line)
+        return true
     }
 
     /// Waits until generation finishes: a preview affordance appears and

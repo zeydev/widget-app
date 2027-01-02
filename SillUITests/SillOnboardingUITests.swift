@@ -49,7 +49,7 @@ final class SillOnboardingUITests: XCTestCase {
         sillWaitForPreviewReady(app)
         // Three distinct offline edits exhaust the free changes.
         for name in ["Trip", "Holiday", "Kyoto"] {
-            sillSendPrompt(app, "Call it " + name)
+            sillSendPrompt(app, "Call it " + name, waitForKeyboard: true)
             sillWaitFor(app, SillID.generationLoading)
             sillWaitGone(app, SillID.generationLoading, timeout: 30)
             sillWaitForPreviewReady(app)

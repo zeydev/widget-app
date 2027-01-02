@@ -48,15 +48,14 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertFalse(previous.label.contains("Winter holiday"))
         XCTAssertLessThan(previous.frame.maxY, current.frame.minY)
 
-        let field = sillWaitFor(app, SillID.widgetPrompt)
-        field.tap()
-        field.typeText("Keep the blue")
+        let draft = "Keep the blue"
+        guard sillTypePrompt(app, parts: [draft], waitForKeyboard: true) else { return }
         app.swipeDown()
         sillTap(app, "preview-earlier-widget")
         sillWaitFor(app, SillID.widgetPreview)
         sillTap(app, SillID.saveWidget)
         sillWaitForButton(app, "Keep editing").tap()
-        XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, "Keep the blue")
+        XCTAssertEqual(sillWaitFor(app, SillID.widgetPrompt).value as? String, draft)
         XCTAssertTrue(sillWaitFor(app, SillID.openPreview).label.contains("Winter holiday"))
         XCTAssertTrue(app.staticTexts["I renamed it to Winter holiday."].exists)
         XCTAssertFalse(app.staticTexts["Updated"].exists)

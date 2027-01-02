@@ -955,26 +955,34 @@ struct PaywallScreen: View {
                         .font(theme.body(size: 13))
                         .foregroundStyle(theme.textMuted)
                         .padding(.vertical, 8)
-                }
-                if message != nil, !rows.isEmpty {
-                    messageText
-                        .padding(.bottom, 10)
-                        .accessibilityFocused($restoreMessageFocused)
-                        .id(Self.restoreMessageID)
-                } else if restoreAbovePlans, let previousRestoreMessage {
-                    // Match the wrapped result through retry and plan changes.
-                    // Only the current heading belongs in the accessibility tree.
+                    // Measure the common result from the first layout. Longer
+                    // errors can grow the stack and keep their space on retry.
                     ZStack {
-                        messageLabel(previousRestoreMessage).hidden()
-                        if !restoring {
+                        messageLabel(BillingError.nothingToRestore.localizedDescription)
+                            .hidden()
+                            .accessibilityHidden(true)
+                        if message != nil {
+                            messageText
+                                .accessibilityFocused($restoreMessageFocused)
+                                .id(Self.restoreMessageID)
+                        } else {
+                            if let previousRestoreMessage {
+                                messageLabel(previousRestoreMessage).hidden().accessibilityHidden(true)
+                            }
                             Text("Choose a plan")
                                 .font(theme.body(size: 13).weight(.semibold))
                                 .foregroundStyle(theme.text)
+                                .multilineTextAlignment(.center)
                                 .accessibilityAddTraits(.isHeader)
                                 .padding(.top, 10)
                         }
                     }
                     .padding(.bottom, 10)
+                } else if message != nil, !rows.isEmpty {
+                    messageText
+                        .padding(.bottom, 10)
+                        .accessibilityFocused($restoreMessageFocused)
+                        .id(Self.restoreMessageID)
                 }
                 if showsPlans, !rows.isEmpty { plansGrid }
 

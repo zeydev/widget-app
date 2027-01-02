@@ -189,6 +189,9 @@ final class SillOnboardingUITests: XCTestCase {
                 start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
             }
         }
+        // Both results fit after the drag. Compare each with the same starting positions.
+        let yearlyY = yearly.frame.midY
+        let monthlyY = monthly.frame.midY
         for _ in 0..<2 {
             XCTAssertTrue(restore.isHittable)
             let frame = restore.frame
@@ -207,6 +210,8 @@ final class SillOnboardingUITests: XCTestCase {
                 XCTAssertLessThanOrEqual(restore.frame.maxY, message.frame.minY)
                 XCTAssertEqual(restore.frame.midX, tap.x, accuracy: 1)
                 XCTAssertEqual(restore.frame.midY, tap.y, accuracy: 1)
+                XCTAssertEqual(yearly.frame.midY, yearlyY, accuracy: 1)
+                XCTAssertEqual(monthly.frame.midY, monthlyY, accuracy: 1)
                 XCTAssertTrue(restore.isHittable)
                 for action in [yearly, monthly, purchase] {
                     XCTAssertFalse(action.frame.contains(tap), "\(action.identifier) replaced Restore")

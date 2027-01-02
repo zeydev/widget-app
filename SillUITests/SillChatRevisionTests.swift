@@ -213,8 +213,16 @@ final class SillChatRevisionTests: XCTestCase {
         XCTAssertFalse(sillIsPresent(app, SillID.sendPrompt))
         jump.tap()
         XCTAssertFalse(jump.exists)
-        assertLatestAnswerVisible(app, in: app.scrollViews.containing(.button, identifier: SillID.openPreview).firstMatch)
+        let viewport = app.scrollViews.containing(.button, identifier: SillID.openPreview).firstMatch
+        assertLatestAnswerVisible(app, in: viewport)
         XCTAssertTrue(current.label.contains("Holidays"))
+        let updated = app.staticTexts["Updated"]
+        let preview = app.buttons["chat-preview-action"]
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Updated").count, 1)
+        XCTAssertEqual(app.buttons.matching(identifier: "chat-preview-action").count, 1)
+        XCTAssertEqual(updated.frame.midY, preview.frame.midY, accuracy: 2)
+        XCTAssertLessThanOrEqual(updated.frame.maxX, preview.frame.minX)
+        try assertCountdownVisible(app, tile: current.frame, viewport: viewport.frame)
         XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
         XCTAssertEqual(field.value as? String, " ")
         XCTAssertFalse(sillIsPresent(app, SillID.sendPrompt))
@@ -223,6 +231,41 @@ final class SillChatRevisionTests: XCTestCase {
         let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", " 7"), object: field)
         XCTAssertEqual(XCTWaiter.wait(for: [typed], timeout: 15), .completed)
         XCTAssertNotNil(sillHittable(app, SillID.sendPrompt))
+        try assertCountdownVisible(app, tile: current.frame, viewport: viewport.frame)
+    }
+
+    private func assertCountdownVisible(_ app: XCUIApplication, tile: CGRect, viewport: CGRect) throws {
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.exists)
+        // The large countdown's day and total hours end above 35% of its height.
+        let numbers = CGRect(x: tile.minX, y: tile.minY, width: tile.width, height: tile.height * 0.35)
+        XCTAssertTrue(viewport.contains(numbers))
+        XCTAssertLessThanOrEqual(numbers.maxY, keyboard.frame.minY)
+
+        // Sample the day's ink on the screen, excluding the heading and unit.
+        let day = CGRect(x: tile.minX + tile.width * 0.05, y: tile.minY + tile.height * 0.17,
+                         width: tile.width * 0.13, height: tile.height * 0.15)
+        let image = try XCTUnwrap(app.screenshot().image.cgImage)
+        let frame = app.frame
+        let scale = CGFloat(image.width) / frame.width
+        let region = day.offsetBy(dx: -frame.minX, dy: -frame.minY)
+            .applying(CGAffineTransform(scaleX: scale, y: scale)).integral
+        let crop = try XCTUnwrap(image.cropping(to: region))
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 16,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ))
+        context.draw(crop, in: CGRect(x: 0, y: 0, width: 16, height: 16))
+        // A horizontal cutoff at the composer can itself have high contrast.
+        // Require ink across most scanlines of the digit.
+        let inkRows = try withExtendedLifetime(context) {
+            let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+            return (0..<16).filter { y in
+                let row = UnsafeBufferPointer(start: bytes.advanced(by: y * 16), count: 16)
+                return Int(row.max() ?? 0) - Int(row.min() ?? 0) > 80
+            }
+        }
+        XCTAssertGreaterThanOrEqual(inkRows.count, 10, "Missing or clipped countdown digit")
     }
 
     private func assertLatestAnswerVisible(_ app: XCUIApplication, in viewport: XCUIElement) {

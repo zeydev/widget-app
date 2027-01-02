@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 final class SillPearlLibraryTests: XCTestCase {
@@ -124,7 +125,7 @@ final class SillPearlLibraryTests: XCTestCase {
         XCTAssertTrue(picker.buttons["Medium"].isSelected)
     }
 
-    func testDraggingFromASavedTileScrollsAndTheNextShortPressOpensOnce() {
+    func testDraggingFromASavedTileScrollsAndTheNextShortPressOpensOnce() throws {
         continueAfterFailure = false
         let app = sillLaunchApp()
         for prompt in ["The moon tonight", "A countdown to the weekend", "Mount Tam sunrise"] {
@@ -151,13 +152,39 @@ final class SillPearlLibraryTests: XCTestCase {
         let add = sillWaitFor(app, SillID.createWidget)
         let fixedAdd = add.frame
         XCTAssertGreaterThan(card.frame.maxY, fixedAdd.minY)
+        let controls = [sillWaitFor(app, SillID.openSettings), sillWaitFor(app, "import-widget")]
+        let pinned = controls.map { $0.frame }
+        let headerBottom = pinned[0].maxY
+        let tile = first.frame
+        XCTAssertTrue(first.label.contains("Mount Tam"))
+        XCTAssertGreaterThan(tile.minY, headerBottom)
+        let resting = try libraryLightness(app, "library-at-rest", x: tile.midX, edge: tile.minY)
+        // The top of the sky should already be as opaque as its interior.
+        let contrast = abs(resting[36] - resting[0])
+        XCTAssertGreaterThan(contrast, 15)
+        XCTAssertLessThan(abs(resting[23] - resting[36]), contrast * 0.2)
+
         let originalY = second.frame.minY
         let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
-        let end = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
+        // Stop with clear sky under the header, above the forecast graph.
+        let end = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
         XCTAssertLessThan(second.frame.minY, originalY - 50)
         XCTAssertTrue(second.isHittable)
+        XCTAssertEqual(controls.map { $0.frame }, pinned)
+        XCTAssertTrue(controls.allSatisfy { $0.isHittable })
+        XCTAssertLessThan(first.frame.minY, headerBottom - 20)
+        XCTAssertGreaterThan(first.frame.maxY, headerBottom + 40)
+        let crossing = try libraryLightness(app, "library-header-crossing", x: tile.midX, edge: headerBottom)
+        let change = crossing[40] - crossing[0]
+        XCTAssertGreaterThan(abs(change), 15, "Expected visible artwork below the header")
+        let ramp = crossing.prefix(41).map { ($0 - crossing[0]) / change }
+        XCTAssertGreaterThanOrEqual(ramp.filter { $0 > 0.15 && $0 < 0.85 }.count, 5,
+                                    "Expected several points of partially visible artwork: \(ramp)")
+        for (a, b) in zip(ramp, ramp.dropFirst()) {
+            XCTAssertLessThan(abs(b - a), 0.3, "Hard edge under the library header: \(ramp)")
+        }
 
         for duration in [0.05, 0.17] {
             let name = second.label.components(separatedBy: ", Large widget,")[0]
@@ -268,6 +295,37 @@ final class SillPearlLibraryTests: XCTestCase {
                        "A single medium card should not scroll into empty space")
         sillTap(app, SillID.createWidget)
         sillWaitFor(app, SillID.sizeMedium)
+    }
+
+    // Average a strip between the title and controls, one sample per point
+    // from 20 pt above the edge to 40 pt below it, in either appearance.
+    private func libraryLightness(
+        _ app: XCUIApplication, _ name: String, x: CGFloat, edge: CGFloat
+    ) throws -> [Double] {
+        let shot = app.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        let image = try XCTUnwrap(shot.image.cgImage)
+        let frame = app.frame
+        let scale = CGFloat(image.width) / frame.width
+        let rect = CGRect(x: x - frame.minX - 24, y: edge - frame.minY - 20, width: 48, height: 60)
+        let pixels = rect.applying(CGAffineTransform(scaleX: scale, y: scale))
+        let strip = try XCTUnwrap(image.cropping(to: pixels))
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: 48, height: 60, bitsPerComponent: 8, bytesPerRow: 48,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ))
+        context.draw(strip, in: CGRect(origin: .zero, size: rect.size))
+        return try withExtendedLifetime(context) {
+            let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+            return (0..<60).map { row in
+                let values = UnsafeBufferPointer(start: bytes + row * context.bytesPerRow, count: 48)
+                return values.reduce(0.0) { $0 + Double($1) } / 48
+            }
+        }
     }
 
     private func pullLibraryUp(_ app: XCUIApplication, tracking card: XCUIElement) -> CGRect {

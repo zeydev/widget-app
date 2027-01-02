@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 final class SillSizeHandoffTests: XCTestCase {
@@ -14,10 +15,48 @@ final class SillSizeHandoffTests: XCTestCase {
         sillWaitGone(app, SillID.continueSize)
     }
 
-    func testPartialPullKeepsSelectionThenFullPullResetsSizeForNewChat() {
+    private func logoBlueFraction(_ app: XCUIApplication, in region: CGRect, stage: String) throws -> Double {
+        let shot = app.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = "Library logo \(stage)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        let image = try XCTUnwrap(shot.image.cgImage)
+        let scale = CGFloat(image.width) / app.frame.width
+        let crop = try XCTUnwrap(image.cropping(to: region.applying(CGAffineTransform(scaleX: scale, y: scale))))
+        let (width, height, bytes) = try XCTUnwrap(sillRGBABytes(of: crop))
+        // The cobalt strokes stay bluer than the pale library glow even under system dimming.
+        var blue = 0
+        for i in stride(from: 0, to: bytes.count, by: 4) {
+            if Int(bytes[i + 2]) - Int(bytes[i]) > 55 { blue += 1 }
+        }
+        return Double(blue) / Double(width * height)
+    }
+
+    func testPartialPullKeepsSelectionThenFullPullResetsSizeForNewChat() throws {
         continueAfterFailure = false
         let app = sillLaunchApp(extraArguments: ["-sill-ui-hold-generation"])
+        // The decorative 62 x 40 mark sits 8 points before the wordmark. Anchor
+        // before the modal hides the library from accessibility, allowing for sheet scaling.
+        let title = app.staticTexts["Sill"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let frame = title.frame.offsetBy(dx: -app.frame.minX, dy: -app.frame.minY)
+        let logo = CGRect(x: frame.minX - 70, y: frame.midY - 30, width: 70, height: 54)
+        let resting = try logoBlueFraction(app, in: logo, stage: "at rest")
+        XCTAssertGreaterThan(resting, 0.02, "Missing Sill logo in the library")
+
+        func checkLogo(_ stage: String) throws {
+            let close = sillWaitFor(app, SillID.closeSizePicker)
+            // The large detent can cover the header on a short screen or at accessibility sizes.
+            guard app.frame.height >= 800, sillScreenshotVariant != "accessibility" else { return }
+            XCTAssertGreaterThan(close.frame.minY - app.frame.minY, logo.maxY, "Expected a partial sheet")
+            let visible = try logoBlueFraction(app, in: logo, stage: stage)
+            XCTAssertGreaterThan(visible, resting * 0.25, "Sill logo disappeared \(stage)")
+        }
+
         sillTap(app, SillID.createWidget)
+        try checkLogo("when size picker opens")
         sillTap(app, SillID.sizeSmall)
         XCTAssertTrue(sillWaitFor(app, SillID.sizeSmall).isSelected)
 
@@ -27,6 +66,7 @@ final class SillSizeHandoffTests: XCTestCase {
         XCTAssertTrue(sillWaitFor(app, SillID.sizeSmall).isSelected)
         XCTAssertFalse(sillWaitFor(app, SillID.sizeMedium).isSelected)
         XCTAssertTrue(sillWaitFor(app, SillID.continueSize).isHittable)
+        try checkLogo("after cancelled pull")
         sillTap(app, SillID.sizeLarge)
         XCTAssertTrue(sillWaitFor(app, SillID.sizeLarge).isSelected)
         XCTAssertFalse(sillWaitFor(app, SillID.sizeSmall).isSelected)

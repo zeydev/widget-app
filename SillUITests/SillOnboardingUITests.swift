@@ -223,11 +223,41 @@ final class SillOnboardingUITests: XCTestCase {
         let spacing = planSpacing(annual, monthly, purchase)
         sillAttachScreenshot("pearl-plans")
         checkRestoreTwice(in: app)
-        sillTap(app, SillID.paywallPlanMonthly)
-        XCTAssertTrue(monthly.isSelected)
-        XCTAssertFalse(annual.isSelected)
-        XCTAssertFalse(sillIsPresent(app, "paywall-message"))
-        assertPlanSpacing(annual, monthly, purchase, matches: spacing)
+
+        // Scroll before measuring. An automatic scroll during a tap would
+        // be indistinguishable from the prices jumping as the result clears.
+        let scroll = app.scrollViews.containing(.button, identifier: SillID.paywallPlanMonthly).firstMatch
+        if scroll.exists {
+            let viewport = scroll.frame.intersection(app.frame)
+            for _ in 0..<6 {
+                let distance = monthly.frame.midY - viewport.maxY + 44
+                if distance <= 0 { break }
+                let start = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                let drag = min(max(distance, 44), viewport.height * 0.5)
+                let end = start.withOffset(CGVector(dx: 0, dy: -drag))
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            }
+        }
+        let yearlyFrame = annual.frame
+        let monthlyFrame = monthly.frame
+        XCTAssertTrue(annual.isHittable)
+        XCTAssertTrue(monthly.isHittable)
+        // Return to Monthly for the original trial checkout.
+        for chooseMonthly in [true, false, true] {
+            let choice = chooseMonthly ? monthly : annual
+            XCTAssertTrue(choice.isHittable)
+            choice.tap()
+            XCTAssertEqual(monthly.isSelected, chooseMonthly)
+            XCTAssertEqual(annual.isSelected, !chooseMonthly)
+            XCTAssertFalse(sillIsPresent(app, "paywall-message"))
+            XCTAssertFalse(app.staticTexts["No previous purchase was found."].exists)
+            let yearlyY = annual.frame.midY
+            let monthlyY = monthly.frame.midY
+            print("After \(choice.identifier): Yearly \(yearlyFrame.midY) -> \(yearlyY), Monthly \(monthlyFrame.midY) -> \(monthlyY)")
+            XCTAssertEqual(yearlyY, yearlyFrame.midY, accuracy: 1)
+            XCTAssertEqual(monthlyY, monthlyFrame.midY, accuracy: 1)
+            assertPlanSpacing(annual, monthly, purchase, matches: spacing)
+        }
         sillTap(app, SillID.paywallPurchase)
         let renewal = app.descendants(matching: .any).matching(
             NSPredicate(format: "label BEGINSWITH %@", "After 7 days")

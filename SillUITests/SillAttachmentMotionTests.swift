@@ -2,6 +2,31 @@ import UIKit
 import XCTest
 
 final class SillAttachmentMotionTests: XCTestCase {
+    func testFirstTapOnSaveDismissesAttachmentsAndSecondTapSaves() throws {
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
+        sillSendPrompt(app, "a quiet evening countdown")
+        sillWaitForPreviewReady(app)
+
+        // Save is hidden from accessibility while the menu is open. Tap the
+        // same screen point twice, without resolving the button again.
+        let frame = try XCTUnwrap(sillHittable(app, SillID.saveChatWidget)).frame
+        let savePoint = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: frame.midX - app.frame.minX, dy: frame.midY - app.frame.minY))
+        sillTap(app, SillID.composerPlus)
+        sillWaitFor(app, "attach-files")
+        XCTAssertFalse(sillIsPresent(app, SillID.saveChatWidget))
+
+        savePoint.tap()
+        sillWaitGone(app, "attach-files")
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))
+        XCTAssertNotNil(sillHittable(app, SillID.saveChatWidget))
+        XCTAssertTrue(sillIsPresent(app, SillID.widgetPrompt))
+
+        savePoint.tap()
+        sillWaitFor(app, SillID.widgetSaved)
+    }
+
     func testMenuOverMultilineDraftKeepsPhotoActionAndDraft() {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-spoil-second-photo"])
         sillDriveToPrompt(app)

@@ -150,9 +150,16 @@ final class SillUITests: XCTestCase {
 
         sillCreateAndSave(app)
         XCTAssertEqual(sillWaitFor(app, SillID.widgetSaved).label, "Saved")
-        XCTAssertEqual(sillWaitFor(app, "saved-widget-name").label, "Mount Tam sunrise")
-        XCTAssertEqual(sillWaitFor(app, "saved-placement").label, "Add it to your Home Screen now or later.")
-        XCTAssertTrue(sillWaitFor(app, SillID.addToHomeScreen).isHittable)
+        let name = sillWaitFor(app, "saved-widget-name")
+        let placement = sillWaitFor(app, "saved-placement")
+        let add = sillWaitFor(app, SillID.addToHomeScreen)
+        XCTAssertEqual(name.label, "Mount Tam sunrise")
+        XCTAssertEqual(placement.label, "Add it to your Home Screen now or later.")
+        let hintGap = placement.frame.minY - name.frame.maxY
+        XCTAssertGreaterThanOrEqual(hintGap, 0)
+        XCTAssertLessThanOrEqual(hintGap, 20, "The placement hint should stay with the widget name")
+        XCTAssertLessThanOrEqual(placement.frame.maxY, add.frame.minY)
+        XCTAssertTrue(add.isHittable)
         XCTAssertTrue(sillWaitFor(app, SillID.dismissSaved).isHittable)
         sillAttachScreenshot("saved-confirmation")
 

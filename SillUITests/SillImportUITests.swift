@@ -33,6 +33,32 @@ final class SillImportUITests: XCTestCase {
         importCopy(in: app, named: "Dawn 2 2")
     }
 
+    func testGraphicImportShowsConfirmationInsideTheHeadingUntilSettled() throws {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-import-graphic", "-sill-ui-reduce-motion"])
+        let name = "Mount Tam sunrise"
+        guard let sample = tapImportAndCheckReceipt(
+            in: app, name: name, size: "Medium", label: "Imported \(name)"
+        ) else { return }
+        XCTAssertTrue(try hasConfirmationInk(sillElement(app, "import-receipt")))
+        assertSettled(in: app, name: name, size: "Medium", expected: sample)
+        XCTAssertFalse(try hasConfirmationInk(sillElement(app, "imported-widget-title")))
+    }
+
+    // The status is intentionally hidden from AX. Sample only the heading,
+    // so a green check stranded in the navigation bar cannot satisfy this.
+    private func hasConfirmationInk(_ heading: XCUIElement) throws -> Bool {
+        let image = try XCTUnwrap(heading.screenshot().image.cgImage)
+        let (_, _, bytes) = try XCTUnwrap(sillRGBABytes(of: image))
+        var green = 0
+        for i in stride(from: 0, to: bytes.count, by: 4) {
+            if Int(bytes[i + 1]) > max(Int(bytes[i]), Int(bytes[i + 2])) + 30 {
+                green += 1
+                if green >= 12 { return true }
+            }
+        }
+        return false
+    }
+
     func testGraphicImportKeepsBothSavedDesignsAndTheResolvedHeading() {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-import-graphic"])
         let name = "Mount Tam sunrise"

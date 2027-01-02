@@ -32,10 +32,23 @@ struct SillInstallSheet: View {
     }
 
     var body: some View {
-        ScrollView {
+        GeometryReader { viewport in
+            sheet(height: viewport.size.height)
+        }
+        .presentationBackground(theme.surface)
+        .presentationDragIndicator(.visible)
+        .presentationDetents(detents)
+    }
+
+    private var inlineActions: Bool { isNew && !showingGuide && !textSize.isAccessibilitySize }
+
+    private func sheet(height: CGFloat) -> some View {
+        // Reserve the same space for the receipt in both states. Changing
+        // the footer must not move the artwork when the guide replaces it.
+        let inset = isNew && !textSize.isAccessibilitySize
+            ? max(27, (height - thumbnailHeight - 270) / 2) : 27
+        return ScrollView {
             VStack(spacing: 18) {
-                // The sheet can grow, but its one live thumbnail stays at
-                // the same inset and scale while the instructions replace Saved.
                 SillWidgetTile(
                     design: design, size: size, weather: weather, health: health,
                     web: web, phone: phone, state: state
@@ -48,11 +61,12 @@ struct SillInstallSheet: View {
                 } else {
                     savedHeader
                         .accessibilitySortPriority(1)
+                    if inlineActions { savedActions }
                 }
             }
             .frame(maxWidth: 480)
             .padding(.horizontal, 20)
-            .padding(.top, 27)
+            .padding(.top, inset)
             .padding(.bottom, 14)
             .frame(maxWidth: .infinity)
         }
@@ -65,34 +79,37 @@ struct SillInstallSheet: View {
                         dismiss()
                     }
                         .accessibilityIdentifier("finish-guide")
-                } else {
-                    SillPrimaryButton(title: "Add to Home Screen") {
-                        showingGuide = true
-                    }
-                        .accessibilityIdentifier("add-to-home-screen")
-                    Button("Done") { dismiss() }
-                        .font(theme.body(size: 17).weight(.semibold))
-                        .padding(.vertical, 15)
-                        .frame(maxWidth: .infinity, minHeight: 52)
-                        .foregroundStyle(theme.accent)
-                        .background(theme.background, in: Capsule())
-                        .buttonStyle(PressButtonStyle())
-                        .accessibilityIdentifier("dismiss-saved")
+                } else if !inlineActions {
+                    savedActions
                 }
             }
             .frame(maxWidth: 480)
             .padding(.horizontal, 20)
-            .padding(.vertical, 8)
+            .padding(.vertical, inlineActions ? 0 : 8)
             .frame(maxWidth: .infinity)
             .background(theme.surface)
         }
-        .presentationBackground(theme.surface)
-        .presentationDragIndicator(.visible)
-        .presentationDetents(detents)
+    }
+
+    private var savedActions: some View {
+        VStack(spacing: 10) {
+            SillPrimaryButton(title: "Add to Home Screen") {
+                showingGuide = true
+            }
+                .accessibilityIdentifier("add-to-home-screen")
+            Button("Done") { dismiss() }
+                .font(theme.body(size: 17).weight(.semibold))
+                .padding(.vertical, 15)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .foregroundStyle(theme.accent)
+                .background(theme.background, in: Capsule())
+                .buttonStyle(PressButtonStyle())
+                .accessibilityIdentifier("dismiss-saved")
+        }
     }
 
     private var detents: Set<PresentationDetent> {
-        if textSize.isAccessibilitySize { return [.large] }
+        if isNew || textSize.isAccessibilitySize { return [.large] }
         if showingGuide {
             // Allow for a wrapped heading, all three illustrated steps and the pinned action.
             // Larger type can wrap several lines at once, so use the full sheet there.
@@ -106,17 +123,11 @@ struct SillInstallSheet: View {
 
     private var savedHeader: some View {
         VStack(spacing: 7) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    savedStatus
-                    Text("·").foregroundStyle(theme.textMuted).accessibilityHidden(true)
-                    savedName
-                }
-                .fixedSize()
-                VStack(spacing: 4) {
-                    savedStatus
-                    savedName
-                }
+            if isNew {
+                savedStatus
+                savedName
+            } else {
+                editHeader
             }
             Text(isNew
                  ? "Add it to your Home Screen now or later."
@@ -130,18 +141,33 @@ struct SillInstallSheet: View {
         .frame(maxWidth: .infinity)
     }
 
+    private var editHeader: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                savedStatus
+                Text("·").foregroundStyle(theme.textMuted).accessibilityHidden(true)
+                savedName
+            }
+            .fixedSize()
+            VStack(spacing: 4) {
+                savedStatus
+                savedName
+            }
+        }
+    }
+
     private var savedStatus: some View {
         HStack(spacing: 5) {
             InstallAccent(isCheck: true) { amount in
-                Image(systemName: "checkmark")
-                    .font(theme.body(size: 15).weight(.bold))
+                Image(systemName: isNew ? "checkmark.circle.fill" : "checkmark")
+                    .font(theme.body(size: isNew ? 26 : 15).weight(.bold))
                     .foregroundStyle(theme.positive)
                     .scaleEffect(1 - 0.1 * amount)
                     .opacity(1 - 0.5 * amount)
             }
             .accessibilityHidden(true)
             Text(isNew ? "Saved" : "Changes saved")
-                .font(theme.body(size: 17).weight(.semibold))
+                .font(isNew ? theme.display(size: 26) : theme.body(size: 17).weight(.semibold))
                 .foregroundStyle(theme.text)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("widget-saved")
@@ -157,11 +183,12 @@ struct SillInstallSheet: View {
     }
 
     private var thumbnailHeight: CGFloat {
-        size == .large || size == .extraLarge ? 190 : 132
+        if isNew { return size == .large || size == .extraLarge ? 242 : 164 }
+        return size == .large || size == .extraLarge ? 190 : 132
     }
 
     private var thumbnailWidth: CGFloat {
-        min(280, thumbnailHeight * CGFloat(size.referenceWidth / size.referenceHeight))
+        min(isNew ? 350 : 280, thumbnailHeight * CGFloat(size.referenceWidth / size.referenceHeight))
     }
 }
 

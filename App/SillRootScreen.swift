@@ -325,7 +325,7 @@ struct SillRootScreen: View {
             }
             .sillScreen(.sizePicker)
         }
-        .sheet(item: $install) { item in
+        .sheet(item: installPresentation) { item in
             SillInstallSheet(
                 design: item.design,
                 size: item.size,
@@ -338,13 +338,14 @@ struct SillRootScreen: View {
                 state: item.state
             )
             .onChange(of: savedDetail(for: item), initial: true) { _, detail in
-                prepareSaveDestination(item, detail: detail)
+                if !item.isNew { prepareSaveDestination(item, detail: detail) }
             }
             .background {
                 if item.showsSaved, item.isNew, presentedSaveID != item.id {
                     SillPresentationObserver { presented in
                         guard presented, install?.id == item.id else { return }
                         presentedSaveID = item.id
+                        prepareSaveDestination(item, detail: nil)
                     }
                 }
             }
@@ -379,6 +380,17 @@ struct SillRootScreen: View {
         } message: {
             Text(failure ?? "")
         }
+    }
+
+    // A completed dismissal can beat viewDidAppear. A cancelled pull keeps
+    // the item, and explicit route changes clear install directly.
+    private var installPresentation: Binding<Install?> {
+        Binding(get: { install }, set: { next in
+            if next == nil, let item = install, item.isNew, presentedSaveID != item.id {
+                prepareSaveDestination(item, detail: nil)
+            }
+            install = next
+        })
     }
 
     private var saveConfirmationTitle: String {

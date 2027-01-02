@@ -333,30 +333,52 @@ struct SillLibraryScreen: View {
         Button {
             onOpen(widget.id)
         } label: {
+            if let design = designsByID[widget.id], let size = displaySize(for: widget) {
+                SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
+                    .frame(maxWidth: .infinity)
+            } else {
+                // The design did not decode. Keep the row tappable so the
+                // detail screen can say what is wrong.
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(theme.surface)
+                    .overlay {
+                        Text(widget.name)
+                            .font(theme.body(size: 16))
+                            .fontWeight(.semibold)
+                            .foregroundStyle(theme.text)
+                            .padding(16)
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .stroke(theme.rule, lineWidth: 0.5)
+                    }
+                    .shadow(color: .black.opacity(0.10), radius: 12, x: 0, y: 5)
+                    .aspectRatio(2.14, contentMode: .fit)
+            }
+        }
+        .buttonStyle(SavedTileStyle(name: widget.name))
+        .accessibilityIdentifier("saved-widget")
+        .accessibilityLabel(accessibilityLabel(for: widget))
+        .accessibilityHint("Opens the widget detail")
+    }
+
+    private struct SavedTileStyle: ButtonStyle {
+        let name: String
+        @Environment(\.theme) private var theme
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        func makeBody(configuration: Configuration) -> some View {
+            let pressed = isEnabled && configuration.isPressed
+            // A scroll view may deliver only one pressed frame. Show contact
+            // immediately and ease back on release or scroll cancellation.
+            let release = Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)
             VStack(spacing: 8) {
-                if let design = designsByID[widget.id], let size = displaySize(for: widget) {
-                    SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
-                        .frame(maxWidth: .infinity)
-                } else {
-                    // The design did not decode. Keep the row tappable so the
-                    // detail screen can say what is wrong.
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(theme.surface)
-                        .overlay {
-                            Text(widget.name)
-                                .font(theme.body(size: 16))
-                                .fontWeight(.semibold)
-                                .foregroundStyle(theme.text)
-                                .padding(16)
-                        }
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                .stroke(theme.rule, lineWidth: 0.5)
-                        }
-                        .shadow(color: .black.opacity(0.10), radius: 12, x: 0, y: 5)
-                        .aspectRatio(2.14, contentMode: .fit)
+                configuration.label.animation(pressed || !isEnabled ? nil : release) { artwork in
+                    artwork.opacity(pressed ? 0.92 : 1)
+                        .scaleEffect(pressed && !reduceMotion ? 0.98 : 1)
                 }
-                Text(widget.name)
+                Text(name)
                     .font(theme.body(size: 14).weight(.medium))
                     .foregroundStyle(theme.textMuted)
                     .multilineTextAlignment(.center)
@@ -365,10 +387,6 @@ struct SillLibraryScreen: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressButtonStyle(surface: .card))
-        .accessibilityIdentifier("saved-widget")
-        .accessibilityLabel(accessibilityLabel(for: widget))
-        .accessibilityHint("Opens the widget detail")
     }
 
     private func accessibilityLabel(for widget: SavedWidget) -> String {

@@ -289,6 +289,8 @@ struct SillChatScreen: View {
                     headerTitle
                         .padding(.horizontal, 8)
                 }
+            } else if isEmptyState && !session.chatCanSave && session.initialSizes.count > 1 {
+                mixedSizeHeader
             } else {
                 ZStack {
                     headerTitle
@@ -346,14 +348,51 @@ struct SillChatScreen: View {
         .accessibilityElement(children: .contain)
     }
 
+    private var headerClose: some View {
+        SillRoundButton(
+            symbol: "chevron.left",
+            label: session.isEditing || isOnboarding ? "Back" : "Close",
+            action: exitScreen
+        )
+    }
+
+    private var mixedSizeCount: some View {
+        Text(session.requestedSizeLabel)
+            .font(theme.body(size: 15).weight(.medium))
+            .foregroundStyle(theme.textMuted)
+            .accessibilityValue(session.initialSizes.map(\.title).joined(separator: ", "))
+    }
+
+    // Equal side columns leave the title centered. Drop the whole diagram
+    // group before letting it take space from the title or the count.
+    private var mixedSizeHeader: some View {
+        HStack(spacing: 8) {
+            headerClose
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            headerTitle
+                .layoutPriority(1)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    HStack(alignment: .bottom, spacing: 3) {
+                        ForEach(session.initialSizes, id: \.self) { size in
+                            SillSizeDiagram(size: size, selected: true, scale: 1.0 / 3)
+                        }
+                    }
+                    mixedSizeCount
+                }
+                .fixedSize()
+                mixedSizeCount
+            }
+            .padding(.trailing, 6)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing)
+            .allowsHitTesting(false)
+        }
+    }
+
     private var headerButtons: some View {
         HStack(spacing: 12) {
             if !isOnboarding || !session.chatCanSave || session.isSaved {
-                SillRoundButton(
-                    symbol: "chevron.left",
-                    label: session.isEditing || isOnboarding ? "Back" : "Close",
-                    action: exitScreen
-                )
+                headerClose
             }
             Spacer(minLength: 0)
             if session.chatCanSave {
@@ -374,6 +413,8 @@ struct SillChatScreen: View {
                 Text(isOnboarding ? "Continue" : "Save")
                     .font(theme.body(size: 15).weight(.semibold))
                     .hidden()
+            } else if isEmptyState && session.initialSizes.count > 1 {
+                mixedSizeCount.padding(.trailing, 6)
             } else if isEmptyState {
                 Text(session.requestedSizeLabel)
                     .font(theme.body(size: 15).weight(.medium))

@@ -218,9 +218,22 @@ final class SillUITests: XCTestCase {
         XCTAssertEqual(thumbnail.frame.width, saved.width, accuracy: 1)
         XCTAssertEqual(thumbnail.frame.height, saved.height, accuracy: 1)
         XCTAssertEqual(thumbnail.frame.midX, saved.midX, accuracy: 1)
+        XCTAssertEqual(thumbnail.frame.minY, saved.minY, accuracy: 1)
         let guideStart = thumbnail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
         guideStart.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
         sillWaitGone(app, SillID.finishGuide)
+        XCTAssertTrue(sillWaitFor(app, SillID.savedWidget).isHittable)
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
+        XCTAssertFalse(sillIsPresent(app, SillID.widgetPrompt))
+    }
+
+    func testSwipeSavedDirectlyRevealsLibrary() {
+        let app = sillLaunchApp()
+        sillCreateAndSave(app)
+        let art = sillWaitFor(app, "install-thumbnail")
+        let start = art.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        sillWaitGone(app, SillID.widgetSaved)
         XCTAssertTrue(sillWaitFor(app, SillID.savedWidget).isHittable)
         XCTAssertFalse(sillIsPresent(app, SillID.widgetPreview))
         XCTAssertFalse(sillIsPresent(app, SillID.widgetPrompt))

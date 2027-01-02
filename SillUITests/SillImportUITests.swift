@@ -181,13 +181,19 @@ final class SillImportUITests: XCTestCase {
 
     private func assertImport(in app: XCUIApplication, named name: String, size: String) {
         XCTAssertTrue(app.navigationBars.firstMatch.buttons.firstMatch.isHittable)
-        let preview = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == %@", "\(name) preview, \(size)")).firstMatch
+        let previews = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "\(name) preview, \(size)"))
+        let preview = previews.firstMatch
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(previews.count, 1)
+        XCTAssertTrue(preview.isHittable)
+        let frame = preview.frame
         XCTAssertTrue(sillWaitFor(app, SillID.editWidget).isHittable)
         XCTAssertFalse(app.staticTexts["This widget could not be drawn."].exists)
         let title = sillWaitFor(app, "imported-widget-title")
         XCTAssertEqual(title.label, name)
+        XCTAssertEqual(preview.frame, frame)
+        XCTAssertTrue(preview.isHittable)
         XCTAssertTrue(title.frame.intersects(app.navigationBars.firstMatch.frame))
         XCTAssertFalse(sillIsPresent(app, "import-receipt"))
     }

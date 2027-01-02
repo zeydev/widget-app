@@ -174,6 +174,41 @@ final class SillAccessibilityTests: XCTestCase {
         checkMix("Off", small: false, medium: false, large: true)
     }
 
+    func testEmptyChatDistinguishesTwoMixedSizePairs() {
+        let app = sillLaunchApp()
+
+        func checkPair(first: String, second: String, names: String) {
+            sillTap(app, first)
+            sillTap(app, SillID.sizeAll)
+            sillTap(app, second)
+            XCTAssertTrue(sillElement(app, first).isSelected)
+            XCTAssertTrue(sillElement(app, second).isSelected)
+            sillTap(app, SillID.continueSize)
+            sillWaitGone(app, SillID.continueSize)
+            sillWaitFor(app, SillID.widgetPrompt)
+
+            let count = app.staticTexts["2 sizes"]
+            XCTAssertTrue(count.waitForExistence(timeout: 5))
+            XCTAssertEqual(count.value as? String, names)
+            let title = app.staticTexts["New widget"]
+            XCTAssertTrue(title.exists)
+            XCTAssertFalse(title.frame.intersects(count.frame))
+            let close = sillWaitForButton(app, "Close")
+            XCTAssertTrue(close.isHittable)
+            close.tap()
+            sillWaitGone(app, SillID.widgetPrompt)
+        }
+
+        sillTap(app, SillID.createWidget)
+        sillWaitFor(app, SillID.sizeMedium)
+        let hasExtraLarge = sillIsPresent(app, SillID.sizeExtraLarge)
+        checkPair(first: SillID.sizeMedium,
+                  second: hasExtraLarge ? SillID.sizeExtraLarge : SillID.sizeLarge,
+                  names: hasExtraLarge ? "Medium, Extra Large" : "Medium, Large")
+        sillTap(app, SillID.createWidget)
+        checkPair(first: SillID.sizeSmall, second: SillID.sizeLarge, names: "Small, Large")
+    }
+
     // MARK: - Largest accessibility content size
 
     /// `sillLaunchApp` has no content-size parameter, so this cannot be

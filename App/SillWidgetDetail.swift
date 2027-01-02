@@ -564,9 +564,15 @@ struct SillWidgetDetail: View {
     private var preview: some View {
         if let design, design.layout(for: size) != nil {
             SillWidgetTile(design: design, size: size, weather: weatherSnapshot?.values?.weatherData, health: healthSnapshot?.healthData(at: .now, calendar: .current), web: webSnapshot?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), designID: widget.id, state: widgetState)
+                .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
+                .background {
+                    if let receipt, receipt.id == widget.id, receipt.name == widget.name,
+                       receipt.presented != false, !importFinished, selectedSize == nil {
+                        ImportPanes(presented: receipt.presented == true)
+                    }
+                }
                 .frame(maxWidth: size.tileWidth)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
                 .accessibilityElement(children: design.containsButton ? .contain : .ignore)
                 .accessibilityLabel("\(widget.name) preview, \(size.title)")
                 // The buttons work here too, and the placed widget follows.
@@ -2307,5 +2313,49 @@ struct SillWidgetDetail: View {
         if let selectedSize, !availableSizes.contains(selectedSize) {
             self.selectedSize = nil
         }
+    }
+}
+
+/// The logo's outer panes ride in with the native push. Draw only the
+/// exposed strips outside the tile, even if its artwork is transparent.
+private struct ImportPanes: View {
+    let presented: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var stopped = false
+
+    var body: some View {
+        let blocked = reduceMotion || reduceTransparency || voiceOver || scenePhase != .active
+        ZStack {
+            if !blocked && !stopped {
+                HStack(spacing: 0) {
+                    edge(.leading, Color(hex: 0x3978FC), Motion.Duration.fast)
+                    Spacer(minLength: 0)
+                    edge(.trailing, Color(hex: 0x71A3FE), Motion.Duration.standard)
+                }
+                .environment(\.layoutDirection, .leftToRight)
+                .padding(.horizontal, -10)
+                .padding(.vertical, 8)
+                .transition(.identity)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onChange(of: blocked, initial: true) { _, blocked in
+            if blocked { stopped = true }
+        }
+        .onDisappear { stopped = true }
+    }
+
+    private func edge(_ side: Alignment, _ color: Color, _ duration: Double) -> some View {
+        RoundedRectangle(cornerRadius: 22, style: .continuous)
+            .fill(color.gradient)
+            .frame(width: 52)
+            .frame(width: 10, alignment: side)
+            .offset(x: presented ? (side == .leading ? 11 : -11) : 0)
+            .animation(Motion.out(duration, reduceMotion: reduceMotion), value: presented)
+            .clipped()
     }
 }

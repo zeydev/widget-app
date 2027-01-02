@@ -31,7 +31,7 @@ final class SillChatSession {
     /// Came back after Sill was closed and was not opened since.
     private(set) var isRecovered = false
     private let initialSize: WidgetSize
-    private let initialSizes: [WidgetSize]
+    let initialSizes: [WidgetSize]
     var requestedSizeLabel: String {
         initialSizes.count > 1 ? "\(initialSizes.count) sizes" : size.title
     }

@@ -86,7 +86,8 @@ struct SillSizePicker: View {
                 ? AnyLayout(HStackLayout(alignment: .center, spacing: 14))
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: 7))
             layout {
-                sizeDiagram(choice, selected: isSelected)
+                SillSizeDiagram(size: choice.initialSize, selected: isSelected)
+                    .animation(selectionAnimation, value: isSelected)
                     .frame(height: 54, alignment: .bottomLeading)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(choice.title)
@@ -203,14 +204,20 @@ struct SillSizePicker: View {
         case .all: "Mix sizes"
         }
     }
+}
 
-    private func sizeDiagram(_ choice: WidgetSizeChoice, selected: Bool) -> some View {
-        let size = choice.initialSize
-        let height: CGFloat = size == .small || size == .medium ? 32 : 54
+/// Both surfaces use one scale for the whole selection so Small and Large stay distinct.
+struct SillSizeDiagram: View {
+    let size: WidgetSize
+    let selected: Bool
+    var scale: CGFloat = 1
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let height: CGFloat = (size == .small || size == .medium ? 32 : 54) * scale
         let width = height * CGFloat(size.referenceWidth / size.referenceHeight)
-        return RoundedRectangle(cornerRadius: 8, style: .continuous)
+        RoundedRectangle(cornerRadius: 8 * scale, style: .continuous)
             .fill(selected ? theme.accent.opacity(0.42) : theme.textMuted.opacity(0.18))
-            .animation(selectionAnimation, value: selected)
             .frame(width: width, height: height)
             .accessibilityHidden(true)
     }

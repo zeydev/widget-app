@@ -241,12 +241,19 @@ final class SillStreamMotionTests: XCTestCase {
         waitForStatus(app, "Ready")
         XCTAssertNotNil(sillHittable(app, "chat-preview-action"))
 
-        let second = reachPartial(app, prompt: revision)
+        let firstReply = app.staticTexts["Here's a sample seven-day countdown."]
+        XCTAssertTrue(firstReply.isHittable)
+        let replyFrame = firstReply.frame
+        let second = reachPartial(app, prompt: revision, settled: first)
+        assertFootprint(firstReply.frame, matches: replyFrame)
         let refining = status(app, "Refining").frame
         let updated = finish(app, phase: "Updated", footprint: second)
         assertFootprint(status(app, "Updated").frame, matches: refining)
         XCTAssertTrue(updated.contains("Winter holiday"))
-        XCTAssertTrue(sillWaitFor(app, "preview-earlier-widget").label.contains("Countdown"))
+        let earlier = sillWaitFor(app, "preview-earlier-widget")
+        XCTAssertTrue(earlier.label.contains("Countdown"))
+        assertFootprint(earlier.frame, matches: first)
+        assertFootprint(firstReply.frame, matches: replyFrame)
         XCTAssertTrue(app.staticTexts["I renamed it to Winter holiday."].exists)
 
         status(app, "Updated").tap()

@@ -284,13 +284,24 @@ final class SillPearlPreviewTests: XCTestCase {
         // No tap to repair missing focus. Type directly into the returned field.
         prompt.typeText(" Keep the colors.")
         XCTAssertEqual(prompt.value as? String, "Make a small version too. Keep the colors.")
+        guard keyboard.exists else { return XCTFail("Keyboard disappeared while editing the size request") }
         XCTAssertLessThanOrEqual(prompt.frame.maxY, keyboard.frame.minY + 1)
+
+        // A transcript tap ends editing without consuming the staged request.
+        app.staticTexts["A sunrise forecast for Mount Tam, with the next few hours."].firstMatch.tap()
+        let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: keyboard)
+        XCTAssertEqual(XCTWaiter.wait(for: [hidden], timeout: 5), .completed)
+        XCTAssertEqual(prompt.value as? String, "Make a small version too. Keep the colors.")
+        XCTAssertTrue(sillWaitFor(app, SillID.sendPrompt).isEnabled)
+        XCTAssertFalse(sillIsPresent(app, SillID.generationLoading))
+        XCTAssertFalse(keyboard.exists)
     }
 
     func testReturningSizeRequestYieldsToAttachments() {
         let app = sillLaunchApp()
         sillDriveToPrompt(app, sizeID: SillID.sizeMedium)
-        sillSendPrompt(app, "A countdown to Kyoto")
+        guard sillTypePrompt(app, parts: ["A countdown to Kyoto"], waitForKeyboard: true) else { return }
+        sillTap(app, SillID.sendPrompt)
         sillOpenPreview(app)
         continueWithSmallSize(app)
         let keyboard = app.keyboards.firstMatch

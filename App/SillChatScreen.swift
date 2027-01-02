@@ -495,8 +495,8 @@ struct SillChatScreen: View {
                         turnView(turn)
                             .padding(.bottom, turn.id == session.turns.first?.id ? 8 : 0)
                         if let revision = session.revisions[turn.id] {
-                            // The reply belongs to this design. It already has 4pt of top padding.
-                            VStack(alignment: .leading, spacing: 6) {
+                            // Keep the same tile-to-reply gap when the answer moves into history.
+                            VStack(alignment: .leading, spacing: Self.answerGap) {
                                 revisionTile(revision)
                                 if turn.id != session.turns.last?.id { reply(turn) }
                             }
@@ -689,7 +689,6 @@ struct SillChatScreen: View {
                 .lineSpacing(3)
                 .accessibilityHidden(text.isEmpty)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 4)
                 .font(theme.body(size: 17))
                 .foregroundStyle(text.isEmpty ? Color.clear : theme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1336,6 +1335,8 @@ struct SillChatScreen: View {
     }
 
     private func dismissComposerKeyboard() {
+        // A transcript tap can beat the size request's presentation callback.
+        if pendingSizePrompt != nil { pendingSizePrompt = nil }
         guard composerFocused else { return }
         // Start keyboard travel before SwiftUI lays out the new menu or message.
         // Resigning the field updates its FocusState through the normal binding.

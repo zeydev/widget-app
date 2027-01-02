@@ -36,7 +36,13 @@ final class SillSizeHandoffTests: XCTestCase {
 
     func testPartialPullKeepsSelectionThenFullPullResetsSizeForNewChat() throws {
         continueAfterFailure = false
-        let app = sillLaunchApp(extraArguments: ["-sill-ui-hold-generation"])
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-hold-generation", "-sill-ui-import-graphic"])
+        // Exercise the populated library behind the sheet, as it appears on a return visit.
+        sillTap(app, "import-widget")
+        sillWaitFor(app, SillID.editWidget)
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
+        let saved = sillWaitFor(app, SillID.savedWidget)
+        let savedFrame = saved.frame
         // The decorative 62 x 40 mark sits 8 points before the wordmark. Anchor
         // before the modal hides the library from accessibility, allowing for sheet scaling.
         let title = app.staticTexts["Sill"].firstMatch
@@ -73,6 +79,8 @@ final class SillSizeHandoffTests: XCTestCase {
 
         pullSizeClosed(app)
         XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
+        XCTAssertTrue(saved.isHittable)
+        XCTAssertEqual(saved.frame, savedFrame)
         XCTAssertFalse(sillIsPresent(app, SillID.widgetPrompt))
         XCTAssertFalse(sillIsPresent(app, SillID.resumeDraft))
         sillTap(app, SillID.createWidget)

@@ -10,6 +10,24 @@ import SwiftUI
 import TelemetryKit
 import UXKit
 
+private struct Primer56Host: View {
+    @State private var showing = true
+    @State private var outcome = "Waiting"
+    var body: some View {
+        Text(outcome).sheet(isPresented: $showing) {
+            NotificationPrimer(
+                title: "Notify when the countdown hits zero",
+                message: "Sill can alert you the moment this countdown reaches zero for this widget only. You can change this later in the widget’s settings.",
+                onResult: { result in
+                    outcome = result == nil ? "Declined" : "Unexpected"
+                    showing = false
+                }
+            )
+            .presentationDetents(ProcessInfo.processInfo.arguments.contains("-short56") ? [.height(300)] : [.large])
+        }
+    }
+}
+
 @main
 @MainActor
 struct TemplateApp: App {
@@ -232,7 +250,11 @@ struct TemplateApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if let library {
+            if testOptions.enabled && ProcessInfo.processInfo.arguments.contains("-primer56") {
+                Primer56Host().environment(\.theme, SillTheme())
+            } else if testOptions.enabled && ProcessInfo.processInfo.arguments.contains("-notice56") {
+                Notice56Host().environment(\.theme, SillTheme())
+            } else if let library {
                 libraryRoot(library)
                     .id(ownerGeneration)
                     .environment(analytics)

@@ -126,6 +126,7 @@ struct SillChatScreen: View {
     }
 
     private var placeholderText: String {
+        if session.isKyotoTrial, !session.isGenerating, session.changes > 0 { return "Simulation complete" }
         if session.question != nil { return "Type your answer" }
         if isOnboarding, session.errorMessage != nil { return "Or say it another way" }
         if session.isEditing || session.chatDesign != nil || session.isGenerating {
@@ -142,7 +143,7 @@ struct SillChatScreen: View {
     }
 
     private var suggestions: [String] {
-        isEmptyState && !exhausted && !session.hasUnsent && session.prompt.isEmpty ? Self.createStarters : []
+        !session.isKyotoTrial && isEmptyState && !exhausted && !session.hasUnsent && session.prompt.isEmpty ? Self.createStarters : []
     }
 
     private var mayFocusSizePrompt: Bool {
@@ -494,7 +495,7 @@ struct SillChatScreen: View {
                 latestAnswer(proxyHeight: proxyHeight)
             }
 
-            if let design = session.chatDesign, !session.isGenerating, session.question == nil {
+            if !session.isKyotoTrial, let design = session.chatDesign, !session.isGenerating, session.question == nil {
                 SillAccessCard(bindings: design.bindings) { session.reloadLive() }
                 if session.missing != nil, let last = session.lastSentence {
                     SillConnectCard(prompt: last, account: account) {
@@ -561,8 +562,7 @@ struct SillChatScreen: View {
                 }
                 .modifier(SillChatArrival(
                     artworkAttempt: artwork == nil ? nil : session.presentation?.attempt,
-                    animate: canAnimateAnswer && session.presentation?.revision == false
-                        && (session.isGenerating || resultTitle != nil)
+                    animate: session.isGenerating && canAnimateAnswer && session.presentation?.revision == false
                 ))
                 .id(Self.tileID)
                 .onGeometryChange(for: TilePosition.self) { geometry in
@@ -746,9 +746,7 @@ struct SillChatScreen: View {
         Button(action: onPreview) {
             previewLabel.background {
                 if resultTitle != nil {
-                    SillPreviewBacking(animate: canAnimateAnswer,
-                                       revision: session.presentation?.revision == true,
-                                       gap: Self.answerGap)
+                    SillPreviewBacking()
                 }
             }
         }
@@ -781,13 +779,13 @@ struct SillChatScreen: View {
             }
             .buttonStyle(PressButtonStyle(surface: .card))
             .accessibilityLabel(loading ? loadingLabel : "\(label), \(design.name), \(size.title)")
-            .accessibilityHint(earlier != nil && !session.isGenerating ? "Open to review or save this version." : "")
+            .accessibilityHint(earlier != nil && !session.isGenerating && !session.isKyotoTrial ? "Open to review or save this version." : "")
             .accessibilityIdentifier(earlier != nil ? "preview-earlier-widget" : (loading ? "generation-loading" : "open-preview"))
             .accessibilityRemoveTraits(loading ? .isButton : [])
             .disabled(earlier == nil ? !canPreviewCurrent : session.isGenerating)
             .contextMenu {
                 if current { appearanceToggle }
-                if current, !session.hasUnsent, session.question == nil, session.errorMessage == nil {
+                if !session.isKyotoTrial, current, !session.hasUnsent, session.question == nil, session.errorMessage == nil {
                     ForEach(["Make it simpler", "Make the text bigger", "Try different colors"], id: \.self) { edit in
                         Button(edit) {
                             session.prompt = edit
@@ -795,7 +793,7 @@ struct SillChatScreen: View {
                         }
                     }
                 }
-                if current, session.canUndo {
+                if !session.isKyotoTrial, current, session.canUndo {
                     Button("Undo last change", systemImage: "arrow.uturn.backward") {
                         session.sendTapped("Undo that")
                     }
@@ -807,7 +805,8 @@ struct SillChatScreen: View {
     }
 
     private var resultTitle: String? {
-        guard canShowBuild, session.errorMessage == nil, let build = session.presentation, build.committedAt != nil,
+        guard canShowBuild, canPreviewCurrent, !currentAlreadyShown, session.errorMessage == nil,
+              let build = session.presentation, build.committedAt != nil,
               watchedAttempt == build.attempt, session.latestDesignTurn == build.turn,
               session.turns.last?.id == build.turn,
               session.chatDesign?.layout(for: session.chatSize) != nil else { return nil }
@@ -882,7 +881,8 @@ struct SillChatScreen: View {
             let label = HStack(spacing: 10) {
                 SillWorkingMark(
                     start: moving ? session.buildStarted : nil,
-                    committedAt: session.presentation?.committedAt,
+                    committedAt: result != nil && markVisible && tilePosition == .visible
+                        ? session.presentation?.committedAt : nil,
                     revision: session.presentation?.revision == true
                 )
                 .onGeometryChange(for: Bool.self) { geometry in
@@ -890,7 +890,7 @@ struct SillChatScreen: View {
                     return bounds.intersects(CGRect(origin: .zero, size: geometry.size))
                 } action: { markVisible = $0 }
                 SillBuildWord(title: title, committed: result != nil,
-                              revision: session.presentation?.revision == true, animate: moving)
+                              revision: session.presentation?.revision == true)
                 if !session.steps.isEmpty {
                     Image(systemName: stepsExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption)
@@ -1317,7 +1317,7 @@ struct SillChatScreen: View {
         // At accessibility sizes the field text is several times larger, so
         // the plus button stacks above the field and the field gets the
         // full width instead of truncating the placeholder sooner.
-        if exhausted {
+        if exhausted || session.isKyotoTrial {
             composerField
         } else if textSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 8) {
@@ -1404,6 +1404,7 @@ struct SillChatScreen: View {
                 prompt: Text(textSize.isAccessibilitySize ? "Message" : placeholderText).foregroundStyle(placeholderColor),
                 axis: .vertical
             )
+                .disabled(session.isKyotoTrial)
                 .focused($composerFocused)
                 .font(theme.body(size: 17))
                 .foregroundStyle(theme.text)

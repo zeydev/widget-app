@@ -138,13 +138,15 @@ final class SillPearlLibraryTests: XCTestCase {
         XCTAssertLessThan(second.frame.minY, originalY - 50)
         XCTAssertTrue(second.isHittable)
 
-        let name = second.label.components(separatedBy: ", Large widget,")[0]
-        second.press(forDuration: 0.17)
-        let bar = app.navigationBars[name]
-        XCTAssertTrue(bar.waitForExistence(timeout: 5))
-        bar.buttons.firstMatch.tap()
-        XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
-        XCTAssertTrue(second.isHittable)
+        for duration in [0.05, 0.17] {
+            let name = second.label.components(separatedBy: ", Large widget,")[0]
+            second.press(forDuration: duration)
+            let bar = app.navigationBars[name]
+            XCTAssertTrue(bar.waitForExistence(timeout: 5))
+            bar.buttons.firstMatch.tap()
+            XCTAssertTrue(sillWaitFor(app, SillID.createWidget).isHittable)
+            XCTAssertTrue(second.isHittable)
+        }
 
         // Only a pull that returns to the same position proves the end.
         // Stop on the first plateau, even if the caption is still covered.

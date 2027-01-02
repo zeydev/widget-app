@@ -629,6 +629,7 @@ struct SillOnboardingPreviewView: View {
     let onBack: () -> Void
     let onRequestSize: ((WidgetSize) -> Void)?
     let onPutOnHomeScreen: () -> Void
+    var actionTitle = "Put it on my Home Screen"
 
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var colorScheme
@@ -654,7 +655,7 @@ struct SillOnboardingPreviewView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            SillPrimaryButton(title: "Put it on my Home Screen", action: onPutOnHomeScreen)
+            SillPrimaryButton(title: actionTitle, action: onPutOnHomeScreen)
                 .accessibilityIdentifier("first-run-put-on-home-screen")
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)

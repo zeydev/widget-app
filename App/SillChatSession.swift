@@ -56,6 +56,14 @@ final class SillChatSession {
     private let testOptions: SillUITestOptions
     private let generator: any WidgetGenerating
     private let asyncGenerator: (any AsyncWidgetGenerating)?
+    var isKyotoTrial: Bool {
+        #if SILL_TESTFLIGHT
+        return asyncGenerator is KyotoTrial
+        #else
+        return false
+        #endif
+    }
+
     private let billing: BillingService?
     private let allowance: BuildAllowanceController?
     @ObservationIgnored private var shouldFailOnce: Bool
@@ -676,6 +684,7 @@ final class SillChatSession {
     /// could not be fetched; nil means it is no picture Sill can open. With
     /// `allowsNameOnly` such a file is attached by its name.
     func loadPhoto(name: String, allowsNameOnly: Bool = false, read: @escaping @Sendable () async throws -> Data?) {
+        guard !isKyotoTrial else { return }
         cancelPhotoLoad()
         photoProblem = nil
         let id = photoLoadID
@@ -1098,10 +1107,10 @@ final class SillChatSession {
         buildSeconds = nil
         draftWeb = nil
         generation = Task { [weak self] in
-            let awake = BuildStayAwake { [weak self] in
+            let awake = self?.isKyotoTrial == true ? nil : BuildStayAwake { [weak self] in
                 self?.steps.last { $0.status == .running }?.label ?? "Working"
             }
-            defer { awake.end() }
+            defer { awake?.end() }
             guard let self else { return }
             do {
                 if testOptions.holdGeneration {
@@ -1143,7 +1152,7 @@ final class SillChatSession {
 
         guard var request = state.lastRequest else { return }
         pendingWebPicture = nil
-        Self.webPicture = nil
+        if !isKyotoTrial { Self.webPicture = nil }
         let target = editingSize(for: request)
         if let target {
             let instruction = "\nEdit only the \(target.title) layout. Keep the other sizes and shared resources unchanged."
@@ -1206,6 +1215,9 @@ final class SillChatSession {
             buildSeconds = buildStarted.map { max(1, Int(Date.now.timeIntervalSince($0))) }
             let applied = state.complete(turn.id, result: .init(design: design, reply: result.reply))
             latestDesignTurn = turn.id
+            #if SILL_TESTFLIGHT
+            if isKyotoTrial, existing == nil { prompt = KyotoTrial.edit }
+            #endif
             pendingWebPicture = nil
             refreshLive(for: design, force: true)
             if applied {
@@ -1323,6 +1335,7 @@ final class SillChatSession {
     /// Loads real values when the design's sources change. `force` also
     /// retries a source that was not ready while the design was streaming.
     private func refreshLive(for design: WidgetDesign, force: Bool = false) {
+        guard !isKyotoTrial else { return }
         guard force || design.bindings != liveBindings else { return }
         let sameSource = design.bindings == liveBindings
         liveBindings = design.bindings
@@ -1488,3 +1501,71 @@ struct AccessibilityOverrides: ViewModifier {
 #endif
     }
 }
+
+#if SILL_TESTFLIGHT
+extension SillChatSession {
+    // Keep this session out of the root's chats, drafts and onboarding store.
+    static func kyotoTrial() -> SillChatSession {
+        let session = SillChatSession(
+            choice: .medium, prompt: KyotoTrial.prompt, testOptions: SillUITestOptions(arguments: []),
+            asyncGenerator: KyotoTrial(), billing: nil, allowance: nil
+        )
+        session.isOnboardingSimulation = true
+        return session
+    }
+}
+
+private struct KyotoTrial: AsyncWidgetGenerating {
+    static let prompt = "Count down the days until my trip to Kyoto on January 4."
+    static let edit = "Warmer"
+
+    enum Failure: LocalizedError {
+        case unavailable
+        var errorDescription: String? { "Kyoto sample unavailable. Exit the simulation and try again." }
+    }
+
+    func generate(
+        request: ChatRequest, sizes: [WidgetSize], existing: WidgetDesign?,
+        onEvent: @escaping @Sendable (RemoteGenerationEvent) async -> Void
+    ) async throws -> SampleWidgetGeneration.Result {
+        guard request.picture == nil, sizes == [.medium] else { throw Failure.unavailable }
+        let result: SampleWidgetGeneration.Result
+        if let existing {
+            guard request.prompt == Self.edit else { throw Failure.unavailable }
+            result = SampleWidgetGeneration.refine(existing, prompt: request.prompt)
+        } else {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = .current
+            guard request.prompt == Self.prompt,
+                  var design = ExampleLibrary.design(kind: .countdown),
+                  let layout = design.layouts[.medium],
+                  let target = calendar.nextDate(
+                      after: .now, matching: DateComponents(month: 1, day: 4, hour: 9, minute: 0, second: 0),
+                      matchingPolicy: .nextTime
+                  ) else { throw Failure.unavailable }
+            design.layouts = [.medium: layout]
+            guard design.referencedAssetIDs.isEmpty, !design.containsButton,
+                  design.pen == nil, design.art == nil else { throw Failure.unavailable }
+            var bindings = Bindings()
+            bindings.countdown = CountdownBinding(target: ISO8601DateFormatter().string(from: target))
+            design.bindings = bindings
+            result = .init(design: design, reply: "Here's your countdown to Kyoto.")
+        }
+
+        try Task.checkCancellation()
+        await onEvent(.step(id: "design", label: "Designing the widget", status: .running))
+        try await Task.sleep(for: .milliseconds(existing == nil ? 1100 : 720))
+        let encoder = JSONEncoder()
+        // Hold the old palette until commit, like the app's focused revision stream.
+        let partial = try encoder.encode(existing ?? result.design)
+        let final = try encoder.encode(result.design)
+        try Task.checkCancellation()
+        await onEvent(.partial(partial))
+        await onEvent(.revise(images: 0))
+        try await Task.sleep(for: .milliseconds(existing == nil ? 1050 : 880))
+        try Task.checkCancellation()
+        await onEvent(.done(design: final, ok: true))
+        return result
+    }
+}
+#endif

@@ -37,6 +37,9 @@ struct SillLibraryScreen: View {
     @State private var designsByID: [String: WidgetDesign] = [:]
     @State private var showingImporter = false
     @State private var showReadActivity = false
+    #if SILL_TESTFLIGHT
+    @State private var trial: SillChatSession?
+    #endif
 
     private let suggestions = [
         "A countdown to the weekend",
@@ -66,6 +69,17 @@ struct SillLibraryScreen: View {
                         } else {
                             populatedContent(width: width)
                         }
+                        #if SILL_TESTFLIGHT
+                        Button {
+                            trial = SillChatSession.kyotoTrial()
+                        } label: {
+                            Text("Developer only · Simulate Kyoto locally")
+                                .font(theme.body(size: 14))
+                                .foregroundStyle(theme.textMuted)
+                                .frame(minHeight: 44)
+                        }
+                        .disabled(readingImport || presentingNewSave || showingImporter)
+                        #endif
                     }
                     .frame(width: width)
                     .padding(.vertical, 19)
@@ -120,6 +134,25 @@ struct SillLibraryScreen: View {
         .onChange(of: widgets) { _, newWidgets in
             rebuildDesigns(newWidgets)
         }
+        #if SILL_TESTFLIGHT
+        // Keep the Library mounted. Presenting full screen can restart root publishing.
+        .disabled(trial != nil)
+        .allowsHitTesting(trial == nil)
+        .accessibilityHidden(trial != nil)
+        .overlay {
+            if let trial {
+                KyotoTrialView(session: trial) {
+                    trial.abandon()
+                    self.trial = nil
+                }
+                .preference(key: SillPlanNoticeCovered.self, value: true)
+            }
+        }
+        .onDisappear {
+            trial?.abandon()
+            trial = nil
+        }
+        #endif
     }
 
     // MARK: Header
@@ -333,30 +366,52 @@ struct SillLibraryScreen: View {
         Button {
             onOpen(widget.id)
         } label: {
+            if let design = designsByID[widget.id], let size = displaySize(for: widget) {
+                SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
+                    .frame(maxWidth: .infinity)
+            } else {
+                // The design did not decode. Keep the row tappable so the
+                // detail screen can say what is wrong.
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(theme.surface)
+                    .overlay {
+                        Text(widget.name)
+                            .font(theme.body(size: 16))
+                            .fontWeight(.semibold)
+                            .foregroundStyle(theme.text)
+                            .padding(16)
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .stroke(theme.rule, lineWidth: 0.5)
+                    }
+                    .shadow(color: .black.opacity(0.10), radius: 12, x: 0, y: 5)
+                    .aspectRatio(2.14, contentMode: .fit)
+            }
+        }
+        .buttonStyle(SavedTileStyle(name: widget.name))
+        .accessibilityIdentifier("saved-widget")
+        .accessibilityLabel(accessibilityLabel(for: widget))
+        .accessibilityHint("Opens the widget detail")
+    }
+
+    private struct SavedTileStyle: ButtonStyle {
+        let name: String
+        @Environment(\.theme) private var theme
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        func makeBody(configuration: Configuration) -> some View {
+            let pressed = isEnabled && configuration.isPressed
+            // A scroll view may deliver only one pressed frame. Show contact
+            // immediately and ease back on release or scroll cancellation.
+            let release = Motion.out(Motion.Duration.fast, reduceMotion: reduceMotion)
             VStack(spacing: 8) {
-                if let design = designsByID[widget.id], let size = displaySize(for: widget) {
-                    SillWidgetTile(design: design, size: size, weather: WeatherSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.weatherData, health: HealthSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.healthData(at: .now, calendar: .current), web: WebSnapshotStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id)?.values?.widgetCoreFields, phone: PhoneValues.saved(id: widget.id), state: WidgetStateStore(appGroup: Bundle.main.appGroupID)?.read(id: widget.id), showsChrome: true)
-                        .frame(maxWidth: .infinity)
-                } else {
-                    // The design did not decode. Keep the row tappable so the
-                    // detail screen can say what is wrong.
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(theme.surface)
-                        .overlay {
-                            Text(widget.name)
-                                .font(theme.body(size: 16))
-                                .fontWeight(.semibold)
-                                .foregroundStyle(theme.text)
-                                .padding(16)
-                        }
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                .stroke(theme.rule, lineWidth: 0.5)
-                        }
-                        .shadow(color: .black.opacity(0.10), radius: 12, x: 0, y: 5)
-                        .aspectRatio(2.14, contentMode: .fit)
+                configuration.label.animation(pressed || !isEnabled ? nil : release) { artwork in
+                    artwork.opacity(pressed ? 0.92 : 1)
+                        .scaleEffect(pressed && !reduceMotion ? 0.98 : 1)
                 }
-                Text(widget.name)
+                Text(name)
                     .font(theme.body(size: 14).weight(.medium))
                     .foregroundStyle(theme.textMuted)
                     .multilineTextAlignment(.center)
@@ -365,10 +420,6 @@ struct SillLibraryScreen: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressButtonStyle(surface: .card))
-        .accessibilityIdentifier("saved-widget")
-        .accessibilityLabel(accessibilityLabel(for: widget))
-        .accessibilityHint("Opens the widget detail")
     }
 
     private func accessibilityLabel(for widget: SavedWidget) -> String {
@@ -515,3 +566,41 @@ private enum SillLibraryPreviewFixtures {
         )
     }
 }
+
+#if SILL_TESTFLIGHT
+private struct KyotoTrialView: View {
+    let session: SillChatSession
+    let exit: () -> Void
+    @Environment(\.theme) private var theme
+    @State private var preview = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Local simulation · Nothing saves")
+                Spacer()
+                Button(action: exit) {
+                    Text("Exit").frame(minWidth: 44, minHeight: 44)
+                }
+            }
+            .font(theme.body(size: 14).weight(.semibold))
+            .padding(.horizontal, 16)
+            if preview, let design = session.design {
+                SillOnboardingPreviewView(
+                    design: design, size: .constant(.medium),
+                    weather: nil, health: nil, web: nil, phone: PhoneValues(), state: nil,
+                    onBack: { preview = false }, onRequestSize: nil,
+                    onPutOnHomeScreen: exit, actionTitle: "Exit simulation"
+                )
+            } else {
+                SillChatScreen(
+                    session: session, onPreview: { preview = true }, onSave: { preview = true },
+                    titleWhenEmpty: "Your first widget", onExit: exit, isOnboarding: true
+                )
+            }
+        }
+        .background(theme.background.ignoresSafeArea())
+        .accessibilityAction(.escape) { exit() }
+    }
+}
+#endif

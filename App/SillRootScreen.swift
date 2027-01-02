@@ -1004,8 +1004,14 @@ struct SillRootScreen: View {
         guard draft.canRequestSize, draft.previewRevision == nil else { return nil }
         return { size in
             guard session === draft, path.last == .draftPreview else { return }
-            path.removeLast()
-            draft.requestSize(size)
+            // After confirmation the native Preview bar can linger over Chat's
+            // header. Swap them together only for this programmatic return.
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                path.removeLast()
+                draft.requestSize(size)
+            }
         }
     }
 

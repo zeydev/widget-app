@@ -54,6 +54,7 @@ struct SillChatScreen: View {
     @State private var openedTranscript = false
     @State private var nearBottom = true
     @State private var answerBelow = false
+    @State private var answerAtTop = false
     @State private var markVisible = false
     @State private var scrolling = false
     private enum TilePosition: Equatable { case above, visible, below }
@@ -152,10 +153,12 @@ struct SillChatScreen: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            headerBar.accessibilityHidden(showAttachMenu)
-            chatContent.accessibilityHidden(showAttachMenu)
-            composerArea
+        ScrollViewReader { scrollProxy in
+            VStack(spacing: 0) {
+                headerBar(scrollProxy).accessibilityHidden(showAttachMenu)
+                chatContent(scrollProxy).accessibilityHidden(showAttachMenu)
+                composerArea
+            }
         }
         .background(canvasBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -281,19 +284,20 @@ struct SillChatScreen: View {
 
     // MARK: Toolbar
 
-    private var headerBar: some View {
+    private func headerBar(_ scrollProxy: ScrollViewProxy) -> some View {
         Group {
             if textSize.isAccessibilitySize {
                 VStack(spacing: 6) {
-                    headerButtons
+                    headerButtons(scrollProxy)
                     headerTitle
                         .padding(.horizontal, 8)
                 }
             } else {
                 ZStack {
                     headerTitle
-                        .padding(.horizontal, isOnboarding ? 102 : 76)
-                    headerButtons
+                        // Two 44pt targets, a 4pt gap and 4pt clear of the title.
+                        .padding(.horizontal, isOnboarding ? 102 : 96)
+                    headerButtons(scrollProxy)
                 }
             }
         }
@@ -346,15 +350,34 @@ struct SillChatScreen: View {
         .accessibilityElement(children: .contain)
     }
 
-    private var headerButtons: some View {
+    private func headerButtons(_ scrollProxy: ScrollViewProxy) -> some View {
         HStack(spacing: 12) {
-            if !isOnboarding || !session.chatCanSave || session.isSaved {
-                SillRoundButton(
-                    symbol: "chevron.left",
-                    label: session.isEditing || isOnboarding ? "Back" : "Close",
-                    action: exitScreen
-                )
+            HStack(spacing: 4) {
+                if !isOnboarding || !session.chatCanSave || session.isSaved {
+                    SillRoundButton(
+                        symbol: "chevron.left",
+                        label: session.isEditing || isOnboarding ? "Back" : "Close",
+                        action: exitScreen
+                    )
+                }
+                // Reserve the hit area even when unavailable. Scrolling must
+                // never reflow a large Continue label or move the viewport.
+                ZStack {
+                    Color.clear.allowsHitTesting(false).accessibilityHidden(true)
+                    if active && !session.turns.isEmpty && (answerBelow || tilePosition == .below) {
+                        SillRoundButton(symbol: "arrow.down.to.line", label: "Jump to latest answer") {
+                            // Keep the answer row beside its artwork even after a long disclosure.
+                            // If even the folded row fills the viewport, a second Jump reaches the tile.
+                            let showTile = answerAtTop && !stepsExpanded && tilePosition == .below
+                            stepsExpanded = false
+                            scrollProxy.scrollTo(showTile ? Self.tileID : Self.answerID, anchor: .top)
+                        }
+                        .transition(.identity)
+                    }
+                }
+                .frame(width: 44, height: 44)
             }
+            .frame(width: 92, alignment: .trailing)
             Spacer(minLength: 0)
             if session.chatCanSave {
                 Button(action: onSave) {
@@ -385,41 +408,25 @@ struct SillChatScreen: View {
 
     // MARK: Transcript
 
-    private var chatContent: some View {
+    private func chatContent(_ scrollProxy: ScrollViewProxy) -> some View {
         GeometryReader { proxy in
-            ScrollViewReader { scrollProxy in
-                ScrollView {
-                    transcript(proxyHeight: proxy.size.height)
-                }
-                .scrollIndicators(.hidden)
-                .modifier(ChatScrollActivity(scrolling: $scrolling))
-                .scrollDismissesKeyboard(.interactively)
-                .simultaneousGesture(TapGesture().onEnded {
-                    dismissComposerKeyboard()
-                    showAttachMenu = false
-                })
-                .onChange(of: transcriptEvent, initial: true) { old, event in
-                    follow(event, from: old, using: scrollProxy)
-                }
-                .onChange(of: canShowBuild) { _, visible in
-                    if !visible { watchedAttempt = nil }
-                }
-                .onDisappear { watchedAttempt = nil }
-                .overlay(alignment: .bottomTrailing) {
-                    if (answerBelow || tilePosition == .below) && !session.turns.isEmpty {
-                        Button {
-                            scrollProxy.scrollTo(tilePosition == .below ? Self.tileID : Self.answerID, anchor: .top)
-                        } label: {
-                            Image(systemName: "arrow.down")
-                                .frame(width: 44, height: 44)
-                                .contentShape(Circle())
-                        }
-                        .accessibilityLabel("Jump to latest answer")
-                        .background(theme.surface, in: Circle())
-                        .padding(8)
-                    }
-                }
+            ScrollView {
+                transcript(proxyHeight: proxy.size.height)
             }
+            .scrollIndicators(.hidden)
+            .modifier(ChatScrollActivity(scrolling: $scrolling))
+            .scrollDismissesKeyboard(.interactively)
+            .simultaneousGesture(TapGesture().onEnded {
+                dismissComposerKeyboard()
+                showAttachMenu = false
+            })
+            .onChange(of: transcriptEvent, initial: true) { old, event in
+                follow(event, from: old, using: scrollProxy)
+            }
+            .onChange(of: canShowBuild) { _, visible in
+                if !visible { watchedAttempt = nil }
+            }
+            .onDisappear { watchedAttempt = nil }
         }
     }
 
@@ -561,8 +568,7 @@ struct SillChatScreen: View {
                 }
                 .modifier(SillChatArrival(
                     artworkAttempt: artwork == nil ? nil : session.presentation?.attempt,
-                    animate: canAnimateAnswer && session.presentation?.revision == false
-                        && (session.isGenerating || resultTitle != nil)
+                    animate: session.isGenerating && canAnimateAnswer && session.presentation?.revision == false
                 ))
                 .id(Self.tileID)
                 .onGeometryChange(for: TilePosition.self) { geometry in
@@ -583,6 +589,9 @@ struct SillChatScreen: View {
         .onGeometryChange(for: Bool.self) { geometry in
             geometry.frame(in: .scrollView).minY >= proxyHeight - 44
         } action: { answerBelow = $0 }
+        .onGeometryChange(for: Bool.self) { geometry in
+            geometry.frame(in: .scrollView).minY <= 1
+        } action: { answerAtTop = $0 }
     }
 
     private var currentAlreadyShown: Bool {
@@ -746,9 +755,7 @@ struct SillChatScreen: View {
         Button(action: onPreview) {
             previewLabel.background {
                 if resultTitle != nil {
-                    SillPreviewBacking(animate: canAnimateAnswer,
-                                       revision: session.presentation?.revision == true,
-                                       gap: Self.answerGap)
+                    SillPreviewBacking()
                 }
             }
         }
@@ -807,7 +814,8 @@ struct SillChatScreen: View {
     }
 
     private var resultTitle: String? {
-        guard canShowBuild, session.errorMessage == nil, let build = session.presentation, build.committedAt != nil,
+        guard canShowBuild, canPreviewCurrent, !currentAlreadyShown, session.errorMessage == nil,
+              let build = session.presentation, build.committedAt != nil,
               watchedAttempt == build.attempt, session.latestDesignTurn == build.turn,
               session.turns.last?.id == build.turn,
               session.chatDesign?.layout(for: session.chatSize) != nil else { return nil }
@@ -882,7 +890,8 @@ struct SillChatScreen: View {
             let label = HStack(spacing: 10) {
                 SillWorkingMark(
                     start: moving ? session.buildStarted : nil,
-                    committedAt: session.presentation?.committedAt,
+                    committedAt: result != nil && markVisible && tilePosition == .visible
+                        ? session.presentation?.committedAt : nil,
                     revision: session.presentation?.revision == true
                 )
                 .onGeometryChange(for: Bool.self) { geometry in
@@ -890,7 +899,7 @@ struct SillChatScreen: View {
                     return bounds.intersects(CGRect(origin: .zero, size: geometry.size))
                 } action: { markVisible = $0 }
                 SillBuildWord(title: title, committed: result != nil,
-                              revision: session.presentation?.revision == true, animate: moving)
+                              revision: session.presentation?.revision == true)
                 if !session.steps.isEmpty {
                     Image(systemName: stepsExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption)

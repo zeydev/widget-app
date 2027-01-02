@@ -413,6 +413,80 @@ jobs:
             2>&1 | tee export.log
           grep -q "\*\* EXPORT SUCCEEDED \*\*" export.log
 
+      - name: Check internal TestFlight availability (read only)
+        if: inputs.upload
+        timeout-minutes: 18
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_PATH: ${{ runner.temp }}/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
+        run: |
+          python3 - <<'PY'
+          """Read Apple states for the two authorized Sill TestFlight builds. Do not edit distribution."""
+          import os, time
+          from tools import testflight_preflight as asc
+          PROCESSING={"VALID","PROCESSING","FAILED","INVALID"}
+          INTERNAL={"PROCESSING","PROCESSING_EXCEPTION","MISSING_EXPORT_COMPLIANCE",
+           "READY_FOR_BETA_TESTING","IN_BETA_TESTING","EXPIRED","IN_EXPORT_COMPLIANCE_REVIEW"}
+          def read_build(payload, version):
+              builds=[b for b in payload.get("data",[]) if b.get("type")=="builds" and b.get("attributes",{}).get("version")==version]
+              if not builds: return "NOT_VISIBLE","UNKNOWN"
+              if len(builds)!=1: return "AMBIGUOUS","UNKNOWN"
+              b=builds[0]
+              a=b["attributes"]
+              p=a.get("processingState")
+              if p not in PROCESSING: p="UNKNOWN"
+              if a.get("expired") is True: return p,"EXPIRED"
+              linked=((b.get("relationships",{}).get("buildBetaDetail",{}).get("data")) or {}).get("id")
+              if linked:
+                  for item in payload.get("included",[]):
+                      if item.get("type")=="buildBetaDetails" and item.get("id")==linked:
+                          s=item.get("attributes",{}).get("internalBuildState")
+                          if s in INTERNAL: return p,s
+              return p,"UNKNOWN"
+          def get(token,app,version):
+              code,payload=asc.api_get(token,"/v1/builds",{"filter[app]":app,"filter[version]":version,"include":"buildBetaDetail","fields[builds]":"version,processingState,expired,buildBetaDetail","fields[buildBetaDetails]":"internalBuildState"})
+              if code!=200: return "HTTP_"+str(code),"UNKNOWN"
+              return read_build(payload,version)
+          def main():
+              number=os.environ["GITHUB_RUN_ID"]
+              assert number.isdecimal()
+              older="53257734141"
+              app=None
+              last=None
+              pending=0
+              for attempt in range(21):
+                  if attempt:
+                      time.sleep(45)
+                  try:
+                      token=asc.make_token(os.environ["ASC_KEY_ID"],os.environ["ASC_ISSUER_ID"],asc.load_key_bytes(os.environ))
+                      if not app:
+                          code,reply=asc.api_get(token,"/v1/apps",{"filter[bundleId]":asc.BUNDLE_ID})
+                          info=asc.app_record_from_response(reply) if code==200 else None
+                          if not info or info["bundleId"]!=asc.BUNDLE_ID or not info["id"]:
+                              print("Sill app lookup unavailable. HTTP",code)
+                              return
+                          app=info["id"]
+                          if older!=number: print("Sill previous build",older,*get(token,app,older),flush=True)
+                      p,s=get(token,app,number)
+                  except Exception as err:
+                      print("Sill status lookup error",type(err).__name__,flush=True)
+                      if attempt<2: continue
+                      return
+                  if (p,s)!=last:
+                      print("Sill build state",number,p,s,flush=True)
+                      last=(p,s)
+                  if p=="VALID" and s=="IN_BETA_TESTING": return
+                  if s=="READY_FOR_BETA_TESTING" and p=="VALID":
+                      pending+=1
+                      if pending>=3: return
+                  if p in ("FAILED","INVALID","HTTP_400","HTTP_401","HTTP_403","AMBIGUOUS") or s in ("EXPIRED","PROCESSING_EXCEPTION","MISSING_EXPORT_COMPLIANCE","IN_EXPORT_COMPLIANCE_REVIEW"): return
+              print("Sill still waiting on processing or internal testers",number)
+          if __name__=="__main__":
+              main()
+
+          PY
+
       - name: Upload xcodebuild logs
         if: failure()
         uses: actions/upload-artifact@v7

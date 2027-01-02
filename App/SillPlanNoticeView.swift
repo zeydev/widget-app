@@ -76,30 +76,43 @@ private struct SillPlanNoticeCard: View {
     /// A question waits for an answer, and VoiceOver needs time to get here.
     private var staysOpen: Bool { offersReminder || busy || voiceOver || phase != .active }
 
-    var body: some View {
-        HStack(alignment: .top, spacing: 8) {
+    private var message: some View {
+        VStack(alignment: .leading, spacing: 4) {
             VStack(alignment: .leading, spacing: 4) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(notice.title)
-                        .font(theme.body(size: 16).weight(.semibold))
-                        .foregroundStyle(theme.text)
-                    if let detail {
-                        Text(detail)
-                            .font(theme.body(size: 15))
-                            .foregroundStyle(theme.textMuted)
-                    }
+                Text(notice.title)
+                    .font(theme.body(size: 16).weight(.semibold))
+                    .foregroundStyle(theme.text)
+                if let detail {
+                    Text(detail)
+                        .font(theme.body(size: 15))
+                        .foregroundStyle(theme.textMuted)
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("plan-notice")
-                if offersReminder {
-                    Button("Remind me before it ends") { Task { await remind() } }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("plan-notice")
+            if offersReminder {
+                Button { Task { await remind() } } label: {
+                    Text("Remind me before it ends")
                         .font(theme.body(size: 15).weight(.semibold))
                         .foregroundStyle(theme.accent)
                         .multilineTextAlignment(.leading)
                         .frame(minHeight: 44)
-                        .disabled(busy)
-                        .accessibilityIdentifier("plan-notice-remind")
+                }
+                .disabled(busy)
+                .accessibilityIdentifier("plan-notice-remind")
+            }
+        }
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            ViewThatFits(in: .vertical) {
+                message
+                ScrollView {
+                    message
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.trailing, 6) // Leave room for the scroll indicator.
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

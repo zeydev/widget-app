@@ -166,11 +166,31 @@ final class SillAttachmentMotionTests: XCTestCase {
         let draft = "Morning\nNight"
         guard sillTypePrompt(app, parts: [draft], waitForKeyboard: true) else { return }
         let plus = sillWaitFor(app, SillID.composerPlus)
+        // Typing can temporarily hide the keyboard. Wait for the two-line
+        // layout to return above it before measuring or targeting the button.
+        let keyboard = app.keyboards.firstMatch
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            keyboard.exists && app.frame.intersects(keyboard.frame)
+                && field.frame.height > empty.height && field.frame.maxY <= keyboard.frame.minY + 1
+                && plus.isHittable && plus.frame.maxY <= keyboard.frame.minY
+        }, object: plus)
+        guard XCTWaiter.wait(for: [ready], timeout: 10) == .completed else {
+            sillAttachFailureDiagnostics(app, name: "failure-inline-composer")
+            return XCTFail("Expected the two-line draft and attachment button above the keyboard")
+        }
         XCTAssertGreaterThan(field.frame.height, empty.height)
         XCTAssertEqual(field.frame.width, empty.width)
         XCTAssertLessThan(plus.frame.maxX, field.frame.minX)
         XCTAssertLessThanOrEqual(field.frame.maxY, app.keyboards.firstMatch.frame.minY + 1)
-        plus.tap()
+        // XCTest can send plus.tap() to the pre-keyboard position, inside the keyboard.
+        let trigger = plus.frame
+        let bounds = app.frame
+        guard !trigger.isEmpty, bounds.contains(trigger), trigger.maxY <= app.keyboards.firstMatch.frame.minY else {
+            return XCTFail("Expected the attachment button above the keyboard, got \(trigger)")
+        }
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: trigger.midX - bounds.minX, dy: trigger.midY - bounds.minY))
+            .tap()
         let files = sillWaitFor(app, "attach-files")
         XCTAssertTrue(files.isHittable)
         XCTAssertLessThan(files.frame.maxY, plus.frame.minY)

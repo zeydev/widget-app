@@ -161,6 +161,10 @@ struct SillChatScreen: View {
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     headerBar(scrollProxy)
+                        // Glass buttons can survive hiding the parent stack.
+                        // Exclude the actions as well as the header itself.
+                        .accessibilityElement(children: showAttachMenu ? .ignore : .contain)
+                        .accessibilityHidden(showAttachMenu)
                     chatContent(scrollProxy)
                 }
                 .allowsHitTesting(!showAttachMenu)
@@ -412,8 +416,6 @@ struct SillChatScreen: View {
                 }
                 .accessibilityLabel(isOnboarding ? "Continue" : "Save widget")
                 .accessibilityIdentifier(isOnboarding ? "preview-chat-widget" : "save-chat-widget")
-                // Apply the exclusion inside the header's glass container too.
-                .accessibilityHidden(showAttachMenu)
             } else if session.isGenerating && textSize.isAccessibilitySize {
                 Text(isOnboarding ? "Continue" : "Save")
                     .font(theme.body(size: 15).weight(.semibold))

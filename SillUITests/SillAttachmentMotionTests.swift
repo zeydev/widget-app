@@ -11,8 +11,19 @@ final class SillAttachmentMotionTests: XCTestCase {
         // Save is hidden from accessibility while the menu is open. Tap the
         // same screen point twice, without resolving the button again.
         let frame = try XCTUnwrap(sillHittable(app, SillID.saveChatWidget)).frame
+        let close = sillWaitForButton(app, "Close")
         let savePoint = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: frame.midX - app.frame.minX, dy: frame.midY - app.frame.minY))
+        sillTap(app, SillID.composerPlus)
+        sillWaitFor(app, "attach-files")
+        XCTAssertFalse(sillIsPresent(app, SillID.saveChatWidget))
+        XCTAssertFalse(close.exists)
+        let plus = sillWaitFor(app, SillID.composerPlus)
+        XCTAssertEqual(plus.label, "Close attachments")
+        plus.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        sillWaitGone(app, "attach-files")
+        XCTAssertEqual(plus.label, "Attach a photo or file")
+        XCTAssertTrue(close.exists)
         sillTap(app, SillID.composerPlus)
         sillWaitFor(app, "attach-files")
         XCTAssertFalse(sillIsPresent(app, SillID.saveChatWidget))
@@ -21,6 +32,7 @@ final class SillAttachmentMotionTests: XCTestCase {
         sillWaitGone(app, "attach-files")
         XCTAssertFalse(sillIsPresent(app, SillID.widgetSaved))
         XCTAssertNotNil(sillHittable(app, SillID.saveChatWidget))
+        XCTAssertTrue(close.exists)
         XCTAssertTrue(sillIsPresent(app, SillID.widgetPrompt))
 
         savePoint.tap()

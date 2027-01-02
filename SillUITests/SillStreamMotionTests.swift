@@ -37,7 +37,8 @@ final class SillStreamMotionTests: XCTestCase {
     func testSmallReadyAndPreviewShareARowAboveTheWidgetAndReturnToChat() {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-stream"])
         sillDriveToPrompt(app, sizeID: SillID.sizeSmall)
-        let tile = reachPartial(app, prompt: "A countdown to Kyoto")
+        sillSendPrompt(app, "A countdown to Kyoto", waitForKeyboard: true)
+        let tile = waitForPartial(app, sameArtwork: false)
         let original = finish(app, phase: "Ready", footprint: tile)
         XCTAssertEqual(tile.width, tile.height, accuracy: 2)
         let ready = status(app, "Ready").frame

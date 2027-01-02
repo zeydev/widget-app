@@ -38,9 +38,31 @@ final class SillImportUITests: XCTestCase {
         importWidget(in: app, named: name, size: "Medium")
         app.navigationBars.firstMatch.buttons.firstMatch.tap()
         sillWaitFor(app, SillID.savedWidget)
-        importCopy(in: app, named: "\(name) 2", size: "Medium")
-        app.navigationBars.firstMatch.buttons.firstMatch.tap()
-        assertReopensWithoutReceipt(in: app, names: [name, "\(name) 2"], size: "Medium")
+        let copy = "\(name) 2"
+        importCopy(in: app, named: copy, size: "Medium")
+
+        // Start from the settled heading. Release the short drag at rest.
+        let preview = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "\(copy) preview, Medium")).element
+        let original = preview.frame
+        XCTAssertTrue(original.intersects(app.frame))
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.426))
+        let stop = app.coordinate(withNormalizedOffset: CGVector(dx: 0.13, dy: 0.426))
+        edge.press(forDuration: 0.1, thenDragTo: stop, withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertFalse(sillIsPresent(app, "import-receipt"))
+        let bar = app.navigationBars.firstMatch
+        XCTAssertEqual(bar.descendants(matching: .any).matching(identifier: "imported-widget-title").element.label, copy)
+        XCTAssertTrue(bar.buttons.element.isHittable)
+        XCTAssertEqual(preview.label, "\(copy) preview, Medium")
+        XCTAssertEqual(preview.frame, original)
+        XCTAssertTrue(app.buttons.matching(identifier: SillID.editWidget).element.isHittable)
+
+        // A disabled edge gesture would also leave the detail in place.
+        edge.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.426)))
+        XCTAssertTrue(sillWaitFor(app, SillID.savedWidget).isHittable)
+        XCTAssertFalse(sillIsPresent(app, SillID.editWidget))
+        assertNoReceipt(in: app)
+        assertReopensWithoutReceipt(in: app, names: [name, copy], size: "Medium")
     }
 
     private func assertReopensWithoutReceipt(in app: XCUIApplication, names: [String], size: String) {

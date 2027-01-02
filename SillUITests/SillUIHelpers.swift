@@ -370,6 +370,7 @@ extension XCTestCase {
     /// composer still contains only a prefix, even with Send enabled.
     func sillSendPrompt(
         _ app: XCUIApplication, _ text: String, _ remaining: String...,
+        waitForKeyboard: Bool = false,
         file: StaticString = #filePath, line: UInt = #line
     ) {
         let field = sillWaitFor(app, SillID.widgetPrompt, file: file, line: line)
@@ -377,6 +378,19 @@ extension XCTestCase {
             field.tap()
         } else {
             sillTap(app, SillID.widgetPrompt, timeout: 10, file: file, line: line)
+        }
+        if waitForKeyboard {
+            // The simulator can show a caret while the keyboard is still absent.
+            let keyboard = app.keyboards.firstMatch
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                keyboard.exists && field.exists && field.isEnabled && field.isHittable
+                    && field.frame.maxY <= keyboard.frame.minY + 1
+            }, object: field)
+            guard XCTWaiter.wait(for: [ready], timeout: 60) == .completed else {
+                sillAttachFailureDiagnostics(app, name: "failure-prompt-keyboard")
+                XCTFail("Expected the prompt above the keyboard before typing", file: file, line: line)
+                return
+            }
         }
         let initial = field.value as? String ?? ""
         guard initial.isEmpty || (initial == field.placeholderValue && !sillIsPresent(app, SillID.sendPrompt)) else {

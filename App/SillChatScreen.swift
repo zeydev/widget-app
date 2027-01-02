@@ -50,11 +50,13 @@ struct SillChatScreen: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @AccessibilityFocusState private var plusFocused: Bool
     @State private var watchedAttempt: UUID?
+    @State private var acknowledgedAttempt: UUID?
     @State private var firstArtworkAttempt: UUID?
     @State private var heldPhase: BuildPhase?
     @State private var openedTranscript = false
     @State private var nearBottom = true
     @State private var answerBelow = false
+    @State private var answerAtTop = false
     @State private var markVisible = false
     @State private var scrolling = false
     private enum TilePosition: Equatable { case above, visible, below }
@@ -154,10 +156,12 @@ struct SillChatScreen: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            headerBar.accessibilityHidden(showAttachMenu)
-            chatContent.accessibilityHidden(showAttachMenu)
-            composerArea
+        ScrollViewReader { scrollProxy in
+            VStack(spacing: 0) {
+                headerBar(scrollProxy).accessibilityHidden(showAttachMenu)
+                chatContent(scrollProxy).accessibilityHidden(showAttachMenu)
+                composerArea
+            }
         }
         .background(canvasBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -283,19 +287,20 @@ struct SillChatScreen: View {
 
     // MARK: Toolbar
 
-    private var headerBar: some View {
+    private func headerBar(_ scrollProxy: ScrollViewProxy) -> some View {
         Group {
             if textSize.isAccessibilitySize {
                 VStack(spacing: 6) {
-                    headerButtons
+                    headerButtons(scrollProxy)
                     headerTitle
                         .padding(.horizontal, 8)
                 }
             } else {
                 ZStack {
                     headerTitle
-                        .padding(.horizontal, isOnboarding ? 102 : 76)
-                    headerButtons
+                        // Two 44pt targets, a 4pt gap and 4pt clear of the title.
+                        .padding(.horizontal, isOnboarding ? 102 : (session.turns.isEmpty ? 76 : 96))
+                    headerButtons(scrollProxy)
                 }
             }
         }
@@ -348,15 +353,29 @@ struct SillChatScreen: View {
         .accessibilityElement(children: .contain)
     }
 
-    private var headerButtons: some View {
+    private func headerButtons(_ scrollProxy: ScrollViewProxy) -> some View {
         HStack(spacing: 12) {
-            if !isOnboarding || !session.chatCanSave || session.isSaved {
-                SillRoundButton(
-                    symbol: "chevron.left",
-                    label: session.isEditing || isOnboarding ? "Back" : "Close",
-                    action: exitScreen
-                )
+            HStack(spacing: 4) {
+                if !isOnboarding || !session.chatCanSave || session.isSaved {
+                    SillRoundButton(
+                        symbol: "chevron.left",
+                        label: session.isEditing || isOnboarding ? "Back" : "Close",
+                        action: exitScreen
+                    )
+                }
+                if active && !session.turns.isEmpty && (answerBelow || tilePosition == .below) {
+                    SillRoundButton(symbol: "arrow.down.to.line", label: "Jump to latest answer") {
+                        // Keep the answer row beside its artwork even after a long disclosure.
+                        // If even the folded row fills the viewport, a second Jump reaches the tile.
+                        let showTile = answerAtTop && !stepsExpanded && tilePosition == .below
+                        stepsExpanded = false
+                        scrollProxy.scrollTo(showTile ? Self.tileID : Self.answerID, anchor: .top)
+                    }
+                    .transition(.identity)
+                }
             }
+            // Reserve the second target so scrolling never reflows the header.
+            .frame(width: session.turns.isEmpty ? 44 : 92, alignment: .leading)
             Spacer(minLength: 0)
             if session.chatCanSave {
                 Button(action: onSave) {
@@ -387,48 +406,27 @@ struct SillChatScreen: View {
 
     // MARK: Transcript
 
-    private var chatContent: some View {
+    private func chatContent(_ scrollProxy: ScrollViewProxy) -> some View {
         GeometryReader { proxy in
-            ScrollViewReader { scrollProxy in
-                ScrollView {
-                    transcript(proxyHeight: proxy.size.height)
-                }
-                .scrollIndicators(.hidden)
-                .modifier(ChatScrollActivity(scrolling: $scrolling))
-                .scrollDismissesKeyboard(.interactively)
-                .simultaneousGesture(TapGesture().onEnded {
-                    dismissComposerKeyboard()
-                    showAttachMenu = false
-                })
-                .onChange(of: transcriptEvent, initial: true) { old, event in
-                    follow(event, from: old, using: scrollProxy)
-                }
-                // Only the watched transition can land. Scrolling back or reopening cannot replay it.
-                .sensoryFeedback(.impact(weight: .light), trigger: transcriptEvent) { old, event in
-                    old.building && !event.building && old.attempt == event.attempt && old.turn == event.turn
-                        && active && !scrolling && !stepsExpanded && markVisible && tilePosition == .visible
-                        && resultTitle != nil
-                }
-                .onChange(of: canShowBuild) { _, visible in
-                    if !visible { watchedAttempt = nil }
-                }
-                .onDisappear { watchedAttempt = nil }
-                .overlay(alignment: .bottomTrailing) {
-                    if (answerBelow || tilePosition == .below) && !session.turns.isEmpty {
-                        Button {
-                            scrollProxy.scrollTo(tilePosition == .below ? Self.tileID : Self.answerID, anchor: .top)
-                        } label: {
-                            Image(systemName: "arrow.down")
-                                .frame(width: 44, height: 44)
-                                .contentShape(Circle())
-                        }
-                        .accessibilityLabel("Jump to latest answer")
-                        .background(theme.surface, in: Circle())
-                        .padding(8)
-                    }
-                }
+            ScrollView {
+                transcript(proxyHeight: proxy.size.height)
             }
+            .scrollIndicators(.hidden)
+            .modifier(ChatScrollActivity(scrolling: $scrolling))
+            .scrollDismissesKeyboard(.interactively)
+            .simultaneousGesture(TapGesture().onEnded {
+                dismissComposerKeyboard()
+                showAttachMenu = false
+            })
+            .onChange(of: transcriptEvent, initial: true) { old, event in
+                follow(event, from: old, using: scrollProxy)
+            }
+            .onChange(of: canShowBuild) { _, visible in
+                if !visible { watchedAttempt = nil }
+            }
+            .onDisappear { watchedAttempt = nil }
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: acknowledgedAttempt)
     }
 
     private func follow(_ event: TranscriptEvent, from old: TranscriptEvent, using proxy: ScrollViewProxy) {
@@ -449,6 +447,10 @@ struct SillChatScreen: View {
             // resurrect an offscreen completion when scrolling back to it.
             if !markVisible || tilePosition != .visible || event.turn != old.turn {
                 watchedAttempt = nil
+            }
+            // A watched success gets one tap. Scrolling back and reopening never retrigger it.
+            if old.attempt == event.attempt, !scrolling, !stepsExpanded, resultTitle != nil {
+                acknowledgedAttempt = event.attempt
             }
             if voiceOver, watchedAttempt != nil {
                 if let resultTitle {
@@ -485,21 +487,25 @@ struct SillChatScreen: View {
                 revisionTile(initial)
             }
 
-            ForEach(session.turns) { turn in
-                turnView(turn)
-                if let revision = session.revisions[turn.id] {
-                    // The reply belongs to this design. It already has 4pt of top padding.
-                    VStack(alignment: .leading, spacing: 6) {
-                        revisionTile(revision)
-                        if turn.id != session.turns.last?.id { reply(turn) }
-                    }
-                } else if turn.id != session.turns.last?.id {
-                    reply(turn)
-                }
-            }
-
             if !isEmptyState {
-                latestAnswer(proxyHeight: proxyHeight)
+                // Keep the first prompt's 18pt gap when its answer moves to
+                // history. Later requests have 10pt of clearance on both sides.
+                VStack(alignment: .leading, spacing: Self.answerGap) {
+                    ForEach(session.turns) { turn in
+                        turnView(turn)
+                            .padding(.bottom, turn.id == session.turns.first?.id ? 8 : 0)
+                        if let revision = session.revisions[turn.id] {
+                            // The reply belongs to this design. It already has 4pt of top padding.
+                            VStack(alignment: .leading, spacing: 6) {
+                                revisionTile(revision)
+                                if turn.id != session.turns.last?.id { reply(turn) }
+                            }
+                        } else if turn.id != session.turns.last?.id {
+                            reply(turn)
+                        }
+                    }
+                    latestAnswer(proxyHeight: proxyHeight)
+                }
             }
 
             if let design = session.chatDesign, !session.isGenerating, session.question == nil {
@@ -515,10 +521,9 @@ struct SillChatScreen: View {
             if !session.isGenerating { usageNotice }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 20)
-        // The composer supplies another 10pt. Avoid scrolling a short
-        // revision just to expose padding below the incoming tile.
-        .padding(.bottom, session.isGenerating && currentAlreadyShown ? 4 : 12)
+        .padding(.top, isEmptyState ? 20 : 16)
+        // The composer already supplies the gap below the reserved line.
+        .padding(.bottom, session.isGenerating ? 0 : 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Measure the turns at their natural height before filling the viewport.
         // Otherwise the stack can squeeze an aspect-fit history tile until the
@@ -567,6 +572,19 @@ struct SillChatScreen: View {
                             .accessibilityIdentifier("generation-loading")
                     }
                 }
+                .background(alignment: .topLeading) {
+                    // Stay mounted across placeholder -> artwork. Keep the same
+                    // fit as the tile even when a weather note adds height.
+                    if canAnimateAnswer, let build = session.presentation, !build.revision,
+                       session.isGenerating || resultTitle != nil {
+                        SillReadyPanes(size: answerSize, committedAt: session.isGenerating ? nil : build.committedAt)
+                            .aspectRatio(CGFloat(answerSize.referenceWidth) / CGFloat(answerSize.referenceHeight),
+                                         contentMode: .fit)
+                            .frame(maxWidth: tileWidth(answerSize))
+                            .id(build.attempt)
+                            .transition(.identity)
+                    }
+                }
                 .overlay {
                     if session.isGenerating, let build = session.presentation, !build.revision,
                        build.attempt == firstArtworkAttempt, build.attempt == watchedAttempt {
@@ -598,6 +616,9 @@ struct SillChatScreen: View {
         .onGeometryChange(for: Bool.self) { geometry in
             geometry.frame(in: .scrollView).minY >= proxyHeight - 44
         } action: { answerBelow = $0 }
+        .onGeometryChange(for: Bool.self) { geometry in
+            geometry.frame(in: .scrollView).minY <= 1
+        } action: { answerAtTop = $0 }
     }
 
     private var currentAlreadyShown: Bool {
@@ -660,13 +681,17 @@ struct SillChatScreen: View {
     }
 
     @ViewBuilder private func reply(_ turn: WidgetChatTurn) -> some View {
-        if let reply = turn.reply, !reply.isEmpty {
-            Text(reply)
+        // Reserve one Dynamic Type line at send, before the existing answer-top
+        // scroll is clamped. Streaming and completion never have to chase it.
+        let text = turn.reply ?? ""
+        if !text.isEmpty || (session.isGenerating && turn.id == session.turns.last?.id) {
+            Text(text.isEmpty ? "\u{00A0}" : text)
                 .lineSpacing(3)
+                .accessibilityHidden(text.isEmpty)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
                 .font(theme.body(size: 17))
-                .foregroundStyle(theme.text)
+                .foregroundStyle(text.isEmpty ? Color.clear : theme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
 

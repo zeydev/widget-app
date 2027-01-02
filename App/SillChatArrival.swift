@@ -84,3 +84,64 @@ struct SillPreviewBacking: View {
             .accessibilityHidden(true)
     }
 }
+
+/// A watched first commit gathers two corners with the checked fan.
+/// Mounting with an existing commit starts at rest, including after scroll.
+struct SillReadyPanes: View {
+    let size: WidgetSize
+    let committedAt: Date?
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+
+    var body: some View {
+        GeometryReader { _ in
+            if !opaque {
+                KeyframeAnimator(initialValue: 1.0, trigger: committedAt) { t in
+                    ZStack {
+                        if committedAt != nil && t < 1 {
+                            corners(spread: CGFloat(1 - t * t * (3 - 2 * t)))
+                        }
+                    }
+                } keyframes: { _ in
+                    MoveKeyframe(0.0)
+                    LinearKeyframe(1.0, duration: Motion.Duration.standard)
+                }
+            }
+        }
+        .transaction { $0.animation = nil }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func corners(spread: CGFloat) -> some View {
+        Canvas { context, bounds in
+            let canvas = CGRect(origin: .zero, size: bounds)
+            let tile = canvas.insetBy(dx: 12, dy: 12)
+            guard tile.width > 0, tile.height > 0 else { return }
+            let radius = 22 * tile.width / CGFloat(size.referenceWidth)
+            // Protect transparent pixels too. Never composite onto the artwork.
+            var outside = Path(canvas)
+            outside.addPath(RoundedRectangle(cornerRadius: radius + 1, style: .continuous)
+                .path(in: tile.insetBy(dx: -1, dy: -1)))
+            context.clip(to: outside, style: FillStyle(eoFill: true))
+
+            // Each sheet tapers back inside the tile well before the next corner.
+            let face = CGRect(x: 0, y: 0, width: tile.width * 0.8, height: tile.height * 0.8)
+            let path = RoundedRectangle(cornerRadius: radius, style: .continuous).path(in: face)
+            for cobalt in [true, false] {
+                var pane = context
+                pane.translateBy(x: cobalt ? tile.minX : tile.maxX, y: cobalt ? tile.minY : tile.maxY)
+                if !cobalt { pane.scaleBy(x: -1, y: -1) }
+                let reach: CGFloat = (cobalt ? 11 : 9) * spread
+                let lift: CGFloat = (cobalt ? 6 : 7) * spread
+                pane.concatenate(CGAffineTransform(a: 1, b: lift / (tile.width * 0.60),
+                                                   c: reach / (tile.height * 0.68), d: 1,
+                                                   tx: -reach, ty: -lift))
+                let colors = cobalt ? [Color(hex: 0x4789FF), SillTheme().actionFill]
+                                    : [Color(hex: 0x70E7E4), Color(hex: 0x88B1FF)]
+                pane.fill(path, with: .linearGradient(Gradient(colors: colors), startPoint: .zero,
+                    endPoint: CGPoint(x: face.midX, y: face.midY)))
+            }
+        }
+        .padding(-12)
+    }
+}

@@ -150,19 +150,22 @@ struct SillOnboardingWelcomeView: View {
         VStack(spacing: 0) {
             SillPrimaryButton(title: "Get started", action: onContinue)
                 .accessibilityIdentifier("first-run-get-started")
-                .modifier(WelcomeReveal(visible: actionsReady || showStart, immediate: actionsReady))
-            Button(restoring ? "Restoring..." : "Restore purchases") {
+                .modifier(WelcomeReveal(visible: actionsReady || showStart, immediate: actionsReady, height: 52))
+            Button {
                 Task {
                     restoring = true
                     note = await onRestore()
                     restoring = false
                 }
+            } label: {
+                Text(restoring ? "Restoring..." : "Restore purchases")
+                    .font(theme.body(size: 14))
+                    .foregroundStyle(theme.textMuted)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .font(theme.body(size: 14))
-            .foregroundStyle(theme.textMuted)
-            .frame(minHeight: 44)
             .accessibilityIdentifier("first-run-restore")
-            .modifier(WelcomeReveal(visible: actionsReady || showRestore, immediate: actionsReady))
+            .modifier(WelcomeReveal(visible: actionsReady || showRestore, immediate: actionsReady, height: 44))
         }
         .disabled(restoring)
         .padding(.horizontal, 20)
@@ -172,15 +175,19 @@ struct SillOnboardingWelcomeView: View {
 private struct WelcomeReveal: ViewModifier {
     let visible: Bool
     let immediate: Bool
+    let height: CGFloat
 
     func body(content: Content) -> some View {
-        content
-            .opacity(visible ? 1 : 0)
-            .offset(y: visible ? 0 : 14)
-            .animation(Motion.out(0.26, reduceMotion: immediate || !visible), value: visible)
-            .disabled(!visible)
-            .allowsHitTesting(visible)
-            .accessibilityHidden(!visible)
+        ZStack {
+            if visible {
+                content.transition(AnyTransition.opacity.combined(with: .offset(x: 0, y: 14)))
+            } else {
+                // Reserve the standard row without mounting a button in the accessibility tree.
+                // Larger text uses the visible branch immediately and sizes to its content.
+                Color.clear.frame(height: height).allowsHitTesting(false)
+            }
+        }
+        .animation(Motion.out(0.26, reduceMotion: immediate || !visible), value: visible)
     }
 }
 

@@ -58,7 +58,7 @@ final class SillImportUITests: XCTestCase {
         assertSettled(in: app, name: copy, size: "Medium", expected: Arrival(heading: settled, preview: original))
         XCTAssertTrue(bar.buttons.element.isHittable)
         XCTAssertEqual(preview.label, "\(copy) preview, Medium")
-        XCTAssertEqual(preview.frame, original)
+        assertStableFrame(preview.frame, original, "Preview after cancelled Back")
         XCTAssertTrue(app.buttons.matching(identifier: SillID.editWidget).element.isHittable)
 
         // A disabled edge gesture would also leave the detail in place.
@@ -177,7 +177,7 @@ final class SillImportUITests: XCTestCase {
         checkImport(in: app, name: name, size: size, label: "Imported a copy, \(name)")
     }
 
-    private struct Arrival: Equatable {
+    private struct Arrival {
         let heading: CGRect
         let preview: CGRect
     }
@@ -224,10 +224,24 @@ final class SillImportUITests: XCTestCase {
             sillAttachFailureDiagnostics(app, name: "failure-import-title")
             return XCTFail("Missing or duplicate heading, bar or preview for \(name)")
         }
-        XCTAssertEqual(settled, expected)
+        assertStableFrame(settled.heading, expected.heading, "Import heading")
+        assertStableFrame(settled.preview, expected.preview, "Widget preview")
         XCTAssertFalse(sillIsPresent(app, "import-receipt"))
         XCTAssertFalse(sillIsPresent(app, "widget-detail-heading"))
         XCTAssertTrue(app.navigationBars.firstMatch.buttons.firstMatch.isHittable)
+    }
+
+    private func assertStableFrame(
+        _ actual: CGRect, _ expected: CGRect, _ context: String,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        // Scaled SwiftUI content can round differently between AX snapshots.
+        // Compare in points without rounding away even a subpixel layout shift.
+        let accuracy: CGFloat = 0.000001
+        XCTAssertEqual(actual.origin.x, expected.origin.x, accuracy: accuracy, "\(context) x", file: file, line: line)
+        XCTAssertEqual(actual.origin.y, expected.origin.y, accuracy: accuracy, "\(context) y", file: file, line: line)
+        XCTAssertEqual(actual.width, expected.width, accuracy: accuracy, "\(context) width", file: file, line: line)
+        XCTAssertEqual(actual.height, expected.height, accuracy: accuracy, "\(context) height", file: file, line: line)
     }
 
     private static func arrival(

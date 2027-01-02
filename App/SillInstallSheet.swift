@@ -17,6 +17,7 @@ struct SillInstallSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var showingGuide: Bool
 
     init(design: WidgetDesign, size: WidgetSize, isNew: Bool, showsSaved: Bool, weather: WeatherData? = nil, health: HealthData? = nil, web: [String: JSONValue]? = nil, phone: PhoneValues = PhoneValues(), state: WidgetInteractionState? = nil) {
@@ -32,10 +33,31 @@ struct SillInstallSheet: View {
     }
 
     var body: some View {
-        // The live tile stays in the same slot while the content below changes.
-        GeometryReader { viewport in
+        // Measure before the action inset, which changes when Add is tapped.
+        GeometryReader { sheet in
+            content(centered: isNew && textSize <= .large
+                    && sheet.size.width >= 390 && sheet.size.height >= 720)
+        }
+        .presentationBackground(theme.surface)
+        .presentationDragIndicator(.visible)
+        .presentationDetents([.large])
+    }
+
+    private func content(centered: Bool) -> some View {
+        let guide = SillInstallGuide(design: design, size: size, showsHeader: !centered,
+                                     designStepTitle: "Choose \(design.name)")
+        return GeometryReader { viewport in
             ScrollView {
                 VStack(spacing: 18) {
+                    if centered {
+                        // Reserve the actual heading height, including a wrapped line.
+                        // Add fills that space without moving the live tile.
+                        guide.heading(in: theme)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .opacity(showingGuide ? 1 : 0)
+                            .accessibilityHidden(!showingGuide)
+                            .allowsHitTesting(showingGuide)
+                    }
                     SillWidgetTile(
                         design: design, size: size, weather: weather, health: health,
                         web: web, phone: phone, state: state
@@ -61,10 +83,11 @@ struct SillInstallSheet: View {
                         }
                     }
                     if showingGuide {
-                        SillInstallGuide(design: design, size: size, designStepTitle: "Choose \(design.name)")
+                        guide
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
-                        savedHeader
+                        savedHeader(centered: centered)
+                            .padding(.top, centered ? 16 : 0)
                             .frame(maxHeight: .infinity)
                             .accessibilitySortPriority(1)
                     }
@@ -103,19 +126,18 @@ struct SillInstallSheet: View {
             .frame(maxWidth: 480)
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
+            .padding(.bottom, centered && !showingGuide ? 80 : 0)
             .frame(maxWidth: .infinity)
             .background(theme.surface)
         }
-        .presentationBackground(theme.surface)
-        .presentationDragIndicator(.visible)
-        .presentationDetents([.large])
     }
 
-    private var savedHeader: some View {
+    private func savedHeader(centered: Bool) -> some View {
         VStack(spacing: 7) {
-            savedStatus
+            savedStatus(centered: centered)
                 .fixedSize(horizontal: false, vertical: true)
             savedName
+                .font(theme.display(size: centered ? 22 : 18))
             if isNew { Spacer(minLength: 0) }
             Text(isNew
                  ? "Add it to your Home Screen now or later."
@@ -129,14 +151,15 @@ struct SillInstallSheet: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var savedStatus: some View {
-        HStack(spacing: 8) {
+    private func savedStatus(centered: Bool) -> some View {
+        let size: CGFloat = centered ? 34 : 26
+        return HStack(spacing: 8) {
             Image(systemName: isNew ? "checkmark.circle.fill" : "checkmark")
-                .font(theme.body(size: isNew ? 26 : 17).weight(.bold))
+                .font(theme.body(size: isNew ? size : 17).weight(.bold))
                 .foregroundStyle(theme.positive)
                 .accessibilityHidden(true)
             Text(isNew ? "Saved" : "Changes saved")
-                .font(theme.display(size: isNew ? 26 : 22))
+                .font(theme.display(size: isNew ? size : 22))
                 .foregroundStyle(theme.text)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("widget-saved")
@@ -145,7 +168,6 @@ struct SillInstallSheet: View {
 
     private var savedName: some View {
         Text(verbatim: design.name)
-            .font(theme.display(size: 18))
             .foregroundStyle(theme.text)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("saved-widget-name")
@@ -281,20 +303,25 @@ struct SillInstallGuide: View {
 
     @Environment(\.theme) private var theme
 
+    fileprivate func heading(in theme: any Theme) -> some View {
+        VStack(spacing: 7) {
+            Text(title)
+                .font(theme.display(size: 28))
+                .accessibilityAddTraits(.isHeader)
+            Text(subtitle)
+                .font(theme.body(size: 15))
+                .foregroundStyle(theme.textMuted)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(theme.text)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if showsHeader {
-                VStack(spacing: 7) {
-                    Text(title)
-                        .font(theme.display(size: 28))
-                        .accessibilityAddTraits(.isHeader)
-                    Text(subtitle)
-                        .font(theme.body(size: 15))
-                        .foregroundStyle(theme.textMuted)
-                }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, 9)
+                heading(in: theme)
+                    .padding(.bottom, 9)
             }
             step(1, "Touch and hold the Home Screen", "Hold an empty spot until the apps jiggle.") {
                 HStack(spacing: 7) {

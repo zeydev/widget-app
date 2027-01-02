@@ -11,13 +11,22 @@ final class SillPearlOnboardingUITests: XCTestCase {
         XCTAssertEqual(artwork.label, "Skip animation")
         XCTAssertFalse(sillElement(app, SillID.firstRunGetStarted).exists)
         XCTAssertFalse(sillElement(app, "first-run-restore").exists)
+        XCTAssertFalse(app.buttons["Get started"].exists)
+        XCTAssertFalse(app.buttons["Restore purchases"].exists)
         let opening = try XCTUnwrap(app.screenshot().image.cgImage)
 
         artwork.tap()
         XCTAssertEqual(artwork.label, "Replay the glass animation")
         XCTAssertFalse(sillElement(app, SillID.firstRunBuildFirst).exists)
-        let start = try XCTUnwrap(sillHittable(app, SillID.firstRunGetStarted))
-        let restore = try XCTUnwrap(sillHittable(app, "first-run-restore"))
+        let start = app.buttons[SillID.firstRunGetStarted]
+        let restore = app.buttons["first-run-restore"]
+        XCTAssertEqual(start.label, "Get started")
+        XCTAssertEqual(restore.label, "Restore purchases")
+        for button in [start, restore] {
+            XCTAssertTrue(button.frame.intersects(app.frame), button.identifier)
+            XCTAssertTrue(button.isEnabled, button.identifier)
+            XCTAssertTrue(button.isHittable, button.identifier)
+        }
         let settled = try XCTUnwrap(app.screenshot().image.cgImage)
 
         // A hidden accessibility element can still paint. Check both labels at

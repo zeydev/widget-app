@@ -160,6 +160,18 @@ final class SillStreamMotionTests: XCTestCase {
         XCTAssertTrue(updated.contains("Study timer"))
         XCTAssertTrue(app.staticTexts["Study timer"].isHittable)
         XCTAssertTrue(reply.exists)
+        let viewport = app.scrollViews.containing(.button, identifier: "chat-preview-action").firstMatch
+        XCTAssertTrue(viewport.frame.contains(status(app, "Updated").frame))
+        XCTAssertTrue(viewport.frame.contains(sillElement(app, "chat-preview-action").frame))
+        XCTAssertTrue(viewport.frame.contains(sillElement(app, SillID.openPreview).frame))
+        let previous = app.staticTexts["Here's a sample design for your Home Screen."]
+        let request = app.staticTexts["Call it Study timer"]
+        XCTAssertTrue(viewport.frame.contains(previous.frame))
+        XCTAssertGreaterThanOrEqual(previous.frame.minY, earlier.frame.maxY)
+        XCTAssertLessThan(previous.frame.maxY, request.frame.minY)
+        XCTAssertLessThan(request.frame.maxY, status(app, "Updated").frame.minY)
+        XCTAssertTrue(viewport.frame.contains(reply.frame))
+        XCTAssertTrue(reply.isHittable)
         XCTAssertTrue(earlier.label.contains("Focus timer"))
         XCTAssertTrue(earlier.isEnabled)
         assertUnchanged(try artwork(sillElement(app, SillID.openPreview)))
@@ -279,6 +291,41 @@ final class SillStreamMotionTests: XCTestCase {
                 }
             }
         }
+    }
+
+    func testFinishingOffscreenWaitsForExplicitJump() {
+        let app = sillLaunchApp(extraArguments: ["-sill-ui-stream", "-sill-ui-reduce-motion"])
+        sillDriveToPrompt(app, sizeID: SillID.sizeLarge)
+        for prompt in ["A countdown to Kyoto", "Call it Holidays", revision] {
+            sillSendPrompt(app, prompt, waitForKeyboard: true)
+            waitForStatus(app, "Designing")
+            advance()
+            waitForStatus(app, "Refining")
+            if prompt != revision {
+                advance()
+                sillWaitForPreviewReady(app)
+            }
+        }
+
+        let viewport = app.scrollViews.containing(.button, identifier: "preview-earlier-widget").firstMatch
+        viewport.swipeDown(velocity: .fast)
+        let jump = sillWaitForButton(app, "Jump to latest answer")
+        XCTAssertLessThanOrEqual(jump.frame.maxY, viewport.frame.minY)
+        let first = app.staticTexts["A countdown to Kyoto"]
+        XCTAssertTrue(first.isHittable)
+        let reading = first.frame
+        advance()
+        sillWaitForPreviewReady(app)
+        assertFootprint(first.frame, matches: reading)
+        XCTAssertTrue(jump.isHittable)
+        jump.tap()
+        XCTAssertFalse(jump.exists)
+        XCTAssertTrue(app.buttons["chat-preview-action"].isHittable)
+        let current = app.buttons[SillID.openPreview]
+        XCTAssertTrue(current.isHittable)
+        XCTAssertTrue(current.label.contains("Winter holiday"))
+        XCTAssertEqual(sillWaitFor(app, "build-steps").value as? String, "Collapsed")
+        XCTAssertFalse(status(app, "Updated").exists)
     }
 
     func testStoppingPartialRevisionRestoresOriginalAndPrompt() throws {

@@ -164,6 +164,7 @@ struct SillChatScreen: View {
                     chatContent(scrollProxy)
                 }
                 .allowsHitTesting(!showAttachMenu)
+                .accessibilityHidden(showAttachMenu)
                 .overlay {
                     // Consume the tap before it can save, navigate or open a
                     // preview. The composer and its menu stay interactive.
@@ -172,10 +173,10 @@ struct SillChatScreen: View {
                             Color.clear.contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityHidden(true)
                         .transition(.identity)
                     }
                 }
-                .accessibilityHidden(showAttachMenu)
                 composerArea
             }
         }
@@ -411,6 +412,8 @@ struct SillChatScreen: View {
                 }
                 .accessibilityLabel(isOnboarding ? "Continue" : "Save widget")
                 .accessibilityIdentifier(isOnboarding ? "preview-chat-widget" : "save-chat-widget")
+                // Apply the exclusion inside the header's glass container too.
+                .accessibilityHidden(showAttachMenu)
             } else if session.isGenerating && textSize.isAccessibilitySize {
                 Text(isOnboarding ? "Continue" : "Save")
                     .font(theme.body(size: 15).weight(.semibold))

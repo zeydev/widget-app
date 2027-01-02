@@ -194,8 +194,12 @@ struct SillSizePicker: View {
     private func selectionSurface(_ selected: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         return shape
-            .fill(selected ? theme.accent.opacity(0.11) : theme.surface)
-            .animation(selectionAnimation, value: selected)
+            .fill(theme.surface)
+            .overlay {
+                shape.fill(theme.accent)
+                    .opacity(selected ? 0.11 : 0)
+                    .animation(selectionAnimation, value: selected)
+            }
             .overlay {
                 shape.strokeBorder(selected ? theme.accent : theme.rule, lineWidth: selected ? 2 : 1)
                     .transaction { $0.animation = nil }

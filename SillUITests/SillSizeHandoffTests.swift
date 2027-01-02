@@ -15,15 +15,17 @@ final class SillSizeHandoffTests: XCTestCase {
         sillWaitGone(app, SillID.continueSize)
     }
 
-    private func logoBlueFraction(_ app: XCUIApplication, in region: CGRect, stage: String) throws -> Double {
+    private func libraryShot(_ app: XCUIApplication, stage: String) throws -> CGImage {
         let shot = app.screenshot()
         let attachment = XCTAttachment(screenshot: shot)
         attachment.name = "Library logo \(stage)"
         attachment.lifetime = .keepAlways
         add(attachment)
 
-        let image = try XCTUnwrap(shot.image.cgImage)
-        let scale = CGFloat(image.width) / app.frame.width
+        return try XCTUnwrap(shot.image.cgImage)
+    }
+
+    private func logoBlueFraction(_ image: CGImage, in region: CGRect, scale: CGFloat) throws -> Double {
         let crop = try XCTUnwrap(image.cropping(to: region.applying(CGAffineTransform(scaleX: scale, y: scale))))
         let (width, height, bytes) = try XCTUnwrap(sillRGBABytes(of: crop))
         // The cobalt strokes stay bluer than the pale library glow even under system dimming.
@@ -32,6 +34,23 @@ final class SillSizeHandoffTests: XCTestCase {
             if Int(bytes[i + 2]) - Int(bytes[i]) > 55 { blue += 1 }
         }
         return Double(blue) / Double(width * height)
+    }
+
+    private func assertSolidSelection(_ image: CGImage, card: CGRect, scale: CGFloat) throws {
+        // Sample inside the 14 pt padding, clear of the rounded border and top-right check.
+        let strips = [
+            CGRect(x: card.minX + 22, y: card.minY + 6, width: card.width - 64, height: 4),
+            CGRect(x: card.maxX - 10, y: card.minY + 42, width: 4, height: card.height - 64)
+        ]
+        for strip in strips {
+            let crop = try XCTUnwrap(image.cropping(to: strip.applying(CGAffineTransform(scaleX: scale, y: scale))))
+            let (_, _, bytes) = try XCTUnwrap(sillRGBABytes(of: crop))
+            for channel in 0..<3 {
+                let values = stride(from: channel, to: bytes.count, by: 4).map { Int(bytes[$0]) }
+                let spread = try XCTUnwrap(values.max()) - XCTUnwrap(values.min())
+                XCTAssertLessThanOrEqual(spread, 6, "Library visible through selected card at \(strip), channel \(channel)")
+            }
+        }
     }
 
     func testPartialPullKeepsSelectionThenFullPullResetsSizeForNewChat() throws {
@@ -49,20 +68,27 @@ final class SillSizeHandoffTests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         let frame = title.frame.offsetBy(dx: -app.frame.minX, dy: -app.frame.minY)
         let logo = CGRect(x: frame.minX - 70, y: frame.midY - 30, width: 70, height: 54)
-        let resting = try logoBlueFraction(app, in: logo, stage: "at rest")
+        let library = try libraryShot(app, stage: "at rest")
+        let scale = CGFloat(library.width) / app.frame.width
+        let resting = try logoBlueFraction(library, in: logo, scale: scale)
         XCTAssertGreaterThan(resting, 0.02, "Missing Sill logo in the library")
 
-        func checkLogo(_ stage: String) throws {
+        func checkSheet(_ stage: String, selected: String) throws {
             let close = sillWaitFor(app, SillID.closeSizePicker)
             // The large detent can cover the header on a short screen or at accessibility sizes.
             guard app.frame.height >= 800, sillScreenshotVariant != "accessibility" else { return }
             XCTAssertGreaterThan(close.frame.minY - app.frame.minY, logo.maxY, "Expected a partial sheet")
-            let visible = try logoBlueFraction(app, in: logo, stage: stage)
+            let card = sillWaitFor(app, selected)
+            XCTAssertTrue(card.isSelected)
+            let frame = card.frame.offsetBy(dx: -app.frame.minX, dy: -app.frame.minY)
+            let image = try libraryShot(app, stage: stage)
+            let visible = try logoBlueFraction(image, in: logo, scale: scale)
             XCTAssertGreaterThan(visible, resting * 0.25, "Sill logo disappeared \(stage)")
+            try assertSolidSelection(image, card: frame, scale: scale)
         }
 
         sillTap(app, SillID.createWidget)
-        try checkLogo("when size picker opens")
+        try checkSheet("when size picker opens", selected: SillID.sizeMedium)
         sillTap(app, SillID.sizeSmall)
         XCTAssertTrue(sillWaitFor(app, SillID.sizeSmall).isSelected)
 
@@ -72,7 +98,7 @@ final class SillSizeHandoffTests: XCTestCase {
         XCTAssertTrue(sillWaitFor(app, SillID.sizeSmall).isSelected)
         XCTAssertFalse(sillWaitFor(app, SillID.sizeMedium).isSelected)
         XCTAssertTrue(sillWaitFor(app, SillID.continueSize).isHittable)
-        try checkLogo("after cancelled pull")
+        try checkSheet("after cancelled pull", selected: SillID.sizeSmall)
         sillTap(app, SillID.sizeLarge)
         XCTAssertTrue(sillWaitFor(app, SillID.sizeLarge).isSelected)
         XCTAssertFalse(sillWaitFor(app, SillID.sizeSmall).isSelected)

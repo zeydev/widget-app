@@ -2,6 +2,90 @@ import UIKit
 import XCTest
 
 final class SillAttachmentMotionTests: XCTestCase {
+    #if targetEnvironment(simulator)
+    // Opt in only on a disposable English simulator with no personal media.
+    func testSystemPhotosCancelReturnsToDraft() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SILL_ISOLATED_PHOTOS"] == "1",
+                          "Requires an isolated Photos library")
+        continueAfterFailure = false
+        guard #available(iOS 18.0, *) else {
+            XCTFail("This private probe requires an iOS 18 or newer simulator")
+            return
+        }
+        let app = sillLaunchApp()
+        sillDriveToPrompt(app)
+        let draft = "Mount Tam at sunrise"
+        sillWaitForButton(app, draft).tap()
+        let field = sillWaitFor(app, SillID.widgetPrompt)
+        XCTAssertEqual(field.value as? String, draft)
+        let plus = sillWaitFor(app, SillID.composerPlus)
+        plus.tap()
+        sillWaitFor(app, "attach-photos").tap()
+
+        // The cold Intel run still showed Loading... after 27 seconds.
+        // VERIFY: a ready PhotosUI sheet exposes these markers to the host.
+        // Never dismiss the loading shell or Sill's own Close button.
+        let marker = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label IN %@ OR (elementType == %@ AND label == %@)",
+            ["Albums", "Collections", "Search Photos"] as NSArray,
+            NSNumber(value: XCUIElement.ElementType.navigationBar.rawValue), "Photos"
+        )).firstMatch
+        guard marker.waitForExistence(timeout: 120) else {
+            sillAttachFailureDiagnostics(app, name: "photos-picker-unidentified")
+            XCTFail("No Photos picker marker became accessible")
+            return
+        }
+        // Resolve only Cancel. Close can also belong to the host or another view.
+        // Keep remote queries out of block predicates on a busy simulator.
+        let cancels = app.buttons.matching(NSPredicate(format: "label == %@", "Cancel"))
+        let cancel = cancels.element
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        func noAlerts() -> Bool {
+            !app.alerts.firstMatch.exists && !springboard.alerts.firstMatch.exists
+        }
+        guard cancels.firstMatch.waitForExistence(timeout: 60),
+              cancels.count == 1, noAlerts(),
+              !plus.exists || !plus.isHittable,
+              cancel.frame.intersects(app.frame),
+              cancel.wait(for: \.isHittable, toEqual: true, timeout: 60),
+              cancel.isEnabled, marker.exists, noAlerts() else {
+            sillAttachFailureDiagnostics(app, name: "photos-picker-dismissal")
+            XCTFail("Expected Photos with one actionable Cancel, no alert and a blocked composer")
+            return
+        }
+        cancel.tap()
+
+        guard marker.waitForNonExistence(timeout: 60),
+              cancels.firstMatch.waitForNonExistence(timeout: 60),
+              plus.waitForExistence(timeout: 60),
+              plus.wait(for: \.isHittable, toEqual: true, timeout: 60),
+              plus.isEnabled, noAlerts() else {
+            sillAttachFailureDiagnostics(app, name: "photos-picker-return")
+            XCTFail("Photos did not return control to the draft")
+            return
+        }
+        func assertCleanDraft() {
+            XCTAssertEqual(plus.label, "Attach a photo or file")
+            XCTAssertEqual(field.value as? String, draft)
+            XCTAssertTrue(field.isHittable)
+            XCTAssertNotNil(sillHittable(app, SillID.sendPrompt))
+            for id in ["attach-camera", "attach-photos", "attach-files", SillID.photoLoading,
+                       SillID.cancelPhoto, SillID.removeAttachment, "photo-error", SillID.generationLoading] {
+                XCTAssertFalse(sillIsPresent(app, id), id)
+            }
+        }
+        assertCleanDraft()
+        plus.tap()
+        for id in ["attach-camera", "attach-photos", "attach-files"] {
+            XCTAssertTrue(sillWaitFor(app, id).isHittable, id)
+        }
+        XCTAssertEqual(plus.label, "Close attachments")
+        plus.tap()
+        sillWaitGone(app, "attach-photos")
+        assertCleanDraft()
+    }
+    #endif
+
     func testFirstTapOnSaveDismissesAttachmentsAndSecondTapSaves() throws {
         let app = sillLaunchApp()
         sillDriveToPrompt(app, sizeID: SillID.sizeMedium)

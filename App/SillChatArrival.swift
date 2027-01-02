@@ -13,20 +13,38 @@ struct SillBuildWord: View {
     @State private var lastVerb: String?
 
     var body: some View {
-        ZStack(alignment: .leading) {
-            Text(committed ? (lastVerb ?? title) : (revision ? "Updated" : "Ready"))
-                .hidden().accessibilityHidden(true)
-            Text(title)
-                .foregroundStyle(committed ? theme.text : theme.textMuted)
+        Group {
+            if textSize.isAccessibilitySize {
+                // Measure the longest phase at the available width. A short
+                // title stays centered with the mark even when this wraps.
+                ZStack(alignment: .leading) {
+                    Text("Looking up data")
+                        .hidden().accessibilityHidden(true)
+                    word
+                }
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ZStack(alignment: .leading) {
+                    Text(committed ? (lastVerb ?? title) : (revision ? "Updated" : "Ready"))
+                        .hidden().accessibilityHidden(true)
+                    word
+                }
+                .lineLimit(1, reservesSpace: true)
+                .minimumScaleFactor(0.8)
+                .clipped()
+            }
         }
         .font(theme.body(size: 16).weight(.medium))
-        .lineLimit(textSize.isAccessibilitySize ? 2 : 1, reservesSpace: true)
-        .minimumScaleFactor(0.8)
-        .clipped()
         .transaction { $0.animation = nil }
         .onChange(of: title, initial: true) { _, word in
             if !committed { lastVerb = word }
         }
+    }
+
+    private var word: some View {
+        Text(title)
+            .foregroundStyle(committed ? theme.text : theme.textMuted)
     }
 }
 

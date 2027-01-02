@@ -1,3 +1,4 @@
+import simd
 import UIKit
 import XCTest
 
@@ -158,11 +159,14 @@ final class SillPearlLibraryTests: XCTestCase {
         let tile = first.frame
         XCTAssertTrue(first.label.contains("Mount Tam"))
         XCTAssertGreaterThan(tile.minY, headerBottom)
-        let resting = try libraryLightness(app, "library-at-rest", x: tile.midX, edge: tile.minY)
-        // The top of the sky should already be as opaque as its interior.
-        let contrast = abs(resting[36] - resting[0])
+        let resting = try libraryColors(app, "library-at-rest", x: tile.midX, edge: headerBottom)
+        let top = 20 + Int((tile.minY - headerBottom).rounded())
+        guard top >= 5, top + 16 < resting.count else { return XCTFail("First tile outside the header sample") }
+        // The dark sky differs from the glow mostly in blue. Compare RGB
+        // against the background just above the rim, then check full opacity.
+        let contrast = simd_distance(resting[top + 16], resting[top - 5])
         XCTAssertGreaterThan(contrast, 15)
-        XCTAssertLessThan(abs(resting[23] - resting[36]), contrast * 0.2)
+        XCTAssertLessThan(simd_distance(resting[top + 3], resting[top + 16]), contrast * 0.2)
 
         let originalY = second.frame.minY
         let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
@@ -176,10 +180,13 @@ final class SillPearlLibraryTests: XCTestCase {
         XCTAssertTrue(controls.allSatisfy { $0.isHittable })
         XCTAssertLessThan(first.frame.minY, headerBottom - 20)
         XCTAssertGreaterThan(first.frame.maxY, headerBottom + 40)
-        let crossing = try libraryLightness(app, "library-header-crossing", x: tile.midX, edge: headerBottom)
-        let change = crossing[40] - crossing[0]
-        XCTAssertGreaterThan(abs(change), 15, "Expected visible artwork below the header")
-        let ramp = crossing.prefix(41).map { ($0 - crossing[0]) / change }
+        let crossing = try libraryColors(app, "library-header-crossing", x: tile.midX, edge: headerBottom)
+        // Subtract the stationary glow at each height. Hold the last clear
+        // background sample once the resting tile would enter the strip.
+        let signal = (0...40).map { simd_distance(crossing[$0], resting[min($0, top - 5)]) }
+        guard signal[40] > 15 else { return XCTFail("Expected visible artwork below the header") }
+        let ramp = signal.map { $0 / signal[40] }
+        XCTAssertLessThan(ramp[0], 0.1, "Artwork should disappear behind the header")
         XCTAssertGreaterThanOrEqual(ramp.filter { $0 > 0.15 && $0 < 0.85 }.count, 5,
                                     "Expected several points of partially visible artwork: \(ramp)")
         for (a, b) in zip(ramp, ramp.dropFirst()) {
@@ -299,9 +306,9 @@ final class SillPearlLibraryTests: XCTestCase {
 
     // Average a strip between the title and controls, one sample per point
     // from 20 pt above the edge to 40 pt below it, in either appearance.
-    private func libraryLightness(
+    private func libraryColors(
         _ app: XCUIApplication, _ name: String, x: CGFloat, edge: CGFloat
-    ) throws -> [Double] {
+    ) throws -> [SIMD3<Double>] {
         let shot = app.screenshot()
         let attachment = XCTAttachment(screenshot: shot)
         attachment.name = name
@@ -315,15 +322,21 @@ final class SillPearlLibraryTests: XCTestCase {
         let pixels = rect.applying(CGAffineTransform(scaleX: scale, y: scale))
         let strip = try XCTUnwrap(image.cropping(to: pixels))
         let context = try XCTUnwrap(CGContext(
-            data: nil, width: 48, height: 60, bitsPerComponent: 8, bytesPerRow: 48,
-            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+            data: nil, width: 48, height: 60, bitsPerComponent: 8, bytesPerRow: 48 * 4,
+            space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)),
+            bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
         ))
         context.draw(strip, in: CGRect(origin: .zero, size: rect.size))
         return try withExtendedLifetime(context) {
             let bytes = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
             return (0..<60).map { row in
-                let values = UnsafeBufferPointer(start: bytes + row * context.bytesPerRow, count: 48)
-                return values.reduce(0.0) { $0 + Double($1) } / 48
+                let start = bytes + row * context.bytesPerRow
+                var sum = SIMD3<Double>.zero
+                for column in 0..<48 {
+                    let pixel = start + column * 4
+                    sum += SIMD3(Double(pixel[0]), Double(pixel[1]), Double(pixel[2]))
+                }
+                return sum / 48
             }
         }
     }

@@ -35,6 +35,33 @@ final class SillAttachmentMotionTests: XCTestCase {
         sillWaitFor(app, SillID.widgetSaved)
     }
 
+    func testHeldPhotoAtMaximumTextFitsAndCancels() {
+        let app = sillLaunchApp(extraArguments: [
+            "-sill-ui-hold-photo",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"
+        ])
+        sillDriveToPrompt(app)
+        sillTap(app, SillID.composerPlus)
+        sillWaitForButton(app, "Photos").tap()
+
+        let status = sillWaitFor(app, SillID.photoLoading)
+        let cancel = sillWaitFor(app, SillID.cancelPhoto)
+        XCTAssertEqual(status.label, "Adding photo")
+        // The truncated "Adding ph…" still has the full VoiceOver label.
+        // "Photo" spans two to three line heights at maximum text.
+        XCTAssertGreaterThan(status.frame.width, 2 * status.frame.height)
+        XCTAssertLessThan(status.frame.width, 3 * status.frame.height)
+        XCTAssertLessThan(status.frame.maxX, cancel.frame.minX)
+        XCTAssertEqual(cancel.label, "Cancel adding photo")
+        XCTAssertGreaterThanOrEqual(cancel.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(cancel.frame.height, 44)
+        XCTAssertTrue(cancel.isHittable)
+        sillAttachScreenshot("held-photo-maximum-text")
+        cancel.tap()
+        sillWaitGone(app, SillID.photoLoading)
+        sillWaitGone(app, SillID.cancelPhoto)
+    }
+
     func testMenuOverMultilineDraftKeepsPhotoActionAndDraft() {
         let app = sillLaunchApp(extraArguments: ["-sill-ui-spoil-second-photo"])
         sillDriveToPrompt(app)

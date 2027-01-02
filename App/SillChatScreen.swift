@@ -1172,12 +1172,20 @@ struct SillChatScreen: View {
     private var photoLoadingChip: some View {
         HStack(spacing: 8) {
             ProgressView()
+                .controlSize(textSize.isAccessibilitySize ? .small : .regular)
+                .padding(.vertical, 6)
                 .accessibilityHidden(true)
-            Text("Adding photo")
-                .font(theme.body(size: 15).weight(.medium))
-                .foregroundStyle(theme.text)
-                .lineLimit(1)
-                .accessibilityIdentifier("photo-loading")
+            ViewThatFits(in: .horizontal) {
+                if textSize < .accessibility5 {
+                    Text("Adding photo")
+                }
+                Text("Photo")
+            }
+            .font(theme.body(size: 15).weight(.medium))
+            .foregroundStyle(theme.text)
+            .lineLimit(1)
+            .accessibilityLabel("Adding photo")
+            .accessibilityIdentifier("photo-loading")
             chipRemoveButton("Cancel adding photo") { session.cancelPhotoLoad() }
                 .accessibilityIdentifier("cancel-photo")
         }
